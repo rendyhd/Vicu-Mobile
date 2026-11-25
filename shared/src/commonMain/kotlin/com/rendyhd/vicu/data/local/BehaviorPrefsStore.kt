@@ -110,14 +110,24 @@ data class BehaviorPrefs(
     val proFollowUpDismissed: Map<String, String> = emptyMap(),
     /** Work and Personal (contract section 22), per device and never synced; off by default. */
     val workModeEnabled: Boolean = false,
-    /** The mode last chosen: `all`, `work` or `personal` (only read while the feature is on). */
+    /** The mode last chosen: `personal`, `work` or `all` (only read while the feature is on). */
     val workMode: String = "all",
+    /** Whether the switch offers All as a third option after Personal and Work (off by default). */
+    val workModeShowAll: Boolean = false,
+    /** Whether task rows still show the work label chip while in Work mode (off by default: hidden). */
+    val workModeShowWorkLabel: Boolean = false,
     /** With the feature on, Pro shows only in All and Work mode (contract 22.8). */
     val proOnlyInWork: Boolean = false,
 ) {
     /** The device settings the work rules read. This app has no standalone mode. */
     val workSwitches: WorkModeSwitches
-        get() = WorkModeSwitches(workModeEnabled = workModeEnabled, workMode = workMode, proOnlyInWork = proOnlyInWork)
+        get() = WorkModeSwitches(
+            workModeEnabled = workModeEnabled,
+            workMode = workMode,
+            workModeShowAll = workModeShowAll,
+            workModeShowWorkLabel = workModeShowWorkLabel,
+            proOnlyInWork = proOnlyInWork,
+        )
 
     /** The mode in effect: [WorkMode.ALL] while the feature is off. */
     val effectiveWorkMode: WorkMode get() = WorkScopeRules.effectiveWorkMode(workSwitches)
@@ -203,6 +213,8 @@ class BehaviorPrefsStore(
         private val KEY_PRO_FOLLOWUP_DISMISSED = stringPreferencesKey("pro_followup_dismissed")
         private val KEY_WORK_MODE_ENABLED = booleanPreferencesKey("work_mode_enabled")
         private val KEY_WORK_MODE = stringPreferencesKey("work_mode")
+        private val KEY_WORK_MODE_SHOW_ALL = booleanPreferencesKey("work_mode_show_all")
+        private val KEY_WORK_MODE_SHOW_WORK_LABEL = booleanPreferencesKey("work_mode_show_work_label")
         private val KEY_PRO_ONLY_IN_WORK = booleanPreferencesKey("pro_only_in_work")
 
         /** A stored JSON value, or null when there is none or it does not read. */
@@ -275,6 +287,8 @@ class BehaviorPrefsStore(
                 proFollowUpDismissed = readFollowUpDismissed(prefs[KEY_PRO_FOLLOWUP_DISMISSED]),
                 workModeEnabled = prefs[KEY_WORK_MODE_ENABLED] ?: false,
                 workMode = WorkScopeRules.parseWorkMode(prefs[KEY_WORK_MODE]).key,
+                workModeShowAll = prefs[KEY_WORK_MODE_SHOW_ALL] ?: false,
+                workModeShowWorkLabel = prefs[KEY_WORK_MODE_SHOW_WORK_LABEL] ?: false,
                 proOnlyInWork = prefs[KEY_PRO_ONLY_IN_WORK] ?: false,
             )
         }
@@ -382,6 +396,14 @@ class BehaviorPrefsStore(
 
     suspend fun setWorkMode(mode: WorkMode) {
         dataStore.edit { it[KEY_WORK_MODE] = mode.key }
+    }
+
+    suspend fun setWorkModeShowAll(shown: Boolean) {
+        dataStore.edit { it[KEY_WORK_MODE_SHOW_ALL] = shown }
+    }
+
+    suspend fun setWorkModeShowWorkLabel(shown: Boolean) {
+        dataStore.edit { it[KEY_WORK_MODE_SHOW_WORK_LABEL] = shown }
     }
 
     suspend fun setProOnlyInWork(enabled: Boolean) {

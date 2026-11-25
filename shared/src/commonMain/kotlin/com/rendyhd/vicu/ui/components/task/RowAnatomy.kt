@@ -35,6 +35,9 @@ val UpcomingRowView = RowView(dateContext = DateContext.ROW_IN_DAY_GROUP)
 /** Provided by a screen around its list; views that say nothing need no provider. */
 val LocalRowView = staticCompositionLocalOf { RowView() }
 
+/** Work label id hidden on task rows in Work mode by default (contract 22.4), or null when none is hidden. */
+val LocalHiddenWorkLabelId = staticCompositionLocalOf<Long?> { null }
+
 /**
  * The project a row names on its meta line, or null. [projectMeta] is set by the list when the
  * row's group has no header of its own; the row still leaves it off inside that very project.

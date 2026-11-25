@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,9 +33,14 @@ import com.rendyhd.vicu.resources.work_settings_label
 import com.rendyhd.vicu.resources.work_settings_label_description
 import com.rendyhd.vicu.resources.work_settings_label_none
 import com.rendyhd.vicu.resources.work_settings_no_label_note
+import com.rendyhd.vicu.resources.work_settings_no_label_title
 import com.rendyhd.vicu.resources.work_settings_pro_only
 import com.rendyhd.vicu.resources.work_settings_pro_only_description
 import com.rendyhd.vicu.resources.work_settings_projects_note
+import com.rendyhd.vicu.resources.work_settings_show_all
+import com.rendyhd.vicu.resources.work_settings_show_all_description
+import com.rendyhd.vicu.resources.work_settings_show_work_label
+import com.rendyhd.vicu.resources.work_settings_show_work_label_description
 import com.rendyhd.vicu.resources.work_settings_switch
 import com.rendyhd.vicu.resources.work_settings_switch_description
 import com.rendyhd.vicu.resources.work_settings_title
@@ -90,7 +96,19 @@ private fun WorkModeSettings() {
             onCheckedChange = { on -> scope.launch { source.setEnabled(on) } },
         )
         if (!settings.enabled) return@Column
+        SwitchRow(
+            label = stringResource(Res.string.work_settings_show_all),
+            description = stringResource(Res.string.work_settings_show_all_description),
+            checked = settings.showAll,
+            onCheckedChange = { on -> scope.launch { source.setShowAll(on) } },
+        )
         WorkLabelRow(source)
+        SwitchRow(
+            label = stringResource(Res.string.work_settings_show_work_label),
+            description = stringResource(Res.string.work_settings_show_work_label_description),
+            checked = settings.showWorkLabel,
+            onCheckedChange = { on -> scope.launch { source.setShowWorkLabel(on) } },
+        )
         if (behavior.isProSwitchedOn()) {
             SwitchRow(
                 label = stringResource(Res.string.work_settings_pro_only),
@@ -162,12 +180,26 @@ private fun WorkLabelRow(source: WorkModeSource) {
             }
         }
         if (current == null) {
-            Text(
-                stringResource(Res.string.work_settings_no_label_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+            Surface(
+                color = MaterialTheme.colorScheme.errorContainer,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = stringResource(Res.string.work_settings_no_label_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                    Text(
+                        text = stringResource(Res.string.work_settings_no_label_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            }
         }
     }
 }

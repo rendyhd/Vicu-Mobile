@@ -120,6 +120,7 @@ import com.rendyhd.vicu.ui.components.task.LocalTaskRowActions
 import com.rendyhd.vicu.util.descendantsDepthFirst
 import com.rendyhd.vicu.ui.components.task.TaskEntrySheet
 import com.rendyhd.vicu.ui.components.task.TaskRowActions
+import com.rendyhd.vicu.ui.components.task.LocalHiddenWorkLabelId
 import com.rendyhd.vicu.ui.components.task.LocalRowDensity
 import com.rendyhd.vicu.ui.components.task.LocalSubtaskDisplayMode
 import com.rendyhd.vicu.ui.navigation.AnytimeRoute
@@ -706,6 +707,7 @@ fun VicuApp(
     val drawerViewModel: DrawerViewModel = koinViewModel()
     val drawerUiState by drawerViewModel.uiState.collectAsStateWithLifecycle()
     val workSettings by drawerViewModel.workSettings.collectAsStateWithLifecycle()
+    val hiddenWorkLabelId by drawerViewModel.hiddenWorkLabelId.collectAsStateWithLifecycle()
 
     // Collaboration (assignees and comments) for the rows, the editor and the Comments screen.
     val collabViewModel: CollabViewModel = koinViewModel()
@@ -807,6 +809,7 @@ fun VicuApp(
         LocalTaskRowActions provides taskRowActions,
         LocalCollab provides collabUi,
         LocalPro provides proUi,
+        LocalHiddenWorkLabelId provides hiddenWorkLabelId,
         LocalProjectCategories provides drawerUiState.pickerCategories,
         LocalOpenAsk provides openAsk,
     )

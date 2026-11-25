@@ -24,9 +24,11 @@ import com.rendyhd.vicu.resources.work_hidden_in_work
 import com.rendyhd.vicu.resources.work_hidden_show
 import com.rendyhd.vicu.resources.work_mode_all
 import com.rendyhd.vicu.resources.work_mode_control
+import com.rendyhd.vicu.resources.work_mode_control_with_all
 import com.rendyhd.vicu.resources.work_mode_personal
 import com.rendyhd.vicu.resources.work_mode_work
 import com.rendyhd.vicu.util.WorkMode
+import com.rendyhd.vicu.util.WorkScopeRules
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -53,13 +55,18 @@ fun workModeName(mode: WorkMode): String = when (mode) {
     WorkMode.PERSONAL -> stringResource(Res.string.work_mode_personal)
 }
 
-/** All, Work and Personal at the top of the drawer; drawn only while the feature is on. */
+/** Personal, Work and (optionally) All at the top of the drawer; drawn only while the feature is on. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WorkModeControl(mode: WorkMode, onMode: (WorkMode) -> Unit, modifier: Modifier = Modifier) {
-    val description = stringResource(Res.string.work_mode_control)
+fun WorkModeControl(
+    mode: WorkMode,
+    onMode: (WorkMode) -> Unit,
+    modifier: Modifier = Modifier,
+    showAll: Boolean = false,
+) {
+    val description = stringResource(if (showAll) Res.string.work_mode_control_with_all else Res.string.work_mode_control)
     SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth().semantics { contentDescription = description }) {
-        val options = WorkMode.entries
+        val options = WorkScopeRules.workModeOptions(showAll)
         options.forEachIndexed { index, option ->
             SegmentedButton(
                 selected = mode == option,

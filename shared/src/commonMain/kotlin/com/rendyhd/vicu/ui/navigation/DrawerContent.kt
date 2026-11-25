@@ -221,8 +221,9 @@ fun DrawerContent(
         Column(modifier = Modifier.fillMaxHeight()) {
             if (workSettings.enabled) {
                 WorkModeControl(
-                    mode = workSettings.chosen,
+                    mode = workSettings.mode,
                     onMode = onWorkMode,
+                    showAll = workSettings.showAll,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
                 )
             }

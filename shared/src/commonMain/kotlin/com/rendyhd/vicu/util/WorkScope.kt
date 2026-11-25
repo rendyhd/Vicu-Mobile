@@ -6,9 +6,9 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /** Which device mode lists what (docs/cross-app-semantics-v1.md section 22.4). */
 enum class WorkMode(val key: String) {
-    ALL("all"),
-    WORK("work"),
     PERSONAL("personal"),
+    WORK("work"),
+    ALL("all"),
 }
 
 /** A project as the work rules see it. */
@@ -29,6 +29,8 @@ data class WorkScope(
 data class WorkModeSwitches(
     val workModeEnabled: Boolean = false,
     val workMode: String? = null,
+    val workModeShowAll: Boolean = false,
+    val workModeShowWorkLabel: Boolean = false,
     val proOnlyInWork: Boolean = false,
     val standaloneMode: Boolean = false,
 )
@@ -153,6 +155,10 @@ object WorkScopeRules {
 
     // --- The mode (section 22.4) ---
 
+    /** The modes offered by the switch, in display order: Personal, Work, and optionally All. */
+    fun workModeOptions(showAll: Boolean = false): List<WorkMode> =
+        if (showAll) listOf(WorkMode.PERSONAL, WorkMode.WORK, WorkMode.ALL) else listOf(WorkMode.PERSONAL, WorkMode.WORK)
+
     /** A stored mode; anything else is [WorkMode.ALL]. */
     fun parseWorkMode(value: String?): WorkMode = when (value) {
         "work" -> WorkMode.WORK
@@ -160,11 +166,23 @@ object WorkScopeRules {
         else -> WorkMode.ALL
     }
 
-    /** The mode in effect: [WorkMode.ALL] while the feature is off or the device is in standalone mode. */
+    /**
+     * The mode in effect: [WorkMode.ALL] while the feature is off or the device is in standalone
+     * mode; while on, a stored `all` (or none) acts as [WorkMode.PERSONAL] unless [WorkModeSwitches.workModeShowAll]
+     * is on.
+     */
     fun effectiveWorkMode(config: WorkModeSwitches?): WorkMode {
         if (config == null || !config.workModeEnabled || config.standaloneMode) return WorkMode.ALL
-        return parseWorkMode(config.workMode)
+        val parsed = parseWorkMode(config.workMode)
+        return if (parsed == WorkMode.ALL && !config.workModeShowAll) WorkMode.PERSONAL else parsed
     }
+
+    /**
+     * The work label id hidden from task rows (section 22.4): in Work mode, the work label is
+     * hidden by default so every row does not repeat it, unless [showWorkLabel] is on.
+     */
+    fun hiddenWorkLabel(scope: WorkScope, mode: WorkMode, showWorkLabel: Boolean = false): Long? =
+        if (mode == WorkMode.WORK && !showWorkLabel) scope.label else null
 
     /** Whether the mode lists a task: everything in All, work in Work, the rest in Personal. */
     fun passesWorkMode(projectId: Long?, labelIds: Iterable<Long>?, scope: WorkScope, mode: WorkMode): Boolean {

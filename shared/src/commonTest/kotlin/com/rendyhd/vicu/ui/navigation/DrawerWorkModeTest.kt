@@ -98,12 +98,15 @@ class DrawerWorkModeTest {
         assertTrue(personal.isProSwitchedOn())
 
         assertTrue(personal.copy(workMode = "work").isProEnabled())
-        assertTrue(personal.copy(workMode = "all").isProEnabled())
+        assertTrue(personal.copy(workMode = "all", workModeShowAll = true).isProEnabled())
+        assertFalse(personal.copy(workMode = "all", workModeShowAll = false).isProEnabled())
         assertTrue(personal.copy(proOnlyInWork = false).isProEnabled())
         // The feature off keeps its stored mode and changes nothing.
         assertTrue(personal.copy(workModeEnabled = false).isProEnabled())
         assertEquals(WorkMode.ALL, personal.copy(workModeEnabled = false).effectiveWorkMode)
         assertEquals(WorkMode.PERSONAL, personal.effectiveWorkMode)
+        assertEquals(WorkMode.PERSONAL, personal.copy(workMode = "all", workModeShowAll = false).effectiveWorkMode)
+        assertEquals(WorkMode.ALL, personal.copy(workMode = "all", workModeShowAll = true).effectiveWorkMode)
         // Pro itself off stays off.
         assertFalse(BehaviorPrefs(workModeEnabled = true, workMode = "work").isProEnabled())
     }

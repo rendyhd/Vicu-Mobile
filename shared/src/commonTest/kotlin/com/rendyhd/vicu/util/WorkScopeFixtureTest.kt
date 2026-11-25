@@ -54,6 +54,8 @@ class WorkScopeFixtureTest {
         return WorkModeSwitches(
             workModeEnabled = flag("work_mode_enabled"),
             workMode = s["work_mode"]?.jsonPrimitive?.contentOrNull,
+            workModeShowAll = flag("work_mode_show_all"),
+            workModeShowWorkLabel = flag("work_mode_show_work_label"),
             proOnlyInWork = flag("pro_only_in_work"),
             standaloneMode = flag("standalone_mode"),
         )
@@ -121,6 +123,28 @@ class WorkScopeFixtureTest {
     fun `the mode in effect follows the switch and standalone mode`() {
         for (v in vectors("effective")) {
             assertEquals(v.getValue("expect").jsonPrimitive.content, WorkScopeRules.effectiveWorkMode(v.switches()).key, v.getValue("name").jsonPrimitive.content)
+        }
+    }
+
+    @Test
+    fun `switch options are Personal, Work and optionally All`() {
+        for (v in vectors("options")) {
+            val showAll = v.getValue("showAll").jsonPrimitive.boolean
+            val expected = v.getValue("expect").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(expected, WorkScopeRules.workModeOptions(showAll).map { it.key }, v.toString())
+        }
+    }
+
+    @Test
+    fun `the work label is hidden on task rows in Work mode by default`() {
+        for (v in vectors("hiddenLabel")) {
+            val scope = WorkScope(v.optLong("label"), emptySet())
+            val showWorkLabel = v.getValue("showWorkLabel").jsonPrimitive.boolean
+            assertEquals(
+                v.optLong("expect"),
+                WorkScopeRules.hiddenWorkLabel(scope, v.mode(), showWorkLabel),
+                v.getValue("name").jsonPrimitive.content,
+            )
         }
     }
 

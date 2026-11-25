@@ -220,10 +220,14 @@ fun TaskItem(
                 )
             }
             val view = rowView ?: LocalRowView.current
+            val hiddenWorkLabel = LocalHiddenWorkLabelId.current
             val metaProject = rowProject(task.projectId, view, projectMeta)
             // A promise names its person on the meta line: the person's label chip would say it twice.
+            // In Work mode the work label chip is also hidden by default so every row does not repeat it.
             val metaLabels = rowLabels(task.labels, view).let { labels ->
-                proRow?.personId?.let { person -> labels.filter { it.id != person } } ?: labels
+                val person = proRow?.personId
+                if (person == null && hiddenWorkLabel == null) labels
+                else labels.filter { it.id != person && it.id != hiddenWorkLabel }
             }
             val proMeta = proRow != null && (
                 proRow.next || proRow.reason != null || proRow.promiseText != null || proRow.words != null || proRow.sent

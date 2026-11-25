@@ -93,14 +93,27 @@ data class WorkSettings(
     val enabled: Boolean = false,
     /** The mode last chosen (kept while the feature is off). */
     val chosen: WorkMode = WorkMode.ALL,
+    val showAll: Boolean = false,
+    val showWorkLabel: Boolean = false,
     val proOnlyInWork: Boolean = false,
 ) {
-    val mode: WorkMode get() = if (enabled) chosen else WorkMode.ALL
+    val mode: WorkMode
+        get() = WorkScopeRules.effectiveWorkMode(
+            com.rendyhd.vicu.util.WorkModeSwitches(
+                workModeEnabled = enabled,
+                workMode = chosen.key,
+                workModeShowAll = showAll,
+                workModeShowWorkLabel = showWorkLabel,
+                proOnlyInWork = proOnlyInWork,
+            ),
+        )
 
     companion object {
         fun of(prefs: BehaviorPrefs) = WorkSettings(
             enabled = prefs.workModeEnabled,
             chosen = WorkScopeRules.parseWorkMode(prefs.workMode),
+            showAll = prefs.workModeShowAll,
+            showWorkLabel = prefs.workModeShowWorkLabel,
             proOnlyInWork = prefs.proOnlyInWork,
         )
     }
@@ -160,6 +173,14 @@ class WorkModeSource(
         if (mode == WorkMode.ALL) flowOf(WorkState.OFF) else scope.map { WorkState(mode, it) }
     }.distinctUntilChanged()
 
+    /** The work label id hidden from task rows in Work mode, or null when nothing is hidden (22.4). */
+    val hiddenWorkLabelId: Flow<Long?> = combine(
+        state,
+        settings.map { it.showWorkLabel }.distinctUntilChanged(),
+    ) { work, showWorkLabel ->
+        WorkScopeRules.hiddenWorkLabel(work.scope, work.mode, showWorkLabel)
+    }.distinctUntilChanged()
+
     suspend fun currentState(): WorkState = state.first()
 
     suspend fun currentScope(): WorkScope = scope.first()
@@ -175,6 +196,13 @@ class WorkModeSource(
         behaviorPrefs.setWorkMode(mode)
         hooks?.updateWidgets()
     }
+
+    suspend fun setShowAll(shown: Boolean) {
+        behaviorPrefs.setWorkModeShowAll(shown)
+        hooks?.updateWidgets()
+    }
+
+    suspend fun setShowWorkLabel(shown: Boolean) = behaviorPrefs.setWorkModeShowWorkLabel(shown)
 
     suspend fun setProOnlyInWork(on: Boolean) = behaviorPrefs.setProOnlyInWork(on)
 

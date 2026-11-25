@@ -484,12 +484,13 @@
     <string name="pro_text_note_no_groups">No groups yet.</string>
 
     <!-- Work and Personal (docs/cross-app-semantics-v1.md, section 22): one account for work and private life; a device looks at one at a time. -->
-    <!-- The three modes of the control at the top of the drawer. All shows everything. -->
+    <!-- The modes of the control at the top of the drawer. All is optional and shows everything. -->
     <string name="work_mode_all">All</string>
     <string name="work_mode_work">Work</string>
     <string name="work_mode_personal">Personal</string>
     <!-- Describes the control for a screen reader. -->
-    <string name="work_mode_control">Show all tasks, work or personal</string>
+    <string name="work_mode_control">Show personal or work tasks</string>
+    <string name="work_mode_control_with_all">Show personal, work or all tasks</string>
     <!-- A tick in a project's menu: the project and everything below it is work. -->
     <string name="work_project_menu">Work project</string>
     <!-- Describes the small mark next to a work project. -->
@@ -497,14 +498,19 @@
     <!-- Settings: the section and its switch for this device. -->
     <string name="work_settings_title">Work and Personal</string>
     <string name="work_settings_switch">Work and Personal on this device</string>
-    <string name="work_settings_switch_description">Look at work or private life one at a time. Reminders still come and search finds everything. This choice is for this device.</string>
+    <string name="work_settings_switch_description">Adds Personal and Work to the top of the drawer. Reminders still come and search finds everything. This choice is for this device.</string>
+    <string name="work_settings_show_all">Show All in the switch</string>
+    <string name="work_settings_show_all_description">Adds All as a third option after Personal and Work to see everything at once. Kept on this device.</string>
     <!-- Settings: the label that marks a task as work. -->
     <string name="work_settings_label">Work label</string>
     <string name="work_settings_label_none">None</string>
-    <string name="work_settings_label_description">A task with this label is work, in any project. Shared with your other devices.</string>
+    <string name="work_settings_label_description">Required for the Inbox in Work mode. The Inbox cannot be a work project, so tasks added there in Work mode get this label automatically. Shared with your other devices.</string>
+    <string name="work_settings_show_work_label">Show work label in Work mode</string>
+    <string name="work_settings_show_work_label_description">Hidden on task rows in Work mode by default so every item does not repeat it. Stays visible in task details.</string>
     <string name="work_settings_pro_only">Pro only in Work</string>
     <string name="work_settings_pro_only_description">In Personal mode Pro is hidden on this device, as if it were off.</string>
-    <string name="work_settings_no_label_note">With no work label, a task you make in Work mode outside a work project stays Personal.</string>
+    <string name="work_settings_no_label_title">Work label needed for Inbox</string>
+    <string name="work_settings_no_label_note">Choose a work label so the Inbox works in Work mode. Without one, the Work Inbox stays empty and tasks you add there stay in Personal.</string>
     <string name="work_settings_projects_note">Mark work projects in their menu, in Settings, Projects or in the drawer.</string>
     <!-- Settings, Pro, Work area: the choice that applies Pro to the work projects. -->
     <string name="work_pro_area_work">Work projects</string>

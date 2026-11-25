@@ -181,6 +181,10 @@ class DrawerViewModel(
     val workSettings: StateFlow<WorkSettings> = (workModeSource?.settings ?: flowOf(WorkSettings()))
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), WorkSettings())
 
+    /** The work label id hidden from task rows in Work mode, or null when nothing is hidden (contract 22.4). */
+    val hiddenWorkLabelId: StateFlow<Long?> = (workModeSource?.hiddenWorkLabelId ?: flowOf(null))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
     fun setWorkMode(mode: WorkMode) {
         viewModelScope.launch { workModeSource?.setMode(mode) }
     }
