@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
@@ -69,6 +70,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -210,6 +212,7 @@ private fun PagesBody(ui: NotesUi, controller: NotesController, onOpenSettings: 
                 label = { Text(stringResource(Res.string.notes_notes_title)) },
                 placeholder = { Text(stringResource(Res.string.notes_notes_title_placeholder)) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -240,6 +243,7 @@ private fun PagesBody(ui: NotesUi, controller: NotesController, onOpenSettings: 
                         placeholder = { Text(stringResource(Res.string.notes_text_placeholder)) },
                         minLines = 3,
                         maxLines = 10,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     FilledTonalButton(
@@ -392,6 +396,7 @@ private fun PageCard(page: NotesSourcePage, n: Int, isFirst: Boolean, isLast: Bo
                     minLines = 2,
                     maxLines = 12,
                     textStyle = MaterialTheme.typography.bodySmall,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth().padding(end = 8.dp, top = 4.dp).semantics { contentDescription = description },
                 )
             }
@@ -493,6 +498,7 @@ private fun PlanBody(ui: NotesUi, owners: NotesOwnerWorld, controller: NotesCont
                                 enabled = editable,
                                 singleLine = true,
                                 textStyle = MaterialTheme.typography.titleSmall,
+                                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             Text(newProjectPlace(project, plan.projects, ui.context), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
@@ -532,6 +538,7 @@ private fun UpdateRow(ui: NotesUi, controller: NotesController) {
             placeholder = { Text(stringResource(Res.string.notes_plan_change)) },
             maxLines = 4,
             enabled = !ui.adding && !ui.updating,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier.weight(1f),
         )
         FilledTonalButton(

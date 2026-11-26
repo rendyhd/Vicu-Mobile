@@ -21,22 +21,58 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.rendyhd.vicu.ui.SentenceCapitalizationInput
 import io.github.linreal.cascade.editor.core.Block
 import io.github.linreal.cascade.editor.core.BlockContent
 import io.github.linreal.cascade.editor.core.BlockType
 import io.github.linreal.cascade.editor.registry.BlockCallbacks
 import io.github.linreal.cascade.editor.registry.BlockRenderScope
 import io.github.linreal.cascade.editor.registry.BlockRegistry
+import io.github.linreal.cascade.editor.registry.BlockRenderer
 import io.github.linreal.cascade.editor.registry.ScopedBlockRenderer
 import io.github.linreal.cascade.editor.ui.createEditorRegistry
 
 internal fun createVikunjaDescriptionEditorRegistry(): BlockRegistry =
     createEditorRegistry().apply {
+        withSentenceCapitalization()
         registerRenderer(
             VikunjaDescriptionHtmlProfile.PRESERVED_HTML_TYPE_ID,
             PreservedHtmlBlockRenderer,
         )
     }
+
+@Suppress("UNCHECKED_CAST")
+private fun BlockRegistry.withSentenceCapitalization() {
+    getAllDescriptors().map { it.typeId }.distinct().forEach { typeId ->
+        val renderer = getRenderer(typeId) as? BlockRenderer<BlockType> ?: return@forEach
+        registerRenderer(typeId, SentenceCapitalizationBlockRenderer(renderer))
+    }
+}
+
+private class SentenceCapitalizationBlockRenderer(
+    private val delegate: BlockRenderer<BlockType>,
+) : ScopedBlockRenderer<BlockType> {
+    override val handlesSelectionVisual: Boolean get() = delegate.handlesSelectionVisual
+    override val supportsDragPreview: Boolean get() = delegate.supportsDragPreview
+
+    @Composable
+    override fun Render(
+        block: Block,
+        isSelected: Boolean,
+        isFocused: Boolean,
+        modifier: Modifier,
+        callbacks: BlockCallbacks,
+        scope: BlockRenderScope,
+    ) {
+        SentenceCapitalizationInput(enabled = block.type.supportsText && block.type !is BlockType.Code) {
+            if (delegate is ScopedBlockRenderer<BlockType>) {
+                delegate.Render(block, isSelected, isFocused, modifier, callbacks, scope)
+            } else {
+                delegate.Render(block, isSelected, isFocused, modifier, callbacks)
+            }
+        }
+    }
+}
 
 internal object PreservedHtmlBlockRenderer : ScopedBlockRenderer<BlockType> {
     @Composable
