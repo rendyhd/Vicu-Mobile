@@ -5,20 +5,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Description
@@ -29,7 +22,6 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -38,12 +30,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,21 +43,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import com.rendyhd.vicu.data.local.BehaviorPrefsStore
 import com.rendyhd.vicu.util.EntryChip
 import com.rendyhd.vicu.util.EntryChipLayout
 import com.rendyhd.vicu.util.EntryChipPreset
 import com.rendyhd.vicu.util.EntryChips
-import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import sh.calvin.reorderable.ReorderableColumn
 import com.rendyhd.vicu.resources.Res
-import com.rendyhd.vicu.resources.entry_chips_back
 import com.rendyhd.vicu.resources.entry_chips_move_chip
 import com.rendyhd.vicu.resources.entry_chips_open_full
 import com.rendyhd.vicu.resources.entry_chips_own_choice
@@ -76,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Under the presets: what pinning a chip means. */
 internal const val ENTRY_CHIPS_INTRO =
     "Choose which chips are always on the quick-add row. The others show once they hold something, " +
-        "and under Details."
+        "and at full height."
 
 internal fun entryChipName(chip: EntryChip): String = when (chip) {
     EntryChip.WHEN -> "When"
@@ -252,47 +235,5 @@ internal fun EntryOpenFullRow(checked: Boolean, onChange: (Boolean) -> Unit) {
             )
         }
         Switch(checked = checked, onCheckedChange = null)
-    }
-}
-
-/**
- * The chip setting over the quick-add sheet (its Customize chip), full screen; the draft under it
- * is kept. It writes the same device setting as Settings, Input.
- */
-@Composable
-internal fun EntryChipsDialog(onDismiss: () -> Unit) {
-    val store = koinInject<BehaviorPrefsStore>()
-    val scope = rememberCoroutineScope()
-    val prefs by store.getPrefs().collectAsState(initial = null)
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(modifier = Modifier.fillMaxSize().padding(WindowInsets.systemBars.asPaddingValues())) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.entry_chips_back))
-                    }
-                    Text(
-                        "Quick add chips",
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(start = 8.dp).semantics { heading() },
-                    )
-                }
-                val current = prefs ?: return@Column
-                Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    EntryChipsEditor(
-                        layout = current.entryChips,
-                        onPinned = { pinned -> scope.launch { store.setEntryChipsPinned(pinned) } },
-                        onOrder = { order -> scope.launch { store.setEntryChipOrder(order) } },
-                    )
-                    EntryOpenFullRow(
-                        checked = current.entryChips.openFull,
-                        onChange = { on -> scope.launch { store.setEntryOpenFull(on) } },
-                    )
-                }
-            }
-        }
     }
 }

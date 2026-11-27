@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -62,7 +61,6 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
@@ -70,8 +68,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -174,8 +170,6 @@ import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import com.rendyhd.vicu.resources.Res
-import com.rendyhd.vicu.resources.entry_chips_customize
-import com.rendyhd.vicu.resources.entry_chips_details
 import com.rendyhd.vicu.resources.entry_chips_labels
 import com.rendyhd.vicu.resources.entry_chips_repeat
 import org.jetbrains.compose.resources.stringResource
@@ -185,8 +179,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * Compact, it sits on the keyboard: the title (its parsed words highlighted), a Notes line, and one
  * line of chips that say their value in words: the ones the setting pins ([EntryChips]; Standard is
- * When, Remind, Priority and Template), and any other once it holds something. Details (the
- * sliders) shows every chip for this draft, with Customize last. A chip opens
+ * When, Remind, Priority and Template), and any other once it holds something. A chip opens
  * its tray where the keyboard was, at the keyboard's height, so the sheet does not move; tapping
  * the title (or the chip again) brings the keyboard back. A chip shows what the parser read from
  * the title unless the user set it in its tray; then the tray wins and the word loses its
@@ -248,9 +241,6 @@ fun TaskEntrySheet(
     var showReminderPicker by remember { mutableStateOf(false) }
     var showRecurrencePicker by remember { mutableStateOf(false) }
     var showCustomTime by remember { mutableStateOf(false) }
-    // Details shows every chip for this draft; the setting decides which are there without it.
-    var detailsOpen by rememberSaveable { mutableStateOf(false) }
-    var customizingChips by rememberSaveable { mutableStateOf(false) }
     var editingWhenChoices by rememberSaveable { mutableStateOf(false) }
 
     // Shared text arrives as notes, so they show at once then, and keep showing while the user
@@ -470,7 +460,7 @@ fun TaskEntrySheet(
             textFieldValue = TextFieldValue("")
             notesShown = false
             trayName = null
-            // The next task opens as the sheet does; Details stays as it was for a batch of tasks.
+            // The next task opens as the sheet does.
             expanded = keepOpen && state.chipLayout.openFull
             if (keepOpen) {
                 // Mass-add: stay open and re-focus for the next task.
@@ -550,15 +540,6 @@ fun TaskEntrySheet(
         if (labelWords != null) add(EntryChip.LABELS)
         if (fields.parsedProjectName != null || state.projectIsManual) add(EntryChip.PROJECT)
         if (repeatWords != null) add(EntryChip.REPEAT)
-    }
-    val detailsReveals = EntryChips.detailsReveals(state.chipLayout, availableChips, heldChips)
-
-    // Customize (the last chip under Details) opens the setting over the sheet; the draft waits.
-    fun openChipSettings() {
-        trayName = null
-        focusManager.clearFocus()
-        softKeyboard?.hide()
-        customizingChips = true
     }
 
     /** What a tray or row holds; the compact tray and the full-height row show the same. */
@@ -856,12 +837,11 @@ fun TaskEntrySheet(
                                 }
                             }
                         } else {
-                            // The chips the setting pins, any that hold a value (typed in the title or
-                            // picked), or all of them while Details is open; so nothing the task will
-                            // get is out of sight. A chip says its value in words; the colour of a value
-                            // read from the title is the colour of its highlight. One line scrolls
-                            // sideways; with Details open they wrap.
-                            val shownChips = EntryChips.shown(state.chipLayout, availableChips, heldChips, detailsOpen)
+                            // The chips the setting pins and any that hold a value (typed in the title
+                            // or picked), so nothing the task will get is out of sight. A chip says its
+                            // value in words; the colour of a value read from the title is the colour of
+                            // its highlight. One line scrolls sideways.
+                            val shownChips = EntryChips.shown(state.chipLayout, availableChips, heldChips)
 
                             @Composable
                             fun Chip(chip: EntryChip) {
@@ -929,22 +909,7 @@ fun TaskEntrySheet(
                                 }
                             }
 
-                            if (detailsOpen) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                FlowRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    shownChips.forEach { chip -> key(chip) { Chip(chip) } }
-                                    TaskEntryChip(
-                                        label = stringResource(Res.string.entry_chips_customize),
-                                        icon = Icons.Outlined.Tune,
-                                        onClick = ::openChipSettings,
-                                        tokenRect = { null },
-                                    )
-                                }
-                            } else if (shownChips.isNotEmpty()) {
+                            if (shownChips.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -1020,19 +985,6 @@ fun TaskEntrySheet(
                                     modifier = Modifier.heightIn(min = 48.dp),
                                 ) { Text("Undo") }
                             }
-                            // Details: every chip for this draft. Only there while it would show more.
-                            if (detailsReveals || detailsOpen) {
-                                IconToggleButton(
-                                    checked = detailsOpen,
-                                    onCheckedChange = { detailsOpen = it },
-                                    colors = IconButtonDefaults.iconToggleButtonColors(
-                                        checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    ),
-                                ) {
-                                    Icon(Icons.Outlined.Tune, contentDescription = stringResource(Res.string.entry_chips_details))
-                                }
-                            }
                             FilledTonalIconButton(onClick = ::expand) {
                                 Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Show all details")
                             }
@@ -1055,15 +1007,6 @@ fun TaskEntrySheet(
 
     if (editingWhenChoices) {
         WhenChoicesDialog(onDismiss = { editingWhenChoices = false })
-    }
-
-    if (customizingChips) {
-        EntryChipsDialog(
-            onDismiss = {
-                customizingChips = false
-                if (!expanded) focusTitle()
-            },
-        )
     }
 
     if (showReminderPicker) {

@@ -567,8 +567,6 @@
     <string name="entry_chips_move_chip">Move %1$s</string>
     <!-- Switch label in Settings, Input, Quick add: the new-task sheet opens at full height. -->
     <string name="entry_chips_open_full">Open at full height</string>
-    <!-- Back button of the quick-add chips settings screen. -->
-    <string name="entry_chips_back">Back</string>
     <!-- Section heading in Settings, Input. -->
     <string name="settings_input_quick_add">Quick add</string>
     <!-- Switch label in Settings, Input, Quick add. -->
@@ -583,10 +581,6 @@
     <string name="when_choices_move_by_step">%1$s · %2$s</string>
     <!-- Chip in the quick-add When tray that opens the When choices. -->
     <string name="when_choices_edit_choices">Edit choices</string>
-    <!-- Last chip under Details in the new-task sheet; opens the quick-add chips settings. -->
-    <string name="entry_chips_customize">Customize</string>
-    <!-- Screen reader label of the button in the new-task sheet that shows every chip. -->
-    <string name="entry_chips_details">Details</string>
     <!-- Labels chip in the new-task sheet while no label is set. -->
     <string name="entry_chips_labels">Labels</string>
     <!-- Repeat chip in the new-task sheet while no repeat is set. -->

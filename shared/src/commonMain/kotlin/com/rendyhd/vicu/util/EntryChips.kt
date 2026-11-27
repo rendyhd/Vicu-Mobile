@@ -23,9 +23,9 @@ data class EntryChipLayout(
 }
 
 /**
- * The rules of the quick-add chip row. A chip is on the row when it is pinned, when it holds a
- * value (read from the title or picked in its tray), or while Details is open; so nothing the task
- * will get is ever out of sight. Standard is the row of earlier versions: When, Remind, Priority
+ * The rules of the quick-add chip row. A chip is on the row when it is pinned or when it holds a
+ * value (read from the title or picked in its tray), so nothing the task will get is ever out of
+ * sight. Standard is the row of earlier versions: When, Remind, Priority
  * and Template (while the account has a template), the rest once they hold something.
  */
 object EntryChips {
@@ -42,14 +42,10 @@ object EntryChips {
 
     /**
      * The chips the row shows, in order: of the [available] ones (Template only while there is a
-     * template), those pinned or holding a value ([held]), or all of them while [details] is open.
+     * template), those pinned or holding a value ([held]).
      */
-    fun shown(layout: EntryChipLayout, available: Set<EntryChip>, held: Set<EntryChip>, details: Boolean): List<EntryChip> =
-        layout.order.filter { it in available && (details || it in layout.pinned || it in held) }
-
-    /** Whether Details would show a chip the row does not: without one there is nothing to open. */
-    fun detailsReveals(layout: EntryChipLayout, available: Set<EntryChip>, held: Set<EntryChip>): Boolean =
-        layout.order.any { it in available && it !in layout.pinned && it !in held }
+    fun shown(layout: EntryChipLayout, available: Set<EntryChip>, held: Set<EntryChip>): List<EntryChip> =
+        layout.order.filter { it in available && (it in layout.pinned || it in held) }
 
     /** [order] with the chip at [from] moved to [to]. */
     fun moved(order: List<EntryChip>, from: Int, to: Int): List<EntryChip> {
