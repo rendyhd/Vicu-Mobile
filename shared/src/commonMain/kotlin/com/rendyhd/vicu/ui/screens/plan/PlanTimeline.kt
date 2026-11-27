@@ -71,6 +71,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.zIndex
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.resources.plan_complete_task
+import com.rendyhd.vicu.resources.plan_events_open
+import com.rendyhd.vicu.resources.plan_mark_not_done
+import com.rendyhd.vicu.resources.plan_timeline_block_desc
+import com.rendyhd.vicu.resources.plan_timeline_block_desc_mode
+import com.rendyhd.vicu.resources.plan_timeline_length_of
+import com.rendyhd.vicu.resources.plan_timeline_marker_desc
+import com.rendyhd.vicu.resources.plan_timeline_routine
+import com.rendyhd.vicu.resources.plan_two_parts
 import com.rendyhd.vicu.ui.components.assistant.dashedOutline
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
@@ -392,7 +401,7 @@ internal fun PlanTimeline(
                             done = routine.done,
                             color = LocalVicuColors.current.identity.routines,
                             maxWidth = 150.dp,
-                            semanticsLabel = "Routine ${routine.name}",
+                            semanticsLabel = stringResource(Res.string.plan_timeline_routine, routine.name),
                         )
                     }
                 }
@@ -414,7 +423,11 @@ internal fun PlanTimeline(
                             done = false,
                             color = colorOf(marker.task),
                             maxWidth = columnsWidth * (if (overBlock) 0.45f else 0.7f),
-                            semanticsLabel = "${marker.task.title}, due ${DateDisplay.formatTime(LocalTime(marker.minute / 60, marker.minute % 60), format)}",
+                            semanticsLabel = stringResource(
+                                Res.string.plan_timeline_marker_desc,
+                                marker.task.title,
+                                DateDisplay.formatTime(LocalTime(marker.minute / 60, marker.minute % 60), format),
+                            ),
                             leadingClock = true,
                             modifier = Modifier.clickable { onMarkerClick(marker.task) },
                         )
@@ -437,7 +450,11 @@ internal fun PlanTimeline(
                     val latestPlaced by rememberUpdatedState(placed)
                     val latestChange by rememberUpdatedState(onEventChange)
                     val timeText = if (current != null) {
-                        "${rangeText(day, range, zone, format)} · ${PlannerTimeline.formatLength(range.endMinute - range.startMinute)}"
+                        stringResource(
+                            Res.string.plan_two_parts,
+                            rangeText(day, range, zone, format),
+                            PlannerTimeline.formatLength(range.endMinute - range.startMinute),
+                        )
                     } else {
                         eventTimeText(event, zone, format)
                     }
@@ -481,12 +498,13 @@ internal fun PlanTimeline(
                     )
                     // Your own Event's length handle, on its bottom edge like a block's.
                     if (editable) {
+                        val eventLengthDesc = stringResource(Res.string.plan_timeline_length_of, event.title)
                         Box(
                             modifier = Modifier
                                 .offset(x = x + (columnWidth - 2.dp - LengthHandleWidth) / 2, y = y + height - ShortHandleInside)
                                 .zIndex(if (current != null) 5f else 3f)
                                 .size(LengthHandleWidth, TouchTarget - ShortHandleInside)
-                                .semantics { contentDescription = "Length of ${event.title}" }
+                                .semantics { contentDescription = eventLengthDesc }
                                 .pointerInput(event.id) {
                                     detectVerticalDragGestures(
                                         onDragStart = {
@@ -547,7 +565,11 @@ internal fun PlanTimeline(
                     TimelineBlock(
                         task = task,
                         done = done,
-                        timeText = "${rangeText(day, range, zone, format)} · ${PlannerTimeline.formatLength(minutesShown)}",
+                        timeText = stringResource(
+                            Res.string.plan_two_parts,
+                            rangeText(day, range, zone, format),
+                            PlannerTimeline.formatLength(minutesShown),
+                        ),
                         color = colorOf(task),
                         height = height,
                         wide = columnWidth >= NarrowColumn,
@@ -625,13 +647,14 @@ internal fun PlanTimeline(
                         val latestNext by rememberUpdatedState(next)
                         val latestNextTop by rememberUpdatedState(nextTop)
                         val latestClick by rememberUpdatedState(onBlockClick)
+                        val taskLengthDesc = stringResource(Res.string.plan_timeline_length_of, task.title)
                         Box(
                             modifier = Modifier
                                 .offset(x = x + (columnWidth - 2.dp - LengthHandleWidth) / 2, y = y + height - inside)
                                 .zIndex(if (current != null) 5f else 3f)
                                 .size(LengthHandleWidth, reach.height)
                                 .onGloballyPositioned { handleCoords = it }
-                                .semantics { contentDescription = "Length of ${task.title}" }
+                                .semantics { contentDescription = taskLengthDesc }
                                 .pointerInput(task.id) {
                                     detectTapGestures { offset ->
                                         val top = latestNextTop
@@ -701,7 +724,7 @@ internal fun PlanTimeline(
                         .padding(horizontal = 8.dp),
                 ) {
                     Text(
-                        text = "${rangeText(day, dropPreview, zone, format)} · $dropPreviewTitle",
+                        text = stringResource(Res.string.plan_two_parts, rangeText(day, dropPreview, zone, format), dropPreviewTitle),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurface,
                         maxLines = 1,
@@ -778,6 +801,13 @@ private fun TimelineBlock(
     val shape = MaterialTheme.shapes.small
     val tall = height >= BlockTallEnough
     val tiny = height < BlockTooShortForCheck
+    val openLabel = stringResource(Res.string.plan_events_open)
+    val blockDesc = if (otherModeName != null) {
+        stringResource(Res.string.plan_timeline_block_desc_mode, task.title, timeText, otherModeName)
+    } else {
+        stringResource(Res.string.plan_timeline_block_desc, task.title, timeText)
+    }
+    val toggleDesc = stringResource(if (done) Res.string.plan_mark_not_done else Res.string.plan_complete_task, task.title)
     Row(
         modifier = modifier
             .then(if (otherModeName != null) Modifier.alpha(OTHER_MODE_ALPHA) else Modifier)
@@ -792,10 +822,10 @@ private fun TimelineBlock(
                     Modifier.border(if (lifted) 2.dp else 1.dp, color.copy(alpha = if (done) 0.35f else 0.7f), shape)
                 },
             )
-            .clickable(onClickLabel = "Open") { onClick() }
+            .clickable(onClickLabel = openLabel) { onClick() }
             // Inside the click, so a press and hold sees the gesture first and its end is no tap.
             .then(gestures)
-            .semantics { contentDescription = if (otherModeName != null) "${task.title}, $timeText, $otherModeName" else "${task.title}, $timeText" }
+            .semantics { contentDescription = blockDesc }
             .padding(end = 4.dp),
         verticalAlignment = if (tall) Alignment.Top else Alignment.CenterVertically,
     ) {
@@ -806,7 +836,7 @@ private fun TimelineBlock(
                 modifier = Modifier
                     .size(if (wide) TouchTarget else NarrowCheckWidth, minOf(height, TouchTarget))
                     .toggleable(value = done, role = Role.Checkbox, onValueChange = { onToggleDone() })
-                    .semantics { contentDescription = if (done) "Mark ${task.title} not done" else "Complete ${task.title}" },
+                    .semantics { contentDescription = toggleDesc },
                 contentAlignment = if (tall) Alignment.TopCenter else Alignment.Center,
             ) {
                 Icon(

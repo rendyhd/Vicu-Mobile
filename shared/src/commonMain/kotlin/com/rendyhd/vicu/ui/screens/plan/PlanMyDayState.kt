@@ -22,13 +22,15 @@ import com.rendyhd.vicu.util.PlanDraft
 import com.rendyhd.vicu.util.PlanMeter
 import com.rendyhd.vicu.util.PlannerHours
 import com.rendyhd.vicu.util.PlannerTimeline
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.util.TimeBlocks
 import com.rendyhd.vicu.util.TimelineMarker
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
-internal val PLAN_STEPS = listOf("Leftovers", "Choose", "Arrange", "Ready")
+/** The four steps: Leftovers, Choose, Arrange, Ready (their names are in the catalog). */
+internal const val PLAN_STEP_COUNT = 4
 
 internal const val STEP_LEFTOVERS = 0
 internal const val STEP_CHOOSE = 1
@@ -36,10 +38,10 @@ internal const val STEP_ARRANGE = 2
 internal const val STEP_READY = 3
 
 /** A leftover the person decided: it stays in the list, saying what happened. */
-data class HandledLeftover(val task: Task, val label: String)
+data class HandledLeftover(val task: Task, val label: UiText)
 
 /** One row of the Leftovers step. */
-data class LeftoverRow(val task: Task, val handled: String?, val action: LeftoverAction?, val reason: String?)
+data class LeftoverRow(val task: Task, val handled: UiText?, val action: LeftoverAction?, val reason: String?)
 
 /** What the person chose so far. Nothing here is saved; the view model writes what is written at once. */
 internal data class PlanChoices(
@@ -66,7 +68,7 @@ internal data class PlanChoices(
 internal data class PlanAnswers(
     val loading: Boolean = false,
     val answered: Pair<LocalDate, PlanDayResult>? = null,
-    val failed: Pair<LocalDate, String>? = null,
+    val failed: Pair<LocalDate, UiText>? = null,
 )
 
 /** The tasks and settings of a session, as stored now. */
@@ -123,7 +125,7 @@ data class PlanMyDayUiState(
     val assistantActive: Boolean = false,
     val byAssistant: Boolean = true,
     val asking: Boolean = false,
-    val failure: String? = null,
+    val failure: UiText? = null,
     val hasAnswer: Boolean = false,
 
     val leftoverRows: List<LeftoverRow> = emptyList(),
@@ -373,6 +375,4 @@ private fun overlaid(
     return tasks + draft.placed.filter { it.id !in present }.mapNotNull { block -> byId[block.id]?.withDraft(block) }
 }
 
-/** The name of a session's day, in a sentence's start. */
-internal fun sessionDayName(day: LocalDate, today: LocalDate): String =
-    if (day == today) "Today" else "Tomorrow"
+

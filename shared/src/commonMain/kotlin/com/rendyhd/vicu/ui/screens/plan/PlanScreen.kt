@@ -83,6 +83,23 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.plan_day_title
+import com.rendyhd.vicu.resources.plan_day_today
+import com.rendyhd.vicu.resources.plan_msg_file_unreadable
+import com.rendyhd.vicu.resources.plan_msg_not_calendar
+import com.rendyhd.vicu.resources.plan_next_free
+import com.rendyhd.vicu.resources.plan_placing
+import com.rendyhd.vicu.resources.plan_settings
+import com.rendyhd.vicu.resources.plan_source_project
+import com.rendyhd.vicu.resources.plan_strip_load
+import com.rendyhd.vicu.resources.plan_strip_load_events
+import com.rendyhd.vicu.resources.plan_strip_today_desc
+import com.rendyhd.vicu.resources.plan_tab_show
+import com.rendyhd.vicu.resources.plan_title
+import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
 import com.rendyhd.vicu.ui.components.shared.VicuDragHandle
@@ -174,8 +191,8 @@ fun PlanScreen(
     var importText by remember { mutableStateOf<String?>(null) }
     val pickCalendarFile = rememberCalendarFilePicker { text ->
         when {
-            text == null -> viewModel.postMessage("Could not read that file")
-            !IcsImport.isCalendar(text) -> viewModel.postMessage("That file is not a calendar file")
+            text == null -> viewModel.postMessage(UiText.Res(Res.string.plan_msg_file_unreadable))
+            !IcsImport.isCalendar(text) -> viewModel.postMessage(UiText.Res(Res.string.plan_msg_not_calendar))
             else -> importText = text
         }
     }
@@ -380,22 +397,22 @@ fun PlanScreen(
     }
     val sourceLabel = when (val source = state.source) {
         PlanSource.Day -> dayPhrase
-        is PlanSource.Project -> state.projects[source.id]?.title ?: "Project"
+        is PlanSource.Project -> state.projects[source.id]?.title ?: stringResource(Res.string.plan_source_project)
         else -> PlanSource.lists(dayPhrase).first { it.first == source }.second
     }
 
     Scaffold(
         topBar = {
             VicuTopAppBar(
-                title = { Text("Plan") },
+                title = { Text(stringResource(Res.string.plan_title)) },
                 onOpenDrawer = onOpenDrawer,
                 extraActions = {
-                    if (state.stripMoved) TextButton(onClick = viewModel::goToday) { Text("Today") }
+                    if (state.stripMoved) TextButton(onClick = viewModel::goToday) { Text(stringResource(Res.string.plan_day_today)) }
                     IconButton(onClick = onPlanMyDay) {
-                        Icon(Icons.Outlined.WbSunny, contentDescription = "Plan my day")
+                        Icon(Icons.Outlined.WbSunny, contentDescription = stringResource(Res.string.plan_day_title))
                     }
                     IconButton(onClick = { gearOpen = true }) {
-                        Icon(Icons.Outlined.Settings, contentDescription = "Plan settings")
+                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(Res.string.plan_settings))
                     }
                 },
             )
@@ -646,7 +663,7 @@ fun PlanScreen(
                     val slide by animateFloatAsState(
                         targetValue = if (drawerOpen && drag == null) 0f else 1f,
                         animationSpec = if (reduceMotion) tween(0) else VicuMotion.defaultSpatialSpec(),
-                        label = "planDrawer",
+                        label = "planDrawer", // i18n-ignore: animation name for tooling, never shown
                     )
                     if (slide < 1f || drawerOpen || fromDrawer) {
                         PlanDrawer(
@@ -749,7 +766,7 @@ fun PlanScreen(
                     .verticalScroll(rememberScrollState()),
             ) {
                 Text(
-                    text = "Plan settings",
+                    text = stringResource(Res.string.plan_settings),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
@@ -921,8 +938,15 @@ private fun PlanDayStrip(
                 val hovered = strip.day == hoveredDay
                 val isToday = strip.day == state.today
                 val colors = MaterialTheme.colorScheme
-                val label = if (isToday) "Today" else DateDisplay.formatWeekdayShort(strip.day, format)
+                val label = if (isToday) stringResource(Res.string.plan_day_today) else DateDisplay.formatWeekdayShort(strip.day, format)
                 val full = state.today?.let { DateDisplay.formatWeekdayDate(strip.day, it, format) }.orEmpty()
+                val description = if (isToday) stringResource(Res.string.plan_strip_today_desc, full) else full
+                val planned = PlannerTimeline.formatLength(strip.plannedMinutes)
+                val load = if (strip.eventMinutes > 0) {
+                    stringResource(Res.string.plan_strip_load_events, planned, PlannerTimeline.formatLength(strip.eventMinutes))
+                } else {
+                    stringResource(Res.string.plan_strip_load, planned)
+                }
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -933,11 +957,8 @@ private fun PlanDayStrip(
                         .then(if (hovered) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.small) else Modifier)
                         .selectable(selected = selected) { onSelect(strip.day) }
                         .semantics {
-                            contentDescription = if (isToday) "Today, $full" else full
-                            stateDescription = listOfNotNull(
-                                "${PlannerTimeline.formatLength(strip.plannedMinutes)} planned",
-                                strip.eventMinutes.takeIf { it > 0 }?.let { "${PlannerTimeline.formatLength(it)} in events" },
-                            ).joinToString(", ")
+                            contentDescription = description
+                            stateDescription = load
                         }
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -980,6 +1001,7 @@ private fun PlanDayStrip(
 @Composable
 private fun DrawerTab(count: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val showTasks = stringResource(Res.string.plan_tab_show)
     val swipe = with(LocalDensity.current) { 20.dp.toPx() }
     Box(
         modifier = modifier
@@ -987,7 +1009,7 @@ private fun DrawerTab(count: Int, onOpen: () -> Unit, modifier: Modifier = Modif
             .excludeSystemEdgeGestures()
             .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp))
             .background(colors.primary)
-            .clickable(onClickLabel = "Show tasks to plan") { onOpen() }
+            .clickable(onClickLabel = showTasks) { onOpen() }
             .pointerInput(Unit) {
                 var travelled = 0f
                 detectHorizontalDragGestures(
@@ -999,7 +1021,7 @@ private fun DrawerTab(count: Int, onOpen: () -> Unit, modifier: Modifier = Modif
                     onDragEnd = { if (-travelled > swipe) onOpen() },
                 )
             }
-            .semantics { contentDescription = "Show tasks to plan" },
+            .semantics { contentDescription = showTasks },
         contentAlignment = Alignment.Center,
     ) {
         if (count > 0) {
@@ -1031,14 +1053,14 @@ private fun PlacingBanner(task: Task, onNextFree: () -> Unit, onCancel: () -> Un
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Tap a time for ${task.title}",
+                text = stringResource(Res.string.plan_placing, task.title),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onNextFree) { Text("Next free", color = colors.action) }
-            TextButton(onClick = onCancel) { Text("Cancel", color = colors.action) }
+            TextButton(onClick = onNextFree) { Text(stringResource(Res.string.plan_next_free), color = colors.action) }
+            TextButton(onClick = onCancel) { Text(stringResource(Res.string.common_cancel), color = colors.action) }
         }
     }
 }

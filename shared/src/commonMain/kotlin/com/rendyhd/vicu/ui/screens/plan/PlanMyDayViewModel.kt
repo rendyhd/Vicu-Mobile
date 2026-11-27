@@ -20,6 +20,14 @@ import com.rendyhd.vicu.domain.repository.CollaborationRepository
 import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.domain.repository.RoutineRepository
 import com.rendyhd.vicu.domain.repository.TaskRepository
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.plan_day_date_removed
+import com.rendyhd.vicu.resources.plan_day_done
+import com.rendyhd.vicu.resources.plan_day_moved_today
+import com.rendyhd.vicu.resources.plan_day_moved_tomorrow
+import com.rendyhd.vicu.resources.plan_day_no_suggestions
+import com.rendyhd.vicu.resources.plan_day_no_suggestions_silent
 import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.util.BlockChanges
 import com.rendyhd.vicu.util.DayClock
@@ -271,7 +279,12 @@ class PlanMyDayViewModel(
             throw e
         } catch (e: Exception) {
             // Said once; the session goes on with first free slots and the default length (10.4).
-            val message = "No suggestions: " + (e.message ?: "the model did not answer.")
+            val detail = e.message
+            val message = if (detail != null) {
+                UiText.Res(Res.string.plan_day_no_suggestions, detail)
+            } else {
+                UiText.Res(Res.string.plan_day_no_suggestions_silent)
+            }
             answers.update { it.copy(loading = false, failed = day to message) }
             appMessages.post(message)
         }
@@ -545,10 +558,10 @@ class PlanMyDayViewModel(
         appMessages.postIfRefused(taskRepository.setDone(taskId, true), "complete the task")
     }
 
-    private fun handledLabel(action: LeftoverAction): String = when (action) {
-        LeftoverAction.TODAY -> "Moved to today"
-        LeftoverAction.TOMORROW -> "Moved to tomorrow"
-        LeftoverAction.NO_DATE -> "Date removed"
-        LeftoverAction.DONE -> "Done"
+    private fun handledLabel(action: LeftoverAction): UiText = when (action) {
+        LeftoverAction.TODAY -> UiText.Res(Res.string.plan_day_moved_today)
+        LeftoverAction.TOMORROW -> UiText.Res(Res.string.plan_day_moved_tomorrow)
+        LeftoverAction.NO_DATE -> UiText.Res(Res.string.plan_day_date_removed)
+        LeftoverAction.DONE -> UiText.Res(Res.string.plan_day_done)
     }
 }

@@ -46,6 +46,20 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.plan_all_day
+import com.rendyhd.vicu.resources.plan_event_free
+import com.rendyhd.vicu.resources.plan_events_import
+import com.rendyhd.vicu.resources.plan_import_busy_only
+import com.rendyhd.vicu.resources.plan_import_busy_only_help
+import com.rendyhd.vicu.resources.plan_import_empty
+import com.rendyhd.vicu.resources.plan_import_explain
+import com.rendyhd.vicu.resources.plan_import_go
+import com.rendyhd.vicu.resources.plan_import_until
+import com.rendyhd.vicu.resources.plan_two_parts
+import org.jetbrains.compose.resources.stringResource
+
 /**
  * The preview of a calendar file (contract 20.10): how many repeating and single Events it becomes,
  * Busy only, and each Event. Import writes them all in one change; nothing stays linked to the file.
@@ -83,10 +97,9 @@ internal fun ImportCalendarSheet(
                 .padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("Import calendar file", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.plan_events_import), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "Each event becomes one of your events: synced to your other devices and yours to change. " +
-                    "Nothing stays linked to the file. A series Vicu cannot repeat the same way is copied as single events for the next 12 months.",
+                text = stringResource(Res.string.plan_import_explain),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -97,7 +110,7 @@ internal fun ImportCalendarSheet(
                 Text(IcsImport.summary(shown), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
                 if (shown.events.isEmpty()) {
                     Text(
-                        "The file has no events from today on.",
+                        stringResource(Res.string.plan_import_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -111,9 +124,9 @@ internal fun ImportCalendarSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Busy only", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(Res.string.plan_import_busy_only), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Titles become Busy, or Free for a free event",
+                        stringResource(Res.string.plan_import_busy_only_help),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -137,13 +150,13 @@ internal fun ImportCalendarSheet(
                 HorizontalDivider()
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
                 Button(
                     onClick = { shown?.let { onImport(it.events) } },
                     enabled = shown != null && shown.events.isNotEmpty(),
                     modifier = Modifier.padding(start = 8.dp),
                 ) {
-                    Text("Import")
+                    Text(stringResource(Res.string.plan_import_go))
                 }
             }
         }
@@ -151,13 +164,20 @@ internal fun ImportCalendarSheet(
 }
 
 /** "Tue 10 Nov · 09:00 · 1h · Every Tuesday", the way the gear lists your events. */
+@Composable
 private fun importedEventText(event: PlanEvent, today: LocalDate, format: com.rendyhd.vicu.util.DateDisplayFormat): String {
-    val time = event.time?.let { "${DateDisplay.formatTime(LocalTime.parse(it), format)} · ${PlannerTimeline.formatLength(event.minutes)}" } ?: "All day"
+    val time = event.time?.let {
+        stringResource(
+            Res.string.plan_two_parts,
+            DateDisplay.formatTime(LocalTime.parse(it), format),
+            PlannerTimeline.formatLength(event.minutes),
+        )
+    } ?: stringResource(Res.string.plan_all_day)
     val parts = mutableListOf(DateDisplay.formatWeekdayDate(event.start, today, format), time)
     if (event.repeat != EventRepeat.None) {
         parts += PlanEvents.repeatText(event.repeat)
-        event.until?.let { parts += "until ${DateDisplay.formatWeekdayDate(it, today, format)}" }
+        event.until?.let { parts += stringResource(Res.string.plan_import_until, DateDisplay.formatWeekdayDate(it, today, format)) }
     }
-    if (event.busy == false) parts += "Free"
+    if (event.busy == false) parts += stringResource(Res.string.plan_event_free)
     return parts.joinToString(" · ")
 }

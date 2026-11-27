@@ -52,6 +52,47 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_close
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.plan_all_day
+import com.rendyhd.vicu.resources.plan_block_day
+import com.rendyhd.vicu.resources.plan_block_length
+import com.rendyhd.vicu.resources.plan_calendar_counts_busy
+import com.rendyhd.vicu.resources.plan_event_add
+import com.rendyhd.vicu.resources.plan_event_busy_note
+import com.rendyhd.vicu.resources.plan_event_change_time
+import com.rendyhd.vicu.resources.plan_event_choose_end
+import com.rendyhd.vicu.resources.plan_event_ends_on
+import com.rendyhd.vicu.resources.plan_event_free_from
+import com.rendyhd.vicu.resources.plan_event_from
+import com.rendyhd.vicu.resources.plan_event_move_day
+import com.rendyhd.vicu.resources.plan_event_never
+import com.rendyhd.vicu.resources.plan_event_never_ends
+import com.rendyhd.vicu.resources.plan_event_skip
+import com.rendyhd.vicu.resources.plan_event_starts_at
+import com.rendyhd.vicu.resources.plan_event_tentative_free_from
+import com.rendyhd.vicu.resources.plan_event_tentative_from
+import com.rendyhd.vicu.resources.plan_event_title_label
+import com.rendyhd.vicu.resources.plan_new_add_as
+import com.rendyhd.vicu.resources.plan_new_add_task
+import com.rendyhd.vicu.resources.plan_new_event
+import com.rendyhd.vicu.resources.plan_new_event_hint
+import com.rendyhd.vicu.resources.plan_new_range_event
+import com.rendyhd.vicu.resources.plan_new_range_task
+import com.rendyhd.vicu.resources.plan_new_task
+import com.rendyhd.vicu.resources.plan_new_task_title
+import com.rendyhd.vicu.resources.plan_repeat
+import com.rendyhd.vicu.resources.plan_repeat_change_for
+import com.rendyhd.vicu.resources.plan_repeat_close
+import com.rendyhd.vicu.resources.plan_repeat_open
+import com.rendyhd.vicu.resources.plan_scope_all
+import com.rendyhd.vicu.resources.plan_scope_following
+import com.rendyhd.vicu.resources.plan_scope_this
+import com.rendyhd.vicu.resources.plan_scope_title
+import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.ui.components.picker.CustomTimeDialog
 import com.rendyhd.vicu.ui.components.picker.MonthCalendar
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
@@ -106,6 +147,7 @@ internal fun NewOnPlanSheet(
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val range = GestureRange(startMinute, minOf(PlannerTimeline.DAY_MINUTES, startMinute + defaultLength))
+    val addAsDesc = stringResource(Res.string.plan_new_add_as)
 
     fun submit() {
         val text = title.trim()
@@ -128,33 +170,48 @@ internal fun NewOnPlanSheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Add as" }) {
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().semantics { contentDescription = addAsDesc }) {
                 NewOnPlanKind.entries.forEachIndexed { index, value ->
                     SegmentedButton(
                         selected = kind == value,
                         onClick = { isEvent = value == NewOnPlanKind.EVENT },
                         enabled = value == NewOnPlanKind.EVENT || canAddTask,
                         shape = SegmentedButtonDefaults.itemShape(index, NewOnPlanKind.entries.size),
-                        label = { Text(if (value == NewOnPlanKind.TASK) "Task" else "Event") },
+                        label = {
+                            Text(
+                                if (value == NewOnPlanKind.TASK) {
+                                    stringResource(Res.string.plan_new_task)
+                                } else {
+                                    stringResource(Res.string.plan_new_event)
+                                },
+                            )
+                        },
                     )
                 }
             }
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text(if (kind == NewOnPlanKind.TASK) "Task title" else "Event title") },
-                placeholder = { if (kind == NewOnPlanKind.EVENT) Text("Such as Manager call") },
+                label = {
+                    Text(
+                        if (kind == NewOnPlanKind.TASK) {
+                            stringResource(Res.string.plan_new_task_title)
+                        } else {
+                            stringResource(Res.string.plan_event_title_label)
+                        },
+                    )
+                },
+                placeholder = { if (kind == NewOnPlanKind.EVENT) Text(stringResource(Res.string.plan_new_event_hint)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
             Text(
-                text = rangeText(day, range, zone, format) + if (kind == NewOnPlanKind.TASK) {
-                    " · in the Inbox"
-                } else {
-                    " · not a task: shows on Plan and counts as busy"
-                },
+                text = stringResource(
+                    if (kind == NewOnPlanKind.TASK) Res.string.plan_new_range_task else Res.string.plan_new_range_event,
+                    rangeText(day, range, zone, format),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -162,9 +219,15 @@ internal fun NewOnPlanSheet(
                 RepeatPicker(choices = choices, selected = choice, onSelect = { choice = it })
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
                 Button(onClick = ::submit, enabled = title.isNotBlank()) {
-                    Text(if (kind == NewOnPlanKind.TASK) "Add task" else "Add event")
+                    Text(
+                        if (kind == NewOnPlanKind.TASK) {
+                            stringResource(Res.string.plan_new_add_task)
+                        } else {
+                            stringResource(Res.string.plan_event_add)
+                        },
+                    )
                 }
             }
         }
@@ -188,22 +251,32 @@ private fun RepeatPicker(
 ) {
     var open by remember { mutableStateOf(false) }
     val current = if (selected >= 0) choices[selected].label else extra.orEmpty()
+    val repeatChangeForDesc = stringResource(Res.string.plan_repeat_change_for)
     Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clickable(onClickLabel = if (open) "Close the repeat choices" else "Choose how it repeats") { open = !open },
+                .clickable(
+                    onClickLabel = if (open) {
+                        stringResource(Res.string.plan_repeat_close)
+                    } else {
+                        stringResource(Res.string.plan_repeat_open)
+                    },
+                ) { open = !open },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Repeat", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(stringResource(Res.string.plan_repeat), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Text(current, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }
         if (open) {
             if (scope != null) {
-                val scopes = listOf(EventScope.ALL to "All times", EventScope.FOLLOWING to "This and following")
+                val scopes = listOf(
+                    EventScope.ALL to stringResource(Res.string.plan_scope_all),
+                    EventScope.FOLLOWING to stringResource(Res.string.plan_scope_following),
+                )
                 SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).semantics { contentDescription = "Repeat change for" },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).semantics { contentDescription = repeatChangeForDesc },
                 ) {
                     scopes.forEachIndexed { index, (value, label) ->
                         SegmentedButton(
@@ -276,6 +349,8 @@ internal fun EventSheet(
 ) {
     val format = LocalDateFormat.current
     val clock = LocalClockDay.current
+    val tentative = occurrence.tentative
+    val free = !occurrence.busy
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -299,16 +374,20 @@ internal fun EventSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = listOfNotNull(
-                        "Tentative".takeIf { occurrence.tentative },
-                        "Free".takeIf { !occurrence.busy },
-                        "From $calendarName, read only",
-                    ).joinToString(" · "),
+                    text = stringResource(
+                        when {
+                            tentative && free -> Res.string.plan_event_tentative_free_from
+                            tentative -> Res.string.plan_event_tentative_from
+                            free -> Res.string.plan_event_free_from
+                            else -> Res.string.plan_event_from
+                        },
+                        calendarName,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Close") }
+                    TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_close)) }
                 }
                 return@Column
             }
@@ -335,28 +414,28 @@ internal fun EventSheet(
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Event title") },
+                label = { Text(stringResource(Res.string.plan_event_title_label)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth(),
             )
-            SwitchRow("All day", allDay) { allDay = it }
+            SwitchRow(stringResource(Res.string.plan_all_day), allDay) { allDay = it }
             if (!allDay) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .clickable(onClickLabel = "Change the time") { pickingTime = true },
+                        .clickable(onClickLabel = stringResource(Res.string.plan_event_change_time)) { pickingTime = true },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Starts at", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(stringResource(Res.string.plan_event_starts_at), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Text(
                         DateDisplay.formatTime(LocalTime.parse(time), format),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
-                Text("Length", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(Res.string.plan_block_length), style = MaterialTheme.typography.bodyLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     (if (minutes in EventSheetLengths) EventSheetLengths else (EventSheetLengths + minutes).sorted()).forEach { option ->
                         FilterChip(
@@ -371,10 +450,10 @@ internal fun EventSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clickable(onClickLabel = "Move to another day") { pickingDay = !pickingDay },
+                    .clickable(onClickLabel = stringResource(Res.string.plan_event_move_day)) { pickingDay = !pickingDay },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Day", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(stringResource(Res.string.plan_block_day), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Text(
                     DateDisplay.formatWeekdayDate(day, clock.date, format),
                     style = MaterialTheme.typography.bodyMedium,
@@ -401,12 +480,12 @@ internal fun EventSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .clickable(onClickLabel = "Choose when it ends") { pickingUntil = !pickingUntil },
+                        .clickable(onClickLabel = stringResource(Res.string.plan_event_choose_end)) { pickingUntil = !pickingUntil },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Ends on", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(stringResource(Res.string.plan_event_ends_on), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Text(
-                        until?.let { DateDisplay.formatWeekdayDate(it, clock.date, format) } ?: "Never",
+                        until?.let { DateDisplay.formatWeekdayDate(it, clock.date, format) } ?: stringResource(Res.string.plan_event_never),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -420,13 +499,13 @@ internal fun EventSheet(
                         TextButton(onClick = {
                             until = null
                             pickingUntil = false
-                        }) { Text("Never ends") }
+                        }) { Text(stringResource(Res.string.plan_event_never_ends)) }
                     }
                 }
             }
-            if (!allDay) SwitchRow("Counts as busy time", busy) { busy = it }
+            if (!allDay) SwitchRow(stringResource(Res.string.plan_calendar_counts_busy), busy) { busy = it }
             Text(
-                text = "Shown on Plan only, on all your devices.",
+                text = stringResource(Res.string.plan_event_busy_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -446,13 +525,13 @@ internal fun EventSheet(
             )
             val changed = edit != EventEdit()
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (repeats && occurrence.day != null) OutlinedButton(onClick = onSkip) { Text("Skip this one") }
-                OutlinedButton(onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                if (repeats && occurrence.day != null) OutlinedButton(onClick = onSkip) { Text(stringResource(Res.string.plan_event_skip)) }
+                OutlinedButton(onClick = onDelete) { Text(stringResource(Res.string.common_delete), color = MaterialTheme.colorScheme.error) }
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
                     Button(
                         onClick = { onSave(edit, repeatScope.takeIf { repeats && edit.repeat != null }) },
                         enabled = changed && title.isNotBlank(),
-                    ) { Text("Save") }
+                    ) { Text(stringResource(Res.string.common_save)) }
                 }
             }
 
@@ -483,16 +562,16 @@ internal fun EventScopeDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Change $title") },
+        title = { Text(stringResource(Res.string.plan_scope_title, title)) },
         text = {
             Column(Modifier.selectableGroup()) {
-                if (allowThisOnly) ScopeRow("This time only") { onPick(EventScope.THIS) }
-                ScopeRow("This and following") { onPick(EventScope.FOLLOWING) }
-                ScopeRow("All times") { onPick(EventScope.ALL) }
+                if (allowThisOnly) ScopeRow(stringResource(Res.string.plan_scope_this)) { onPick(EventScope.THIS) }
+                ScopeRow(stringResource(Res.string.plan_scope_following)) { onPick(EventScope.FOLLOWING) }
+                ScopeRow(stringResource(Res.string.plan_scope_all)) { onPick(EventScope.ALL) }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) } },
     )
 }
 

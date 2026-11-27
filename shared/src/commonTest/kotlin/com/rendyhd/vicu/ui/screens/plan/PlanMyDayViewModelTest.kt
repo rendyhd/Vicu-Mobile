@@ -1,6 +1,10 @@
 package com.rendyhd.vicu.ui.screens.plan
 
 import com.rendyhd.vicu.calendar.CalendarPrefsStore
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.plan_day_moved_today
+import com.rendyhd.vicu.resources.plan_day_no_suggestions
 import com.rendyhd.vicu.calendar.NoDeviceCalendars
 import com.rendyhd.vicu.calendar.PlanCalendars
 import com.rendyhd.vicu.ai.organize.PlanCanWait
@@ -235,7 +239,7 @@ class PlanMyDayViewModelTest {
         assertEquals(dateOnly(today), written.dueDate)
         assertTrue(noDate(written.startDate))
         assertTrue(noDate(written.endDate))
-        assertEquals("Moved to today", rig.vm.uiState.value.leftoverRows.single().handled)
+        assertEquals(UiText.Res(Res.string.plan_day_moved_today), rig.vm.uiState.value.leftoverRows.single().handled)
     }
 
     @Test
@@ -641,8 +645,8 @@ class PlanMyDayViewModelTest {
         rig.open(this)
 
         val state = rig.vm.uiState.value
-        assertEquals("No suggestions: down", state.failure)
-        assertEquals(listOf("No suggestions: down"), rig.said)
+        assertEquals(UiText.Res(Res.string.plan_day_no_suggestions, "down"), state.failure)
+        assertEquals(listOf("plan_day_no_suggestions"), rig.said)
         assertFalse(state.asking)
         assertEquals(8 * 60, state.draft.placed.single().start)
         assertEquals(30, state.lengths[1])

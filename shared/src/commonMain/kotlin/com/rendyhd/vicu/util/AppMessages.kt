@@ -78,8 +78,8 @@ class AppMessages {
      * Posts a message from the catalog with an action from the catalog (the completion toast's
      * "Completed" and "Undo"), for [durationMillis] when given.
      */
-    fun post(message: UiText, action: UiText, durationMillis: Long? = null, onAction: () -> Unit) {
-        channel.trySend(AppMessage(message, action, onAction, durationMillis))
+    fun post(message: UiText, action: UiText, durationMillis: Long? = null, openTaskId: Long? = null, onAction: () -> Unit) {
+        channel.trySend(AppMessage(message, action, onAction, durationMillis, openTaskId))
     }
 
     /** Posts a message from the catalog. */

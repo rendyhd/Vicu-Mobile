@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.screens.plan
 
+import androidx.compose.runtime.Composable
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.plan_totals
+import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.domain.model.OccurrenceStatus
 import com.rendyhd.vicu.domain.model.RoutineDay
 import com.rendyhd.vicu.domain.model.Task
@@ -123,9 +127,21 @@ internal fun busyLength(busy: List<BusyRange>): Int {
 
 const val PLAN_STRIP_DAYS = 7
 
-/** "45m planned · 4h 20m free", the same as the desktop's totals. */
+/**
+ * "45m planned · 4h 20m free", the same as the desktop's totals. The English text, for tests and
+ * code with no screen; a screen reads [planTotalsLabel], which is in the reader's language.
+ */
 fun planTotalsText(plannedMinutes: Int, freeMinutes: Int): String =
     "${PlannerTimeline.formatLength(plannedMinutes)} planned · ${PlannerTimeline.formatLength(freeMinutes)} free"
+
+/** The totals line in the language in use. */
+@Composable
+fun planTotalsLabel(plannedMinutes: Int, freeMinutes: Int): String =
+    stringResource(
+        Res.string.plan_totals,
+        PlannerTimeline.formatLength(plannedMinutes),
+        PlannerTimeline.formatLength(freeMinutes),
+    )
 
 /** A day's routines as pills at their times; a skipped one has nothing left to show. */
 fun routinesOnTimeline(day: RoutineDay): List<TimelineRoutine> = day.occurrences

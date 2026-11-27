@@ -67,6 +67,25 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_close
+import com.rendyhd.vicu.resources.common_clear
+import com.rendyhd.vicu.resources.plan_drawer_another_project
+import com.rendyhd.vicu.resources.plan_drawer_back
+import com.rendyhd.vicu.resources.plan_drawer_choose_list
+import com.rendyhd.vicu.resources.plan_drawer_choose_project
+import com.rendyhd.vicu.resources.plan_drawer_filter
+import com.rendyhd.vicu.resources.plan_drawer_find_project
+import com.rendyhd.vicu.resources.plan_drawer_no_match
+import com.rendyhd.vicu.resources.plan_drawer_no_match_dot
+import com.rendyhd.vicu.resources.plan_drawer_nothing
+import com.rendyhd.vicu.resources.plan_drawer_pick_time
+import com.rendyhd.vicu.resources.plan_drawer_project
+import com.rendyhd.vicu.resources.plan_drawer_projects
+import com.rendyhd.vicu.resources.plan_drawer_stop_filter
+import com.rendyhd.vicu.resources.plan_drawer_tasks_from
+import com.rendyhd.vicu.resources.plan_drawer_tasks_to_plan
+import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
 import com.rendyhd.vicu.util.DateContext
@@ -109,6 +128,7 @@ internal fun PlanDrawer(
     val filterFocus = remember { FocusRequester() }
     // A filter still set from the last visit shows its field, or the list would be short for no reason.
     val showFilter = filtering || state.filter.isNotBlank()
+    val tasksToPlanDesc = stringResource(Res.string.plan_drawer_tasks_to_plan)
 
     Surface(
         modifier = modifier.fillMaxHeight(),
@@ -117,23 +137,25 @@ internal fun PlanDrawer(
     ) {
         Row(modifier = Modifier.fillMaxHeight()) {
             VerticalDivider()
-            Column(modifier = Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = "Tasks to plan" }) {
+            Column(modifier = Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = tasksToPlanDesc }) {
                 if (choosing) {
                     Row(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(onClick = { choosing = false }) {
-                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back to the tasks")
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(Res.string.plan_drawer_back))
                         }
                         Text(
-                            text = "Choose a project",
+                            text = stringResource(Res.string.plan_drawer_choose_project),
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
+                        IconButton(onClick = onClose) {
+                            Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.common_close))
+                        }
                     }
                     SourceList(
                         state = state,
@@ -166,20 +188,22 @@ internal fun PlanDrawer(
                     ) {
                         Icon(
                             Icons.Outlined.Search,
-                            contentDescription = "Filter these tasks",
+                            contentDescription = stringResource(Res.string.plan_drawer_filter),
                             tint = if (showFilter) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                         )
                     }
-                    IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
+                    IconButton(onClick = onClose) {
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.common_close))
+                    }
                 }
 
                 if (showFilter) {
                     DrawerField(
                         value = state.filter,
                         onValueChange = onFilter,
-                        placeholder = "Filter these tasks",
+                        placeholder = stringResource(Res.string.plan_drawer_filter),
                         focusRequester = filterFocus,
-                        clearLabel = "Stop filtering",
+                        clearLabel = stringResource(Res.string.plan_drawer_stop_filter),
                         onClear = {
                             onFilter("")
                             filtering = false
@@ -195,7 +219,11 @@ internal fun PlanDrawer(
                     if (listed.isEmpty()) {
                         item(key = "empty") {
                             Text(
-                                text = if (state.filter.isBlank()) "Nothing to plan here" else "Nothing with that name",
+                                text = if (state.filter.isBlank()) {
+                                    stringResource(Res.string.plan_drawer_nothing)
+                                } else {
+                                    stringResource(Res.string.plan_drawer_no_match)
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(16.dp),
@@ -221,7 +249,7 @@ internal fun PlanDrawer(
                 state.content?.let {
                     HorizontalDivider()
                     Text(
-                        text = planTotalsText(it.plannedMinutes, it.freeMinutes),
+                        text = planTotalsLabel(it.plannedMinutes, it.freeMinutes),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -247,14 +275,15 @@ private fun SourcePicker(
 ) {
     var open by remember { mutableStateOf(false) }
     val count = state.sourceCounts[state.source.key] ?: state.listedCount
+    val tasksFromDesc = stringResource(Res.string.plan_drawer_tasks_from, sourceLabel, count)
     Box(modifier = modifier) {
         Row(
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clip(MaterialTheme.shapes.small)
-                .clickable(onClickLabel = "Choose another list", role = Role.DropdownList) { open = true }
+                .clickable(onClickLabel = stringResource(Res.string.plan_drawer_choose_list), role = Role.DropdownList) { open = true }
                 .padding(start = 8.dp, end = 4.dp)
-                .semantics { contentDescription = "Tasks from $sourceLabel, $count" },
+                .semantics { contentDescription = tasksFromDesc },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -318,7 +347,15 @@ private fun SourcePicker(
             HorizontalDivider()
             DropdownMenuItem(
                 // The header already names the project on show; this is the way to any other.
-                text = { Text(if (state.source is PlanSource.Project) "Another project" else "A project") },
+                text = {
+                    Text(
+                        if (state.source is PlanSource.Project) {
+                            stringResource(Res.string.plan_drawer_another_project)
+                        } else {
+                            stringResource(Res.string.plan_drawer_project)
+                        },
+                    )
+                },
                 leadingIcon = { Spacer(Modifier.size(20.dp)) },
                 trailingIcon = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                 onClick = {
@@ -341,7 +378,7 @@ private fun DrawerField(
     placeholder: String,
     modifier: Modifier = Modifier,
     focusRequester: FocusRequester? = null,
-    clearLabel: String = "Clear",
+    clearLabel: String? = null,
     onClear: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -384,7 +421,11 @@ private fun DrawerField(
                 }
                 if (onClear != null) {
                     IconButton(onClick = onClear, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.Outlined.Close, contentDescription = clearLabel, modifier = Modifier.size(18.dp))
+                        Icon(
+                            Icons.Outlined.Close,
+                            contentDescription = clearLabel ?: stringResource(Res.string.common_clear),
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                 }
             }
@@ -439,7 +480,7 @@ private fun PlanTaskRow(
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
                 .onGloballyPositioned { coords = it }
-                .clickable(onClickLabel = "Pick a time") { onPick() }
+                .clickable(onClickLabel = stringResource(Res.string.plan_drawer_pick_time)) { onPick() }
                 .then(
                     if (canDrag) {
                         // Inside the click, so the end of a drag is no tap.
@@ -506,11 +547,11 @@ private fun SourceList(
         DrawerField(
             value = query,
             onValueChange = { query = it },
-            placeholder = "Find a project",
+            placeholder = stringResource(Res.string.plan_drawer_find_project),
             modifier = Modifier.padding(horizontal = 12.dp),
         )
         LazyColumn(modifier = Modifier.weight(1f).padding(top = 4.dp)) {
-            if (rows.isNotEmpty()) item(key = "projects") { SourceHeader("Projects") }
+            if (rows.isNotEmpty()) item(key = "projects") { SourceHeader(stringResource(Res.string.plan_drawer_projects)) }
             items(rows, key = { "project_${it.project.id}" }) { row ->
                 SourceRow(
                     label = row.project.title,
@@ -522,7 +563,7 @@ private fun SourceList(
             if (rows.isEmpty()) {
                 item(key = "none") {
                     Text(
-                        text = "Nothing with that name.",
+                        text = stringResource(Res.string.plan_drawer_no_match_dot),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp),

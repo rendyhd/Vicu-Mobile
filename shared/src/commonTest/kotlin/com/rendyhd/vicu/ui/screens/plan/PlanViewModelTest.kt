@@ -1,6 +1,9 @@
 package com.rendyhd.vicu.ui.screens.plan
 
 import com.rendyhd.vicu.calendar.CalendarPrefsStore
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.plan_events_imported
 import com.rendyhd.vicu.calendar.NoDeviceCalendars
 import com.rendyhd.vicu.calendar.PlanCalendars
 import com.rendyhd.vicu.data.local.NotificationPrefsStore
@@ -226,7 +229,7 @@ class PlanViewModelTest {
         runCurrent()
 
         assertTrue(rig.tasks.updates.isEmpty())
-        assertEquals(PlanViewModel.PAST_DAY, rig.messages.messages.first().text)
+        assertEquals(PlanViewModel.PAST_DAY, rig.messages.messages.first().content)
         rig.authScope.cancel()
     }
 
@@ -298,7 +301,7 @@ class PlanViewModelTest {
         assertEquals(dateOnly(LocalDate(2026, 10, 9)), rig.last(1).dueDate)
         assertEquals(LocalDate(2026, 10, 9), rig.vm.uiState.value.selectedDay)
         val moved = messages.last()
-        assertTrue(moved.text.startsWith("Moved to"), moved.text)
+        assertEquals("plan_msg_moved_to", moved.text)
 
         moved.onAction!!.invoke()
         runCurrent()
@@ -335,7 +338,7 @@ class PlanViewModelTest {
 
         assertEquals(dateOnly(today), rig.last(1).dueDate)
         val said = messages.last()
-        assertTrue(said.text.startsWith("Planned for") && "Due date moved from" in said.text, said.text)
+        assertEquals("plan_msg_planned_for", said.text)
 
         said.onAction!!.invoke()
         runCurrent()
@@ -640,7 +643,7 @@ class PlanViewModelTest {
             ),
             entries.filterKeys { it != "event.mine" }.values.toSet(),
         )
-        assertEquals("Imported 2 events", said.last().text)
+        assertEquals(UiText.Plural(Res.plurals.plan_events_imported, 2), said.last().content)
         // Both are on today's timeline, and their busy time shows on the strip.
         assertEquals(2, rig.vm.uiState.value.content?.events.orEmpty().size)
         assertEquals(75, rig.vm.uiState.value.strip.first { it.day == today }.eventMinutes)

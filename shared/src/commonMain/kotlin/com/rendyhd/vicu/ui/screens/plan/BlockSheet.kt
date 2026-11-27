@@ -36,6 +36,28 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.plan_action_open_task
+import com.rendyhd.vicu.resources.plan_action_remove_time
+import com.rendyhd.vicu.resources.plan_block_add
+import com.rendyhd.vicu.resources.plan_block_day
+import com.rendyhd.vicu.resources.plan_block_due
+import com.rendyhd.vicu.resources.plan_block_earlier
+import com.rendyhd.vicu.resources.plan_block_earlier_desc
+import com.rendyhd.vicu.resources.plan_block_length
+import com.rendyhd.vicu.resources.plan_block_later
+import com.rendyhd.vicu.resources.plan_block_later_desc
+import com.rendyhd.vicu.resources.plan_block_longer
+import com.rendyhd.vicu.resources.plan_block_longer_desc
+import com.rendyhd.vicu.resources.plan_block_move
+import com.rendyhd.vicu.resources.plan_block_move_to_date
+import com.rendyhd.vicu.resources.plan_block_move_to_day
+import com.rendyhd.vicu.resources.plan_block_pick_date
+import com.rendyhd.vicu.resources.plan_block_range_length
+import com.rendyhd.vicu.resources.plan_block_shorter
+import com.rendyhd.vicu.resources.plan_block_shorter_desc
+import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.ui.components.picker.MonthCalendar
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
@@ -82,6 +104,10 @@ internal fun BlockSheet(
     val block = TimeBlocks.blockOf(task, clock.zone)
     val hasDueTime = !DueDates.isDateOnly(task.dueDate, clock.zone) && DueDates.localDateOf(task.dueDate, clock.zone) != null
     var pickingDay by remember { mutableStateOf(false) }
+    val shorterDesc = stringResource(Res.string.plan_block_shorter_desc)
+    val longerDesc = stringResource(Res.string.plan_block_longer_desc)
+    val earlierDesc = stringResource(Res.string.plan_block_earlier_desc)
+    val laterDesc = stringResource(Res.string.plan_block_later_desc)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -129,13 +155,16 @@ internal fun BlockSheet(
                     format,
                 )
                 Text(
-                    text = "$range · ${PlannerTimeline.formatLength(block.minutes)}",
+                    text = stringResource(Res.string.plan_block_range_length, range, PlannerTimeline.formatLength(block.minutes)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else if (hasDueTime) {
                 Text(
-                    text = "Due ${DateDisplay.formatDue(DateContext.ROW, task.dueDate, clock.date, clock.zone, format)}",
+                    text = stringResource(
+                        Res.string.plan_block_due,
+                        DateDisplay.formatDue(DateContext.ROW, task.dueDate, clock.date, clock.zone, format),
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -144,7 +173,7 @@ internal fun BlockSheet(
             if (block != null && canChange && onMoveToDay != null && pickingDay) {
                 // Pick a date: the calendar takes the sheet until a day is chosen.
                 Text(
-                    text = "Move to a day",
+                    text = stringResource(Res.string.plan_block_move_to_day),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp),
@@ -157,7 +186,7 @@ internal fun BlockSheet(
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { pickingDay = false }) { Text("Cancel") }
+                    TextButton(onClick = { pickingDay = false }) { Text(stringResource(Res.string.common_cancel)) }
                 }
                 return@Column
             }
@@ -165,7 +194,7 @@ internal fun BlockSheet(
             if (block != null && canChange && onMoveToDay != null) {
                 // The same times on another day (contract 16.2); the next days, then any date.
                 Text(
-                    text = "Day",
+                    text = stringResource(Res.string.plan_block_day),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp),
@@ -179,19 +208,23 @@ internal fun BlockSheet(
                         } else {
                             DateDisplay.formatWeekdayDay(day, format)
                         }
+                        val moveToDesc = stringResource(
+                            Res.string.plan_block_move_to_date,
+                            DateDisplay.formatWeekdayDate(day, clock.date, format),
+                        )
                         FilterChip(
                             selected = block.day == day,
                             onClick = { if (block.day != day) onMoveToDay(day) },
                             label = { Text(label) },
                             modifier = Modifier.semantics {
-                                contentDescription = "Move to ${DateDisplay.formatWeekdayDate(day, clock.date, format)}"
+                                contentDescription = moveToDesc
                             },
                         )
                     }
                     FilterChip(
                         selected = false,
                         onClick = { pickingDay = true },
-                        label = { Text("Pick a date") },
+                        label = { Text(stringResource(Res.string.plan_block_pick_date)) },
                         leadingIcon = { Icon(Icons.Outlined.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     )
                 }
@@ -199,7 +232,7 @@ internal fun BlockSheet(
 
             if (block != null && canChange && canPlace) {
                 Text(
-                    text = "Length",
+                    text = stringResource(Res.string.plan_block_length),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp),
@@ -216,15 +249,15 @@ internal fun BlockSheet(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { onSetLength(maxOf(TimeBlocks.STEP_MINUTES, block.minutes - TimeBlocks.STEP_MINUTES)) },
-                        modifier = Modifier.semantics { contentDescription = "15 minutes shorter" },
-                    ) { Text("Shorter") }
+                        modifier = Modifier.semantics { contentDescription = shorterDesc },
+                    ) { Text(stringResource(Res.string.plan_block_shorter)) }
                     OutlinedButton(
                         onClick = { onSetLength(block.minutes + TimeBlocks.STEP_MINUTES) },
-                        modifier = Modifier.semantics { contentDescription = "15 minutes longer" },
-                    ) { Text("Longer") }
+                        modifier = Modifier.semantics { contentDescription = longerDesc },
+                    ) { Text(stringResource(Res.string.plan_block_longer)) }
                 }
                 Text(
-                    text = "Move",
+                    text = stringResource(Res.string.plan_block_move),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp),
@@ -232,12 +265,12 @@ internal fun BlockSheet(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { onNudge(-TimeBlocks.STEP_MINUTES) },
-                        modifier = Modifier.semantics { contentDescription = "15 minutes earlier" },
-                    ) { Text("Earlier") }
+                        modifier = Modifier.semantics { contentDescription = earlierDesc },
+                    ) { Text(stringResource(Res.string.plan_block_earlier)) }
                     OutlinedButton(
                         onClick = { onNudge(TimeBlocks.STEP_MINUTES) },
-                        modifier = Modifier.semantics { contentDescription = "15 minutes later" },
-                    ) { Text("Later") }
+                        modifier = Modifier.semantics { contentDescription = laterDesc },
+                    ) { Text(stringResource(Res.string.plan_block_later)) }
                 }
             }
 
@@ -247,13 +280,13 @@ internal fun BlockSheet(
             ) {
                 if (block == null && hasDueTime && canChange && canPlace) {
                     TextButton(onClick = onAddBlock) {
-                        Text("Add ${PlannerTimeline.formatLength(defaultLength)} block")
+                        Text(stringResource(Res.string.plan_block_add, PlannerTimeline.formatLength(defaultLength)))
                     }
                 }
                 if (block != null && canChange) {
-                    TextButton(onClick = onRemoveTime) { Text("Remove time") }
+                    TextButton(onClick = onRemoveTime) { Text(stringResource(Res.string.plan_action_remove_time)) }
                 }
-                TextButton(onClick = onOpenTask) { Text("Open task") }
+                TextButton(onClick = onOpenTask) { Text(stringResource(Res.string.plan_action_open_task)) }
             }
         }
     }

@@ -30,6 +30,21 @@ import com.rendyhd.vicu.ui.navigation.buildProjectTree
 import com.rendyhd.vicu.calendar.PlanCalendarDays
 import com.rendyhd.vicu.calendar.PlanCalendars
 import com.rendyhd.vicu.data.local.NotificationPrefsStore
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.plan_event_added
+import com.rendyhd.vicu.resources.plan_event_changed
+import com.rendyhd.vicu.resources.plan_event_deleted
+import com.rendyhd.vicu.resources.plan_event_skipped
+import com.rendyhd.vicu.resources.plan_events_imported
+import com.rendyhd.vicu.resources.plan_msg_added_inbox
+import com.rendyhd.vicu.resources.plan_msg_choose_inbox
+import com.rendyhd.vicu.resources.plan_msg_moved_to
+import com.rendyhd.vicu.resources.plan_msg_no_fit
+import com.rendyhd.vicu.resources.plan_msg_past_day
+import com.rendyhd.vicu.resources.plan_msg_planned_for
+import com.rendyhd.vicu.resources.plan_msg_view_only
 import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.util.CalendarEvent
 import com.rendyhd.vicu.util.CalendarEvents
@@ -416,7 +431,7 @@ class PlanViewModel(
     // --- Writing a block (contract 16.2) ---------------------------------------------------------
 
     /** Why a task cannot take a time now, or null. */
-    fun placingProblem(task: Task): String? {
+    fun placingProblem(task: Task): UiText? {
         val state = uiState.value
         return when {
             !state.canPlace -> PAST_DAY
@@ -453,7 +468,7 @@ class PlanViewModel(
         val busy = TimeBlocks.busyOfDay(state.content?.blocks.orEmpty().map { it.task }, day, state.zone) + events
         val slot = TimeBlocks.nextFreeSlot(time.now(), day, state.hours, length, busy, state.zone)
         if (slot == null) {
-            appMessages.post("Nothing fits in the free time left.")
+            appMessages.post(UiText.Res(Res.string.plan_msg_no_fit))
             return false
         }
         placeAt(task, slot)
@@ -508,8 +523,8 @@ class PlanViewModel(
             showDay(day)
             val today = state.today ?: day
             appMessages.post(
-                message = "Moved to ${DateDisplay.formatWeekdayDate(day, today, format)}",
-                actionLabel = "Undo",
+                UiText.Res(Res.string.plan_msg_moved_to, DateDisplay.formatWeekdayDate(day, today, format)),
+                UiText.Res(Res.string.common_undo),
             ) { restore(current) }
         }
     }
@@ -598,8 +613,8 @@ class PlanViewModel(
         val planned = DateDisplay.formatWeekdayDate(to, today, format)
         val was = DateDisplay.formatWeekdayDate(from, today, format)
         appMessages.post(
-            message = "Planned for $planned. Due date moved from $was",
-            actionLabel = "Undo",
+            UiText.Res(Res.string.plan_msg_planned_for, planned, was),
+            UiText.Res(Res.string.common_undo),
         ) { restore(before) }
     }
 
@@ -634,7 +649,7 @@ class PlanViewModel(
         viewModelScope.launch {
             val inbox = authManager.inboxProjectId.first()
             if (inbox == null) {
-                appMessages.post("Choose an Inbox project in Settings first.")
+                appMessages.post(UiText.Res(Res.string.plan_msg_choose_inbox))
                 return@launch
             }
             if (!state.collab.access(inbox).canWrite) {
@@ -656,8 +671,8 @@ class PlanViewModel(
                 ?.let { task = task.copy(reminders = listOf(it)) }
             when (val made = taskRepository.create(workMode?.forNewTask(task) ?: task)) {
                 is NetworkResult.Success -> appMessages.post(
-                    message = "Added to the Inbox",
-                    actionLabel = "Undo",
+                    UiText.Res(Res.string.plan_msg_added_inbox),
+                    UiText.Res(Res.string.common_undo),
                     openTaskId = made.data.id,
                 ) { viewModelScope.launch { appMessages.postIfRefused(taskRepository.delete(made.data.id), "undo the new task") } }
                 is NetworkResult.Error -> appMessages.post(made.message)
@@ -681,7 +696,7 @@ class PlanViewModel(
                 repeat = repeat,
             )
             val id = planCalendars.create(event)
-            appMessages.post(message = "Event added", actionLabel = "Undo") {
+            appMessages.post(UiText.Res(Res.string.plan_event_added), UiText.Res(Res.string.common_undo)) {
                 viewModelScope.launch { planCalendars.write(PlanEvents.delete(id)) }
             }
         }
@@ -705,7 +720,7 @@ class PlanViewModel(
         viewModelScope.launch {
             val (listed, before) = storedEvent(occurrence) ?: return@launch
             val writes = PlanEvents.change(listed, day, edit, scope, planCalendars.newId(), uiState.value.defaultLength)
-            writeEvents(writes, before, "Event changed")
+            writeEvents(writes, before, UiText.Res(Res.string.plan_event_changed))
         }
     }
 
@@ -727,7 +742,7 @@ class PlanViewModel(
             writeEvents(
                 PlanEvents.skip(listed, day),
                 before,
-                "Skipped ${listed.event.title} on ${DateDisplay.formatWeekdayDate(day, today, format)}",
+                UiText.Res(Res.string.plan_event_skipped, listed.event.title, DateDisplay.formatWeekdayDate(day, today, format)),
             )
         }
     }
@@ -736,7 +751,7 @@ class PlanViewModel(
     fun deleteEvent(occurrence: CalendarEvent) {
         viewModelScope.launch {
             val (listed, before) = storedEvent(occurrence) ?: return@launch
-            writeEvents(PlanEvents.delete(listed.id), before, "Event deleted")
+            writeEvents(PlanEvents.delete(listed.id), before, UiText.Res(Res.string.plan_event_deleted))
         }
     }
 
@@ -748,16 +763,15 @@ class PlanViewModel(
         if (events.isEmpty()) return
         viewModelScope.launch {
             val writes = IcsImport.writes(events) { planCalendars.newId() }
-            val message = if (events.size == 1) "Imported 1 event" else "Imported ${events.size} events"
-            writeEvents(writes, planCalendars.storedEvents(), message)
+            writeEvents(writes, planCalendars.storedEvents(), UiText.Plural(Res.plurals.plan_events_imported, events.size))
         }
     }
 
     /** Writes [writes] and offers Undo, which puts back each entry as it was stored. */
-    private suspend fun writeEvents(writes: Map<String, JsonElement?>, before: Map<String, JsonElement?>, message: String) {
+    private suspend fun writeEvents(writes: Map<String, JsonElement?>, before: Map<String, JsonElement?>, message: UiText) {
         planCalendars.write(writes)
         val undo = PlanEvents.undo(writes, before)
-        appMessages.post(message = message, actionLabel = "Undo") {
+        appMessages.post(message, UiText.Res(Res.string.common_undo)) {
             viewModelScope.launch { planCalendars.write(undo) }
         }
     }
@@ -837,11 +851,11 @@ class PlanViewModel(
     /** How the screen phrases dates, for the messages written here. */
     var format: DateDisplayFormat = DateDisplayFormat.system(is24Hour = true)
 
-    fun postMessage(text: String) = appMessages.post(text)
+    fun postMessage(text: UiText) = appMessages.post(text)
 
     companion object {
-        const val PAST_DAY = "A task cannot be planned on a past day."
-        const val VIEW_ONLY = "You can only view this project."
+        val PAST_DAY: UiText = UiText.Res(Res.string.plan_msg_past_day)
+        val VIEW_ONLY: UiText = UiText.Res(Res.string.plan_msg_view_only)
 
         /** Every project with its subprojects, the Inbox left out: it is a list of its own. */
         internal fun projectRows(projects: List<Project>, inboxId: Long?): List<PlanProjectRow> {

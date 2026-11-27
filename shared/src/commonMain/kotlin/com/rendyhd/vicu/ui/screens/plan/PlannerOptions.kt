@@ -29,6 +29,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rendyhd.vicu.data.local.BehaviorPrefs
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.plan_options_ask_at
+import com.rendyhd.vicu.resources.plan_options_ask_at_desc
+import com.rendyhd.vicu.resources.plan_options_default_length
+import com.rendyhd.vicu.resources.plan_options_default_length_help
+import com.rendyhd.vicu.resources.plan_options_hours
+import com.rendyhd.vicu.resources.plan_options_hours_end
+import com.rendyhd.vicu.resources.plan_options_hours_end_desc
+import com.rendyhd.vicu.resources.plan_options_hours_help
+import com.rendyhd.vicu.resources.plan_options_hours_start
+import com.rendyhd.vicu.resources.plan_options_hours_start_desc
+import com.rendyhd.vicu.resources.plan_options_hours_to
+import com.rendyhd.vicu.resources.plan_options_nudge
+import com.rendyhd.vicu.resources.plan_options_nudge_help
+import com.rendyhd.vicu.resources.plan_options_routines
+import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.data.local.BehaviorPrefsStore
 import com.rendyhd.vicu.data.local.RoutinePrefsStore
 import com.rendyhd.vicu.data.repository.PlannerPreferences
@@ -57,10 +73,13 @@ internal fun PlannerOptions(modifier: Modifier = Modifier) {
     val routinesOn by routineStore.enabled.collectAsStateWithLifecycle(true)
     var editing by remember { mutableStateOf<HoursEnd?>(null) }
     val format = LocalDateFormat.current
+    val hoursStartDesc = stringResource(Res.string.plan_options_hours_start_desc, hours.start)
+    val hoursEndDesc = stringResource(Res.string.plan_options_hours_end_desc, hours.end)
+    val askAtDesc = stringResource(Res.string.plan_options_ask_at_desc, behavior.plannerNudge.orEmpty())
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column {
-            Text("Default length", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(stringResource(Res.string.plan_options_default_length), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             FlowRow(
                 modifier = Modifier.padding(top = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -74,14 +93,14 @@ internal fun PlannerOptions(modifier: Modifier = Modifier) {
                 }
             }
             Text(
-                text = "What a task takes when you drop it on a time. Synced to your other devices.",
+                text = stringResource(Res.string.plan_options_default_length_help),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
         Column {
-            Text("Work hours", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(stringResource(Res.string.plan_options_hours), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             Row(
                 modifier = Modifier.padding(top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -89,16 +108,16 @@ internal fun PlannerOptions(modifier: Modifier = Modifier) {
             ) {
                 OutlinedButton(
                     onClick = { editing = HoursEnd.START },
-                    modifier = Modifier.semantics { contentDescription = "Work hours start, ${hours.start}" },
+                    modifier = Modifier.semantics { contentDescription = hoursStartDesc },
                 ) { Text(clockLabel(hours.start, format)) }
-                Text("to", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.plan_options_hours_to), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton(
                     onClick = { editing = HoursEnd.END },
-                    modifier = Modifier.semantics { contentDescription = "Work hours end, ${hours.end}" },
+                    modifier = Modifier.semantics { contentDescription = hoursEndDesc },
                 ) { Text(clockLabel(hours.end, format)) }
             }
             Text(
-                text = "Used for free time, Fit and Plan my day. Synced to your other devices.",
+                text = stringResource(Res.string.plan_options_hours_help),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -119,17 +138,17 @@ internal fun PlannerOptions(modifier: Modifier = Modifier) {
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Ask me to plan tomorrow", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(Res.string.plan_options_nudge), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Switch(checked = behavior.plannerNudge != null, onCheckedChange = null)
             }
             behavior.plannerNudge?.let { time ->
                 OutlinedButton(
                     onClick = { editing = HoursEnd.NUDGE },
-                    modifier = Modifier.semantics { contentDescription = "Ask at $time" },
+                    modifier = Modifier.semantics { contentDescription = askAtDesc },
                 ) { Text(clockLabel(time, format)) }
             }
             Text(
-                text = "One notification each evening on this device.",
+                text = stringResource(Res.string.plan_options_nudge_help),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -147,7 +166,7 @@ internal fun PlannerOptions(modifier: Modifier = Modifier) {
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Show routines on the timeline", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(Res.string.plan_options_routines), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Switch(checked = behavior.plannerShowRoutines, onCheckedChange = null)
             }
         }
@@ -162,9 +181,9 @@ internal fun PlannerOptions(modifier: Modifier = Modifier) {
         val minutes = TimeBlocks.clockMinutes(current)
         SummaryTimeDialog(
             title = when (end) {
-                HoursEnd.START -> "Work hours start"
-                HoursEnd.END -> "Work hours end"
-                HoursEnd.NUDGE -> "Ask at"
+                HoursEnd.START -> stringResource(Res.string.plan_options_hours_start)
+                HoursEnd.END -> stringResource(Res.string.plan_options_hours_end)
+                HoursEnd.NUDGE -> stringResource(Res.string.plan_options_ask_at)
             },
             initialHour = minutes / 60,
             initialMinute = minutes % 60,

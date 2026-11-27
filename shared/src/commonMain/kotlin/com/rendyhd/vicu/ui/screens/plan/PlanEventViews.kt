@@ -41,6 +41,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.plan_all_day
+import com.rendyhd.vicu.resources.plan_event_all_day_desc
+import com.rendyhd.vicu.resources.plan_event_desc_event
+import com.rendyhd.vicu.resources.plan_event_free
+import com.rendyhd.vicu.resources.plan_event_tentative
+import com.rendyhd.vicu.resources.plan_events_open
+import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.util.CalendarEvent
 import com.rendyhd.vicu.util.DateDisplay
 import com.rendyhd.vicu.util.DateDisplayFormat
@@ -56,21 +64,32 @@ private val EventTallEnough = 40.dp
 internal fun calendarColor(hex: String): Color = parseHexColor(hex) ?: Color(0xFF12A594)
 
 /** "10:00–10:30", or "All day". */
+@Composable
 internal fun eventTimeText(event: CalendarEvent, zone: TimeZone, format: DateDisplayFormat): String =
-    if (event.allDay) "All day" else DateDisplay.formatBlockRange(event.start.toLocalDateTime(zone), event.end.toLocalDateTime(zone), format)
+    if (event.allDay) {
+        stringResource(Res.string.plan_all_day)
+    } else {
+        DateDisplay.formatBlockRange(event.start.toLocalDateTime(zone), event.end.toLocalDateTime(zone), format)
+    }
 
 /**
  * What a screen reader says for an event: the title (or "Busy"), the time, the place, and
  * "Tentative" or "Free" when they apply (design-system 4.2).
  */
-internal fun eventDescription(event: CalendarEvent, timeText: String): String = buildList {
-    add(event.title)
-    add(timeText)
-    event.location?.let { add(it) }
-    if (event.tentative) add("Tentative")
-    if (!event.busy) add("Free")
-    add("event")
-}.joinToString(", ")
+@Composable
+internal fun eventDescription(event: CalendarEvent, timeText: String): String {
+    val tentative = stringResource(Res.string.plan_event_tentative)
+    val free = stringResource(Res.string.plan_event_free)
+    val kind = stringResource(Res.string.plan_event_desc_event)
+    return buildList {
+        add(event.title)
+        add(timeText)
+        event.location?.let { add(it) }
+        if (event.tentative) add(tentative)
+        if (!event.busy) add(free)
+        add(kind)
+    }.joinToString(", ")
+}
 
 /** Diagonal stripes of the calendar colour at 135 degrees, 6 dp each (design-system 4.2). */
 private fun Modifier.eventStripes(color: Color, strong: Float, weak: Float): Modifier = drawBehind {
@@ -121,22 +140,26 @@ internal fun TimelineEventView(
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.small
     val tall = height >= EventTallEnough
+    val tentativeText = stringResource(Res.string.plan_event_tentative)
+    val freeText = stringResource(Res.string.plan_event_free)
     val line2 = buildList {
         add(timeText)
         event.location?.let { add(it) }
-        if (event.tentative) add("Tentative")
-        if (!event.busy) add("Free")
+        if (event.tentative) add(tentativeText)
+        if (!event.busy) add(freeText)
     }.joinToString(" · ")
+    val description = eventDescription(event, timeText)
+    val openLabel = stringResource(Res.string.plan_events_open)
     Row(
         modifier = modifier
             .clip(shape)
             .background(colors.background)
             .eventStripes(color, if (event.busy) 0.16f else 0.08f, if (event.busy) 0.08f else 0.04f)
             .eventOutline(if (lifted) color else colors.outlineVariant, event.tentative, shape, if (lifted) 2.dp else 1.dp)
-            .clickable(onClickLabel = "Open") { onClick() }
+            .clickable(onClickLabel = openLabel) { onClick() }
             .then(gestures)
             .semantics {
-                contentDescription = eventDescription(event, timeText)
+                contentDescription = description
                 role = Role.Button
             }
             .padding(end = 4.dp),
@@ -179,6 +202,8 @@ internal fun AllDayEventChip(
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.small
+    val description = eventDescription(event, stringResource(Res.string.plan_event_all_day_desc))
+    val openLabel = stringResource(Res.string.plan_events_open)
     Row(
         modifier = modifier
             .heightIn(min = 40.dp)
@@ -186,8 +211,8 @@ internal fun AllDayEventChip(
             .background(colors.background)
             .background(color.copy(alpha = 0.14f))
             .border(1.dp, color, shape)
-            .then(if (onClick != null) Modifier.clickable(onClickLabel = "Open") { onClick() } else Modifier)
-            .semantics { contentDescription = eventDescription(event, "all day") }
+            .then(if (onClick != null) Modifier.clickable(onClickLabel = openLabel) { onClick() } else Modifier)
+            .semantics { contentDescription = description }
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

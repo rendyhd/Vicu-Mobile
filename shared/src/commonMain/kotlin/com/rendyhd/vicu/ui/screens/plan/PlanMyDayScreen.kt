@@ -97,10 +97,76 @@ import com.rendyhd.vicu.util.PlanDay
 import com.rendyhd.vicu.util.PlannerNudge
 import com.rendyhd.vicu.util.PlannerTimeline
 import com.rendyhd.vicu.util.TimeBlocks
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_back
+import com.rendyhd.vicu.resources.common_done
+import com.rendyhd.vicu.resources.plan_day_accept
+import com.rendyhd.vicu.resources.plan_day_action_desc
+import com.rendyhd.vicu.resources.plan_day_any_time
+import com.rendyhd.vicu.resources.plan_day_arrange
+import com.rendyhd.vicu.resources.plan_day_arrange_note
+import com.rendyhd.vicu.resources.plan_day_arrange_note_kept
+import com.rendyhd.vicu.resources.plan_day_ask_again
+import com.rendyhd.vicu.resources.plan_day_asking
+import com.rendyhd.vicu.resources.plan_day_assistant_desc
+import com.rendyhd.vicu.resources.plan_day_assistant_order
+import com.rendyhd.vicu.resources.plan_day_coming_up
+import com.rendyhd.vicu.resources.plan_day_draft_line
+import com.rendyhd.vicu.resources.plan_day_exit
+import com.rendyhd.vicu.resources.plan_day_first_free
+import com.rendyhd.vicu.resources.plan_day_free_hours
+import com.rendyhd.vicu.resources.plan_day_free_hours_now
+import com.rendyhd.vicu.resources.plan_day_from_project
+import com.rendyhd.vicu.resources.plan_day_give_time
+import com.rendyhd.vicu.resources.plan_day_give_time_desc
+import com.rendyhd.vicu.resources.plan_day_inbox
+import com.rendyhd.vicu.resources.plan_day_leftovers_note
+import com.rendyhd.vicu.resources.plan_day_length_desc
+import com.rendyhd.vicu.resources.plan_day_meter_line
+import com.rendyhd.vicu.resources.plan_day_meter_tasks
+import com.rendyhd.vicu.resources.plan_day_move
+import com.rendyhd.vicu.resources.plan_day_move_to
+import com.rendyhd.vicu.resources.plan_day_move_to_reason
+import com.rendyhd.vicu.resources.plan_day_next
+import com.rendyhd.vicu.resources.plan_day_no_date
+import com.rendyhd.vicu.resources.plan_day_no_slot
+import com.rendyhd.vicu.resources.plan_day_no_time
+import com.rendyhd.vicu.resources.plan_day_no_time_desc
+import com.rendyhd.vicu.resources.plan_day_no_time_today
+import com.rendyhd.vicu.resources.plan_day_no_time_tomorrow
+import com.rendyhd.vicu.resources.plan_day_none
+import com.rendyhd.vicu.resources.plan_day_nothing_left
+import com.rendyhd.vicu.resources.plan_day_nothing_open
+import com.rendyhd.vicu.resources.plan_day_nothing_yet
+import com.rendyhd.vicu.resources.plan_day_nudge
+import com.rendyhd.vicu.resources.plan_day_over
+import com.rendyhd.vicu.resources.plan_day_pick_one
+import com.rendyhd.vicu.resources.plan_day_planned_today
+import com.rendyhd.vicu.resources.plan_day_planned_tomorrow
+import com.rendyhd.vicu.resources.plan_day_earlier
+import com.rendyhd.vicu.resources.plan_day_later
+import com.rendyhd.vicu.resources.plan_day_ready_summary
+import com.rendyhd.vicu.resources.plan_day_remind
+import com.rendyhd.vicu.resources.plan_day_step_arrange
+import com.rendyhd.vicu.resources.plan_day_step_choose
+import com.rendyhd.vicu.resources.plan_day_step_leftovers
+import com.rendyhd.vicu.resources.plan_day_step_ready
+import com.rendyhd.vicu.resources.plan_day_step_of
+import com.rendyhd.vicu.resources.plan_day_suggested
+import com.rendyhd.vicu.resources.plan_day_title
+import com.rendyhd.vicu.resources.plan_day_today
+import com.rendyhd.vicu.resources.plan_day_tomorrow
+import com.rendyhd.vicu.resources.plan_day_undo_all
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.resources.plan_day_apply_suggestions
 import com.rendyhd.vicu.util.PlanEvents
 import com.rendyhd.vicu.util.parseHexColor
 import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
@@ -109,6 +175,18 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private val ChipShape = RoundedCornerShape(8.dp)
 private val RowShape = RoundedCornerShape(10.dp)
+
+/** The name of the day a session plans, as a heading. */
+@Composable
+private fun sessionDayName(day: LocalDate, today: LocalDate): String =
+    stringResource(if (day == today) Res.string.plan_day_today else Res.string.plan_day_tomorrow)
+
+private val PlanStepNames: List<StringResource> = listOf(
+    Res.string.plan_day_step_leftovers,
+    Res.string.plan_day_step_choose,
+    Res.string.plan_day_step_arrange,
+    Res.string.plan_day_step_ready,
+)
 
 /**
  * Plan my day on a phone (design M5, contract 14.10): the same four steps as the desktop, one at a
@@ -136,10 +214,10 @@ fun PlanMyDayScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Plan my day", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(stringResource(Res.string.plan_day_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Exit Plan my day")
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.plan_day_exit))
                     }
                 },
                 actions = {
@@ -173,11 +251,12 @@ fun PlanMyDayScreen(
 /** The suggestions' switch: on while Ask is set up, off sends and shows nothing. */
 @Composable
 private fun AssistantSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
+    val description = stringResource(Res.string.plan_day_assistant_desc)
     Row(
         modifier = Modifier
             .heightIn(min = 48.dp)
             .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
-            .semantics { contentDescription = "Assistant suggestions" }
+            .semantics { contentDescription = description }
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -197,7 +276,7 @@ private fun SessionHeader(state: PlanMyDayUiState, onDay: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            PLAN_STEPS.indices.forEach { index ->
+            (0 until PLAN_STEP_COUNT).forEach { index ->
                 Box(
                     Modifier
                         .weight(1f)
@@ -209,12 +288,18 @@ private fun SessionHeader(state: PlanMyDayUiState, onDay: (Int) -> Unit) {
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "${state.step + 1} of ${PLAN_STEPS.size} · ${PLAN_STEPS[state.step]}",
+                text = stringResource(
+                    Res.string.plan_day_step_of,
+                    state.step + 1,
+                    PLAN_STEP_COUNT,
+                    stringResource(PlanStepNames[state.step]),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            listOf("Today", "Tomorrow").forEachIndexed { offset, label ->
+            listOf(Res.string.plan_day_today, Res.string.plan_day_tomorrow).forEachIndexed { offset, labelRes ->
+                val label = stringResource(labelRes)
                 val selected = state.day != null && state.today != null &&
                     state.day == state.today.plus(offset, DateTimeUnit.DAY)
                 val enabled = state.step <= STEP_CHOOSE
@@ -256,11 +341,11 @@ private fun SessionButtons(step: Int, busy: Boolean, onBack: () -> Unit, onNext:
     ) {
         if (step > STEP_LEFTOVERS) {
             OutlinedButton(onClick = onBack, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                Text("Back")
+                Text(stringResource(Res.string.common_back))
             }
         }
         Button(onClick = onNext, enabled = !busy, modifier = Modifier.weight(2f).heightIn(min = 48.dp)) {
-            Text(listOf("Next", "Arrange", "Accept the plan")[step])
+            Text(stringResource(listOf(Res.string.plan_day_next, Res.string.plan_day_arrange, Res.string.plan_day_accept)[step]))
         }
     }
 }
@@ -384,10 +469,10 @@ private fun TaskMeta(task: Task, state: PlanMyDayUiState) {
 // --- Step 1: Leftovers -----------------------------------------------------------------------------
 
 private val LeftoverButtons = listOf(
-    LeftoverAction.TODAY to "Today",
-    LeftoverAction.TOMORROW to "Tomorrow",
-    LeftoverAction.NO_DATE to "No date",
-    LeftoverAction.DONE to "Done",
+    LeftoverAction.TODAY to Res.string.plan_day_today,
+    LeftoverAction.TOMORROW to Res.string.plan_day_tomorrow,
+    LeftoverAction.NO_DATE to Res.string.plan_day_no_date,
+    LeftoverAction.DONE to Res.string.common_done,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -401,7 +486,7 @@ private fun LeftoversStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel
     ) {
         item(key = "note") {
             Text(
-                text = "Unfinished tasks from before. Nothing moves on its own: decide each one, or skip.",
+                text = stringResource(Res.string.plan_day_leftovers_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )
@@ -409,7 +494,7 @@ private fun LeftoversStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel
         if (state.assistantActive && state.asking) {
             item(key = "asking") {
                 Text(
-                    text = "Asking for suggestions…",
+                    text = stringResource(Res.string.plan_day_asking),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -419,7 +504,11 @@ private fun LeftoversStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel
         if (state.assistantActive && state.suggestedLeftovers.size > 1) {
             item(key = "apply") {
                 PlanChip(
-                    text = "Apply the ${state.suggestedLeftovers.size} suggestions",
+                    text = pluralStringResource(
+                        Res.plurals.plan_day_apply_suggestions,
+                        state.suggestedLeftovers.size,
+                        state.suggestedLeftovers.size,
+                    ),
                     onClick = viewModel::applySuggestions,
                     suggested = true,
                     leadingSpark = true,
@@ -429,7 +518,7 @@ private fun LeftoversStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel
         if (state.leftoverRows.isEmpty()) {
             item(key = "empty") {
                 Text(
-                    text = "Nothing left over.",
+                    text = stringResource(Res.string.plan_day_nothing_left),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
@@ -455,15 +544,16 @@ private fun LeftoversStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel
                 TaskMeta(row.task, state)
                 if (!row.reason.isNullOrEmpty()) WhyLine(row.reason)
                 if (row.handled != null) {
-                    Text(row.handled, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(row.handled.text(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        LeftoverButtons.forEach { (action, label) ->
+                        LeftoverButtons.forEach { (action, labelRes) ->
+                            val label = stringResource(labelRes)
                             PlanChip(
                                 text = label,
                                 onClick = { viewModel.doLeftover(row.task, action) },
                                 suggested = row.action == action,
-                                description = "$label: ${row.task.title}",
+                                description = stringResource(Res.string.plan_day_action_desc, label, row.task.title),
                             )
                         }
                     }
@@ -492,7 +582,7 @@ private fun ChooseStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
         if (state.onDay.isEmpty()) {
             item(key = "day-empty") {
                 Text(
-                    text = "Nothing yet.",
+                    text = stringResource(Res.string.plan_day_nothing_yet),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.padding(start = 4.dp),
@@ -502,7 +592,7 @@ private fun ChooseStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
         candidates("day", state.onDay, state, viewModel, reasons = true)
 
         if (state.suggestedAdds.isNotEmpty()) {
-            item(key = "suggested-heading") { GroupHeading("Suggested") }
+            item(key = "suggested-heading") { GroupHeading(stringResource(Res.string.plan_day_suggested)) }
             items(state.suggestedAdds, key = { "suggested-${it.first.id}" }) { (task, pick) ->
                 CandidateRow(task, state, viewModel, suggested = true, reason = pick.reason)
             }
@@ -510,13 +600,13 @@ private fun ChooseStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
 
         val inbox = state.inbox.filter { it.id !in suggestedIds }
         if (inbox.isNotEmpty()) {
-            item(key = "inbox-heading") { GroupHeading("Inbox") }
+            item(key = "inbox-heading") { GroupHeading(stringResource(Res.string.plan_day_inbox)) }
             candidates("inbox", inbox, state, viewModel)
         }
 
         val comingUp = state.comingUp.filter { it.id !in suggestedIds }
         if (comingUp.isNotEmpty()) {
-            item(key = "coming-heading") { GroupHeading("Coming up") }
+            item(key = "coming-heading") { GroupHeading(stringResource(Res.string.plan_day_coming_up)) }
             candidates("coming", comingUp, state, viewModel)
         }
 
@@ -524,7 +614,7 @@ private fun ChooseStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
         if (state.projectId != null && state.fromProject.isEmpty()) {
             item(key = "project-empty") {
                 Text(
-                    text = "Nothing else open in this project.",
+                    text = stringResource(Res.string.plan_day_nothing_open),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.padding(start = 4.dp),
@@ -601,7 +691,7 @@ private fun LengthChip(task: Task, state: PlanMyDayUiState, onCycle: (Long) -> U
         text = length,
         onClick = { onCycle(task.id) },
         suggested = state.assistantActive && task.id in state.suggestedLengths,
-        description = "Length of ${task.title}: $length. Change it.",
+        description = stringResource(Res.string.plan_day_length_desc, task.title, length),
     )
 }
 
@@ -613,7 +703,7 @@ private fun Meter(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
     val day = state.day ?: return
     val today = state.today ?: return
     val fraction = (meter.toPlace.toFloat() / maxOf(1, meter.free)).coerceIn(0f, 1f)
-    val tasksText = if (meter.tasks == 1) "1 task" else "${meter.tasks} tasks"
+    val tasksText = pluralStringResource(Res.plurals.plan_day_meter_tasks, meter.tasks, meter.tasks)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -622,7 +712,12 @@ private fun Meter(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            text = "$tasksText · ${PlannerTimeline.formatLength(meter.toPlace)} to place · ${PlannerTimeline.formatLength(meter.free)} free",
+            text = stringResource(
+                Res.string.plan_day_meter_line,
+                tasksText,
+                PlannerTimeline.formatLength(meter.toPlace),
+                PlannerTimeline.formatLength(meter.free),
+            ),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
         )
@@ -644,7 +739,7 @@ private fun Meter(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
         }
         if (meter.over > 0) {
             Text(
-                text = "About ${PlannerTimeline.formatLength(meter.over)} more than your free time.",
+                text = stringResource(Res.string.plan_day_over, PlannerTimeline.formatLength(meter.over)),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.error,
             )
@@ -652,7 +747,11 @@ private fun Meter(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
             val from = clockLabel(state.hours.start, format)
             val to = clockLabel(state.hours.end, format)
             Text(
-                text = "Free time inside your work hours ($from–$to)${if (day == today) ", from now" else ""}.",
+                text = stringResource(
+                    if (day == today) Res.string.plan_day_free_hours_now else Res.string.plan_day_free_hours,
+                    from,
+                    to,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )
@@ -664,14 +763,18 @@ private fun Meter(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WhyLine(
-                        text = "Move ${task.title} to $nextDay" + if (item.reason.isNotEmpty()) ": ${item.reason}" else "",
+                        text = if (item.reason.isNotEmpty()) {
+                            stringResource(Res.string.plan_day_move_to_reason, task.title, nextDay, item.reason)
+                        } else {
+                            stringResource(Res.string.plan_day_move_to, task.title, nextDay)
+                        },
                         modifier = Modifier.weight(1f),
                     )
                     PlanChip(
-                        text = "Move",
+                        text = stringResource(Res.string.plan_day_move),
                         onClick = { viewModel.moveToNextDay(task) },
                         suggested = true,
-                        description = "Move ${task.title} to $nextDay",
+                        description = stringResource(Res.string.plan_day_move_to, task.title, nextDay),
                     )
                 }
             }
@@ -680,20 +783,20 @@ private fun Meter(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 when {
                     state.asking -> Text(
-                        text = "Asking for suggestions…",
+                        text = stringResource(Res.string.plan_day_asking),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
                     state.failure != null -> Text(
-                        text = state.failure,
+                        text = state.failure.text(),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
                     else -> Spacer(Modifier.weight(1f))
                 }
-                if (!state.asking) TextButton(onClick = viewModel::askAgain) { Text("Ask again") }
+                if (!state.asking) TextButton(onClick = viewModel::askAgain) { Text(stringResource(Res.string.plan_day_ask_again)) }
             }
         }
     }
@@ -708,7 +811,7 @@ private fun ProjectPicker(state: PlanMyDayUiState, onPick: (Long?) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "From a project",
+            text = stringResource(Res.string.plan_day_from_project),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -717,12 +820,12 @@ private fun ProjectPicker(state: PlanMyDayUiState, onPick: (Long?) -> Unit) {
         Box {
             val current = state.projectId?.let { state.projects[it]?.title }
             OutlinedButton(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp).widthIn(max = 200.dp)) {
-                Text(current ?: "Pick one", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(current ?: stringResource(Res.string.plan_day_pick_one), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 if (current != null) {
                     DropdownMenuItem(
-                        text = { Text("None") },
+                        text = { Text(stringResource(Res.string.plan_day_none)) },
                         onClick = {
                             onPick(null)
                             open = false
@@ -786,17 +889,24 @@ private fun ArrangeStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel, 
     Column(Modifier.fillMaxSize()) {
         if (state.assistantActive && state.hasAnswer) {
             Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                PlanChip("Assistant's order", { viewModel.setArrangeByAssistant(true) }, selected = state.byAssistant)
-                PlanChip("First free slots", { viewModel.setArrangeByAssistant(false) }, selected = !state.byAssistant)
+                PlanChip(
+                    stringResource(Res.string.plan_day_assistant_order),
+                    { viewModel.setArrangeByAssistant(true) },
+                    selected = state.byAssistant,
+                )
+                PlanChip(
+                    stringResource(Res.string.plan_day_first_free),
+                    { viewModel.setArrangeByAssistant(false) },
+                    selected = !state.byAssistant,
+                )
             }
         }
-        val parts = buildList {
-            add("${state.draft.placed.size} in the draft")
-            if (kept.isNotEmpty()) add("${kept.size} without a time")
-            add("nothing is saved until you accept")
-        }
         Text(
-            text = parts.joinToString(" · ") + ". Tap a dashed block to change it, or hold and drag it.",
+            text = if (kept.isNotEmpty()) {
+                stringResource(Res.string.plan_day_arrange_note_kept, state.draft.placed.size, kept.size)
+            } else {
+                stringResource(Res.string.plan_day_arrange_note, state.draft.placed.size)
+            },
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -804,14 +914,25 @@ private fun ArrangeStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel, 
         if (kept.isNotEmpty() || noSlot.isNotEmpty()) {
             Column(Modifier.heightIn(max = 152.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
                 noSlot.forEach { task ->
-                    WaitingRow(task, "No free slot left", colors.error) {
+                    WaitingRow(task, stringResource(Res.string.plan_day_no_slot), colors.error) {
                         LengthChip(task, state, viewModel::cycleLength)
-                        PlanChip("No time", { viewModel.toggleKeep(task.id) }, description = "No time: ${task.title}")
+                        PlanChip(
+                            stringResource(Res.string.plan_day_no_time),
+                            { viewModel.toggleKeep(task.id) },
+                            description = stringResource(Res.string.plan_day_no_time_desc, task.title),
+                        )
                     }
                 }
                 kept.forEach { task ->
-                    WaitingRow(task, "No time, on ${sessionDayName(day, today).lowercase()}", colors.onSurfaceVariant) {
-                        PlanChip("Give it a time", { viewModel.toggleKeep(task.id) }, description = "Give ${task.title} a time")
+                    val keptStatus = stringResource(
+                        if (day == today) Res.string.plan_day_no_time_today else Res.string.plan_day_no_time_tomorrow,
+                    )
+                    WaitingRow(task, keptStatus, colors.onSurfaceVariant) {
+                        PlanChip(
+                            stringResource(Res.string.plan_day_give_time),
+                            { viewModel.toggleKeep(task.id) },
+                            description = stringResource(Res.string.plan_day_give_time_desc, task.title),
+                        )
                     }
                 }
             }
@@ -934,21 +1055,25 @@ private fun DraftBlockSheet(
         ) {
             Text(task.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                text = "$range · ${PlannerTimeline.formatLength(length)} · draft",
+                text = stringResource(Res.string.plan_day_draft_line, range, PlannerTimeline.formatLength(length)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (!reason.isNullOrEmpty()) WhyLine(reason)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                PlanChip("15m earlier", { onNudge(-TimeBlocks.STEP_MINUTES) })
-                PlanChip("15m later", { onNudge(TimeBlocks.STEP_MINUTES) })
+                PlanChip(stringResource(Res.string.plan_day_earlier), { onNudge(-TimeBlocks.STEP_MINUTES) })
+                PlanChip(stringResource(Res.string.plan_day_later), { onNudge(TimeBlocks.STEP_MINUTES) })
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 BlockSheetLengths.forEach { minutes ->
                     PlanChip(PlannerTimeline.formatLength(minutes), { onLength(minutes) }, selected = length == minutes)
                 }
             }
-            PlanChip("No time", onNoTime, description = "No time: ${task.title}")
+            PlanChip(
+                stringResource(Res.string.plan_day_no_time),
+                onNoTime,
+                description = stringResource(Res.string.plan_day_no_time_desc, task.title),
+            )
         }
     }
 }
@@ -969,10 +1094,17 @@ private fun ReadyStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel, on
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item(key = "title") {
-            Text("${sessionDayName(day, today)} is planned", style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "${state.withTime.size} with a time · ${state.withoutTime.size} without · " +
-                    "${PlannerTimeline.formatLength(state.freeLeft)} still free",
+                stringResource(if (day == today) Res.string.plan_day_planned_today else Res.string.plan_day_planned_tomorrow),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(
+                    Res.string.plan_day_ready_summary,
+                    state.withTime.size,
+                    state.withoutTime.size,
+                    PlannerTimeline.formatLength(state.freeLeft),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )
@@ -989,17 +1121,17 @@ private fun ReadyStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel, on
             )
         }
         items(state.withoutTime, key = { "none-${it.id}" }) { task ->
-            val lead = PlanDay.dueTimeOn(task, day, state.zone)?.let { DateDisplay.formatTime(it, format) } ?: "Any time"
+            val lead = PlanDay.dueTimeOn(task, day, state.zone)?.let { DateDisplay.formatTime(it, format) } ?: stringResource(Res.string.plan_day_any_time)
             SummaryRow(lead, colors.onSurfaceVariant, task.title, null)
         }
         item(key = "remind") {
-            ToggleRow("Remind me when each block starts", state.remindersOn) { on ->
+            ToggleRow(stringResource(Res.string.plan_day_remind), state.remindersOn) { on ->
                 viewModel.setBlockReminders(on)
                 if (on) permission.onFeatureEnabled()
             }
         }
         item(key = "nudge") {
-            ToggleRow("Ask me to plan tomorrow at $nudgeTime", state.nudge != null) { on ->
+            ToggleRow(stringResource(Res.string.plan_day_nudge, nudgeTime), state.nudge != null) { on ->
                 viewModel.setNudge(on)
                 if (on) permission.onFeatureEnabled()
             }
@@ -1012,9 +1144,11 @@ private fun ReadyStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel, on
                 OutlinedButton(onClick = viewModel::undoAll, modifier = Modifier.heightIn(min = 48.dp)) {
                     Icon(Icons.AutoMirrored.Outlined.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Undo all")
+                    Text(stringResource(Res.string.plan_day_undo_all))
                 }
-                Button(onClick = onClose, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Done") }
+                Button(onClick = onClose, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Text(stringResource(Res.string.common_done))
+                }
             }
         }
     }
