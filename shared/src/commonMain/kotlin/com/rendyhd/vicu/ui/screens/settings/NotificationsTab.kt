@@ -40,21 +40,73 @@ import com.rendyhd.vicu.ui.components.location.PlacesSettingsSection
 import com.rendyhd.vicu.ui.components.location.PlacesViewModel
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.settings_notif_add_control
+import com.rendyhd.vicu.resources.settings_notif_afternoon
+import com.rendyhd.vicu.resources.settings_notif_afternoon_description
+import com.rendyhd.vicu.resources.settings_notif_afternoon_time
+import com.rendyhd.vicu.resources.settings_notif_app_icon
+import com.rendyhd.vicu.resources.settings_notif_badges_off
+import com.rendyhd.vicu.resources.settings_notif_count_on_icon
+import com.rendyhd.vicu.resources.settings_notif_count_on_icon_description
+import com.rendyhd.vicu.resources.settings_notif_daily_enable
+import com.rendyhd.vicu.resources.settings_notif_daily_enable_description
+import com.rendyhd.vicu.resources.settings_notif_daily_summary
+import com.rendyhd.vicu.resources.settings_notif_default_reminder
+import com.rendyhd.vicu.resources.settings_notif_due_today
+import com.rendyhd.vicu.resources.settings_notif_due_today_description
+import com.rendyhd.vicu.resources.settings_notif_open_settings
+import com.rendyhd.vicu.resources.settings_notif_overdue
+import com.rendyhd.vicu.resources.settings_notif_overdue_description
+import com.rendyhd.vicu.resources.settings_notif_quick_add
+import com.rendyhd.vicu.resources.settings_notif_quick_settings
+import com.rendyhd.vicu.resources.settings_notif_relative_to
+import com.rendyhd.vicu.resources.settings_notif_reminder_offset
+import com.rendyhd.vicu.resources.settings_notif_reminders
+import com.rendyhd.vicu.resources.settings_notif_send_test
+import com.rendyhd.vicu.resources.settings_notif_sound
+import com.rendyhd.vicu.resources.settings_notif_sound_description
+import com.rendyhd.vicu.resources.settings_notif_summary_time
+import com.rendyhd.vicu.resources.settings_notif_task_reminders
+import com.rendyhd.vicu.resources.settings_notif_task_reminders_description
+import com.rendyhd.vicu.resources.settings_notif_testing
+import com.rendyhd.vicu.resources.settings_notif_tile
+import com.rendyhd.vicu.resources.settings_notif_tile_add
+import com.rendyhd.vicu.resources.settings_notif_tile_description
+import com.rendyhd.vicu.resources.settings_notif_tomorrow
+import com.rendyhd.vicu.resources.settings_notif_tomorrow_description
+import com.rendyhd.vicu.resources.settings_reminder_15_min
+import com.rendyhd.vicu.resources.settings_reminder_1_day
+import com.rendyhd.vicu.resources.settings_reminder_1_hour
+import com.rendyhd.vicu.resources.settings_reminder_30_min
+import com.rendyhd.vicu.resources.settings_reminder_3_hours
+import com.rendyhd.vicu.resources.settings_reminder_5_min
+import com.rendyhd.vicu.resources.settings_reminder_at_due
+import com.rendyhd.vicu.resources.settings_reminder_due_date
+import com.rendyhd.vicu.resources.settings_reminder_end_date
+import com.rendyhd.vicu.resources.settings_reminder_none
+import com.rendyhd.vicu.resources.settings_reminder_start_date
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.text
 
-internal val REMINDER_OFFSET_OPTIONS = listOf(
-    "None" to 0,
-    "At due time" to -1,
-    "5 min before" to 300,
-    "15 min before" to 900,
-    "30 min before" to 1800,
-    "1 hour before" to 3600,
-    "3 hours before" to 10800,
-    "1 day before" to 86400,
+@Composable
+internal fun reminderOffsetOptions(): List<Pair<String, Int>> = listOf(
+    stringResource(Res.string.settings_reminder_none) to 0,
+    stringResource(Res.string.settings_reminder_at_due) to -1,
+    stringResource(Res.string.settings_reminder_5_min) to 300,
+    stringResource(Res.string.settings_reminder_15_min) to 900,
+    stringResource(Res.string.settings_reminder_30_min) to 1800,
+    stringResource(Res.string.settings_reminder_1_hour) to 3600,
+    stringResource(Res.string.settings_reminder_3_hours) to 10800,
+    stringResource(Res.string.settings_reminder_1_day) to 86400,
 )
-internal val REMINDER_RELATIVE_OPTIONS = listOf(
-    "Due date" to "due_date",
-    "Start date" to "start_date",
-    "End date" to "end_date",
+
+@Composable
+internal fun reminderRelativeOptions(): List<Pair<String, String>> = listOf(
+    stringResource(Res.string.settings_reminder_due_date) to "due_date",
+    stringResource(Res.string.settings_reminder_start_date) to "start_date",
+    stringResource(Res.string.settings_reminder_end_date) to "end_date",
 )
 
 // ========== Notifications Tab ==========
@@ -79,7 +131,7 @@ internal fun NotificationsTab(
         state = listState,
     ) {
         item(key = "notif_header") {
-            SectionHeader(icon = Icons.Outlined.Notifications, title = "Reminders")
+            SectionHeader(icon = Icons.Outlined.Notifications, title = stringResource(Res.string.settings_notif_reminders))
         }
 
         item(key = "notif_disabled_banner") {
@@ -93,7 +145,7 @@ internal fun NotificationsTab(
         if (state.supportsQuickAddTile) {
             item(key = "notif_quick_settings_header") {
                 Text(
-                    text = "Quick Settings",
+                    text = stringResource(Res.string.settings_notif_quick_settings),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
@@ -110,18 +162,18 @@ internal fun NotificationsTab(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Quick Add tile",
+                            text = stringResource(Res.string.settings_notif_tile),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(
-                            text = "Add a task from the notification shade",
+                            text = stringResource(Res.string.settings_notif_tile_description),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     FilledTonalButton(onClick = viewModel::requestQuickAddTile) {
-                        Text("Add tile")
+                        Text(stringResource(Res.string.settings_notif_tile_add))
                     }
                 }
             }
@@ -132,7 +184,7 @@ internal fun NotificationsTab(
         } else if (state.quickAddHint != null) {
             item(key = "notif_quick_settings_header") {
                 Text(
-                    text = "Quick add",
+                    text = stringResource(Res.string.settings_notif_quick_add),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
@@ -143,11 +195,11 @@ internal fun NotificationsTab(
             item(key = "notif_quick_add_hint") {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(
-                        text = "Add task control",
+                        text = stringResource(Res.string.settings_notif_add_control),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     Text(
-                        text = state.quickAddHint,
+                        text = state.quickAddHint.text(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -161,8 +213,8 @@ internal fun NotificationsTab(
 
         item(key = "notif_task_reminders") {
             SwitchRow(
-                label = "Task Reminders",
-                description = "Show notifications for task reminders",
+                label = stringResource(Res.string.settings_notif_task_reminders),
+                description = stringResource(Res.string.settings_notif_task_reminders_description),
                 checked = state.notificationPrefs.taskRemindersEnabled,
                 onCheckedChange = enabling(viewModel::setTaskRemindersEnabled),
             )
@@ -170,8 +222,8 @@ internal fun NotificationsTab(
 
         item(key = "notif_sound") {
             SwitchRow(
-                label = "Sound",
-                description = "Play sound with reminder notifications",
+                label = stringResource(Res.string.settings_notif_sound),
+                description = stringResource(Res.string.settings_notif_sound_description),
                 checked = state.notificationPrefs.soundEnabled,
                 onCheckedChange = viewModel::setSoundEnabled,
             )
@@ -191,7 +243,7 @@ internal fun NotificationsTab(
 
         item(key = "notif_daily_header") {
             Text(
-                text = "Daily Summary",
+                text = stringResource(Res.string.settings_notif_daily_summary),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -201,8 +253,8 @@ internal fun NotificationsTab(
 
         item(key = "notif_daily_summary") {
             SwitchRow(
-                label = "Enable Daily Summary",
-                description = "Get a daily digest of upcoming tasks",
+                label = stringResource(Res.string.settings_notif_daily_enable),
+                description = stringResource(Res.string.settings_notif_daily_enable_description),
                 checked = state.notificationPrefs.dailySummaryEnabled,
                 onCheckedChange = enabling(viewModel::setDailySummaryEnabled),
             )
@@ -211,7 +263,7 @@ internal fun NotificationsTab(
         if (state.notificationPrefs.dailySummaryEnabled) {
             item(key = "notif_daily_time") {
                 TimePickerRow(
-                    label = "Summary Time",
+                    label = stringResource(Res.string.settings_notif_summary_time),
                     hour = state.notificationPrefs.dailySummaryHour,
                     minute = state.notificationPrefs.dailySummaryMinute,
                     onClick = { openDialog(SettingsDialog.DailySummaryTime) },
@@ -221,8 +273,8 @@ internal fun NotificationsTab(
 
         item(key = "notif_afternoon_enabled") {
             SwitchRow(
-                label = "Afternoon Summary",
-                description = "A second daily digest in the afternoon",
+                label = stringResource(Res.string.settings_notif_afternoon),
+                description = stringResource(Res.string.settings_notif_afternoon_description),
                 checked = state.notificationPrefs.afternoonSummaryEnabled,
                 onCheckedChange = enabling(viewModel::setAfternoonSummaryEnabled),
             )
@@ -231,7 +283,7 @@ internal fun NotificationsTab(
         if (state.notificationPrefs.afternoonSummaryEnabled) {
             item(key = "notif_afternoon_time") {
                 TimePickerRow(
-                    label = "Afternoon Time",
+                    label = stringResource(Res.string.settings_notif_afternoon_time),
                     hour = state.notificationPrefs.afternoonSummaryHour,
                     minute = state.notificationPrefs.afternoonSummaryMinute,
                     onClick = { openDialog(SettingsDialog.AfternoonSummaryTime) },
@@ -241,8 +293,8 @@ internal fun NotificationsTab(
 
         item(key = "notif_overdue") {
             SwitchRow(
-                label = "Include Overdue",
-                description = "Count overdue tasks in the summary",
+                label = stringResource(Res.string.settings_notif_overdue),
+                description = stringResource(Res.string.settings_notif_overdue_description),
                 checked = state.notificationPrefs.notifyOverdueEnabled,
                 onCheckedChange = viewModel::setNotifyOverdueEnabled,
             )
@@ -250,8 +302,8 @@ internal fun NotificationsTab(
 
         item(key = "notif_due_today") {
             SwitchRow(
-                label = "Include Due Today",
-                description = "Count tasks due today in the summary",
+                label = stringResource(Res.string.settings_notif_due_today),
+                description = stringResource(Res.string.settings_notif_due_today_description),
                 checked = state.notificationPrefs.notifyDueTodayEnabled,
                 onCheckedChange = viewModel::setNotifyDueTodayEnabled,
             )
@@ -259,8 +311,8 @@ internal fun NotificationsTab(
 
         item(key = "notif_upcoming") {
             SwitchRow(
-                label = "Include Tomorrow",
-                description = "Count tasks due tomorrow in the summary",
+                label = stringResource(Res.string.settings_notif_tomorrow),
+                description = stringResource(Res.string.settings_notif_tomorrow_description),
                 checked = state.notificationPrefs.notifyUpcomingEnabled,
                 onCheckedChange = viewModel::setNotifyUpcomingEnabled,
             )
@@ -272,7 +324,7 @@ internal fun NotificationsTab(
 
         item(key = "notif_app_icon_header") {
             Text(
-                text = "App Icon",
+                text = stringResource(Res.string.settings_notif_app_icon),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -301,7 +353,7 @@ internal fun NotificationsTab(
 
         item(key = "notif_reminder_header") {
             Text(
-                text = "Default Reminder",
+                text = stringResource(Res.string.settings_notif_default_reminder),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -310,11 +362,11 @@ internal fun NotificationsTab(
         }
 
         item(key = "notif_default_offset") {
-            val offsetLabel = REMINDER_OFFSET_OPTIONS.firstOrNull {
+            val offsetLabel = reminderOffsetOptions().firstOrNull {
                 it.second == state.notificationPrefs.defaultReminderOffset
-            }?.first ?: "None"
+            }?.first ?: stringResource(Res.string.settings_reminder_none)
             SettingsValueRow(
-                label = "Reminder Offset",
+                label = stringResource(Res.string.settings_notif_reminder_offset),
                 value = offsetLabel,
                 onClick = { openDialog(SettingsDialog.ReminderOffset) },
             )
@@ -322,11 +374,11 @@ internal fun NotificationsTab(
 
         if (state.notificationPrefs.defaultReminderOffset != 0) {
             item(key = "notif_default_relative") {
-                val relativeLabel = REMINDER_RELATIVE_OPTIONS.firstOrNull {
+                val relativeLabel = reminderRelativeOptions().firstOrNull {
                     it.second == state.notificationPrefs.defaultReminderRelativeTo
-                }?.first ?: "Due date"
+                }?.first ?: stringResource(Res.string.settings_reminder_due_date)
                 SettingsValueRow(
-                    label = "Relative To",
+                    label = stringResource(Res.string.settings_notif_relative_to),
                     value = relativeLabel,
                     onClick = { openDialog(SettingsDialog.ReminderRelativeTo) },
                 )
@@ -339,7 +391,7 @@ internal fun NotificationsTab(
 
         item(key = "notif_test_header") {
             Text(
-                text = "Testing",
+                text = stringResource(Res.string.settings_notif_testing),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -354,7 +406,7 @@ internal fun NotificationsTab(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 FilledTonalButton(onClick = viewModel::sendTestNotification) {
-                    Text("Send Test Notification")
+                    Text(stringResource(Res.string.settings_notif_send_test))
                 }
             }
         }
@@ -374,7 +426,7 @@ internal fun NotificationsTab(
 @Composable
 private fun AppIconCountSetting(
     checked: Boolean,
-    note: String?,
+    note: UiText?,
     onCheckedChange: (Boolean) -> Unit,
     permissionPlatform: NotificationPermissionPlatform,
 ) {
@@ -397,14 +449,14 @@ private fun AppIconCountSetting(
 
     Column(modifier = Modifier.fillMaxWidth()) {
         SwitchRow(
-            label = "Count on app icon",
-            description = "Show the number of tasks due today and overdue on the app icon",
+            label = stringResource(Res.string.settings_notif_count_on_icon),
+            description = stringResource(Res.string.settings_notif_count_on_icon_description),
             checked = checked,
             onCheckedChange = onCheckedChange,
         )
         if (note != null) {
             Text(
-                text = note,
+                text = note.text(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
@@ -412,7 +464,7 @@ private fun AppIconCountSetting(
         }
         if (checked && blocked) {
             Text(
-                text = "Badges are off for Vicu in the system settings, so the icon shows no count.",
+                text = stringResource(Res.string.settings_notif_badges_off),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -421,7 +473,7 @@ private fun AppIconCountSetting(
                 onClick = permissionPlatform::openSystemSettings,
                 modifier = Modifier.padding(start = 4.dp),
             ) {
-                Text("Open notification settings")
+                Text(stringResource(Res.string.settings_notif_open_settings))
             }
         }
     }

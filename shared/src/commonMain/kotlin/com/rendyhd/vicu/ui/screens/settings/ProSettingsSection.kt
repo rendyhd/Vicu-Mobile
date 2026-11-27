@@ -41,6 +41,26 @@ import com.rendyhd.vicu.util.pro.ProSettings
 import com.rendyhd.vicu.util.pro.StartDates
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import com.rendyhd.vicu.resources.settings_pro_assistant
+import com.rendyhd.vicu.resources.settings_pro_assistant_note
+import com.rendyhd.vicu.resources.settings_pro_availability
+import com.rendyhd.vicu.resources.settings_pro_availability_note
+import com.rendyhd.vicu.resources.settings_pro_desktop_note
+import com.rendyhd.vicu.resources.settings_pro_got_it
+import com.rendyhd.vicu.resources.settings_pro_intro
+import com.rendyhd.vicu.resources.settings_pro_no_categories
+import com.rendyhd.vicu.resources.settings_pro_promises
+import com.rendyhd.vicu.resources.settings_pro_promises_note
+import com.rendyhd.vicu.resources.settings_pro_show_them
+import com.rendyhd.vicu.resources.settings_pro_start_dates
+import com.rendyhd.vicu.resources.settings_pro_start_dates_none
+import com.rendyhd.vicu.resources.settings_pro_start_dates_some
+import com.rendyhd.vicu.resources.settings_pro_switch
+import com.rendyhd.vicu.resources.settings_pro_switch_description
+import com.rendyhd.vicu.resources.settings_pro_title
+import com.rendyhd.vicu.resources.settings_pro_work_area
+import com.rendyhd.vicu.resources.settings_pro_work_area_note
+import org.jetbrains.compose.resources.pluralStringResource
 
 /**
  * Settings, General, Pro (contract 21.1), the desktop's Settings, Pro: the switch for this device,
@@ -50,7 +70,7 @@ import org.koin.compose.koinInject
 internal fun LazyListScope.proSection() {
     item(key = "pro_header") {
         Text(
-            text = "Pro",
+            text = stringResource(Res.string.settings_pro_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
@@ -99,31 +119,29 @@ private fun ProSettingsSection() {
     val behavior by store.getPrefs().collectAsStateWithLifecycle(BehaviorPrefs())
     Column {
         Note(
-            "Extra tools for heavier work: what you can do now, and promises to and from people. Pro only adds. " +
-                "Turn it off and Vicu is as it was; nothing is removed. This choice is for this device.",
+            stringResource(Res.string.settings_pro_intro),
         )
         SwitchRow(
-            label = "Turn on Pro on this device",
-            description = "Start dates, on hold, after, sequential projects, flags, people and promises",
+            label = stringResource(Res.string.settings_pro_switch),
+            description = stringResource(Res.string.settings_pro_switch_description),
             checked = behavior.proEnabled,
             onCheckedChange = { on -> scope.launch { store.setProEnabled(on) } },
         )
         if (!behavior.proEnabled) return@Column
         CheckRow(
-            label = "Know what you can do now",
-            note = "Start dates, on hold, after, sequential projects, flags and estimates.",
+            label = stringResource(Res.string.settings_pro_availability),
+            note = stringResource(Res.string.settings_pro_availability_note),
             checked = behavior.proLayers.availability,
         ) { on -> scope.launch { store.setProLayer(ProLayer.AVAILABILITY, on) } }
         CheckRow(
-            label = "Promises and people",
-            note = "People, what you promised and what they promised, verdicts and recaps.",
+            label = stringResource(Res.string.settings_pro_promises),
+            note = stringResource(Res.string.settings_pro_promises_note),
             checked = behavior.proLayers.promises,
         ) { on -> scope.launch { store.setProLayer(ProLayer.PROMISES, on) } }
-        Note("The portfolio, meetings and import are on the desktop app.")
+        Note(stringResource(Res.string.settings_pro_desktop_note))
         CheckRow(
-            label = "Assistant help in Pro",
-            note = "Pro data reaches the assistant only while this is on, on the model set in Assistant. " +
-                "Work text goes to that provider; check that your employer allows it.",
+            label = stringResource(Res.string.settings_pro_assistant),
+            note = stringResource(Res.string.settings_pro_assistant_note),
             checked = behavior.proAssistant,
         ) { on -> scope.launch { store.setProAssistant(on) } }
         if (!behavior.proOnboardingSeen) StartDateNotice(onSeen = { scope.launch { store.setProOnboardingSeen(true) } })
@@ -139,12 +157,12 @@ private fun StartDateNotice(onSeen: () -> Unit) {
     val starting = remember(world) { world.open.filter { StartDates.startDateOf(it, world.zone) != null } }
     var showing by rememberSaveable { mutableStateOf(false) }
     Column(modifier = Modifier.padding(top = 8.dp)) {
-        Text("Start dates", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 16.dp))
+        Text(stringResource(Res.string.settings_pro_start_dates), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 16.dp))
         Note(
-            when (starting.size) {
-                0 -> "With Pro, a task with a start date waits until that day. None of your open tasks has one yet."
-                1 -> "With Pro, a task with a start date waits until that day. 1 open task has one already, set in Vikunja's web app or another device."
-                else -> "With Pro, a task with a start date waits until that day. ${starting.size} open tasks have one already, set in Vikunja's web app or another device."
+            if (starting.isEmpty()) {
+                stringResource(Res.string.settings_pro_start_dates_none)
+            } else {
+                pluralStringResource(Res.plurals.settings_pro_start_dates_some, starting.size, starting.size)
             },
         )
         if (showing) {
@@ -159,8 +177,8 @@ private fun StartDateNotice(onSeen: () -> Unit) {
             }
         }
         Row(modifier = Modifier.padding(horizontal = 8.dp)) {
-            if (starting.isNotEmpty() && !showing) TextButton(onClick = { showing = true }) { Text("Show them") }
-            TextButton(onClick = onSeen) { Text("Got it") }
+            if (starting.isNotEmpty() && !showing) TextButton(onClick = { showing = true }) { Text(stringResource(Res.string.settings_pro_show_them)) }
+            TextButton(onClick = onSeen) { Text(stringResource(Res.string.settings_pro_got_it)) }
         }
     }
 }
@@ -174,10 +192,9 @@ private fun WorkArea(workModeEnabled: Boolean) {
     val categories by koinInject<ProjectActions>().categories.collectAsStateWithLifecycle(ProjectCategoryState.EMPTY)
     val chosen = remember(pro.world) { ProSettings.readArea(pro.world.prefs[ProSettings.AREA_KEY]).toSet() }
     Column(modifier = Modifier.padding(top = 8.dp)) {
-        Text("Work area", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 16.dp))
+        Text(stringResource(Res.string.settings_pro_work_area), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 16.dp))
         Note(
-            "Promises and people apply to projects in these categories. With none ticked they apply to every project. " +
-                "Shared with your other devices.",
+            stringResource(Res.string.settings_pro_work_area_note),
         )
         if (workModeEnabled || areaIsWork) {
             CheckRow(
@@ -187,7 +204,7 @@ private fun WorkArea(workModeEnabled: Boolean) {
             ) { on -> if (on) pro.actions?.setAreaWork() else pro.actions?.setArea(emptyList()) }
         }
         if (categories.categories.isEmpty()) {
-            Note("You have no project categories. Add one in Settings, Projects to limit Pro to it.")
+            Note(stringResource(Res.string.settings_pro_no_categories))
         } else {
             categories.categories.forEach { category ->
                 CheckRow(label = category.name, note = null, checked = category.id in chosen) { on ->

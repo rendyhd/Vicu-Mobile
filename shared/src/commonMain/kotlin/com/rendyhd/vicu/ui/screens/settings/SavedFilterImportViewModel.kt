@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.settings
 
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.data.local.SavedFilterRef
@@ -21,6 +22,47 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.settings_import_change_both
+import com.rendyhd.vicu.resources.settings_import_change_differs
+import com.rendyhd.vicu.resources.settings_import_change_same
+import com.rendyhd.vicu.resources.settings_import_change_vicu
+import com.rendyhd.vicu.resources.settings_import_change_vikunja
+import com.rendyhd.vicu.resources.settings_import_filters_error
+import com.rendyhd.vicu.resources.settings_import_included
+import com.rendyhd.vicu.resources.settings_import_leaves_four
+import com.rendyhd.vicu.resources.settings_import_leaves_one
+import com.rendyhd.vicu.resources.settings_import_leaves_three
+import com.rendyhd.vicu.resources.settings_import_leaves_two
+import com.rendyhd.vicu.resources.settings_import_left_out
+import com.rendyhd.vicu.resources.settings_import_no_rule
+import com.rendyhd.vicu.resources.settings_import_part_name
+import com.rendyhd.vicu.resources.settings_import_part_nulls
+import com.rendyhd.vicu.resources.settings_import_part_rule
+import com.rendyhd.vicu.resources.settings_import_part_sort
+import com.rendyhd.vicu.resources.settings_import_q_filter_both
+import com.rendyhd.vicu.resources.settings_import_q_filter_unknown
+import com.rendyhd.vicu.resources.settings_import_q_filter_vicu
+import com.rendyhd.vicu.resources.settings_import_q_filter_vikunja
+import com.rendyhd.vicu.resources.settings_import_q_view_both
+import com.rendyhd.vicu.resources.settings_import_q_view_unknown
+import com.rendyhd.vicu.resources.settings_import_q_view_vicu
+import com.rendyhd.vicu.resources.settings_import_q_view_vikunja
+import com.rendyhd.vicu.resources.settings_import_reason_kanban
+import com.rendyhd.vicu.resources.settings_import_reason_manual
+import com.rendyhd.vicu.resources.settings_import_reason_other
+import com.rendyhd.vicu.resources.settings_import_reason_sort
+import com.rendyhd.vicu.resources.settings_import_status_before
+import com.rendyhd.vicu.resources.settings_import_status_both
+import com.rendyhd.vicu.resources.settings_import_status_cannot
+import com.rendyhd.vicu.resources.settings_import_status_differs
+import com.rendyhd.vicu.resources.settings_import_status_exact
+import com.rendyhd.vicu.resources.settings_import_status_same
+import com.rendyhd.vicu.resources.settings_import_status_vicu
+import com.rendyhd.vicu.resources.settings_import_status_vikunja
+import com.rendyhd.vicu.resources.settings_import_views_error
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.UiText
 
 /** One row of the review sheet; [rule] is the source's rule with label and project names. */
 data class SavedFilterRow(
@@ -36,16 +78,16 @@ data class SavedFilterRow(
 data class SavedFilterSheet(
     val loading: Boolean = true,
     val rows: List<SavedFilterRow> = emptyList(),
-    val error: String? = null,
+    val error: UiText? = null,
     val viewsLoading: Boolean = true,
     val views: List<SavedFilterRow> = emptyList(),
-    val viewsError: String? = null,
+    val viewsError: UiText? = null,
 ) {
     val checkedCount: Int get() = (rows + views).count { it.checked && it.importable }
 }
 
 /** One part of a list that differs from Vikunja's version, in words for the question. */
-data class PartLine(val part: Part, val change: Change, val label: String, val vikunja: String, val yours: String)
+data class PartLine(val part: Part, val change: Change, val vikunja: UiText, val yours: UiText)
 
 /** Overwrite or Skip for one source that has a list (cross-app semantics 3.7). */
 data class UpdateQuestion(
@@ -104,7 +146,7 @@ class SavedFilterImportViewModel(
                     current?.copy(
                         viewsLoading = false,
                         views = views.orEmpty().map(::row),
-                        viewsError = if (views == null) "Vicu couldn't read the project views." else null,
+                        viewsError = if (views == null) UiText.Res(Res.string.settings_import_views_error) else null,
                     )
                 }
             }
@@ -112,7 +154,7 @@ class SavedFilterImportViewModel(
             _sheet.update { current ->
                 when {
                     current == null -> null
-                    previews == null -> current.copy(loading = false, error = "Vicu couldn't read the saved filters. Check the connection and try again.")
+                    previews == null -> current.copy(loading = false, error = UiText.Res(Res.string.settings_import_filters_error))
                     else -> current.copy(loading = false, rows = previews.map(::row))
                 }
             }
@@ -219,29 +261,32 @@ class SavedFilterImportViewModel(
             PartLine(
                 part = part,
                 change = comparison.parts.getValue(part),
-                label = partLabel(part),
                 vikunja = partText(fresh, part),
                 yours = partText(list, part),
             )
         }
     }
 
-    private fun partText(list: CustomList, part: Part): String = when (part) {
-        Part.NAME -> list.name
-        Part.RULE -> display(list.filter.ruleText).ifEmpty { "No rule" }
-        Part.INCLUDE_NULLS -> if (list.filter.ruleIncludeNulls) "Included" else "Left out"
-        Part.SORT -> sortText(list)
+    private fun partText(list: CustomList, part: Part): UiText = when (part) {
+        Part.NAME -> UiText.Raw(list.name)
+        Part.RULE -> display(list.filter.ruleText).let { if (it.isEmpty()) UiText.Res(Res.string.settings_import_no_rule) else UiText.Raw(it) }
+        Part.INCLUDE_NULLS -> if (list.filter.ruleIncludeNulls) UiText.Res(Res.string.settings_import_included) else UiText.Res(Res.string.settings_import_left_out)
+        Part.SORT -> UiText.Raw(sortText(list))
     }
 }
 
+@Composable
 internal fun partLabel(part: Part): String = when (part) {
-    Part.NAME -> "Name"
-    Part.RULE -> "Rule"
-    Part.INCLUDE_NULLS -> "Tasks without a value"
-    Part.SORT -> "Sort"
+    Part.NAME -> stringResource(Res.string.settings_import_part_name)
+    Part.RULE -> stringResource(Res.string.settings_import_part_rule)
+    Part.INCLUDE_NULLS -> stringResource(Res.string.settings_import_part_nulls)
+    Part.SORT -> stringResource(Res.string.settings_import_part_sort)
 }
 
-/** A list's sort in words: "Priority, highest first, then Due date, soonest first". */
+/**
+ * A list's sort in words: "Priority, highest first, then Due date, soonest first". The option names
+ * come from the list editor's constants, which are still English.
+ */
 internal fun sortText(list: CustomList): String {
     fun one(sortBy: String, orderBy: String): String {
         val name = SORT_BY_OPTIONS.firstOrNull { it.first == sortBy }?.second ?: sortBy
@@ -253,48 +298,55 @@ internal fun sortText(list: CustomList): String {
 }
 
 /** What an import will do, in words for the sheet. */
+@Composable
 internal fun importStatusText(row: SavedFilterRow): String {
     val result = row.preview.result
-    if (result.list == null) return "Can't import: Vicu can't read this yet"
+    if (result.list == null) return stringResource(Res.string.settings_import_status_cannot)
     when (row.preview.comparison?.status) {
-        Change.SAME -> return "Same as your list"
-        Change.VIKUNJA -> return "Changed in Vikunja since you imported it"
-        Change.BOTH -> return "Changed in Vikunja and in Vicu"
-        Change.VICU -> return "Your list differs from Vikunja's"
-        Change.DIFFERS -> return "Differs from Vikunja"
+        Change.SAME -> return stringResource(Res.string.settings_import_status_same)
+        Change.VIKUNJA -> return stringResource(Res.string.settings_import_status_vikunja)
+        Change.BOTH -> return stringResource(Res.string.settings_import_status_both)
+        Change.VICU -> return stringResource(Res.string.settings_import_status_vicu)
+        Change.DIFFERS -> return stringResource(Res.string.settings_import_status_differs)
         null -> Unit
     }
-    if (row.preview.importedBefore && !row.checked) return "Imported before"
-    if (result.status == SavedFilterImport.Status.EXACT) return "Imports exactly"
+    if (row.preview.importedBefore && !row.checked) return stringResource(Res.string.settings_import_status_before)
+    if (result.status == SavedFilterImport.Status.EXACT) return stringResource(Res.string.settings_import_status_exact)
     val parts = result.reasons.map {
         when (it) {
-            SavedFilterImport.Reason.KANBAN_COLUMN -> "the kanban column"
-            SavedFilterImport.Reason.OTHER_FIELD -> "a condition Vicu can't check"
-            SavedFilterImport.Reason.MANUAL_ORDER -> "the manual order"
-            SavedFilterImport.Reason.SORT_KEY -> "a sort order"
+            SavedFilterImport.Reason.KANBAN_COLUMN -> stringResource(Res.string.settings_import_reason_kanban)
+            SavedFilterImport.Reason.OTHER_FIELD -> stringResource(Res.string.settings_import_reason_other)
+            SavedFilterImport.Reason.MANUAL_ORDER -> stringResource(Res.string.settings_import_reason_manual)
+            SavedFilterImport.Reason.SORT_KEY -> stringResource(Res.string.settings_import_reason_sort)
         }
     }
-    val joined = if (parts.size <= 1) parts.joinToString() else parts.dropLast(1).joinToString(", ") + " and " + parts.last()
-    return "Leaves out $joined"
+    return when (parts.size) {
+        0, 1 -> stringResource(Res.string.settings_import_leaves_one, parts.firstOrNull().orEmpty())
+        2 -> stringResource(Res.string.settings_import_leaves_two, parts[0], parts[1])
+        3 -> stringResource(Res.string.settings_import_leaves_three, parts[0], parts[1], parts[2])
+        else -> stringResource(Res.string.settings_import_leaves_four, parts[0], parts[1], parts[2], parts[3])
+    }
 }
 
 /** The words under the question's title. */
+@Composable
 internal fun questionText(question: UpdateQuestion): String {
     val preview = question.preview
-    val source = if (preview.isView) "The project view \"${preview.title}\"" else "The saved filter \"${preview.title}\""
+    val title = preview.title
     return when (preview.comparison?.status) {
-        Change.VIKUNJA -> "$source changed in Vikunja since you imported it."
-        Change.BOTH -> "$source changed in Vikunja, and the list changed in Vicu."
-        Change.VICU -> "Your list differs from ${source.replaceFirstChar { it.lowercase() }}. Overwrite puts Vikunja's version back."
-        else -> "Your list differs from ${source.replaceFirstChar { it.lowercase() }}. Vicu can't tell which side changed."
+        Change.VIKUNJA -> if (preview.isView) stringResource(Res.string.settings_import_q_view_vikunja, title) else stringResource(Res.string.settings_import_q_filter_vikunja, title)
+        Change.BOTH -> if (preview.isView) stringResource(Res.string.settings_import_q_view_both, title) else stringResource(Res.string.settings_import_q_filter_both, title)
+        Change.VICU -> if (preview.isView) stringResource(Res.string.settings_import_q_view_vicu, title) else stringResource(Res.string.settings_import_q_filter_vicu, title)
+        else -> if (preview.isView) stringResource(Res.string.settings_import_q_view_unknown, title) else stringResource(Res.string.settings_import_q_filter_unknown, title)
     }
 }
 
 /** Who changed a part, in words for its chip. */
+@Composable
 internal fun changeText(change: Change): String = when (change) {
-    Change.VIKUNJA -> "Changed in Vikunja"
-    Change.VICU -> "Changed in Vicu"
-    Change.BOTH -> "Changed in both"
-    Change.DIFFERS -> "Differs"
-    Change.SAME -> "Same"
+    Change.VIKUNJA -> stringResource(Res.string.settings_import_change_vikunja)
+    Change.VICU -> stringResource(Res.string.settings_import_change_vicu)
+    Change.BOTH -> stringResource(Res.string.settings_import_change_both)
+    Change.DIFFERS -> stringResource(Res.string.settings_import_change_differs)
+    Change.SAME -> stringResource(Res.string.settings_import_change_same)
 }

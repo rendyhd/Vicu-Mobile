@@ -10,6 +10,24 @@
     <!-- The name of the language of this file, in that language: "Nederlands", "Deutsch", "Français". Settings shows it as the language in use. -->
     <string name="language_name">English</string>
 
+    <!-- ===== Common ===== -->
+    <!-- Words that many screens use. -->
+    <string name="common_cancel">Cancel</string>
+    <string name="common_save">Save</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_done">Done</string>
+    <string name="common_close">Close</string>
+    <string name="common_back">Back</string>
+    <string name="common_undo">Undo</string>
+    <string name="common_retry">Retry</string>
+    <string name="common_remove">Remove</string>
+    <string name="common_edit">Edit</string>
+    <string name="common_add">Add</string>
+    <string name="common_ok">OK</string>
+    <string name="common_copy">Copy</string>
+    <string name="common_clear">Clear</string>
+    <string name="common_change">Change</string>
+
     <!-- The built-in lists, as the drawer names them. -->
     <string name="nav_inbox">Inbox</string>
     <string name="nav_today">Today</string>
@@ -585,4 +603,1021 @@
     <string name="entry_chips_labels">Labels</string>
     <!-- Repeat chip in the new-task sheet while no repeat is set. -->
     <string name="entry_chips_repeat">Repeat</string>
+
+    <!-- ===== Settings ===== -->
+    <!-- Settings, General, Data: the sign-in log row and the title of the dialog that shows it. -->
+    <string name="settings_auth_log_title">Auth Debug Log</string>
+    <!-- The label the clipboard gives to the copied sign-in log. -->
+    <string name="settings_auth_log_copy_label">Auth debug log</string>
+    <!-- Settings, General, Data (iOS): the row and the dialog that show when the phone last ran background work. -->
+    <string name="settings_background_activity">Background activity</string>
+    <!-- Settings, General, Drawer: the section title. -->
+    <string name="settings_drawer_title">Drawer</string>
+    <!-- Settings, General, Drawer: the text under the title. -->
+    <string name="settings_drawer_description">Choose what the drawer lists and drag it into your order. A view of the bottom bar is in the drawer too once you turn it on here.</string>
+    <!-- Settings, General, Drawer: the button that puts the drawer back in its default order. -->
+    <string name="settings_drawer_reset_order">Reset order</string>
+    <!-- Settings, General, Drawer: what a screen reader says for the drag handle of a row; %1$s is the name of the row, for example Inbox. -->
+    <string name="settings_drawer_move">Move %1$s</string>
+    <!-- Settings, General, Drawer: under a view that the bottom bar already holds. -->
+    <string name="settings_drawer_also_in_bar">Also in the bottom bar</string>
+    <!-- Settings, General, Drawer: the drawer block that lists the projects. -->
+    <string name="settings_drawer_projects">Projects</string>
+    <!-- Settings, General, Drawer: the drawer block that lists the custom lists. -->
+    <string name="settings_drawer_lists">Lists</string>
+    <!-- Settings, General, Drawer: the drawer block that lists the labels. -->
+    <string name="settings_drawer_labels">Labels</string>
+    <!-- Settings, General, Drawer: the Ask view (the assistant). -->
+    <string name="settings_drawer_ask">Ask</string>
+    <!-- Settings, General, Drawer: the Pro view of flagged tasks. -->
+    <string name="settings_drawer_flagged">Flagged</string>
+    <!-- Settings, General, Drawer: the Pro view of what you wait for. -->
+    <string name="settings_drawer_waiting_on">Waiting on</string>
+    <!-- Settings, General, Drawer: the Pro view of people. -->
+    <string name="settings_drawer_people">People</string>
+    <!-- Settings, Input, Gestures: the text under the Swipes header. -->
+    <string name="settings_gestures_swipe_intro">Choose what swiping a task does. A swipe needs a drag of half the row\'s width.</string>
+    <!-- Settings, Input, Gestures: what dragging does, for the Long Press and Drag row. TalkBack is Android's screen reader; Move up and Move down are the names of actions on the rows. -->
+    <string name="settings_gestures_drag_text">Reorder tasks in the Inbox and in projects ordered by hand, and the projects, lists and labels in the menu. With TalkBack, use the Move up and Move down actions of the row instead.</string>
+    <!-- Settings, Input, Gestures: the tip at the end. -->
+    <string name="settings_gestures_undo_tip">Tip: A task you complete stays in the list for a few seconds. Tap its checkbox again to undo.</string>
+    <!-- Settings, Input, Gestures: the header of the swipe settings. -->
+    <string name="settings_gestures_swipes">Swipes</string>
+    <!-- Settings, Input, Gestures: the row of the right swipe. -->
+    <string name="settings_gestures_swipe_right">Swipe Right</string>
+    <!-- Settings, Input, Gestures: the row of the left swipe. -->
+    <string name="settings_gestures_swipe_left">Swipe Left</string>
+    <!-- Settings, Input, Gestures: the header of the gestures that cannot be changed. -->
+    <string name="settings_gestures_other">Other Gestures</string>
+    <!-- Settings, Input, Gestures: a gesture. -->
+    <string name="settings_gestures_tap">Tap</string>
+    <!-- Settings, Input, Gestures: what a tap does. -->
+    <string name="settings_gestures_tap_description">Open task details</string>
+    <!-- Settings, Input, Gestures: a gesture. -->
+    <string name="settings_gestures_long_press">Long Press</string>
+    <!-- Settings, Input, Gestures: what a long press does. -->
+    <string name="settings_gestures_long_press_description">Select multiple tasks</string>
+    <!-- Settings, Input, Gestures: a gesture. -->
+    <string name="settings_gestures_long_press_drag">Long Press and Drag</string>
+    <!-- Settings, Input, Gestures: a gesture. -->
+    <string name="settings_gestures_tap_checkbox">Tap Checkbox</string>
+    <!-- Settings, Input, Gestures: what a tap on the checkbox does. -->
+    <string name="settings_gestures_tap_checkbox_description">Toggle task completion</string>
+    <!-- Settings, Input, Gestures: the title of the dialog that chooses the action of the right swipe. -->
+    <string name="settings_gestures_choose_right">Swipe right</string>
+    <!-- Settings, Input, Gestures: the title of the dialog that chooses the action of the left swipe. -->
+    <string name="settings_gestures_choose_left">Swipe left</string>
+    <!-- Settings, Projects: an entry of a project's menu. -->
+    <string name="settings_projects_add_subproject">Add subproject</string>
+    <!-- Settings, Projects: an entry of a project's menu. -->
+    <string name="settings_projects_set_inbox">Set as Inbox</string>
+    <!-- Settings, Projects: an entry of a project's menu, and the button of the archive question. -->
+    <string name="settings_projects_archive">Archive</string>
+    <!-- Settings, Projects: an entry of an archived project's menu. -->
+    <string name="settings_projects_restore">Restore</string>
+    <!-- Settings, Projects: the header of the project list. -->
+    <string name="settings_projects_title">Projects</string>
+    <!-- Settings, Projects: under the header; the sign is the three dots of the row menu. -->
+    <string name="settings_projects_hint">Tap a project to edit it, hold it to drag, or use ⋮ for more.</string>
+    <!-- Settings, Projects: shown when the account has no project. -->
+    <string name="settings_projects_empty">No projects yet</string>
+    <!-- Settings: what a screen reader says for the three-dots button of a row; %1$s is the name of the row. -->
+    <string name="settings_more_options">More options for %1$s</string>
+    <!-- Settings: what a screen reader says a tap on the Archived row does while it is open. -->
+    <string name="settings_projects_collapse">Collapse</string>
+    <!-- Settings: what a screen reader says a tap on the Archived row does while it is closed. -->
+    <string name="settings_projects_expand">Expand</string>
+    <!-- Settings: Projects: the row that opens the archived projects (a count follows it). -->
+    <string name="settings_projects_archived">Archived</string>
+    <!-- Settings: Projects: the button on an archived project; %1$s is the project's name. -->
+    <string name="settings_projects_restore_named">Restore %1$s</string>
+    <!-- Settings: Bottom bar: the kind of a slot that holds Today, Plan, Upcoming or Anytime. -->
+    <string name="settings_bottom_bar_smart_list">Smart List</string>
+    <!-- Settings: Bottom bar: the kind of a slot that holds a project. -->
+    <string name="settings_bottom_bar_project">Project</string>
+    <!-- Settings: Bottom bar: the kind of a slot that holds a custom list. -->
+    <string name="settings_bottom_bar_custom_list">Custom List</string>
+    <!-- Settings: Bottom bar: the name of a slot whose project no longer exists. -->
+    <string name="settings_bottom_bar_deleted_project">Deleted project</string>
+    <!-- Settings: Bottom bar: the name of a slot whose custom list no longer exists. -->
+    <string name="settings_bottom_bar_deleted_list">Deleted list</string>
+    <!-- Settings: Bottom bar: what a screen reader says for the pencil of a slot. -->
+    <string name="settings_bottom_bar_edit_slot">Edit slot</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. The due date window. -->
+    <string name="settings_filter_window_today">today</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. The due date window. -->
+    <string name="settings_filter_window_this_week">this week</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. The due date window. -->
+    <string name="settings_filter_window_this_month">this month</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. The due date window. -->
+    <string name="settings_filter_window_overdue">overdue</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. The due date window. -->
+    <string name="settings_filter_window_has_due_date">has due date</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. The due date window. -->
+    <string name="settings_filter_window_no_due_date">no due date</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. The list leaves out overdue tasks. -->
+    <string name="settings_filter_excl_overdue">excl. overdue</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. How many projects the list reads from. -->
+    <string name="settings_filter_projects">%1$d project(s)</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. How many labels the list filters by. -->
+    <string name="settings_filter_labels">%1$d label(s)</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
+    <string name="settings_filter_assigned_me">assigned to me</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
+    <string name="settings_filter_assigned_others">assigned to others</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
+    <string name="settings_filter_unassigned">unassigned</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
+    <string name="settings_filter_unread_comments">unread comments</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
+    <string name="settings_filter_with_comments">with comments</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
+    <string name="settings_filter_shared_only">shared only</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
+    <string name="settings_filter_changed_today">changed today</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. %1$d is the number of days, always 2 or more. -->
+    <string name="settings_filter_changed_days">changed in %1$d days</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. The list has a rule of its own. -->
+    <string name="settings_filter_rule">rule</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. The list also shows done tasks. -->
+    <string name="settings_filter_incl_done">incl. done</string>
+    <!-- The title of the Settings screen. -->
+    <string name="settings_title">Settings</string>
+    <!-- Settings: the name of the first tab. -->
+    <string name="settings_tab_general">General</string>
+    <!-- Settings: the name of the second tab. -->
+    <string name="settings_tab_projects">Projects</string>
+    <!-- Settings: the name of the third tab. -->
+    <string name="settings_tab_notifications">Notifications</string>
+    <!-- Settings: the name of the fourth tab. -->
+    <string name="settings_tab_input">Input</string>
+    <!-- Settings: the name of the fifth tab (the AI assistant). -->
+    <string name="settings_tab_assistant">Assistant</string>
+    <!-- Settings, General, Preferences, Week starts on: the title of the setting. -->
+    <string name="settings_week_start_title">Week starts on</string>
+    <!-- Settings, General, Preferences, Week starts on: the text under the title. -->
+    <string name="settings_week_start_description">Calendars, This week and Next week follow it, on all your devices</string>
+    <!-- Settings, General, Preferences, Week starts on: a choice. -->
+    <string name="settings_week_start_monday">Monday</string>
+    <!-- Settings, General, Preferences, Week starts on: a choice. -->
+    <string name="settings_week_start_sunday">Sunday</string>
+    <!-- Settings, General, Preferences, Week starts on: a choice. -->
+    <string name="settings_week_start_saturday">Saturday</string>
+    <!-- Settings, General, Preferences, Week starts on: %1$s is the day (Monday, Sunday or Saturday) the Vikunja account uses; a button to use it follows. -->
+    <string name="settings_week_start_vikunja">Vikunja is set to %1$s.</string>
+    <!-- Settings, General, Preferences, Week starts on: the button that takes over the day Vikunja uses; %1$s is the day. -->
+    <string name="settings_week_start_use">Use %1$s</string>
+    <!-- Settings, General, Pro: the section title; Pro is the name of the optional extra tools. -->
+    <string name="settings_pro_title">Pro</string>
+    <!-- Settings, General, Pro: the text under the title. -->
+    <string name="settings_pro_intro">Extra tools for heavier work: what you can do now, and promises to and from people. Pro only adds. Turn it off and Vicu is as it was; nothing is removed. This choice is for this device.</string>
+    <!-- Settings, General, Pro: the switch. -->
+    <string name="settings_pro_switch">Turn on Pro on this device</string>
+    <!-- Settings, General, Pro: under the switch. -->
+    <string name="settings_pro_switch_description">Start dates, on hold, after, sequential projects, flags, people and promises</string>
+    <!-- Settings, General, Pro: a checkbox: the first layer of Pro. -->
+    <string name="settings_pro_availability">Know what you can do now</string>
+    <!-- Settings, General, Pro: under that checkbox. -->
+    <string name="settings_pro_availability_note">Start dates, on hold, after, sequential projects, flags and estimates.</string>
+    <!-- Settings, General, Pro: a checkbox: the second layer of Pro. -->
+    <string name="settings_pro_promises">Promises and people</string>
+    <!-- Settings, General, Pro: under that checkbox. -->
+    <string name="settings_pro_promises_note">People, what you promised and what they promised, verdicts and recaps.</string>
+    <!-- Settings, General, Pro: a note. -->
+    <string name="settings_pro_desktop_note">The portfolio, meetings and import are on the desktop app.</string>
+    <!-- Settings, General, Pro: a checkbox. -->
+    <string name="settings_pro_assistant">Assistant help in Pro</string>
+    <!-- Settings, General, Pro: under that checkbox. -->
+    <string name="settings_pro_assistant_note">Pro data reaches the assistant only while this is on, on the model set in Assistant. Work text goes to that provider; check that your employer allows it.</string>
+    <!-- Settings, General, Pro: the heading of the first-run note about start dates. -->
+    <string name="settings_pro_start_dates">Start dates</string>
+    <!-- Settings, General, Pro: the note when no open task has a start date. -->
+    <string name="settings_pro_start_dates_none">With Pro, a task with a start date waits until that day. None of your open tasks has one yet.</string>
+    <!-- Settings, General, Pro: the note when open tasks already have a start date; %1$d is how many. -->
+    <plurals name="settings_pro_start_dates_some">
+        <item quantity="one">With Pro, a task with a start date waits until that day. %1$d open task has one already, set in Vikunja\'s web app or another device.</item>
+        <item quantity="other">With Pro, a task with a start date waits until that day. %1$d open tasks have one already, set in Vikunja\'s web app or another device.</item>
+    </plurals>
+    <!-- Settings, General, Pro: the button that lists the tasks with a start date. -->
+    <string name="settings_pro_show_them">Show them</string>
+    <!-- Settings, General, Pro: the button that closes the note. -->
+    <string name="settings_pro_got_it">Got it</string>
+    <!-- Settings, General, Pro: the heading of the work area choice. -->
+    <string name="settings_pro_work_area">Work area</string>
+    <!-- Settings, General, Pro: under that heading. -->
+    <string name="settings_pro_work_area_note">Promises and people apply to projects in these categories. With none ticked they apply to every project. Shared with your other devices.</string>
+    <!-- Settings, General, Pro: shown when there is no category to choose. -->
+    <string name="settings_pro_no_categories">You have no project categories. Add one in Settings, Projects to limit Pro to it.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the title of the notice for saved filters on the server that were never imported; %1$d is how many. -->
+    <plurals name="settings_import_offer_new_title">
+        <item quantity="one">%1$d new saved filter on your server</item>
+        <item quantity="other">%1$d new saved filters on your server</item>
+    </plurals>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: under that title. -->
+    <plurals name="settings_import_offer_new_body">
+        <item quantity="one">Import it as a custom list to use it in Vicu.</item>
+        <item quantity="other">Import them as custom lists to use them in Vicu.</item>
+    </plurals>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the title of the notice for imported saved filters that changed in Vikunja; %1$d is how many. -->
+    <plurals name="settings_import_offer_changed_title">
+        <item quantity="one">%1$d saved filter changed in Vikunja</item>
+        <item quantity="other">%1$d saved filters changed in Vikunja</item>
+    </plurals>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: under that title. -->
+    <string name="settings_import_offer_changed_body">See what changed and choose whether to update your lists.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the title when some are new and some changed; %1$d new ones, %2$d changed ones. -->
+    <string name="settings_import_offer_both_title">%1$d new and %2$d changed saved filters on your server</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: under that title. -->
+    <string name="settings_import_offer_both_body">Review them to import or update your lists.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the button that hides the notice. -->
+    <string name="settings_import_not_now">Not now</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the button that opens the review sheet. -->
+    <string name="settings_import_review">Review</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the row under the custom lists, and the title of the review sheet. -->
+    <string name="settings_import_row">Import saved filters and views</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: under the title of the review sheet. -->
+    <string name="settings_import_sheet_intro">Each becomes a custom list in Vicu. Changes you make to these lists won\'t change anything on your server.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: a heading in the review sheet. -->
+    <string name="settings_import_saved_filters">Saved filters</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: a heading in the review sheet. -->
+    <string name="settings_import_project_views">Project views</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: shown while the project views are read. -->
+    <string name="settings_import_views_loading">Reading the project views...</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: shown when no project has a view of its own. -->
+    <string name="settings_import_views_none">No project has a view of its own yet. A view with its own filter or sort shows up here.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the button of the review sheet while nothing is ticked. -->
+    <string name="settings_import_button">Import</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the button of the review sheet; %1$d is how many are ticked. -->
+    <string name="settings_import_button_count">Import %1$d</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: an error in the review sheet. -->
+    <string name="settings_import_views_error">Vicu couldn\'t read the project views.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: an error in the review sheet. -->
+    <string name="settings_import_filters_error">Vicu couldn\'t read the saved filters. Check the connection and try again.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the title of the question about a list that was imported before; %1$s is the list's name. -->
+    <string name="settings_import_update_title">Update \"%1$s\"?</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: a note in that question. -->
+    <string name="settings_import_kept">Kept either way: the icon, its place, widgets and the list\'s other conditions.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: a checkbox in that question; %1$d is how many questions are left. -->
+    <plurals name="settings_import_same_for_others">
+        <item quantity="one">Same for the other one</item>
+        <item quantity="other">Same for the other %1$d</item>
+    </plurals>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the button that replaces the list with the version from Vikunja. -->
+    <string name="settings_import_overwrite">Overwrite</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the button that leaves the list as it is. -->
+    <string name="settings_import_skip">Skip</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what a screen reader says for the old value of a part; %1$s is the value. -->
+    <string name="settings_import_was">Was: %1$s</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what a screen reader says for the new value of a part; %1$s is the value. -->
+    <string name="settings_import_now">Now: %1$s</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: a line in the question; %1$s is the value in Vikunja. -->
+    <string name="settings_import_vikunja_value">Vikunja: %1$s</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: a line in the question; %1$s is the value in the list in Vicu. -->
+    <string name="settings_import_yours_value">Yours: %1$s</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the value of a part that has no rule. -->
+    <string name="settings_import_no_rule">No rule</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the value of "Tasks without a value" when they are included. -->
+    <string name="settings_import_included">Included</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the value of "Tasks without a value" when they are left out. -->
+    <string name="settings_import_left_out">Left out</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the name of a part of a list. -->
+    <string name="settings_import_part_name">Name</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the name of a part of a list. -->
+    <string name="settings_import_part_rule">Rule</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the name of a part of a list: whether tasks that have no value for a field in the rule are included. -->
+    <string name="settings_import_part_nulls">Tasks without a value</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the name of a part of a list. -->
+    <string name="settings_import_part_sort">Sort</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
+    <string name="settings_import_status_cannot">Can\'t import: Vicu can\'t read this yet</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
+    <string name="settings_import_status_same">Same as your list</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
+    <string name="settings_import_status_vikunja">Changed in Vikunja since you imported it</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
+    <string name="settings_import_status_both">Changed in Vikunja and in Vicu</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
+    <string name="settings_import_status_vicu">Your list differs from Vikunja\'s</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
+    <string name="settings_import_status_differs">Differs from Vikunja</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
+    <string name="settings_import_status_before">Imported before</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
+    <string name="settings_import_status_exact">Imports exactly</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name. What it leaves out; the parts are named in the strings settings_import_reason_*. one part. -->
+    <string name="settings_import_leaves_one">Leaves out %1$s</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name. What it leaves out; the parts are named in the strings settings_import_reason_*. two parts. -->
+    <string name="settings_import_leaves_two">Leaves out %1$s and %2$s</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name. What it leaves out; the parts are named in the strings settings_import_reason_*. three parts. -->
+    <string name="settings_import_leaves_three">Leaves out %1$s, %2$s and %3$s</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name. What it leaves out; the parts are named in the strings settings_import_reason_*. four parts. -->
+    <string name="settings_import_leaves_four">Leaves out %1$s, %2$s, %3$s and %4$s</string>
+    <!-- A part of a saved filter that Vicu leaves out, used in "Leaves out ...". -->
+    <string name="settings_import_reason_kanban">the kanban column</string>
+    <!-- A part of a saved filter that Vicu leaves out, used in "Leaves out ...". -->
+    <string name="settings_import_reason_other">a condition Vicu can\'t check</string>
+    <!-- A part of a saved filter that Vicu leaves out, used in "Leaves out ...". -->
+    <string name="settings_import_reason_manual">the manual order</string>
+    <!-- A part of a saved filter that Vicu leaves out, used in "Leaves out ...". -->
+    <string name="settings_import_reason_sort">a sort order</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before. %1$s is the filter's name. -->
+    <string name="settings_import_q_filter_vikunja">The saved filter \"%1$s\" changed in Vikunja since you imported it.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before.  -->
+    <string name="settings_import_q_filter_both">The saved filter \"%1$s\" changed in Vikunja, and the list changed in Vicu.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before.  -->
+    <string name="settings_import_q_filter_vicu">Your list differs from the saved filter \"%1$s\". Overwrite puts Vikunja\'s version back.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before.  -->
+    <string name="settings_import_q_filter_unknown">Your list differs from the saved filter \"%1$s\". Vicu can\'t tell which side changed.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before. %1$s is the view's name. -->
+    <string name="settings_import_q_view_vikunja">The project view \"%1$s\" changed in Vikunja since you imported it.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before.  -->
+    <string name="settings_import_q_view_both">The project view \"%1$s\" changed in Vikunja, and the list changed in Vicu.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before.  -->
+    <string name="settings_import_q_view_vicu">Your list differs from the project view \"%1$s\". Overwrite puts Vikunja\'s version back.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before.  -->
+    <string name="settings_import_q_view_unknown">Your list differs from the project view \"%1$s\". Vicu can\'t tell which side changed.</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: who changed a part of a list, in the chip of the question.  -->
+    <string name="settings_import_change_vikunja">Changed in Vikunja</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: who changed a part of a list, in the chip of the question.  -->
+    <string name="settings_import_change_vicu">Changed in Vicu</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: who changed a part of a list, in the chip of the question.  -->
+    <string name="settings_import_change_both">Changed in both</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: who changed a part of a list, in the chip of the question.  -->
+    <string name="settings_import_change_differs">Differs</string>
+    <!-- Settings, Projects, Custom Lists, import of saved filters: who changed a part of a list, in the chip of the question.  -->
+    <string name="settings_import_change_same">Same</string>
+    <!-- Settings, General, Account: the section title. -->
+    <string name="settings_account_title">Account</string>
+    <!-- Settings, General, Account: a label. -->
+    <string name="settings_account_username">Username</string>
+    <!-- Settings, General, Account: a label. -->
+    <string name="settings_account_email">Email</string>
+    <!-- Settings, General, Account: a label: how you signed in. -->
+    <string name="settings_account_auth_method">Auth method</string>
+    <!-- Settings, General, Account: the sign-in method: single sign-on through an identity provider. -->
+    <string name="settings_account_auth_sso">Signed in via SSO</string>
+    <!-- Settings, General, Account: the sign-in method. -->
+    <string name="settings_account_auth_password">Password</string>
+    <!-- Settings, General, Account: the sign-in method. -->
+    <string name="settings_account_auth_api_token">API Token</string>
+    <!-- Settings, General, Account: the sign-in method when it is not known. -->
+    <string name="settings_account_auth_unknown">Unknown</string>
+    <!-- Settings, General, Account: a label: the address of the Vikunja server. -->
+    <string name="settings_account_server">Server</string>
+    <!-- Settings, General, Account: the row that signs out, and the title and button of the question that follows. -->
+    <string name="settings_account_sign_out">Sign Out</string>
+    <!-- Settings, General, Appearance: the section title. -->
+    <string name="settings_appearance_title">Appearance</string>
+    <!-- Settings, General, Appearance: a label. -->
+    <string name="settings_appearance_theme">Theme</string>
+    <!-- Settings, General, Appearance: a theme choice: follow the system. -->
+    <string name="settings_appearance_theme_system">System</string>
+    <!-- Settings, General, Appearance: a theme choice. -->
+    <string name="settings_appearance_theme_light">Light</string>
+    <!-- Settings, General, Appearance: a theme choice. -->
+    <string name="settings_appearance_theme_dark">Dark</string>
+    <!-- Settings, General, Appearance: a switch. -->
+    <string name="settings_appearance_pure_black">Pure black</string>
+    <!-- Settings, General, Appearance: under that switch. -->
+    <string name="settings_appearance_pure_black_description">A black background in the dark theme, for OLED screens</string>
+    <!-- Settings, General, Appearance: a switch. -->
+    <string name="settings_appearance_device_colors">Use device colours</string>
+    <!-- Settings, General, Appearance: under that switch. -->
+    <string name="settings_appearance_device_colors_description">Follow your wallpaper\'s Material You palette instead of the Vicu colours (Android 12 and later)</string>
+    <!-- Settings, General, Appearance: a label. -->
+    <string name="settings_appearance_task_rows">Task rows</string>
+    <!-- Settings, General, Appearance: under that label. -->
+    <string name="settings_appearance_task_rows_description">Comfortable shows longer titles and a line of notes</string>
+    <!-- Settings, General, Appearance: a choice for the task rows. -->
+    <string name="settings_appearance_density_compact">Compact</string>
+    <!-- Settings, General, Appearance: a choice for the task rows. -->
+    <string name="settings_appearance_density_comfortable">Comfortable</string>
+    <!-- Settings, General, Data & Sync: the section title. -->
+    <string name="settings_data_title">Data &amp; Sync</string>
+    <!-- Settings, General, Data & Sync: the connection state. -->
+    <string name="settings_data_connected">Connected</string>
+    <!-- Settings, General, Data & Sync: the connection state. -->
+    <string name="settings_data_offline">Offline</string>
+    <!-- Settings, General, Data & Sync: how many changes wait to be sent to the server; %1$d is how many. -->
+    <plurals name="settings_data_pending">
+        <item quantity="one">%1$d pending change</item>
+        <item quantity="other">%1$d pending changes</item>
+    </plurals>
+    <!-- Settings, General, Data & Sync: how many changes the server refused; %1$d is how many. -->
+    <plurals name="settings_data_failed">
+        <item quantity="one">%1$d failed change</item>
+        <item quantity="other">%1$d failed changes</item>
+    </plurals>
+    <!-- Settings, General, Data & Sync: a button. -->
+    <string name="settings_data_sync_now">Sync Now</string>
+    <!-- Settings, General, Data & Sync: a button: send the failed changes again. -->
+    <string name="settings_data_retry_all">Retry All</string>
+    <!-- Settings, General, Data & Sync: a button: discard the failed changes. -->
+    <string name="settings_data_clear_failed">Clear Failed</string>
+    <!-- Settings, General, Data & Sync: a row. -->
+    <string name="settings_data_clear_cache">Clear Cache &amp; Re-sync</string>
+    <!-- Settings, General, Data & Sync: under that row. -->
+    <string name="settings_data_clear_cache_description">Delete local data and fetch everything from the server</string>
+    <!-- Settings, General, Data & Sync: (iOS) under the Background activity row. -->
+    <string name="settings_data_background_description">When the app last synced while it was closed</string>
+    <!-- Settings, General, Data & Sync: (debug builds) under the Auth Debug Log row. -->
+    <string name="settings_data_auth_log_description">View token refresh and auth state history</string>
+    <!-- Settings, General, Account and Data (sign out and clear cache questions): the breakdown in brackets after a count of unsynced changes; %1$d changes wait to be sent, %2$d were refused by the server. -->
+    <string name="settings_unsynced_waiting_failed">%1$d waiting, %2$d failed</string>
+    <!-- Settings, General, Account and Data (sign out and clear cache questions): the breakdown in brackets when none failed. -->
+    <string name="settings_unsynced_waiting">%1$d waiting</string>
+    <!-- Settings, General, Account and Data (sign out and clear cache questions): the breakdown in brackets when none is waiting. -->
+    <string name="settings_unsynced_failed">%1$d failed</string>
+    <!-- Settings, General, Account and Data (sign out and clear cache questions): a count of changes that never reached the server; %1$d is how many, %2$s the breakdown (for example 2 waiting, 1 failed). -->
+    <plurals name="settings_unsynced_summary">
+        <item quantity="one">%1$d unsynced change (%2$s)</item>
+        <item quantity="other">%1$d unsynced changes (%2$s)</item>
+    </plurals>
+    <!-- Settings, General, Account and Data (sign out and clear cache questions): the sign-out warning; %1$s is the count with its breakdown, for example 3 unsynced changes (1 waiting, 2 failed). -->
+    <plurals name="settings_unsynced_lost">
+        <item quantity="one">%1$s has not reached the server and will be lost.</item>
+        <item quantity="other">%1$s have not reached the server and will be lost.</item>
+    </plurals>
+    <!-- Settings, General, Account and Data (sign out and clear cache questions): the note in the clear cache question; %1$s is the count with its breakdown. -->
+    <plurals name="settings_unsynced_kept">
+        <item quantity="one">%1$s. It is kept and sent on the next sync unless you discard it.</item>
+        <item quantity="other">%1$s. They are kept and sent on the next sync unless you discard them.</item>
+    </plurals>
+    <!-- The title of the sign out question, and its button. -->
+    <string name="settings_sign_out_title">Sign Out</string>
+    <!-- The sign out question. -->
+    <string name="settings_sign_out_question">Sign out of your Vikunja account? Tasks and other data cached on this device are deleted.</string>
+    <!-- Sign out question: routine history that never reached the server; %1$d is how many entries. -->
+    <plurals name="settings_sign_out_routine_history">
+        <item quantity="one">Routine history that has not been uploaded to your server yet (%1$d entry) is deleted too. Open Routines while you are online to upload it first.</item>
+        <item quantity="other">Routine history that has not been uploaded to your server yet (%1$d entries) is deleted too. Open Routines while you are online to upload it first.</item>
+    </plurals>
+    <!-- Sign out question: a warning. -->
+    <string name="settings_sign_out_synced_data">Changes to your custom lists or synced settings have not reached the server yet and will be lost.</string>
+    <!-- Sign out question: a checkbox that has to be ticked. -->
+    <string name="settings_sign_out_discard">Discard unsynced changes</string>
+    <!-- The title of the clear cache question. -->
+    <string name="settings_clear_cache_title">Clear Cache</string>
+    <!-- The clear cache question. -->
+    <string name="settings_clear_cache_question">Clear cached tasks, projects and labels and re-sync from the server? You will not be signed out.</string>
+    <!-- Clear cache question: a checkbox. -->
+    <string name="settings_clear_cache_discard">Also discard unsynced changes</string>
+    <!-- Clear cache question: a note. -->
+    <string name="settings_clear_cache_routine">Routine history is stored on your server and is not affected.</string>
+    <!-- The button of the clear cache question. -->
+    <string name="settings_clear_cache_button">Clear &amp; Sync</string>
+    <!-- The title of the question that discards changes the server refused. -->
+    <string name="settings_clear_failed_title">Discard failed changes</string>
+    <!-- Discard failed changes question; %1$d is how many. -->
+    <plurals name="settings_clear_failed_question">
+        <item quantity="one">Discard %1$d failed change? It could not be sent to the server and will be lost. The affected item is refreshed from the server on the next sync.</item>
+        <item quantity="other">Discard %1$d failed changes? They could not be sent to the server and will be lost. The affected items are refreshed from the server on the next sync.</item>
+    </plurals>
+    <!-- The button of the discard failed changes question. -->
+    <string name="settings_clear_failed_button">Discard</string>
+    <!-- Settings, dialogs: the title of the time picker for the morning summary. -->
+    <string name="settings_dialog_daily_summary_time">Daily Summary Time</string>
+    <!-- Settings, dialogs: the title of the time picker for the afternoon summary. -->
+    <string name="settings_dialog_afternoon_summary_time">Afternoon Summary Time</string>
+    <!-- Settings, dialogs: the title of the choice of the default reminder for a new task with a due date. -->
+    <string name="settings_dialog_default_reminder">Default Reminder</string>
+    <!-- Settings, dialogs: the title of the choice of the date the default reminder counts from. -->
+    <string name="settings_dialog_relative_to">Relative To</string>
+    <!-- Settings, dialogs: the title of the choice of how often a project is reviewed. -->
+    <string name="settings_dialog_review_cadence">Default review cadence</string>
+    <!-- Settings, dialogs: the title of the dialog where a number of days is typed. -->
+    <string name="settings_dialog_review_cadence_custom">Custom review cadence</string>
+    <!-- Settings, dialogs: a choice in the list of review cadences that opens a dialog to type the days. -->
+    <string name="settings_dialog_review_custom">Custom…</string>
+    <!-- Settings, dialogs: a number of days in a list of choices; %1$d is the number. -->
+    <plurals name="settings_dialog_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <!-- Settings, dialogs: the title of the choice of how long the Logbook keeps completed tasks. -->
+    <string name="settings_dialog_keep_completed">Keep completed tasks for</string>
+    <!-- Settings, dialogs: the title of the question about deleting a label. -->
+    <string name="settings_dialog_delete_label">Delete Label</string>
+    <!-- Settings, dialogs: the question about deleting a label; %1$s is the label's name. -->
+    <string name="settings_dialog_delete_label_message">Delete \"%1$s\"? It will be removed from all tasks.</string>
+    <!-- Settings, dialogs: the title of the question about deleting a custom list. -->
+    <string name="settings_dialog_delete_list">Delete List</string>
+    <!-- Settings, dialogs: the question about deleting a custom list; %1$s is the list's name. -->
+    <string name="settings_dialog_delete_list_message">Delete \"%1$s\"?</string>
+    <!-- Settings, dialogs: the button that makes a new category. -->
+    <string name="settings_dialog_create">Create</string>
+    <!-- Settings, dialogs: the title of the choice of how tasks are ordered. -->
+    <string name="settings_dialog_task_order">Task order</string>
+    <!-- Settings, dialogs: the title of the list of projects left out of the review. -->
+    <string name="settings_dialog_excluded_review">Excluded from review</string>
+    <!-- Settings, dialogs: the button that brings a project back into the review. -->
+    <string name="settings_dialog_include">Include</string>
+    <!-- Settings, dialogs: the title of the choice of the project that is the Inbox. -->
+    <string name="settings_dialog_select_inbox">Select Inbox Project</string>
+    <!-- Settings, dialogs: what a screen reader says for the tick on the chosen project. -->
+    <string name="settings_dialog_selected">Selected</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen: the Play button next to the completion sound. -->
+    <string name="settings_msg_sound_cannot_play">This sound can\'t be played. Pick another file.</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen: signing out is refused while changes have not reached the server; %1$d is how many. -->
+    <plurals name="settings_msg_unsynced_would_be_lost">
+        <item quantity="one">%1$d unsynced change would be lost. Discard it to sign out.</item>
+        <item quantity="other">%1$d unsynced changes would be lost. Discard them to sign out.</item>
+    </plurals>
+    <!-- Settings, the message that shows briefly at the bottom of the screen: after Clear Cache & Re-sync. -->
+    <string name="settings_msg_cache_cleared">Cache cleared, syncing...</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
+    <string name="settings_msg_label_created">Label created</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
+    <string name="settings_msg_label_updated">Label updated</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
+    <string name="settings_msg_label_deleted">Label deleted</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
+    <string name="settings_msg_bottom_bar_updated">Bottom bar updated</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
+    <string name="settings_msg_bottom_bar_reset">Bottom bar reset to defaults</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen: a custom list. -->
+    <string name="settings_msg_list_saved">List saved</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen: a custom list. -->
+    <string name="settings_msg_list_deleted">List deleted</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen: after Send Test Notification. -->
+    <string name="settings_msg_test_sent">Test notification sent</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen: the test notification could not be sent. -->
+    <string name="settings_msg_test_failed">Failed to send notification</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen: the test notification could not be sent because the permission is missing. -->
+    <string name="settings_msg_no_permission">Notification permission not granted</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
+    <string name="settings_msg_sync_started">Sync started</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
+    <string name="settings_msg_retrying">Retrying failed actions</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
+    <string name="settings_msg_failed_cleared">Failed actions cleared</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen: Android 12 and earlier: how to add the Quick Add tile by hand. -->
+    <string name="settings_msg_tile_howto">Open Quick Settings, tap Edit, then drag Add task into your active tiles</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
+    <string name="settings_msg_tile_added">Quick Add tile added</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
+    <string name="settings_msg_tile_already">Quick Add tile is already added</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
+    <string name="settings_msg_tile_not_added">Quick Add tile wasn\'t added</string>
+    <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
+    <string name="settings_msg_tile_failed">Couldn\'t add the Quick Add tile</string>
+    <!-- Settings, Notifications (iOS): how to add the quick add control, under Add task control. -->
+    <string name="settings_quick_add_hint_ios">Add a task from Control Center, the Lock Screen or the Action Button: open Control Center, tap +, then Add a Control, and search for Vicu. You can also ask Siri to \"Add a task in Vicu\".</string>
+    <!-- Settings, Notifications (Android): under Count on app icon. -->
+    <string name="settings_app_icon_note_android">Shows as a silent notification. Some launchers show a dot instead of a number.</string>
+    <!-- Settings, Notifications: the default reminder: no reminder. -->
+    <string name="settings_reminder_none">None</string>
+    <!-- Settings, Notifications: the default reminder: when the task is due. -->
+    <string name="settings_reminder_at_due">At due time</string>
+    <!-- Settings, Notifications: the default reminder. -->
+    <string name="settings_reminder_5_min">5 min before</string>
+    <!-- Settings, Notifications: the default reminder. -->
+    <string name="settings_reminder_15_min">15 min before</string>
+    <!-- Settings, Notifications: the default reminder. -->
+    <string name="settings_reminder_30_min">30 min before</string>
+    <!-- Settings, Notifications: the default reminder. -->
+    <string name="settings_reminder_1_hour">1 hour before</string>
+    <!-- Settings, Notifications: the default reminder. -->
+    <string name="settings_reminder_3_hours">3 hours before</string>
+    <!-- Settings, Notifications: the default reminder. -->
+    <string name="settings_reminder_1_day">1 day before</string>
+    <!-- Settings, Notifications: the date a default reminder counts from. -->
+    <string name="settings_reminder_due_date">Due date</string>
+    <!-- Settings, Notifications: the date a default reminder counts from. -->
+    <string name="settings_reminder_start_date">Start date</string>
+    <!-- Settings, Notifications: the date a default reminder counts from. -->
+    <string name="settings_reminder_end_date">End date</string>
+    <!-- Settings, Notifications: the section title. -->
+    <string name="settings_notif_reminders">Reminders</string>
+    <!-- Settings, Notifications: (Android) the heading of the quick settings tile. -->
+    <string name="settings_notif_quick_settings">Quick Settings</string>
+    <!-- Settings, Notifications: (Android) the name of the tile. -->
+    <string name="settings_notif_tile">Quick Add tile</string>
+    <!-- Settings, Notifications: (Android) under the tile row. -->
+    <string name="settings_notif_tile_description">Add a task from the notification shade</string>
+    <!-- Settings, Notifications: (Android) the button that adds the tile to the quick settings. -->
+    <string name="settings_notif_tile_add">Add tile</string>
+    <!-- Settings, Notifications: (iOS) the heading of the quick add control. -->
+    <string name="settings_notif_quick_add">Quick add</string>
+    <!-- Settings, Notifications: (iOS) the name of the control; the way to add it follows. -->
+    <string name="settings_notif_add_control">Add task control</string>
+    <!-- Settings, Notifications: a switch. -->
+    <string name="settings_notif_task_reminders">Task Reminders</string>
+    <!-- Settings, Notifications: under that switch. -->
+    <string name="settings_notif_task_reminders_description">Show notifications for task reminders</string>
+    <!-- Settings, Notifications: a switch. -->
+    <string name="settings_notif_sound">Sound</string>
+    <!-- Settings, Notifications: under that switch. -->
+    <string name="settings_notif_sound_description">Play sound with reminder notifications</string>
+    <!-- Settings, Notifications: a heading. -->
+    <string name="settings_notif_daily_summary">Daily Summary</string>
+    <!-- Settings, Notifications: a switch. -->
+    <string name="settings_notif_daily_enable">Enable Daily Summary</string>
+    <!-- Settings, Notifications: under that switch. -->
+    <string name="settings_notif_daily_enable_description">Get a daily digest of upcoming tasks</string>
+    <!-- Settings, Notifications: the time of the morning summary. -->
+    <string name="settings_notif_summary_time">Summary Time</string>
+    <!-- Settings, Notifications: a switch. -->
+    <string name="settings_notif_afternoon">Afternoon Summary</string>
+    <!-- Settings, Notifications: under that switch. -->
+    <string name="settings_notif_afternoon_description">A second daily digest in the afternoon</string>
+    <!-- Settings, Notifications: the time of the afternoon summary. -->
+    <string name="settings_notif_afternoon_time">Afternoon Time</string>
+    <!-- Settings, Notifications: a switch for the summary. -->
+    <string name="settings_notif_overdue">Include Overdue</string>
+    <!-- Settings, Notifications: under that switch. -->
+    <string name="settings_notif_overdue_description">Count overdue tasks in the summary</string>
+    <!-- Settings, Notifications: a switch for the summary. -->
+    <string name="settings_notif_due_today">Include Due Today</string>
+    <!-- Settings, Notifications: under that switch. -->
+    <string name="settings_notif_due_today_description">Count tasks due today in the summary</string>
+    <!-- Settings, Notifications: a switch for the summary. -->
+    <string name="settings_notif_tomorrow">Include Tomorrow</string>
+    <!-- Settings, Notifications: under that switch. -->
+    <string name="settings_notif_tomorrow_description">Count tasks due tomorrow in the summary</string>
+    <!-- Settings, Notifications: a heading. -->
+    <string name="settings_notif_app_icon">App Icon</string>
+    <!-- Settings, Notifications: a heading. -->
+    <string name="settings_notif_default_reminder">Default Reminder</string>
+    <!-- Settings, Notifications: a row: how long before the date the default reminder comes. -->
+    <string name="settings_notif_reminder_offset">Reminder Offset</string>
+    <!-- Settings, Notifications: a row: the date the default reminder counts from. -->
+    <string name="settings_notif_relative_to">Relative To</string>
+    <!-- Settings, Notifications: a heading. -->
+    <string name="settings_notif_testing">Testing</string>
+    <!-- Settings, Notifications: a button. -->
+    <string name="settings_notif_send_test">Send Test Notification</string>
+    <!-- Settings, Notifications: a switch. -->
+    <string name="settings_notif_count_on_icon">Count on app icon</string>
+    <!-- Settings, Notifications: under that switch. -->
+    <string name="settings_notif_count_on_icon_description">Show the number of tasks due today and overdue on the app icon</string>
+    <!-- Settings, Notifications: (iOS) a warning under the app icon switch. -->
+    <string name="settings_notif_badges_off">Badges are off for Vicu in the system settings, so the icon shows no count.</string>
+    <!-- Settings, Notifications: (iOS) the button under that warning. -->
+    <string name="settings_notif_open_settings">Open notification settings</string>
+    <!-- Settings, General: Bottom Bar: the section title. -->
+    <string name="settings_bottom_bar_title">Bottom Bar</string>
+    <!-- Settings, General: Bottom Bar: the text under the title. -->
+    <string name="settings_bottom_bar_description">Customize the last 3 slots. Inbox always stays first.</string>
+    <!-- Settings, General: Bottom Bar: a switch. -->
+    <string name="settings_bottom_bar_colors">Smart list colours</string>
+    <!-- Settings, General: Bottom Bar: under that switch. -->
+    <string name="settings_bottom_bar_colors_description">Draw the Inbox, Today, Upcoming and Anytime icons in their own colours</string>
+    <!-- Settings, General: Bottom Bar: a button. -->
+    <string name="settings_bottom_bar_reset">Reset to Defaults</string>
+    <!-- Settings, General: Plan: the section title. -->
+    <string name="settings_plan_title">Plan</string>
+    <!-- Settings, General: Plan: a switch. -->
+    <string name="settings_plan_show">Show Plan in the drawer</string>
+    <!-- Settings, General: Plan: under that switch. -->
+    <string name="settings_plan_show_description">A screen to give tasks a time on a timeline, and a Day view on Today. A time you set shows on every device, whether this is on or not.</string>
+    <!-- Settings, General: Widget: the section title (Android home screen widget). -->
+    <string name="settings_widget_title">Widget</string>
+    <!-- Settings, General: Widget: a switch. -->
+    <string name="settings_widget_smart_add">Smart add button</string>
+    <!-- Settings, General: Widget: under that switch. -->
+    <string name="settings_widget_smart_add_description">Add tasks to the widget\'s project or list target</string>
+    <!-- Settings, General: Widget: a switch. -->
+    <string name="settings_widget_context_nav">Context navigation</string>
+    <!-- Settings, General: Widget: under that switch. -->
+    <string name="settings_widget_context_nav_description">Tapping the widget title opens the matching screen</string>
+    <!-- Settings, General: Widget: a switch. -->
+    <string name="settings_widget_voice">Voice button</string>
+    <!-- Settings, General: Widget: under that switch. -->
+    <string name="settings_widget_voice_description">Show the microphone next to + to add a task by voice</string>
+    <!-- Settings, General: Routines: the section title. -->
+    <string name="settings_routines_title">Routines</string>
+    <!-- Settings, General: Routines: a switch. -->
+    <string name="settings_routines_enable">Enable routines</string>
+    <!-- Settings, General: Routines: under that switch. -->
+    <string name="settings_routines_enable_description">Off hides routines and stops their reminders; nothing is deleted</string>
+    <!-- Settings, General: Routines: a switch. -->
+    <string name="settings_routines_in_today">Show routines in Today</string>
+    <!-- Settings, General: Routines: under that switch. -->
+    <string name="settings_routines_in_today_description">Lists the routines still open today; finished ones are left out</string>
+    <!-- Settings, General: Routines: a heading above the routines others shared that you hid. -->
+    <string name="settings_routines_hidden">Hidden shared routines</string>
+    <!-- Settings, General: Routines: under that heading. -->
+    <string name="settings_routines_hidden_description">Routines someone shared with you that you hid. They stay shared; only you do not see them.</string>
+    <!-- Settings, General: Routines: the button that shows a hidden shared routine again. -->
+    <string name="settings_routines_show">Show</string>
+    <!-- Settings, General: Routines: what a screen reader says for that button; %1$s is the routine's name. -->
+    <string name="settings_routines_show_named">Show %1$s</string>
+    <!-- Settings, General: Routines: a row and the title of its choice: how many routines Today lists before Show more. -->
+    <string name="settings_routines_today_limit">Routines shown on Today</string>
+    <!-- Settings, General: Routines: a choice of that list: show all routines. -->
+    <string name="settings_routines_all">All</string>
+    <!-- Settings, General: Logbook: the section title. -->
+    <string name="settings_logbook_title">Logbook</string>
+    <!-- Settings, General: Logbook: a switch. -->
+    <string name="settings_logbook_hide_old">Hide old completed tasks</string>
+    <!-- Settings, General: Logbook: under that switch. -->
+    <string name="settings_logbook_hide_old_description">Older completed tasks are hidden from Logbook. Nothing is deleted.</string>
+    <!-- Settings, General: Logbook: a row; the number of days follows it. -->
+    <string name="settings_logbook_keep_for">Keep completed tasks for</string>
+    <!-- Settings, Input, Parsing: the section title. -->
+    <string name="settings_parsing_title">Parsing</string>
+    <!-- Settings, Input, Parsing: a switch. -->
+    <string name="settings_parsing_enabled">Natural Language Parsing</string>
+    <!-- Settings, Input, Parsing: under that switch. -->
+    <string name="settings_parsing_enabled_description">Extract dates, labels, projects, and priority from task titles</string>
+    <!-- Settings, Input, Parsing: a label: which syntax the quick add field reads. -->
+    <string name="settings_parsing_syntax_mode">Syntax Mode</string>
+    <!-- Settings, Input, Parsing: a switch; the ! is a character typed in a title. -->
+    <string name="settings_parsing_bang">! sets due date to today</string>
+    <!-- Settings, Input, Parsing: under that switch. -->
+    <string name="settings_parsing_bang_description">Add ! to set the due date to today.</string>
+    <!-- Settings, General: Preferences: the section title. -->
+    <string name="settings_prefs_title">Preferences</string>
+    <!-- Settings, General: Preferences: a switch. -->
+    <string name="settings_prefs_confirm_delete">Confirm before deleting</string>
+    <!-- Settings, General: Preferences: under that switch. -->
+    <string name="settings_prefs_confirm_delete_description">Show a confirmation dialog before deleting tasks, projects, labels and lists</string>
+    <!-- Settings, General: Preferences: a label. -->
+    <string name="settings_prefs_subtasks">Subtasks in task lists</string>
+    <!-- Settings, General: Preferences: under that label. -->
+    <string name="settings_prefs_subtasks_description">Keep lists minimal or expand subtasks beneath their parent</string>
+    <!-- Settings, General: Preferences: a choice for subtasks in lists: shown inside the parent task. -->
+    <string name="settings_prefs_subtasks_inside">Inside task</string>
+    <!-- Settings, General: Preferences: a choice for subtasks in lists: they open under the parent. -->
+    <string name="settings_prefs_subtasks_expandable">Expandable</string>
+    <!-- Settings, General: Preferences: a switch. -->
+    <string name="settings_prefs_left_handed">Left-handed add button</string>
+    <!-- Settings, General: Preferences: under that switch. -->
+    <string name="settings_prefs_left_handed_description">Move the + button to the bottom-left corner</string>
+    <!-- Settings, General: Preferences: a switch. -->
+    <string name="settings_prefs_sound">Play sound when completing a task</string>
+    <!-- Settings, General: Preferences: under that switch. -->
+    <string name="settings_prefs_sound_description">Plays the system notification sound. Tap below for a custom sound.</string>
+    <!-- Settings, General: Preferences: a row. -->
+    <string name="settings_prefs_sound_custom">Custom sound selected</string>
+    <!-- Settings, General: Preferences: a row. -->
+    <string name="settings_prefs_sound_pick">Pick a custom sound</string>
+    <!-- Settings, General: Preferences: under the Custom sound selected row. -->
+    <string name="settings_prefs_sound_tap_change">Tap to change</string>
+    <!-- Settings, General: Preferences: under the Pick a custom sound row. -->
+    <string name="settings_prefs_sound_default">Default: system notification sound</string>
+    <!-- Settings, General: Preferences: what a screen reader says for the play button. -->
+    <string name="settings_prefs_sound_play">Play completion sound</string>
+    <!-- Settings, General: Preferences: a button that goes back to the default sound. -->
+    <string name="settings_prefs_sound_reset">Reset</string>
+    <!-- Settings, Projects: Inbox: a row; the name of the project follows under it. -->
+    <string name="settings_inbox_project">Inbox Project</string>
+    <!-- Settings, Projects: Inbox: the project chosen as the Inbox was archived; %1$s is the project's name. -->
+    <string name="settings_inbox_archived">%1$s (archived — select another project)</string>
+    <!-- Settings, Projects: Inbox: no project is the Inbox. -->
+    <string name="settings_inbox_not_set">Not set</string>
+    <!-- Settings, Projects: Inbox: what a screen reader says for the arrow of the row. -->
+    <string name="settings_inbox_choose">Choose inbox project</string>
+    <!-- Settings, Projects: Inbox: a switch. -->
+    <string name="settings_inbox_exclude_dated">Move dated tasks out of Inbox</string>
+    <!-- Settings, Projects: Inbox: under that switch. -->
+    <string name="settings_inbox_exclude_dated_description">Tasks with a due date no longer appear in Inbox.</string>
+    <!-- Settings, Projects: Display: the heading. -->
+    <string name="settings_display_title">Display</string>
+    <!-- Settings, Projects: Display: a row; the current order follows. -->
+    <string name="settings_display_task_order">Task order</string>
+    <!-- Settings, Projects: Display: how many projects have an order of their own; %1$d is how many. -->
+    <plurals name="settings_display_own_order">
+        <item quantity="one">%1$d project has its own order</item>
+        <item quantity="other">%1$d projects have their own order</item>
+    </plurals>
+    <!-- Settings, Projects: Display: the button that takes the projects back to the general order. -->
+    <string name="settings_display_own_order_reset">Reset</string>
+    <!-- Settings, Projects: Display: a label. -->
+    <string name="settings_display_subprojects">Subprojects in project views</string>
+    <!-- Settings, Projects: Display: under that label. -->
+    <string name="settings_display_subprojects_description">Combine child tasks into sections or open each child as its own project</string>
+    <!-- Settings, Projects: Display: a choice for subprojects. -->
+    <string name="settings_display_subprojects_sections">Sections</string>
+    <!-- Settings, Projects: Display: a choice for subprojects. -->
+    <string name="settings_display_subprojects_rows">Project rows</string>
+    <!-- Settings, Projects: Display: a switch. -->
+    <string name="settings_display_progress">Show project progress</string>
+    <!-- Settings, Projects: Display: under that switch. -->
+    <string name="settings_display_progress_description">Progress rings next to the projects in the drawer</string>
+    <!-- Settings, Projects: Display: a switch. -->
+    <string name="settings_display_count">Show task count</string>
+    <!-- Settings, Projects: Display: under that switch. -->
+    <string name="settings_display_count_description">How many open tasks each project has, next to it in the drawer</string>
+    <!-- Settings, Projects: Review: the heading. -->
+    <string name="settings_review_title">Review</string>
+    <!-- Settings, Projects: Review: a switch. -->
+    <string name="settings_review_enable">Enable project review tracking</string>
+    <!-- Settings, Projects: Review: under that switch. -->
+    <string name="settings_review_enable_description">Periodically review your projects</string>
+    <!-- Settings, Projects: Review: a row; the number of days follows. -->
+    <string name="settings_review_cadence">Default review cadence</string>
+    <!-- Settings, Projects: Review: a switch. -->
+    <string name="settings_review_exclude_inbox">Exclude Inbox from review</string>
+    <!-- Settings, Projects: Review: under that switch. -->
+    <string name="settings_review_exclude_inbox_description">Don\'t track the inbox project</string>
+    <!-- Settings, Projects: Review: a row; the projects follow under it. -->
+    <string name="settings_review_excluded">Excluded from review</string>
+    <!-- Settings, Projects: Review: under that row when several projects are excluded; %1$d is how many. -->
+    <plurals name="settings_review_excluded_count">
+        <item quantity="one">%1$d project</item>
+        <item quantity="other">%1$d projects</item>
+    </plurals>
+    <!-- Settings, Projects: Labels: the header of the list. -->
+    <string name="settings_labels_title">Labels</string>
+    <!-- Settings, Projects: Labels: shown when there is none. -->
+    <string name="settings_labels_empty">No labels yet</string>
+    <!-- Settings, Projects: Custom Lists: the header of the list. -->
+    <string name="settings_lists_title">Custom Lists</string>
+    <!-- Settings, Projects: Custom Lists: the state of the sync. -->
+    <string name="settings_lists_syncing">Syncing custom lists…</string>
+    <!-- Settings, Projects: Custom Lists: the state of the sync. -->
+    <string name="settings_lists_pending">Custom-list changes are pending</string>
+    <!-- Settings, Projects: Custom Lists: shown when there is none. -->
+    <string name="settings_lists_empty">No custom lists yet</string>
+    <!-- Settings, Assistant: the text at the top of the tab. -->
+    <string name="settings_assistant_intro">Bring your own model: a key for OpenAI, Anthropic, Gemini or OpenRouter, or a model running on your own computer with Ollama or Open WebUI. Vicu calls it straight from this device; you pay your provider for what you use. Nothing is sent until you set it up and agree.</string>
+    <!-- Settings, Assistant: Thinking: the section title. -->
+    <string name="settings_assistant_thinking">Thinking</string>
+    <!-- Settings, Assistant: Thinking: under the title. -->
+    <string name="settings_assistant_thinking_intro">The model that turns what you say into tasks and answers your questions. It runs at your provider, with your key.</string>
+    <!-- Settings, Assistant: Thinking: a row; the chosen provider follows. -->
+    <string name="settings_assistant_provider">Provider</string>
+    <!-- Settings, Assistant: Thinking: no provider chosen. -->
+    <string name="settings_assistant_provider_none">None</string>
+    <!-- Settings, Assistant: Thinking: the address of the provider. -->
+    <string name="settings_assistant_address">Address</string>
+    <!-- Settings, Assistant: Thinking: a heading. -->
+    <string name="settings_assistant_model_heading">Model</string>
+    <!-- Settings, Assistant: Thinking: the field for the name of the model. -->
+    <string name="settings_assistant_model">Model</string>
+    <!-- Settings, Assistant: Thinking: a switch. -->
+    <string name="settings_assistant_ask_separate">Use a different model for Ask</string>
+    <!-- Settings, Assistant: Thinking: under that switch. -->
+    <string name="settings_assistant_ask_separate_description">For example a fast one for dictation and a larger one for questions.</string>
+    <!-- Settings, Assistant: Thinking: the field for the name of the model that answers questions. -->
+    <string name="settings_assistant_ask_model">Ask model</string>
+    <!-- Settings, Assistant: Thinking: a button that asks the provider for its models. -->
+    <string name="settings_assistant_load_models">Load models</string>
+    <!-- Settings, Assistant: Thinking: a button. -->
+    <string name="settings_assistant_test">Test connection</string>
+    <!-- Settings, Assistant: Thinking: what a screen reader says for the arrow that opens the list of models. -->
+    <string name="settings_assistant_choose_model">Choose a model</string>
+    <!-- Settings, Assistant: Thinking: the field for the key. -->
+    <string name="settings_assistant_api_key">API key</string>
+    <!-- Settings, Assistant: Thinking: the field for the key when the provider needs none. -->
+    <string name="settings_assistant_api_key_optional">API key (optional)</string>
+    <!-- Settings, Assistant: Thinking: shown in the key field when a key is stored. -->
+    <string name="settings_assistant_key_saved">Saved. Type a new key to replace it.</string>
+    <!-- Settings, Assistant: Thinking: a screen reader label. -->
+    <string name="settings_assistant_key_hide">Hide key</string>
+    <!-- Settings, Assistant: Thinking: a screen reader label. -->
+    <string name="settings_assistant_key_show">Show key</string>
+    <!-- Settings, Assistant: Thinking: a button. -->
+    <string name="settings_assistant_key_save">Save key</string>
+    <!-- Settings, Assistant: Thinking: a button. -->
+    <string name="settings_assistant_key_remove">Remove key</string>
+    <!-- Settings, Assistant: Thinking: the title of the choice of the provider. -->
+    <string name="settings_assistant_provider_title">Model provider</string>
+    <!-- Settings, Assistant: the result of Test connection: the model can be used for dictation. -->
+    <string name="settings_assistant_result_dictation_ready">Dictation model: ready</string>
+    <!-- Settings, Assistant: the result of Test connection: the model cannot be used for dictation. -->
+    <string name="settings_assistant_result_dictation_no">Dictation model: no structured answers</string>
+    <!-- Settings, Assistant: the result of Test connection: the model can be used for Ask. -->
+    <string name="settings_assistant_result_ask_ready">Ask model: ready</string>
+    <!-- Settings, Assistant: the result of Test connection: the model cannot be used for Ask. -->
+    <string name="settings_assistant_result_ask_no">Ask model: does not call tools</string>
+    <!-- Settings, Assistant: the result of Test connection: how many models the provider lists; %1$d is how many. -->
+    <plurals name="settings_assistant_result_list">
+        <item quantity="one">Model list: %1$d model</item>
+        <item quantity="other">Model list: %1$d models</item>
+    </plurals>
+    <!-- Settings, Assistant: the result of Test connection:  -->
+    <string name="settings_assistant_result_list_none">Model list: not available (type the name)</string>
+    <!-- Settings, Assistant: the result of Test connection: %1$s is a technical name of the way the answers come. -->
+    <string name="settings_assistant_result_structured">Structured answers work (%1$s)</string>
+    <!-- Settings, Assistant: the result of Test connection:  -->
+    <string name="settings_assistant_result_structured_no">No structured answers: dictation cannot use this model</string>
+    <!-- Settings, Assistant: the result of Test connection:  -->
+    <string name="settings_assistant_result_tools">Tool calls work: Ask and Talk can use this model</string>
+    <!-- Settings, Assistant: the result of Test connection:  -->
+    <string name="settings_assistant_result_tools_no">No tool calls: Ask and Talk cannot use this model</string>
+    <!-- Settings, Assistant: the result of Test connection: what a screen reader says for the tick. -->
+    <string name="settings_assistant_result_works">Works</string>
+    <!-- Settings, Assistant: the result of Test connection: what a screen reader says for the cross. -->
+    <string name="settings_assistant_result_fails">Does not work</string>
+    <!-- Settings, Assistant: shown when the provider returns an empty list of models. -->
+    <string name="settings_assistant_models_none">The provider lists no models. Type the model\'s name.</string>
+    <!-- Settings, Assistant: a message. -->
+    <string name="settings_assistant_choose_model_first">Choose a model first</string>
+    <!-- Settings, Assistant: a message when a feature is switched on without a model. -->
+    <string name="settings_assistant_choose_model_first_dot">Choose a model first.</string>
+    <!-- Settings, Assistant: a message when a feature is switched on. -->
+    <string name="settings_assistant_not_tested">The model could not be tested. Check the key and the connection.</string>
+    <!-- Settings, Assistant: a message when dictation is switched on. -->
+    <string name="settings_assistant_no_structured">This model did not give a structured answer in the test, which dictation needs. Choose another model.</string>
+    <!-- Settings, Assistant: a message when Ask or Talk is switched on. -->
+    <string name="settings_assistant_no_tool">This model did not call a tool in the test, which Ask needs. Choose another model.</string>
+    <!-- Settings, Assistant: a message. -->
+    <string name="settings_assistant_key_removed">Key removed</string>
+    <!-- Settings, Assistant: a message. -->
+    <string name="settings_assistant_key_stored">Key saved on this device</string>
+    <!-- Settings, Assistant: a message; %1$s is the name of the speech model. -->
+    <string name="settings_assistant_wifi">Connect to Wi-Fi to download %1$s, or allow mobile data below.</string>
+    <!-- Settings, Assistant: a message. -->
+    <string name="settings_assistant_data_deleted">Assistant data deleted</string>
+    <!-- Settings, Assistant: Features: a heading. -->
+    <string name="settings_assistant_features">Features</string>
+    <!-- Settings, Assistant: Features: a switch. -->
+    <string name="settings_assistant_dictation">Smart dictation</string>
+    <!-- Settings, Assistant: Features: under that switch. Break into steps and Make tasks are names of menu entries. -->
+    <string name="settings_assistant_dictation_description">Hold +, slide up to the sparkle and keep talking: your tasks appear as cards while you talk, with dates, projects and labels, for you to check before adding. Holding + and letting go still adds one task at once. Also Break into steps in a task\'s menu, and Make tasks when you share text to Vicu.</string>
+    <!-- Settings, Assistant: Features: a switch. -->
+    <string name="settings_assistant_brain_dump">Brain dump</string>
+    <!-- Settings, Assistant: Features: under that switch. -->
+    <string name="settings_assistant_brain_dump_description">Smart dictation starts as a brain dump: talk as long as you like and nothing is sent until you tap Organize. Then everything you said is sorted into projects, subprojects, tasks, subtasks and notes, for you to check before adding. The same switch is at the top of the dictation sheet.</string>
+    <!-- Settings, Assistant: Features: a switch: the feature that answers questions about your tasks. -->
+    <string name="settings_assistant_ask">Ask</string>
+    <!-- Settings, Assistant: Features: under that switch. -->
+    <string name="settings_assistant_ask_description">Tap the sparkle next to Search on any list, or Ask in the menu, and ask about your tasks. Changes come as cards; nothing changes until you apply one.</string>
+    <!-- Settings, Assistant: Features: a switch. -->
+    <string name="settings_assistant_talk">Talk</string>
+    <!-- Settings, Assistant: Features: under that switch. -->
+    <string name="settings_assistant_talk_description">Ask by voice: tap the microphone in Ask and just talk. A pause sends it, the answer is read aloud, and it keeps listening; talk again to interrupt.</string>
+    <!-- Settings, Assistant: Features: a switch. -->
+    <string name="settings_assistant_speak">Read answers aloud</string>
+    <!-- Settings, Assistant: Features: under that switch. -->
+    <string name="settings_assistant_speak_description">In Talk, the device voice reads each answer.</string>
+    <!-- Settings, Assistant: Features: a button that opens the feature to try it. -->
+    <string name="settings_assistant_try_it">Try it</string>
+    <!-- Settings, Assistant: Hearing: the section title. -->
+    <string name="settings_assistant_hearing">Hearing</string>
+    <!-- Settings, Assistant: Hearing: under the title. -->
+    <string name="settings_assistant_hearing_local">Turns your voice into text on this phone, before anything goes to the model; audio never leaves the device. Download a speech model for better accuracy with your project and label names; without one, the system\'s speech recognition is used.</string>
+    <!-- Settings, Assistant: Hearing: under the title when this device cannot do local speech. -->
+    <string name="settings_assistant_hearing_system">Local speech is not available on this device; the system\'s speech recognition is used.</string>
+    <!-- Settings, Assistant: Hearing: a choice. -->
+    <string name="settings_assistant_system_speech">System speech recognition</string>
+    <!-- Settings, Assistant: Hearing: under that choice. -->
+    <string name="settings_assistant_no_download">No download</string>
+    <!-- Settings, Assistant: Hearing: a row; the language of the speech follows. -->
+    <string name="settings_assistant_speech_language">Language</string>
+    <!-- Settings, Assistant: Hearing: the title of the choice of the language. -->
+    <string name="settings_assistant_speech_language_title">Speech language</string>
+    <!-- Settings, Assistant: Hearing: a choice of the language. -->
+    <string name="settings_assistant_speech_auto">Detect automatically</string>
+    <!-- Settings, Assistant: Hearing: a switch. -->
+    <string name="settings_assistant_mobile_data">Download on mobile data</string>
+    <!-- Settings, Assistant: Hearing: under that switch. -->
+    <string name="settings_assistant_mobile_data_description">Speech models are large; without this they download on Wi-Fi only.</string>
+    <!-- Settings, Assistant: Hearing: under a speech model; %1$s is its size (for example 140 MB), %2$d the number of languages. -->
+    <string name="settings_assistant_model_languages">%1$s, %2$d languages</string>
+    <!-- Settings, Assistant: Hearing: under a speech model; %1$s is its size, %2$d the number of languages. -->
+    <string name="settings_assistant_model_languages_suggested">%1$s, %2$d languages, suggested for this phone</string>
+    <!-- Settings, Assistant: Hearing: under a speech model; %1$s is its size, %2$d the number of languages. -->
+    <string name="settings_assistant_model_european">%1$s, %2$d European languages</string>
+    <!-- Settings, Assistant: Hearing: under a speech model; %1$s is its size, %2$d the number of languages. -->
+    <string name="settings_assistant_model_european_suggested">%1$s, %2$d European languages, suggested for this phone</string>
+    <!-- Settings, Assistant: Hearing: how much of a speech model has been downloaded, for example 12 MB of 140 MB. -->
+    <string name="settings_assistant_download_progress">%1$s of %2$s</string>
+    <!-- Settings, Assistant: Hearing: shown after a speech model has been downloaded. -->
+    <string name="settings_assistant_checking">Checking the download</string>
+    <!-- Settings, Assistant: Hearing: a button. -->
+    <string name="settings_assistant_download">Download</string>
+    <!-- Settings, Assistant: What is sent: the section title. -->
+    <string name="settings_assistant_privacy_title">What is sent</string>
+    <!-- Settings, Assistant: What is sent: the text under the title. -->
+    <string name="settings_assistant_privacy">Dictation sends the text of what you said and the names of your projects, labels and places. Ask and Talk send your messages and the tasks the model looks up. Audio stays on this phone unless you choose your provider for speech. Hidden tasks, comments, attachments, your Vikunja token and your server address are never sent. The key is kept in this device\'s secure storage and never syncs.</string>
+    <!-- Settings, Assistant: What is sent: a button. -->
+    <string name="settings_assistant_delete_data">Delete assistant data</string>
+    <!-- Settings, Assistant: What is sent: the title of its question. -->
+    <string name="settings_assistant_delete_title">Delete assistant data?</string>
+    <!-- Settings, Assistant: What is sent: its question. -->
+    <string name="settings_assistant_delete_text">Removes the key, the assistant settings, your Ask conversations and a kept dictation from this device. Downloaded speech models stay until you delete them.</string>
+    <!-- Settings, Assistant: the question before the assistant is used for the first time: the title; %1$s is the name of the provider. -->
+    <string name="settings_assistant_consent_title">Send to %1$s?</string>
+    <!-- Settings, Assistant: the question before the assistant is used for the first time: what stands for the provider's name in the title when none is chosen. -->
+    <string name="settings_assistant_consent_provider">your provider</string>
+    <!-- Settings, Assistant: the question before the assistant is used for the first time: %1$s is the address of the provider. -->
+    <string name="settings_assistant_consent_intro">To use the assistant, Vicu sends this to %1$s:</string>
+    <!-- Settings, Assistant: the question before the assistant is used for the first time:  -->
+    <string name="settings_assistant_consent_dictation">Dictation: the text of what you said (never audio), and the names of your projects, labels and places, the list you are in, the date, time and time zone.</string>
+    <!-- Settings, Assistant: the question before the assistant is used for the first time:  -->
+    <string name="settings_assistant_consent_ask">Ask and Talk: your messages, counts and names of your projects, labels and lists, and the tasks the model looks up, including names of the people they are shared with.</string>
+    <!-- Settings, Assistant: the question before the assistant is used for the first time:  -->
+    <string name="settings_assistant_consent_never">Never: your Vikunja password or token, your server\'s address, comments, attachments, or where your places are.</string>
+    <!-- Settings, Assistant: the question before the assistant is used for the first time:  -->
+    <string name="settings_assistant_consent_terms">Your provider\'s terms decide what happens to it there, and you pay them for what you use.</string>
+    <!-- Settings, Assistant: the question before the assistant is used for the first time: the button. -->
+    <string name="settings_assistant_consent_agree">Agree</string>
+    <!-- Settings, Assistant: the address of a provider you typed: the field when a second address is added. -->
+    <string name="settings_assistant_address_new">New address</string>
+    <!-- Settings, Assistant: the address of a provider you typed: a warning. -->
+    <string name="settings_assistant_address_insecure">This address uses plain http outside your local network: your tasks would travel unencrypted.</string>
+    <!-- Settings, Assistant: the address of a provider you typed: a button. -->
+    <string name="settings_assistant_address_save">Save address</string>
+    <!-- Settings, Assistant: the address of a provider you typed: the title of the list of addresses saved before. -->
+    <string name="settings_assistant_address_saved">Saved addresses</string>
+    <!-- Settings, Assistant: the address of a provider you typed: a button; %1$d is how many. -->
+    <string name="settings_assistant_address_saved_count">Saved addresses (%1$d)</string>
+    <!-- Settings, Assistant: the address of a provider you typed: a button. -->
+    <string name="settings_assistant_address_add">Add address</string>
+    <!-- Settings, Assistant: the address of a provider you typed: what a screen reader says for the button that removes a saved address; %1$s is the address. -->
+    <string name="settings_assistant_address_remove">Remove %1$s</string>
 </resources>

@@ -29,7 +29,46 @@ import com.rendyhd.vicu.domain.model.CustomList
 import com.rendyhd.vicu.domain.model.CustomListSyncStatus
 import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Project
-import com.rendyhd.vicu.util.countOf
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.resources.nav_inbox
+import com.rendyhd.vicu.resources.settings_dialog_days
+import com.rendyhd.vicu.resources.settings_display_count
+import com.rendyhd.vicu.resources.settings_display_count_description
+import com.rendyhd.vicu.resources.settings_display_own_order
+import com.rendyhd.vicu.resources.settings_display_own_order_reset
+import com.rendyhd.vicu.resources.settings_display_progress
+import com.rendyhd.vicu.resources.settings_display_progress_description
+import com.rendyhd.vicu.resources.settings_display_subprojects
+import com.rendyhd.vicu.resources.settings_display_subprojects_description
+import com.rendyhd.vicu.resources.settings_display_subprojects_rows
+import com.rendyhd.vicu.resources.settings_display_subprojects_sections
+import com.rendyhd.vicu.resources.settings_display_task_order
+import com.rendyhd.vicu.resources.settings_display_title
+import com.rendyhd.vicu.resources.settings_inbox_archived
+import com.rendyhd.vicu.resources.settings_inbox_choose
+import com.rendyhd.vicu.resources.settings_inbox_exclude_dated
+import com.rendyhd.vicu.resources.settings_inbox_exclude_dated_description
+import com.rendyhd.vicu.resources.settings_inbox_not_set
+import com.rendyhd.vicu.resources.settings_inbox_project
+import com.rendyhd.vicu.resources.settings_labels_empty
+import com.rendyhd.vicu.resources.settings_labels_title
+import com.rendyhd.vicu.resources.settings_lists_empty
+import com.rendyhd.vicu.resources.settings_lists_pending
+import com.rendyhd.vicu.resources.settings_lists_syncing
+import com.rendyhd.vicu.resources.settings_lists_title
+import com.rendyhd.vicu.resources.settings_review_cadence
+import com.rendyhd.vicu.resources.settings_review_enable
+import com.rendyhd.vicu.resources.settings_review_enable_description
+import com.rendyhd.vicu.resources.settings_review_exclude_inbox
+import com.rendyhd.vicu.resources.settings_review_exclude_inbox_description
+import com.rendyhd.vicu.resources.settings_review_excluded
+import com.rendyhd.vicu.resources.settings_review_excluded_count
+import com.rendyhd.vicu.resources.settings_review_title
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.text
 
 // The sections of the Projects tab other than the project tree itself (ProjectsTab).
 
@@ -40,15 +79,15 @@ internal fun LazyListScope.inboxSection(
     openDialog: (SettingsDialog) -> Unit,
 ) {
     item(key = "inbox_header") {
-        SubsectionHeading("Inbox")
+        SubsectionHeading(stringResource(Res.string.nav_inbox))
     }
 
     item(key = "inbox_project") {
         val activeInbox = state.projects.find { it.id == state.inboxProjectId }
         val archivedInbox = state.archivedProjects.find { it.id == state.inboxProjectId }
         val inboxName = activeInbox?.title
-            ?: archivedInbox?.let { "${it.title} (archived — select another project)" }
-            ?: "Not set"
+            ?: archivedInbox?.let { stringResource(Res.string.settings_inbox_archived, it.title) }
+            ?: stringResource(Res.string.settings_inbox_not_set)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -58,7 +97,7 @@ internal fun LazyListScope.inboxSection(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Inbox Project",
+                    text = stringResource(Res.string.settings_inbox_project),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Text(
@@ -73,7 +112,7 @@ internal fun LazyListScope.inboxSection(
             }
             Icon(
                 Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = "Choose inbox project",
+                contentDescription = stringResource(Res.string.settings_inbox_choose),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
@@ -82,8 +121,8 @@ internal fun LazyListScope.inboxSection(
 
     item(key = "inbox_exclude_dated") {
         SwitchRow(
-            label = "Move dated tasks out of Inbox",
-            description = "Tasks with a due date no longer appear in Inbox.",
+            label = stringResource(Res.string.settings_inbox_exclude_dated),
+            description = stringResource(Res.string.settings_inbox_exclude_dated_description),
             checked = state.behaviorPrefs.inboxExcludeDated,
             onCheckedChange = viewModel::setInboxExcludeDated,
         )
@@ -104,12 +143,12 @@ internal fun LazyListScope.displaySection(
     openDialog: (SettingsDialog) -> Unit,
 ) {
     item(key = "display_header") {
-        SubsectionHeading("Display")
+        SubsectionHeading(stringResource(Res.string.settings_display_title))
     }
 
     item(key = "task_order") {
         SettingsValueRow(
-            label = "Task order",
+            label = stringResource(Res.string.settings_display_task_order),
             value = state.taskOrders.global.label,
             onClick = { openDialog(SettingsDialog.TaskOrderPicker) },
         )
@@ -126,16 +165,12 @@ internal fun LazyListScope.displaySection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (ownOrderCount == 1) {
-                        "1 project has its own order"
-                    } else {
-                        "$ownOrderCount projects have their own order"
-                    },
+                    text = pluralStringResource(Res.plurals.settings_display_own_order, ownOrderCount, ownOrderCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = viewModel::clearProjectTaskOrders) { Text("Reset") }
+                TextButton(onClick = viewModel::clearProjectTaskOrders) { Text(stringResource(Res.string.settings_display_own_order_reset)) }
             }
         }
     }
@@ -146,9 +181,9 @@ internal fun LazyListScope.displaySection(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Text(text = "Subprojects in project views", style = MaterialTheme.typography.bodyLarge)
+            Text(text = stringResource(Res.string.settings_display_subprojects), style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = "Combine child tasks into sections or open each child as its own project",
+                text = stringResource(Res.string.settings_display_subprojects_description),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -156,8 +191,8 @@ internal fun LazyListScope.displaySection(
             @OptIn(ExperimentalMaterial3Api::class)
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 val options = listOf(
-                    SubprojectDisplayMode.SECTIONS to "Sections",
-                    SubprojectDisplayMode.PROJECT_ROWS to "Project rows",
+                    SubprojectDisplayMode.SECTIONS to stringResource(Res.string.settings_display_subprojects_sections),
+                    SubprojectDisplayMode.PROJECT_ROWS to stringResource(Res.string.settings_display_subprojects_rows),
                 )
                 options.forEachIndexed { index, (mode, label) ->
                     SegmentedButton(
@@ -174,8 +209,8 @@ internal fun LazyListScope.displaySection(
 
     item(key = "show_project_progress") {
         SwitchRow(
-            label = "Show project progress",
-            description = "Progress rings next to the projects in the drawer",
+            label = stringResource(Res.string.settings_display_progress),
+            description = stringResource(Res.string.settings_display_progress_description),
             checked = state.behaviorPrefs.showProjectProgress,
             onCheckedChange = viewModel::setShowProjectProgress,
         )
@@ -183,8 +218,8 @@ internal fun LazyListScope.displaySection(
 
     item(key = "show_project_task_count") {
         SwitchRow(
-            label = "Show task count",
-            description = "How many open tasks each project has, next to it in the drawer",
+            label = stringResource(Res.string.settings_display_count),
+            description = stringResource(Res.string.settings_display_count_description),
             checked = state.behaviorPrefs.showProjectTaskCount,
             onCheckedChange = viewModel::setShowProjectTaskCount,
         )
@@ -202,8 +237,9 @@ internal fun projectsWithOwnTaskOrder(state: SettingsUiState): Int {
 }
 
 /** The summary of the "Excluded from review" row: the project's name when there is one, else how many. */
-internal fun excludedFromReviewSummary(projects: List<Project>): String =
-    projects.singleOrNull()?.title ?: countOf(projects.size, "project")
+internal fun excludedFromReviewSummary(projects: List<Project>): UiText =
+    projects.singleOrNull()?.let { UiText.Raw(it.title) }
+        ?: UiText.Plural(Res.plurals.settings_review_excluded_count, projects.size)
 
 /** Review tracking, and the projects left out of it. */
 internal fun LazyListScope.reviewSection(
@@ -212,12 +248,12 @@ internal fun LazyListScope.reviewSection(
     openDialog: (SettingsDialog) -> Unit,
 ) {
     item(key = "review_header") {
-        SubsectionHeading("Review")
+        SubsectionHeading(stringResource(Res.string.settings_review_title))
     }
     item(key = "review_enabled") {
         SwitchRow(
-            label = "Enable project review tracking",
-            description = "Periodically review your projects",
+            label = stringResource(Res.string.settings_review_enable),
+            description = stringResource(Res.string.settings_review_enable_description),
             checked = state.reviewPrefs.enabled,
             onCheckedChange = viewModel::setReviewEnabled,
         )
@@ -225,15 +261,15 @@ internal fun LazyListScope.reviewSection(
     if (state.reviewPrefs.enabled) {
         item(key = "review_cadence") {
             SettingsValueRow(
-                label = "Default review cadence",
-                value = "${state.reviewPrefs.defaultCadenceDays} days",
+                label = stringResource(Res.string.settings_review_cadence),
+                value = pluralStringResource(Res.plurals.settings_dialog_days, state.reviewPrefs.defaultCadenceDays, state.reviewPrefs.defaultCadenceDays),
                 onClick = { openDialog(SettingsDialog.ReviewCadence) },
             )
         }
         item(key = "review_exclude_inbox") {
             SwitchRow(
-                label = "Exclude Inbox from review",
-                description = "Don't track the inbox project",
+                label = stringResource(Res.string.settings_review_exclude_inbox),
+                description = stringResource(Res.string.settings_review_exclude_inbox_description),
                 checked = state.reviewPrefs.excludeInbox,
                 onCheckedChange = viewModel::setReviewExcludeInbox,
             )
@@ -249,11 +285,11 @@ internal fun LazyListScope.reviewSection(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Excluded from review",
+                            text = stringResource(Res.string.settings_review_excluded),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(
-                            text = excludedFromReviewSummary(state.excludedFromReview),
+                            text = excludedFromReviewSummary(state.excludedFromReview).text(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -288,7 +324,7 @@ internal fun LazyListScope.labelsSection(
 
     item(key = "labels_header") {
         SectionTitle(
-            title = "Labels",
+            title = stringResource(Res.string.settings_labels_title),
             onAdd = { openDialog(SettingsDialog.LabelEditor(null)) },
         )
     }
@@ -296,7 +332,7 @@ internal fun LazyListScope.labelsSection(
     if (state.labels.isEmpty()) {
         item(key = "labels_empty") {
             Text(
-                text = "No labels yet",
+                text = stringResource(Res.string.settings_labels_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -333,7 +369,7 @@ internal fun LazyListScope.customListsSection(
 
     item(key = "lists_header") {
         SectionTitle(
-            title = "Custom Lists",
+            title = stringResource(Res.string.settings_lists_title),
             onAdd = { openDialog(SettingsDialog.CustomListEditor(null)) },
         )
     }
@@ -343,8 +379,8 @@ internal fun LazyListScope.customListsSection(
             val status = state.customListSyncStatus
             val message = when (status) {
                 CustomListSyncStatus.Idle -> ""
-                CustomListSyncStatus.Syncing -> "Syncing custom lists…"
-                CustomListSyncStatus.Pending -> "Custom-list changes are pending"
+                CustomListSyncStatus.Syncing -> stringResource(Res.string.settings_lists_syncing)
+                CustomListSyncStatus.Pending -> stringResource(Res.string.settings_lists_pending)
                 is CustomListSyncStatus.Offline -> status.message
                 is CustomListSyncStatus.Error -> status.message
                 is CustomListSyncStatus.UpdateRequired -> status.message
@@ -371,7 +407,7 @@ internal fun LazyListScope.customListsSection(
                     modifier = Modifier.weight(1f),
                 )
                 if (canRetry) {
-                    TextButton(onClick = viewModel::retryCustomListSync) { Text("Retry") }
+                    TextButton(onClick = viewModel::retryCustomListSync) { Text(stringResource(Res.string.common_retry)) }
                 }
             }
         }
@@ -384,7 +420,7 @@ internal fun LazyListScope.customListsSection(
     if (state.customLists.isEmpty()) {
         item(key = "lists_empty") {
             Text(
-                text = "No custom lists yet",
+                text = stringResource(Res.string.settings_lists_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

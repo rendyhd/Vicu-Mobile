@@ -28,13 +28,38 @@ import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.data.local.RowDensity
 import com.rendyhd.vicu.data.local.ThemeMode
 import com.rendyhd.vicu.ui.theme.supportsDeviceColors
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.settings_account_auth_api_token
+import com.rendyhd.vicu.resources.settings_account_auth_method
+import com.rendyhd.vicu.resources.settings_account_auth_password
+import com.rendyhd.vicu.resources.settings_account_auth_sso
+import com.rendyhd.vicu.resources.settings_account_auth_unknown
+import com.rendyhd.vicu.resources.settings_account_email
+import com.rendyhd.vicu.resources.settings_account_server
+import com.rendyhd.vicu.resources.settings_account_sign_out
+import com.rendyhd.vicu.resources.settings_account_title
+import com.rendyhd.vicu.resources.settings_account_username
+import com.rendyhd.vicu.resources.settings_appearance_density_comfortable
+import com.rendyhd.vicu.resources.settings_appearance_density_compact
+import com.rendyhd.vicu.resources.settings_appearance_device_colors
+import com.rendyhd.vicu.resources.settings_appearance_device_colors_description
+import com.rendyhd.vicu.resources.settings_appearance_pure_black
+import com.rendyhd.vicu.resources.settings_appearance_pure_black_description
+import com.rendyhd.vicu.resources.settings_appearance_task_rows
+import com.rendyhd.vicu.resources.settings_appearance_task_rows_description
+import com.rendyhd.vicu.resources.settings_appearance_theme
+import com.rendyhd.vicu.resources.settings_appearance_theme_dark
+import com.rendyhd.vicu.resources.settings_appearance_theme_light
+import com.rendyhd.vicu.resources.settings_appearance_theme_system
+import com.rendyhd.vicu.resources.settings_appearance_title
+import org.jetbrains.compose.resources.stringResource
 
 internal fun LazyListScope.accountSection(
     state: SettingsUiState,
     openDialog: (SettingsDialog) -> Unit,
 ) {
     item(key = "account_header") {
-        SectionHeader(icon = Icons.Outlined.Person, title = "Account")
+        SectionHeader(icon = Icons.Outlined.Person, title = stringResource(Res.string.settings_account_title))
     }
 
     item(key = "account_info") {
@@ -44,22 +69,22 @@ internal fun LazyListScope.accountSection(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             if (state.username.isNotBlank()) {
-                InfoRow(label = "Username", value = state.username)
+                InfoRow(label = stringResource(Res.string.settings_account_username), value = state.username)
             }
             if (state.email.isNotBlank()) {
-                InfoRow(label = "Email", value = state.email)
+                InfoRow(label = stringResource(Res.string.settings_account_email), value = state.email)
             }
             InfoRow(
-                label = "Auth method",
+                label = stringResource(Res.string.settings_account_auth_method),
                 value = when (state.authMethod) {
-                    "oidc" -> "Signed in via SSO"
-                    "password" -> "Password"
-                    "api_token" -> "API Token"
-                    else -> state.authMethod.ifBlank { "Unknown" }
+                    "oidc" -> stringResource(Res.string.settings_account_auth_sso)
+                    "password" -> stringResource(Res.string.settings_account_auth_password)
+                    "api_token" -> stringResource(Res.string.settings_account_auth_api_token)
+                    else -> state.authMethod.ifBlank { stringResource(Res.string.settings_account_auth_unknown) }
                 },
             )
             if (state.vikunjaUrl.isNotBlank()) {
-                InfoRow(label = "Server", value = state.vikunjaUrl)
+                InfoRow(label = stringResource(Res.string.settings_account_server), value = state.vikunjaUrl)
             }
         }
     }
@@ -77,7 +102,7 @@ internal fun LazyListScope.appearanceSection(
 ) {
     item(key = "theme_header") {
         Text(
-            text = "Appearance",
+            text = stringResource(Res.string.settings_appearance_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
@@ -92,7 +117,7 @@ internal fun LazyListScope.appearanceSection(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Text(
-                text = "Theme",
+                text = stringResource(Res.string.settings_appearance_theme),
                 style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -101,9 +126,9 @@ internal fun LazyListScope.appearanceSection(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 val options = listOf(
-                    ThemeMode.System to "System",
-                    ThemeMode.Light to "Light",
-                    ThemeMode.Dark to "Dark",
+                    ThemeMode.System to stringResource(Res.string.settings_appearance_theme_system),
+                    ThemeMode.Light to stringResource(Res.string.settings_appearance_theme_light),
+                    ThemeMode.Dark to stringResource(Res.string.settings_appearance_theme_dark),
                 )
                 options.forEachIndexed { index, (mode, label) ->
                     SegmentedButton(
@@ -121,8 +146,8 @@ internal fun LazyListScope.appearanceSection(
     // Pure black only changes the dark theme, so it is offered wherever that can be in use.
     if (state.themeMode != ThemeMode.Light) item(key = "pure_black") {
         SwitchRow(
-            label = "Pure black",
-            description = "A black background in the dark theme, for OLED screens",
+            label = stringResource(Res.string.settings_appearance_pure_black),
+            description = stringResource(Res.string.settings_appearance_pure_black_description),
             checked = pureBlack,
             onCheckedChange = viewModel::setPureBlack,
         )
@@ -130,8 +155,8 @@ internal fun LazyListScope.appearanceSection(
 
     if (supportsDeviceColors) item(key = "use_device_colors") {
         SwitchRow(
-            label = "Use device colours",
-            description = "Follow your wallpaper's Material You palette instead of the Vicu colours (Android 12 and later)",
+            label = stringResource(Res.string.settings_appearance_device_colors),
+            description = stringResource(Res.string.settings_appearance_device_colors_description),
             checked = useDeviceColors,
             onCheckedChange = viewModel::setUseDeviceColors,
         )
@@ -143,9 +168,9 @@ internal fun LazyListScope.appearanceSection(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Text(text = "Task rows", style = MaterialTheme.typography.bodyLarge)
+            Text(text = stringResource(Res.string.settings_appearance_task_rows), style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = "Comfortable shows longer titles and a line of notes",
+                text = stringResource(Res.string.settings_appearance_task_rows_description),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -153,8 +178,8 @@ internal fun LazyListScope.appearanceSection(
             @OptIn(ExperimentalMaterial3Api::class)
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 val options = listOf(
-                    RowDensity.COMPACT to "Compact",
-                    RowDensity.COMFORTABLE to "Comfortable",
+                    RowDensity.COMPACT to stringResource(Res.string.settings_appearance_density_compact),
+                    RowDensity.COMFORTABLE to stringResource(Res.string.settings_appearance_density_comfortable),
                 )
                 options.forEachIndexed { index, (density, label) ->
                     SegmentedButton(
@@ -187,13 +212,13 @@ internal fun LazyListScope.signOutSection(
         ) {
             Icon(
                 Icons.AutoMirrored.Outlined.ExitToApp,
-                contentDescription = "Sign Out",
+                contentDescription = stringResource(Res.string.settings_account_sign_out),
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = "Sign Out",
+                text = stringResource(Res.string.settings_account_sign_out),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.error,
                 fontWeight = FontWeight.Medium,

@@ -46,7 +46,37 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import com.rendyhd.vicu.data.sync.SavedFilterImporter
+import com.rendyhd.vicu.i18n.text
 import com.rendyhd.vicu.util.SavedFilterImport.Change
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.settings_import_button
+import com.rendyhd.vicu.resources.settings_import_button_count
+import com.rendyhd.vicu.resources.settings_import_kept
+import com.rendyhd.vicu.resources.settings_import_not_now
+import com.rendyhd.vicu.resources.settings_import_now
+import com.rendyhd.vicu.resources.settings_import_offer_both_body
+import com.rendyhd.vicu.resources.settings_import_offer_both_title
+import com.rendyhd.vicu.resources.settings_import_offer_changed_body
+import com.rendyhd.vicu.resources.settings_import_offer_changed_title
+import com.rendyhd.vicu.resources.settings_import_offer_new_body
+import com.rendyhd.vicu.resources.settings_import_offer_new_title
+import com.rendyhd.vicu.resources.settings_import_overwrite
+import com.rendyhd.vicu.resources.settings_import_project_views
+import com.rendyhd.vicu.resources.settings_import_review
+import com.rendyhd.vicu.resources.settings_import_row
+import com.rendyhd.vicu.resources.settings_import_same_for_others
+import com.rendyhd.vicu.resources.settings_import_saved_filters
+import com.rendyhd.vicu.resources.settings_import_sheet_intro
+import com.rendyhd.vicu.resources.settings_import_skip
+import com.rendyhd.vicu.resources.settings_import_update_title
+import com.rendyhd.vicu.resources.settings_import_views_loading
+import com.rendyhd.vicu.resources.settings_import_views_none
+import com.rendyhd.vicu.resources.settings_import_vikunja_value
+import com.rendyhd.vicu.resources.settings_import_was
+import com.rendyhd.vicu.resources.settings_import_yours_value
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 
 /**
  * The notice for saved filters that were never imported, and for imported ones that changed in
@@ -83,20 +113,21 @@ internal fun SavedFilterOffer(viewModel: SavedFilterImportViewModel) {
                 }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = viewModel::notNow) { Text("Not now") }
-                TextButton(onClick = viewModel::open) { Text("Review") }
+                TextButton(onClick = viewModel::notNow) { Text(stringResource(Res.string.settings_import_not_now)) }
+                TextButton(onClick = viewModel::open) { Text(stringResource(Res.string.settings_import_review)) }
             }
         }
     }
 }
 
 /** The offer card's title and words for [new] new and [changed] changed saved filters. */
+@Composable
 internal fun offerText(new: Int, changed: Int): Pair<String, String> = when {
-    changed == 0 -> (if (new == 1) "1 new saved filter on your server" else "$new new saved filters on your server") to
-        (if (new == 1) "Import it as a custom list to use it in Vicu." else "Import them as custom lists to use them in Vicu.")
-    new == 0 -> (if (changed == 1) "1 saved filter changed in Vikunja" else "$changed saved filters changed in Vikunja") to
-        "See what changed and choose whether to update your lists."
-    else -> "$new new and $changed changed saved filters on your server" to "Review them to import or update your lists."
+    changed == 0 -> pluralStringResource(Res.plurals.settings_import_offer_new_title, new, new) to
+        pluralStringResource(Res.plurals.settings_import_offer_new_body, new)
+    new == 0 -> pluralStringResource(Res.plurals.settings_import_offer_changed_title, changed, changed) to
+        stringResource(Res.string.settings_import_offer_changed_body)
+    else -> stringResource(Res.string.settings_import_offer_both_title, new, changed) to stringResource(Res.string.settings_import_offer_both_body)
 }
 
 /** The row under the lists that imports saved filters and project views. */
@@ -106,13 +137,13 @@ internal fun ImportSavedFiltersRow(viewModel: SavedFilterImportViewModel) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(onClickLabel = "Import saved filters and views", role = Role.Button, onClick = viewModel::open)
+            .clickable(onClickLabel = stringResource(Res.string.settings_import_row), role = Role.Button, onClick = viewModel::open)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(Icons.Outlined.FilterList, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Import saved filters and views", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(Res.string.settings_import_row), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -130,12 +161,12 @@ internal fun SavedFilterSheetHost(viewModel: SavedFilterImportViewModel) {
     ) {
         Column(modifier = Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(
-                "Import saved filters and views",
+                stringResource(Res.string.settings_import_row),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(horizontal = 24.dp),
             )
             Text(
-                "Each becomes a custom list in Vicu. Changes you make to these lists won't change anything on your server.",
+                stringResource(Res.string.settings_import_sheet_intro),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 8.dp),
@@ -146,31 +177,31 @@ internal fun SavedFilterSheetHost(viewModel: SavedFilterImportViewModel) {
                     horizontalArrangement = Arrangement.Center,
                 ) { CircularProgressIndicator() }
                 current.error != null -> Text(
-                    current.error,
+                    current.error.text(),
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
                 )
                 else -> LazyColumn(modifier = Modifier.heightIn(max = 480.dp)) {
                     if (current.rows.isNotEmpty()) {
-                        item(key = "filters-header") { SheetHeader("Saved filters") }
+                        item(key = "filters-header") { SheetHeader(stringResource(Res.string.settings_import_saved_filters)) }
                         items(current.rows, key = { it.preview.key }) { row -> SavedFilterSheetRow(row, viewModel) }
                     }
-                    item(key = "views-header") { SheetHeader("Project views") }
+                    item(key = "views-header") { SheetHeader(stringResource(Res.string.settings_import_project_views)) }
                     when {
                         current.viewsLoading -> item(key = "views-loading") {
                             Text(
-                                "Reading the project views...",
+                                stringResource(Res.string.settings_import_views_loading),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                             )
                         }
                         current.viewsError != null -> item(key = "views-error") {
-                            Text(current.viewsError, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+                            Text(current.viewsError.text(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
                         }
                         current.views.isEmpty() -> item(key = "views-none") {
                             Text(
-                                "No project has a view of its own yet. A view with its own filter or sort shows up here.",
+                                stringResource(Res.string.settings_import_views_none),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
@@ -184,9 +215,15 @@ internal fun SavedFilterSheetHost(viewModel: SavedFilterImportViewModel) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = viewModel::close) { Text("Cancel") }
+                TextButton(onClick = viewModel::close) { Text(stringResource(Res.string.common_cancel)) }
                 Button(onClick = viewModel::importChecked, enabled = current.checkedCount > 0) {
-                    Text(if (current.checkedCount == 0) "Import" else "Import ${current.checkedCount}")
+                    Text(
+                        if (current.checkedCount == 0) {
+                            stringResource(Res.string.settings_import_button)
+                        } else {
+                            stringResource(Res.string.settings_import_button_count, current.checkedCount)
+                        },
+                    )
                 }
             }
         }
@@ -256,7 +293,7 @@ private fun UpdateQuestionDialog(question: UpdateQuestion, viewModel: SavedFilte
     var forAll by remember(question.preview.key) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = viewModel::stopAsking,
-        title = { Text("Update \"${question.listName}\"?") },
+        title = { Text(stringResource(Res.string.settings_import_update_title, question.listName)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -269,7 +306,7 @@ private fun UpdateQuestionDialog(question: UpdateQuestion, viewModel: SavedFilte
                 }
                 Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHighest, modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        "Kept either way: the icon, its place, widgets and the list's other conditions.",
+                        stringResource(Res.string.settings_import_kept),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -286,7 +323,7 @@ private fun UpdateQuestionDialog(question: UpdateQuestion, viewModel: SavedFilte
                     ) {
                         Checkbox(checked = forAll, onCheckedChange = null)
                         Text(
-                            if (question.remaining == 1) "Same for the other one" else "Same for the other ${question.remaining}",
+                            pluralStringResource(Res.plurals.settings_import_same_for_others, question.remaining, question.remaining),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -294,10 +331,10 @@ private fun UpdateQuestionDialog(question: UpdateQuestion, viewModel: SavedFilte
             }
         },
         confirmButton = {
-            TextButton(onClick = { viewModel.answer(SavedFilterImporter.Answer.OVERWRITE, forAll) }) { Text("Overwrite") }
+            TextButton(onClick = { viewModel.answer(SavedFilterImporter.Answer.OVERWRITE, forAll) }) { Text(stringResource(Res.string.settings_import_overwrite)) }
         },
         dismissButton = {
-            TextButton(onClick = { viewModel.answer(SavedFilterImporter.Answer.SKIP, forAll) }) { Text("Skip") }
+            TextButton(onClick = { viewModel.answer(SavedFilterImporter.Answer.SKIP, forAll) }) { Text(stringResource(Res.string.settings_import_skip)) }
         },
     )
 }
@@ -305,10 +342,12 @@ private fun UpdateQuestionDialog(question: UpdateQuestion, viewModel: SavedFilte
 @Composable
 private fun PartLineView(line: PartLine) {
     val mono = line.part == SavedFilterImport.Part.RULE
+    val wasLabel = stringResource(Res.string.settings_import_was, line.yours.text())
+    val nowLabel = stringResource(Res.string.settings_import_now, line.vikunja.text())
     val valueStyle = if (mono) MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace) else MaterialTheme.typography.bodyMedium
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.semantics(mergeDescendants = true) {}) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(line.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Text(partLabel(line.part), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             Text(
                 changeText(line.change),
                 style = MaterialTheme.typography.labelMedium,
@@ -317,15 +356,15 @@ private fun PartLineView(line: PartLine) {
         }
         if (line.change == Change.VIKUNJA) {
             Text(
-                line.yours,
+                line.yours.text(),
                 style = valueStyle.copy(textDecoration = TextDecoration.LineThrough),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics { contentDescription = "Was: ${line.yours}" },
+                modifier = Modifier.semantics { contentDescription = wasLabel },
             )
-            Text(line.vikunja, style = valueStyle, modifier = Modifier.semantics { contentDescription = "Now: ${line.vikunja}" })
+            Text(line.vikunja.text(), style = valueStyle, modifier = Modifier.semantics { contentDescription = nowLabel })
         } else {
-            Text("Vikunja: ${line.vikunja}", style = valueStyle)
-            Text("Yours: ${line.yours}", style = valueStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(Res.string.settings_import_vikunja_value, line.vikunja.text()), style = valueStyle)
+            Text(stringResource(Res.string.settings_import_yours_value, line.yours.text()), style = valueStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

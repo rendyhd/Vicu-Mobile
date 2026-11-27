@@ -42,6 +42,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.rendyhd.vicu.data.local.RoutinePrefsStore
 import com.rendyhd.vicu.data.repository.RecordingRepositoryHooks
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.settings_msg_sound_cannot_play
+import com.rendyhd.vicu.i18n.UiText
 
 /**
  * What the Settings screen reads: every source the view model watches reaches [SettingsUiState]
@@ -75,8 +78,8 @@ class SettingsViewModelStateTest {
         override fun updateWidgets() { widgetUpdates++ }
         override fun scheduleSync(enabled: Boolean) = Unit
         override fun scheduleDailySummary(slot: String, enabled: Boolean, hour: Int, minute: Int) = Unit
-        override fun sendTestNotification(): String? = "sent"
-        override fun requestQuickAddTile(onResult: (String) -> Unit) = Unit
+        override fun sendTestNotification(): UiText? = UiText.Raw("sent")
+        override fun requestQuickAddTile(onResult: (UiText) -> Unit) = Unit
         override fun triggerImmediateSync() = Unit
     }
 
@@ -208,14 +211,14 @@ class SettingsViewModelStateTest {
         awaitUntil { r.vm.uiState.value.username == "rendy" }
 
         r.vm.setInboxProject(6)
-        awaitUntil { r.vm.uiState.value.successMessage == "Inbox project updated" }
+        awaitUntil { r.vm.uiState.value.successMessage == UiText.Raw("Inbox project updated") }
         assertEquals(6L, r.vm.uiState.value.inboxProjectId)
         assertNull(r.vm.uiState.value.error)
 
         r.vm.archiveProject(Project(6, "Work"))
-        awaitUntil { r.vm.uiState.value.error != null || r.vm.uiState.value.successMessage != "Inbox project updated" }
+        awaitUntil { r.vm.uiState.value.error != null || r.vm.uiState.value.successMessage != UiText.Raw("Inbox project updated") }
         assertEquals(
-            "Select another Inbox project before archiving this project",
+            UiText.Raw("Select another Inbox project before archiving this project"),
             r.vm.uiState.value.error,
         )
 
@@ -240,7 +243,7 @@ class SettingsViewModelStateTest {
         r.vm.playCompletionSound()
         awaitUntil { r.vm.uiState.value.error != null }
         assertEquals(2, r.repositoryHooks.previews)
-        assertEquals("This sound can't be played. Pick another file.", r.vm.uiState.value.error)
+        assertEquals(UiText.Res(Res.string.settings_msg_sound_cannot_play), r.vm.uiState.value.error)
         collector.cancel()
         r.harness.close()
     }
@@ -320,7 +323,7 @@ class SettingsViewModelStateTest {
         r.vm.reorderProject(movedId = 8, idsInNewOrder = listOf(8, 5, 6))
         awaitUntil { r.vm.uiState.value.error != null }
 
-        assertEquals("Could not save the new order: Server said no", r.vm.uiState.value.error)
+        assertEquals(UiText.Raw("Could not save the new order: Server said no"), r.vm.uiState.value.error)
         awaitUntil { r.vm.projectRows.value.map { it.project.id } == listOf(5L, 6L, 10L, 8L) }
         collector.cancel()
         r.harness.close()
@@ -347,12 +350,12 @@ class SettingsViewModelStateTest {
         awaitUntil { r.vm.uiState.value.username == "rendy" }
 
         assertEquals(listOf("Someday"), r.vm.uiState.value.excludedFromReview.map { it.title }, "archived projects are not listed")
-        assertEquals("Someday", excludedFromReviewSummary(r.vm.uiState.value.excludedFromReview))
+        assertEquals(UiText.Raw("Someday"), excludedFromReviewSummary(r.vm.uiState.value.excludedFromReview))
 
         r.vm.includeInReview(someday)
         awaitUntil { r.vm.uiState.value.successMessage != null }
 
-        assertEquals("Included \"Someday\" in review", r.vm.uiState.value.successMessage)
+        assertEquals(UiText.Raw("Included \"Someday\" in review"), r.vm.uiState.value.successMessage)
         assertEquals("Later\n\n---\n**Vicu review**: never", r.projects.updates.single().description)
         collector.cancel()
         r.harness.close()
@@ -367,7 +370,7 @@ class SettingsViewModelStateTest {
         r.vm.setInboxProject(6)
         awaitUntil { r.vm.uiState.value.inboxProjectId == 6L && r.vm.uiState.value.successMessage != null }
 
-        assertEquals("Inbox project updated", r.vm.uiState.value.successMessage)
+        assertEquals(UiText.Raw("Inbox project updated"), r.vm.uiState.value.successMessage)
         assertEquals(6L, r.harness.authManager.getInboxProjectId())
         collector.cancel()
         r.harness.close()

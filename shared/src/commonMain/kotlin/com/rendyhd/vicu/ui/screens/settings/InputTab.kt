@@ -60,26 +60,23 @@ import com.rendyhd.vicu.resources.settings_input_keep_open_description
 import com.rendyhd.vicu.resources.settings_input_quick_add
 import com.rendyhd.vicu.resources.settings_input_when
 import org.jetbrains.compose.resources.stringResource
-
-/** Shown above the two swipe settings. */
-internal const val SWIPE_INTRO =
-    "Choose what swiping a task does. A swipe needs a drag of half the row's width."
-
-/**
- * What dragging does, and what a TalkBack user does instead: every row that can be dragged has
- * "Move up" and "Move down" among its actions.
- */
-internal const val DRAG_GESTURE_TEXT =
-    "Reorder tasks in the Inbox and in projects ordered by hand, and the projects, lists and " +
-        "labels in the menu. With TalkBack, use the Move up and Move down actions of the row instead."
-
-/**
- * A completed task stays in the list for a few seconds (struck through), whichever way it was
- * completed. No snackbar is shown for it, and none for the swipe actions.
- */
-internal const val UNDO_TIP =
-    "Tip: A task you complete stays in the list for a few seconds. " +
-        "Tap its checkbox again to undo."
+import com.rendyhd.vicu.resources.common_change
+import com.rendyhd.vicu.resources.settings_gestures_choose_left
+import com.rendyhd.vicu.resources.settings_gestures_choose_right
+import com.rendyhd.vicu.resources.settings_gestures_drag_text
+import com.rendyhd.vicu.resources.settings_gestures_long_press
+import com.rendyhd.vicu.resources.settings_gestures_long_press_description
+import com.rendyhd.vicu.resources.settings_gestures_long_press_drag
+import com.rendyhd.vicu.resources.settings_gestures_other
+import com.rendyhd.vicu.resources.settings_gestures_swipe_intro
+import com.rendyhd.vicu.resources.settings_gestures_swipe_left
+import com.rendyhd.vicu.resources.settings_gestures_swipe_right
+import com.rendyhd.vicu.resources.settings_gestures_swipes
+import com.rendyhd.vicu.resources.settings_gestures_tap
+import com.rendyhd.vicu.resources.settings_gestures_tap_checkbox
+import com.rendyhd.vicu.resources.settings_gestures_tap_checkbox_description
+import com.rendyhd.vicu.resources.settings_gestures_tap_description
+import com.rendyhd.vicu.resources.settings_gestures_undo_tip
 
 // ========== Input Tab ==========
 
@@ -110,12 +107,12 @@ internal fun InputTab(
         inputParsingSection(state, viewModel)
 
         item(key = "swipes_header") {
-            SectionHeader(icon = Icons.Outlined.Swipe, title = "Swipes")
+            SectionHeader(icon = Icons.Outlined.Swipe, title = stringResource(Res.string.settings_gestures_swipes))
         }
 
         item(key = "swipes_intro") {
             Text(
-                text = SWIPE_INTRO,
+                text = stringResource(Res.string.settings_gestures_swipe_intro),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -125,7 +122,7 @@ internal fun InputTab(
         item(key = "swipe_right") {
             SwipeSettingRow(
                 icon = Icons.Outlined.SwipeRight,
-                gesture = "Swipe Right",
+                gesture = stringResource(Res.string.settings_gestures_swipe_right),
                 action = swipeRight,
                 onClick = { choosingRight = true },
             )
@@ -134,7 +131,7 @@ internal fun InputTab(
         item(key = "swipe_left") {
             SwipeSettingRow(
                 icon = Icons.Outlined.SwipeLeft,
-                gesture = "Swipe Left",
+                gesture = stringResource(Res.string.settings_gestures_swipe_left),
                 action = swipeLeft,
                 onClick = { choosingRight = false },
             )
@@ -145,14 +142,14 @@ internal fun InputTab(
         }
 
         item(key = "gestures_header") {
-            SectionHeader(icon = Icons.Outlined.Gesture, title = "Other Gestures")
+            SectionHeader(icon = Icons.Outlined.Gesture, title = stringResource(Res.string.settings_gestures_other))
         }
 
         item(key = "gesture_tap") {
             GestureRow(
                 icon = Icons.Outlined.TouchApp,
-                gesture = "Tap",
-                description = "Open task details",
+                gesture = stringResource(Res.string.settings_gestures_tap),
+                description = stringResource(Res.string.settings_gestures_tap_description),
                 color = MaterialTheme.colorScheme.tertiary,
             )
         }
@@ -160,8 +157,8 @@ internal fun InputTab(
         item(key = "gesture_long_press") {
             GestureRow(
                 icon = Icons.Outlined.TouchApp,
-                gesture = "Long Press",
-                description = "Select multiple tasks",
+                gesture = stringResource(Res.string.settings_gestures_long_press),
+                description = stringResource(Res.string.settings_gestures_long_press_description),
                 color = MaterialTheme.colorScheme.tertiary,
             )
         }
@@ -169,8 +166,8 @@ internal fun InputTab(
         item(key = "gesture_drag") {
             GestureRow(
                 icon = Icons.Outlined.DragHandle,
-                gesture = "Long Press and Drag",
-                description = DRAG_GESTURE_TEXT,
+                gesture = stringResource(Res.string.settings_gestures_long_press_drag),
+                description = stringResource(Res.string.settings_gestures_drag_text),
                 color = MaterialTheme.colorScheme.secondary,
             )
         }
@@ -178,8 +175,8 @@ internal fun InputTab(
         item(key = "gesture_checkbox") {
             GestureRow(
                 icon = Icons.Outlined.CheckCircle,
-                gesture = "Tap Checkbox",
-                description = "Toggle task completion",
+                gesture = stringResource(Res.string.settings_gestures_tap_checkbox),
+                description = stringResource(Res.string.settings_gestures_tap_checkbox_description),
                 color = MaterialTheme.colorScheme.primary,
             )
         }
@@ -203,7 +200,7 @@ internal fun InputTab(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = UNDO_TIP,
+                    text = stringResource(Res.string.settings_gestures_undo_tip),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -217,7 +214,7 @@ internal fun InputTab(
 
     choosingRight?.let { right ->
         ChoiceDialog(
-            title = if (right) "Swipe right" else "Swipe left",
+            title = if (right) stringResource(Res.string.settings_gestures_choose_right) else stringResource(Res.string.settings_gestures_choose_left),
             options = SwipeAction.entries.map { it.name to SwipeActions.name(it) },
             selected = (if (right) swipeRight else swipeLeft).name,
             onPick = { name ->
@@ -249,7 +246,7 @@ private fun SwipeSettingRow(
         description = SwipeActions.description(action),
         color = color,
         value = SwipeActions.name(action),
-        modifier = Modifier.clickable(onClickLabel = "Change", role = Role.Button, onClick = onClick),
+        modifier = Modifier.clickable(onClickLabel = stringResource(Res.string.common_change), role = Role.Button, onClick = onClick),
     )
 }
 

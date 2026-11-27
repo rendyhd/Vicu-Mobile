@@ -30,6 +30,23 @@ import com.rendyhd.vicu.util.WeekStart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.settings_week_start_description
+import com.rendyhd.vicu.resources.settings_week_start_monday
+import com.rendyhd.vicu.resources.settings_week_start_saturday
+import com.rendyhd.vicu.resources.settings_week_start_sunday
+import com.rendyhd.vicu.resources.settings_week_start_title
+import com.rendyhd.vicu.resources.settings_week_start_use
+import com.rendyhd.vicu.resources.settings_week_start_vikunja
+import org.jetbrains.compose.resources.stringResource
+
+/** The day's name in the language in use; [WeekStart.label] is the contract's English. */
+@Composable
+private fun weekStartName(weekStart: WeekStart): String = when (weekStart) {
+    WeekStart.SUNDAY -> stringResource(Res.string.settings_week_start_sunday)
+    WeekStart.SATURDAY -> stringResource(Res.string.settings_week_start_saturday)
+    else -> stringResource(Res.string.settings_week_start_monday)
+}
 
 /**
  * "Week starts on" (Settings, General, Preferences; contract section 2.1): Monday, Sunday or
@@ -59,9 +76,9 @@ internal fun WeekStartSetting(modifier: Modifier = Modifier) {
     val offer = WeekStart.offer(vikunja, weekStart)
 
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(text = "Week starts on", style = MaterialTheme.typography.bodyLarge)
+        Text(text = stringResource(Res.string.settings_week_start_title), style = MaterialTheme.typography.bodyLarge)
         Text(
-            text = "Calendars, This week and Next week follow it, on all your devices",
+            text = stringResource(Res.string.settings_week_start_description),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -73,7 +90,7 @@ internal fun WeekStartSetting(modifier: Modifier = Modifier) {
                     onClick = { scope.launch { preferences.set(choice) } },
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = WeekStart.CHOICES.size),
                 ) {
-                    Text(choice.label)
+                    Text(weekStartName(choice))
                 }
             }
         }
@@ -83,12 +100,12 @@ internal fun WeekStartSetting(modifier: Modifier = Modifier) {
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Vikunja is set to ${offer.label}.",
+                    text = stringResource(Res.string.settings_week_start_vikunja, weekStartName(offer)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 TextButton(onClick = { scope.launch { preferences.set(offer) } }) {
-                    Text("Use ${offer.label}")
+                    Text(stringResource(Res.string.settings_week_start_use, weekStartName(offer)))
                 }
             }
         }

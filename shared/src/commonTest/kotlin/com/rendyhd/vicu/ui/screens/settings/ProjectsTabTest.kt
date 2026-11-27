@@ -6,6 +6,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.settings_review_excluded_count
+import com.rendyhd.vicu.i18n.UiText
 
 /** The pure parts of the Projects tab: menus, keys, summaries and the "Add subproject" preselection. */
 class ProjectsTabTest {
@@ -20,17 +23,17 @@ class ProjectsTabTest {
         onSetInbox = {},
         onArchive = {},
         onDelete = {},
-    ).map { it.label to it.destructive }
+    ).map { it.label.name to it.destructive }
 
     @Test
     fun `a project's menu offers edit - a subproject - the inbox - archive and a destructive delete`() {
         assertEquals(
             listOf(
-                "Edit" to false,
-                "Add subproject" to false,
-                "Set as Inbox" to false,
-                "Archive" to false,
-                "Delete" to true,
+                "common_edit" to false,
+                "settings_projects_add_subproject" to false,
+                "settings_projects_set_inbox" to false,
+                "settings_projects_archive" to false,
+                "common_delete" to true,
             ),
             menuLabels(isInbox = false),
         )
@@ -38,7 +41,7 @@ class ProjectsTabTest {
 
     @Test
     fun `the inbox's menu only edits it or adds a subproject`() {
-        assertEquals(listOf("Edit" to false, "Add subproject" to false), menuLabels(isInbox = true))
+        assertEquals(listOf("common_edit" to false, "settings_projects_add_subproject" to false), menuLabels(isInbox = true))
     }
 
     @Test
@@ -74,13 +77,15 @@ class ProjectsTabTest {
 
     @Test
     fun `the excluded row names the one project - or counts several`() {
-        assertEquals("Someday", excludedFromReviewSummary(listOf(Project(1, "Someday"))))
-        assertEquals("3 projects", excludedFromReviewSummary(listOf(Project(1, "a"), Project(2, "b"), Project(3, "c"))))
+        assertEquals(UiText.Raw("Someday"), excludedFromReviewSummary(listOf(Project(1, "Someday"))))
+        assertEquals(
+            UiText.Plural(Res.plurals.settings_review_excluded_count, 3),
+            excludedFromReviewSummary(listOf(Project(1, "a"), Project(2, "b"), Project(3, "c"))),
+        )
     }
 
     @Test
-    fun `more options names the row`() {
-        assertEquals("More options for Work", moreOptionsDescription("Work"))
+    fun `a project row has its own key`() {
         assertTrue(settingsProjectKey(6).startsWith("settings_project/"))
     }
 }

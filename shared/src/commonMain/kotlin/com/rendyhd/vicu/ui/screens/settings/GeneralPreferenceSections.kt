@@ -42,6 +42,63 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.settings_bottom_bar_colors
+import com.rendyhd.vicu.resources.settings_bottom_bar_colors_description
+import com.rendyhd.vicu.resources.settings_bottom_bar_description
+import com.rendyhd.vicu.resources.settings_bottom_bar_reset
+import com.rendyhd.vicu.resources.settings_bottom_bar_title
+import com.rendyhd.vicu.resources.settings_dialog_days
+import com.rendyhd.vicu.resources.settings_logbook_hide_old
+import com.rendyhd.vicu.resources.settings_logbook_hide_old_description
+import com.rendyhd.vicu.resources.settings_logbook_keep_for
+import com.rendyhd.vicu.resources.settings_logbook_title
+import com.rendyhd.vicu.resources.settings_parsing_bang
+import com.rendyhd.vicu.resources.settings_parsing_bang_description
+import com.rendyhd.vicu.resources.settings_parsing_enabled
+import com.rendyhd.vicu.resources.settings_parsing_enabled_description
+import com.rendyhd.vicu.resources.settings_parsing_syntax_mode
+import com.rendyhd.vicu.resources.settings_parsing_title
+import com.rendyhd.vicu.resources.settings_plan_show
+import com.rendyhd.vicu.resources.settings_plan_show_description
+import com.rendyhd.vicu.resources.settings_plan_title
+import com.rendyhd.vicu.resources.settings_prefs_confirm_delete
+import com.rendyhd.vicu.resources.settings_prefs_confirm_delete_description
+import com.rendyhd.vicu.resources.settings_prefs_left_handed
+import com.rendyhd.vicu.resources.settings_prefs_left_handed_description
+import com.rendyhd.vicu.resources.settings_prefs_sound
+import com.rendyhd.vicu.resources.settings_prefs_sound_custom
+import com.rendyhd.vicu.resources.settings_prefs_sound_default
+import com.rendyhd.vicu.resources.settings_prefs_sound_description
+import com.rendyhd.vicu.resources.settings_prefs_sound_pick
+import com.rendyhd.vicu.resources.settings_prefs_sound_play
+import com.rendyhd.vicu.resources.settings_prefs_sound_reset
+import com.rendyhd.vicu.resources.settings_prefs_sound_tap_change
+import com.rendyhd.vicu.resources.settings_prefs_subtasks
+import com.rendyhd.vicu.resources.settings_prefs_subtasks_description
+import com.rendyhd.vicu.resources.settings_prefs_subtasks_expandable
+import com.rendyhd.vicu.resources.settings_prefs_subtasks_inside
+import com.rendyhd.vicu.resources.settings_prefs_title
+import com.rendyhd.vicu.resources.settings_routines_all
+import com.rendyhd.vicu.resources.settings_routines_enable
+import com.rendyhd.vicu.resources.settings_routines_enable_description
+import com.rendyhd.vicu.resources.settings_routines_hidden
+import com.rendyhd.vicu.resources.settings_routines_hidden_description
+import com.rendyhd.vicu.resources.settings_routines_in_today
+import com.rendyhd.vicu.resources.settings_routines_in_today_description
+import com.rendyhd.vicu.resources.settings_routines_show
+import com.rendyhd.vicu.resources.settings_routines_show_named
+import com.rendyhd.vicu.resources.settings_routines_title
+import com.rendyhd.vicu.resources.settings_routines_today_limit
+import com.rendyhd.vicu.resources.settings_widget_context_nav
+import com.rendyhd.vicu.resources.settings_widget_context_nav_description
+import com.rendyhd.vicu.resources.settings_widget_smart_add
+import com.rendyhd.vicu.resources.settings_widget_smart_add_description
+import com.rendyhd.vicu.resources.settings_widget_title
+import com.rendyhd.vicu.resources.settings_widget_voice
+import com.rendyhd.vicu.resources.settings_widget_voice_description
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 
 internal fun LazyListScope.bottomBarSection(
     state: SettingsUiState,
@@ -50,7 +107,7 @@ internal fun LazyListScope.bottomBarSection(
 ) {
     item(key = "bottombar_header") {
         Text(
-            text = "Bottom Bar",
+            text = stringResource(Res.string.settings_bottom_bar_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
@@ -60,7 +117,7 @@ internal fun LazyListScope.bottomBarSection(
 
     item(key = "bottombar_desc") {
         Text(
-            text = "Customize the last 3 slots. Inbox always stays first.",
+            text = stringResource(Res.string.settings_bottom_bar_description),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -82,8 +139,8 @@ internal fun LazyListScope.bottomBarSection(
 
     item(key = "bottombar_smart_list_colors") {
         SwitchRow(
-            label = "Smart list colours",
-            description = "Draw the Inbox, Today, Upcoming and Anytime icons in their own colours",
+            label = stringResource(Res.string.settings_bottom_bar_colors),
+            description = stringResource(Res.string.settings_bottom_bar_colors_description),
             checked = state.bottomBarSmartListColors,
             onCheckedChange = viewModel::setBottomBarSmartListColors,
         )
@@ -96,7 +153,7 @@ internal fun LazyListScope.bottomBarSection(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             TextButton(onClick = viewModel::resetBottomBar) {
-                Text("Reset to Defaults")
+                Text(stringResource(Res.string.settings_bottom_bar_reset))
             }
         }
     }
@@ -110,7 +167,7 @@ internal fun LazyListScope.bottomBarSection(
 internal fun LazyListScope.plannerSection(state: SettingsUiState, viewModel: SettingsViewModel) {
     item(key = "planner_header") {
         Text(
-            text = "Plan",
+            text = stringResource(Res.string.settings_plan_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
@@ -120,8 +177,8 @@ internal fun LazyListScope.plannerSection(state: SettingsUiState, viewModel: Set
 
     item(key = "planner_enabled") {
         SwitchRow(
-            label = "Show Plan in the drawer",
-            description = "A screen to give tasks a time on a timeline, and a Day view on Today. A time you set shows on every device, whether this is on or not.",
+            label = stringResource(Res.string.settings_plan_show),
+            description = stringResource(Res.string.settings_plan_show_description),
             checked = state.behaviorPrefs.plannerEnabled,
             onCheckedChange = viewModel::setPlannerEnabled,
         )
@@ -144,7 +201,7 @@ internal fun LazyListScope.widgetSection(
 ) {
     item(key = "widget_header") {
         Text(
-            text = "Widget",
+            text = stringResource(Res.string.settings_widget_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
@@ -161,9 +218,9 @@ internal fun LazyListScope.widgetSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Smart add button", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(Res.string.settings_widget_smart_add), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Add tasks to the widget's project or list target",
+                    stringResource(Res.string.settings_widget_smart_add_description),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -184,9 +241,9 @@ internal fun LazyListScope.widgetSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Context navigation", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(Res.string.settings_widget_context_nav), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Tapping the widget title opens the matching screen",
+                    stringResource(Res.string.settings_widget_context_nav_description),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -208,9 +265,9 @@ internal fun LazyListScope.widgetSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Voice button", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(Res.string.settings_widget_voice), style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "Show the microphone next to + to add a task by voice",
+                        stringResource(Res.string.settings_widget_voice_description),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -234,7 +291,7 @@ internal fun LazyListScope.routinesSection(
 ) {
     item(key = "routines_header") {
         Text(
-            text = "Routines",
+            text = stringResource(Res.string.settings_routines_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
@@ -243,8 +300,8 @@ internal fun LazyListScope.routinesSection(
     }
     item(key = "routines_enabled") {
         SwitchRow(
-            label = "Enable routines",
-            description = "Off hides routines and stops their reminders; nothing is deleted",
+            label = stringResource(Res.string.settings_routines_enable),
+            description = stringResource(Res.string.settings_routines_enable_description),
             checked = state.routineVisibility.enabled,
             onCheckedChange = viewModel::setRoutinesEnabled,
         )
@@ -252,8 +309,8 @@ internal fun LazyListScope.routinesSection(
     if (state.routineVisibility.enabled) {
         item(key = "routines_in_today") {
             SwitchRow(
-                label = "Show routines in Today",
-                description = "Lists the routines still open today; finished ones are left out",
+                label = stringResource(Res.string.settings_routines_in_today),
+                description = stringResource(Res.string.settings_routines_in_today_description),
                 checked = state.routineVisibility.showInToday,
                 onCheckedChange = viewModel::setRoutinesShowInToday,
             )
@@ -275,7 +332,7 @@ internal fun LazyListScope.logbookSection(
 ) {
     item(key = "logbook_header") {
         Text(
-            text = "Logbook",
+            text = stringResource(Res.string.settings_logbook_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
@@ -284,8 +341,8 @@ internal fun LazyListScope.logbookSection(
     }
     item(key = "logbook_retention_enabled") {
         SwitchRow(
-            label = "Hide old completed tasks",
-            description = "Older completed tasks are hidden from Logbook. Nothing is deleted.",
+            label = stringResource(Res.string.settings_logbook_hide_old),
+            description = stringResource(Res.string.settings_logbook_hide_old_description),
             checked = state.logbookPrefs.enabled,
             onCheckedChange = viewModel::setLogbookRetentionEnabled,
         )
@@ -293,8 +350,8 @@ internal fun LazyListScope.logbookSection(
     if (state.logbookPrefs.enabled) {
         item(key = "logbook_retention_days") {
             SettingsValueRow(
-                label = "Keep completed tasks for",
-                value = "${state.logbookPrefs.retentionDays} days",
+                label = stringResource(Res.string.settings_logbook_keep_for),
+                value = pluralStringResource(Res.plurals.settings_dialog_days, state.logbookPrefs.retentionDays, state.logbookPrefs.retentionDays),
                 onClick = { openDialog(SettingsDialog.LogbookRetention) },
             )
         }
@@ -309,13 +366,13 @@ internal fun LazyListScope.inputParsingSection(
     viewModel: SettingsViewModel,
 ) {
     item(key = "nlp_header") {
-        SectionHeader(icon = Icons.Outlined.TextFields, title = "Parsing")
+        SectionHeader(icon = Icons.Outlined.TextFields, title = stringResource(Res.string.settings_parsing_title))
     }
 
     item(key = "nlp_enabled") {
         SwitchRow(
-            label = "Natural Language Parsing",
-            description = "Extract dates, labels, projects, and priority from task titles",
+            label = stringResource(Res.string.settings_parsing_enabled),
+            description = stringResource(Res.string.settings_parsing_enabled_description),
             checked = state.nlpConfig.enabled,
             onCheckedChange = viewModel::setNlpEnabled,
         )
@@ -329,7 +386,7 @@ internal fun LazyListScope.inputParsingSection(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Text(
-                    text = "Syntax Mode",
+                    text = stringResource(Res.string.settings_parsing_syntax_mode),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -368,8 +425,8 @@ internal fun LazyListScope.inputParsingSection(
 
     item(key = "nlp_bang_today") {
         SwitchRow(
-            label = "! sets due date to today",
-            description = "Add ! to set the due date to today.",
+            label = stringResource(Res.string.settings_parsing_bang),
+            description = stringResource(Res.string.settings_parsing_bang_description),
             checked = state.nlpConfig.bangToday,
             onCheckedChange = viewModel::setBangToday,
         )
@@ -386,13 +443,13 @@ internal fun LazyListScope.behaviorSection(
     onPickCompletionSound: () -> Unit,
 ) {
     item(key = "behavior_header") {
-        SectionHeader(icon = Icons.Outlined.Tune, title = "Preferences")
+        SectionHeader(icon = Icons.Outlined.Tune, title = stringResource(Res.string.settings_prefs_title))
     }
 
     item(key = "confirm_before_delete") {
         SwitchRow(
-            label = "Confirm before deleting",
-            description = "Show a confirmation dialog before deleting tasks, projects, labels and lists",
+            label = stringResource(Res.string.settings_prefs_confirm_delete),
+            description = stringResource(Res.string.settings_prefs_confirm_delete_description),
             checked = state.behaviorPrefs.confirmBeforeDelete,
             onCheckedChange = viewModel::setConfirmBeforeDelete,
         )
@@ -412,9 +469,9 @@ internal fun LazyListScope.behaviorSection(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Text(text = "Subtasks in task lists", style = MaterialTheme.typography.bodyLarge)
+            Text(text = stringResource(Res.string.settings_prefs_subtasks), style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = "Keep lists minimal or expand subtasks beneath their parent",
+                text = stringResource(Res.string.settings_prefs_subtasks_description),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -422,8 +479,8 @@ internal fun LazyListScope.behaviorSection(
             @OptIn(ExperimentalMaterial3Api::class)
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 val options = listOf(
-                    com.rendyhd.vicu.data.local.SubtaskDisplayMode.INSIDE_TASK to "Inside task",
-                    com.rendyhd.vicu.data.local.SubtaskDisplayMode.EXPANDABLE to "Expandable",
+                    com.rendyhd.vicu.data.local.SubtaskDisplayMode.INSIDE_TASK to stringResource(Res.string.settings_prefs_subtasks_inside),
+                    com.rendyhd.vicu.data.local.SubtaskDisplayMode.EXPANDABLE to stringResource(Res.string.settings_prefs_subtasks_expandable),
                 )
                 options.forEachIndexed { index, (mode, label) ->
                     SegmentedButton(
@@ -440,8 +497,8 @@ internal fun LazyListScope.behaviorSection(
 
     item(key = "fab_align_start") {
         SwitchRow(
-            label = "Left-handed add button",
-            description = "Move the + button to the bottom-left corner",
+            label = stringResource(Res.string.settings_prefs_left_handed),
+            description = stringResource(Res.string.settings_prefs_left_handed_description),
             checked = state.behaviorPrefs.fabAlignStart,
             onCheckedChange = viewModel::setFabAlignStart,
         )
@@ -449,8 +506,8 @@ internal fun LazyListScope.behaviorSection(
 
     item(key = "completion_sound_enabled") {
         SwitchRow(
-            label = "Play sound when completing a task",
-            description = "Plays the system notification sound. Tap below for a custom sound.",
+            label = stringResource(Res.string.settings_prefs_sound),
+            description = stringResource(Res.string.settings_prefs_sound_description),
             checked = state.behaviorPrefs.completionSoundEnabled,
             onCheckedChange = viewModel::setCompletionSoundEnabled,
         )
@@ -468,21 +525,21 @@ internal fun LazyListScope.behaviorSection(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (hasCustom) "Custom sound selected" else "Pick a custom sound",
+                        text = if (hasCustom) stringResource(Res.string.settings_prefs_sound_custom) else stringResource(Res.string.settings_prefs_sound_pick),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     Text(
-                        text = if (hasCustom) "Tap to change" else "Default: system notification sound",
+                        text = if (hasCustom) stringResource(Res.string.settings_prefs_sound_tap_change) else stringResource(Res.string.settings_prefs_sound_default),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = viewModel::playCompletionSound) {
-                    Icon(Icons.Outlined.PlayArrow, contentDescription = "Play completion sound")
+                    Icon(Icons.Outlined.PlayArrow, contentDescription = stringResource(Res.string.settings_prefs_sound_play))
                 }
                 if (hasCustom) {
                     TextButton(onClick = { viewModel.setCompletionSoundUri(null) }) {
-                        Text("Reset")
+                        Text(stringResource(Res.string.settings_prefs_sound_reset))
                     }
                 }
             }
@@ -500,13 +557,14 @@ private fun HiddenSharedRoutines(viewModel: HiddenRoutinesViewModel = koinViewMo
     val hidden by viewModel.hidden.collectAsStateWithLifecycle()
     if (hidden.isEmpty()) return
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text("Hidden shared routines", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(Res.string.settings_routines_hidden), style = MaterialTheme.typography.bodyLarge)
         Text(
-            "Routines someone shared with you that you hid. They stay shared; only you do not see them.",
+            stringResource(Res.string.settings_routines_hidden_description),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         hidden.forEach { routine ->
+            val showLabel = stringResource(Res.string.settings_routines_show_named, routine.definition.name)
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -514,8 +572,8 @@ private fun HiddenSharedRoutines(viewModel: HiddenRoutinesViewModel = koinViewMo
                 Text(routine.definition.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 TextButton(
                     onClick = { viewModel.show(routine) },
-                    modifier = Modifier.semantics { contentDescription = "Show ${routine.definition.name}" },
-                ) { Text("Show") }
+                    modifier = Modifier.semantics { contentDescription = showLabel },
+                ) { Text(stringResource(Res.string.settings_routines_show)) }
             }
         }
     }
@@ -525,11 +583,12 @@ private fun HiddenSharedRoutines(viewModel: HiddenRoutinesViewModel = koinViewMo
 @Composable
 private fun RoutinesTodayLimitRow(limit: Int, onPick: (Int) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val label = { value: Int -> if (value == TodayRoutines.ALL) "All" else value.toString() }
-    SettingsValueRow("Routines shown on Today", label(limit), onClick = { open = true })
+    val allLabel = stringResource(Res.string.settings_routines_all)
+    val label = { value: Int -> if (value == TodayRoutines.ALL) allLabel else value.toString() }
+    SettingsValueRow(stringResource(Res.string.settings_routines_today_limit), label(limit), onClick = { open = true })
     if (open) {
         ChoiceDialog(
-            title = "Routines shown on Today",
+            title = stringResource(Res.string.settings_routines_today_limit),
             options = TodayRoutines.LIMIT_CHOICES.map { it.toString() to label(it) },
             selected = limit.toString(),
             onPick = { picked ->

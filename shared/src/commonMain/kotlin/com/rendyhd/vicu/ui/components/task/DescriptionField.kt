@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -48,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
@@ -187,6 +189,9 @@ internal fun DescriptionField(
         )
     }
     val focusManager = LocalFocusManager.current
+    // Whether the window's focus is inside the notes; the editor may only clear focus it holds.
+    val focusInNotes = remember { mutableStateOf(false) }
+    val notesFocusScope = remember(focusManager) { NotesFocusScope(focusManager) { focusInNotes.value } }
     val clearEditorFocus = remember(session, focusManager) {
         {
             session.stateHolder.dispatch(ClearFocus)
@@ -360,28 +365,34 @@ internal fun DescriptionField(
                 shape = RoundedCornerShape(12.dp),
                 color = if (plain) Color.Transparent else MaterialTheme.colorScheme.surface,
             ) {
-                CascadeEditor(
-                    stateHolder = session.stateHolder,
-                    textStates = session.textStates,
-                    spanStates = session.spanStates,
-                    registry = editorRegistry,
-                    theme = editorTheme,
-                    strings = editorStrings,
-                    toolbar = ToolbarSlot.None,
-                    slashCommand = SlashCommandSlot.None,
-                    linkPopup = LinkPopupSlot.None,
-                    config = editorConfig,
-                    modifier = (if (plain) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                        .imagePasteReceiver { uri ->
-                            editorController.flush()
-                            latestOnImagePasted.value(uri)
-                        }
-                        .markdownPasteReceiver { text ->
-                            val converted = MarkdownInput.toDescriptionHtml(text)
-                            converted.markdown && markdownEditing.paste(converted.html)
-                        },
-                )
+                // Cascade clears the focus whenever none of its lines has it, also when it first
+                // appears: given the window's own manager, that took the focus from the title of a
+                // new task (Vicu-Mobile#116). [NotesFocusScope] lets it clear only its own.
+                CompositionLocalProvider(LocalFocusManager provides notesFocusScope) {
+                    CascadeEditor(
+                        stateHolder = session.stateHolder,
+                        textStates = session.textStates,
+                        spanStates = session.spanStates,
+                        registry = editorRegistry,
+                        theme = editorTheme,
+                        strings = editorStrings,
+                        toolbar = ToolbarSlot.None,
+                        slashCommand = SlashCommandSlot.None,
+                        linkPopup = LinkPopupSlot.None,
+                        config = editorConfig,
+                        modifier = (if (plain) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+                            .onFocusChanged { focusInNotes.value = it.hasFocus }
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                            .imagePasteReceiver { uri ->
+                                editorController.flush()
+                                latestOnImagePasted.value(uri)
+                            }
+                            .markdownPasteReceiver { text ->
+                                val converted = MarkdownInput.toDescriptionHtml(text)
+                                converted.markdown && markdownEditing.paste(converted.html)
+                            },
+                    )
+                }
             }
             if (notesState.folded) {
                 val page = MaterialTheme.colorScheme.surface

@@ -56,6 +56,26 @@ import com.rendyhd.vicu.ui.theme.LocalVicuColors
 import com.rendyhd.vicu.util.pro.ProLayer
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableColumn
+import com.rendyhd.vicu.resources.nav_anytime
+import com.rendyhd.vicu.resources.nav_inbox
+import com.rendyhd.vicu.resources.nav_logbook
+import com.rendyhd.vicu.resources.nav_plan
+import com.rendyhd.vicu.resources.nav_review
+import com.rendyhd.vicu.resources.nav_routines
+import com.rendyhd.vicu.resources.nav_today
+import com.rendyhd.vicu.resources.nav_upcoming
+import com.rendyhd.vicu.resources.settings_drawer_also_in_bar
+import com.rendyhd.vicu.resources.settings_drawer_ask
+import com.rendyhd.vicu.resources.settings_drawer_description
+import com.rendyhd.vicu.resources.settings_drawer_flagged
+import com.rendyhd.vicu.resources.settings_drawer_labels
+import com.rendyhd.vicu.resources.settings_drawer_lists
+import com.rendyhd.vicu.resources.settings_drawer_move
+import com.rendyhd.vicu.resources.settings_drawer_people
+import com.rendyhd.vicu.resources.settings_drawer_projects
+import com.rendyhd.vicu.resources.settings_drawer_reset_order
+import com.rendyhd.vicu.resources.settings_drawer_title
+import com.rendyhd.vicu.resources.settings_drawer_waiting_on
 
 /**
  * How the drawer is arranged ([DrawerLayout]): one list of the views it can list now and its three
@@ -70,7 +90,7 @@ internal fun LazyListScope.drawerSection(
 ) {
     item(key = "drawer_header") {
         Text(
-            text = "Drawer",
+            text = stringResource(Res.string.settings_drawer_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
@@ -80,7 +100,7 @@ internal fun LazyListScope.drawerSection(
 
     item(key = "drawer_desc") {
         Text(
-            text = "Choose what the drawer lists and drag it into your order. A view of the bottom bar is in the drawer too once you turn it on here.",
+            text = stringResource(Res.string.settings_drawer_description),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -111,7 +131,7 @@ internal fun LazyListScope.drawerSection(
     if (prefs.drawerOrder.isNotEmpty()) {
         item(key = "drawer_reset") {
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                TextButton(onClick = viewModel::resetDrawerOrder) { Text("Reset order") }
+                TextButton(onClick = viewModel::resetDrawerOrder) { Text(stringResource(Res.string.settings_drawer_reset_order)) }
             }
         }
     }
@@ -176,6 +196,7 @@ private fun DrawerEntryRow(
     onMoveDown: (() -> Unit)?,
 ) {
     val label = drawerEntryLabel(entry)
+    val moveLabel = stringResource(Res.string.settings_drawer_move, label)
     Surface(
         color = if (dragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
         shadowElevation = if (dragging) 4.dp else 0.dp,
@@ -184,7 +205,7 @@ private fun DrawerEntryRow(
             Box(
                 modifier = handle
                     .size(48.dp)
-                    .semantics { contentDescription = "Move $label" }
+                    .semantics { contentDescription = moveLabel }
                     .moveCustomActions(onMoveUp, onMoveDown),
                 contentAlignment = Alignment.Center,
             ) {
@@ -216,7 +237,7 @@ private fun DrawerEntryRow(
                     Text(label, style = MaterialTheme.typography.bodyLarge)
                     if (inBar) {
                         Text(
-                            "Also in the bottom bar",
+                            stringResource(Res.string.settings_drawer_also_in_bar),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -231,24 +252,24 @@ private fun DrawerEntryRow(
 @Composable
 internal fun drawerEntryLabel(entry: DrawerEntry): String = when (entry) {
     is DrawerEntry.Block -> when (entry.block) {
-        DrawerBlock.PROJECTS -> "Projects"
-        DrawerBlock.LISTS -> "Lists"
-        DrawerBlock.LABELS -> "Labels"
+        DrawerBlock.PROJECTS -> stringResource(Res.string.settings_drawer_projects)
+        DrawerBlock.LISTS -> stringResource(Res.string.settings_drawer_lists)
+        DrawerBlock.LABELS -> stringResource(Res.string.settings_drawer_labels)
     }
     is DrawerEntry.View -> when (entry.view) {
-        DrawerView.INBOX -> "Inbox"
-        DrawerView.TODAY -> "Today"
-        DrawerView.PLAN -> "Plan"
-        DrawerView.UPCOMING -> "Upcoming"
-        DrawerView.ANYTIME -> "Anytime"
-        DrawerView.LOGBOOK -> "Logbook"
-        DrawerView.ROUTINES -> "Routines"
-        DrawerView.REVIEW -> "Review"
-        DrawerView.ASK -> "Ask"
-        DrawerView.FLAGGED -> "Flagged"
+        DrawerView.INBOX -> stringResource(Res.string.nav_inbox)
+        DrawerView.TODAY -> stringResource(Res.string.nav_today)
+        DrawerView.PLAN -> stringResource(Res.string.nav_plan)
+        DrawerView.UPCOMING -> stringResource(Res.string.nav_upcoming)
+        DrawerView.ANYTIME -> stringResource(Res.string.nav_anytime)
+        DrawerView.LOGBOOK -> stringResource(Res.string.nav_logbook)
+        DrawerView.ROUTINES -> stringResource(Res.string.nav_routines)
+        DrawerView.REVIEW -> stringResource(Res.string.nav_review)
+        DrawerView.ASK -> stringResource(Res.string.settings_drawer_ask)
+        DrawerView.FLAGGED -> stringResource(Res.string.settings_drawer_flagged)
         DrawerView.FOLLOW_UPS -> stringResource(Res.string.pro_follow_ups_title)
-        DrawerView.WAITING_ON -> "Waiting on"
-        DrawerView.PEOPLE -> "People"
+        DrawerView.WAITING_ON -> stringResource(Res.string.settings_drawer_waiting_on)
+        DrawerView.PEOPLE -> stringResource(Res.string.settings_drawer_people)
     }
 }
 
