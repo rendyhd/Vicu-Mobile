@@ -1,5 +1,22 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.picker_relation_done
+import com.rendyhd.vicu.resources.picker_relation_kind_blocked
+import com.rendyhd.vicu.resources.picker_relation_kind_blocking
+import com.rendyhd.vicu.resources.picker_relation_kind_copiedfrom
+import com.rendyhd.vicu.resources.picker_relation_kind_copiedto
+import com.rendyhd.vicu.resources.picker_relation_kind_duplicateof
+import com.rendyhd.vicu.resources.picker_relation_kind_duplicates
+import com.rendyhd.vicu.resources.picker_relation_kind_follows
+import com.rendyhd.vicu.resources.picker_relation_kind_parenttask
+import com.rendyhd.vicu.resources.picker_relation_kind_precedes
+import com.rendyhd.vicu.resources.picker_relation_kind_related
+import com.rendyhd.vicu.resources.picker_relation_kind_subtask
+import com.rendyhd.vicu.resources.picker_relation_search
+import com.rendyhd.vicu.resources.picker_relation_title
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,10 +45,30 @@ import com.rendyhd.vicu.util.RelationKind
  * The line under a task in the picker: the project it is in and whether it is done, so tasks of
  * the same title can be told apart. Null when there is nothing to add.
  */
-internal fun relationResultSubtitle(projectTitle: String?, done: Boolean): String? =
-    listOfNotNull(projectTitle?.takeIf { it.isNotBlank() }, if (done) "Done" else null)
+internal fun relationResultSubtitle(projectTitle: String?, done: Boolean, doneText: String = "Done"): String? = // i18n-ignore: default for tests, the screen passes the catalog text
+    listOfNotNull(projectTitle?.takeIf { it.isNotBlank() }, if (done) doneText else null)
         .joinToString(" \u00B7 ")
         .ifEmpty { null }
+
+/** The name of a kind of relation in the language in use; a kind the app does not know is shown as it is. */
+@Composable
+fun relationKindText(kind: String): String {
+    val id = when (kind) {
+        RelationKind.SUBTASK -> Res.string.picker_relation_kind_subtask
+        RelationKind.PARENTTASK -> Res.string.picker_relation_kind_parenttask
+        RelationKind.RELATED -> Res.string.picker_relation_kind_related
+        RelationKind.DUPLICATEOF -> Res.string.picker_relation_kind_duplicateof
+        RelationKind.DUPLICATES -> Res.string.picker_relation_kind_duplicates
+        RelationKind.BLOCKING -> Res.string.picker_relation_kind_blocking
+        RelationKind.BLOCKED -> Res.string.picker_relation_kind_blocked
+        RelationKind.PRECEDES -> Res.string.picker_relation_kind_precedes
+        RelationKind.FOLLOWS -> Res.string.picker_relation_kind_follows
+        RelationKind.COPIEDFROM -> Res.string.picker_relation_kind_copiedfrom
+        RelationKind.COPIEDTO -> Res.string.picker_relation_kind_copiedto
+        else -> null
+    }
+    return if (id != null) stringResource(id) else RelationKind.label(kind)
+}
 
 @Composable
 fun RelationTaskPickerDialog(
@@ -44,10 +81,11 @@ fun RelationTaskPickerDialog(
 ) {
     var selectedKind by remember { mutableStateOf(RelationKind.RELATED) }
     var query by remember { mutableStateOf("") }
+    val doneText = stringResource(Res.string.picker_relation_done)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Relation") },
+        title = { Text(stringResource(Res.string.picker_relation_title)) },
         text = {
             Column {
                 // Kind selector
@@ -58,7 +96,7 @@ fun RelationTaskPickerDialog(
                         FilterChip(
                             selected = kind == selectedKind,
                             onClick = { selectedKind = kind },
-                            label = { Text(RelationKind.label(kind)) },
+                            label = { Text(relationKindText(kind)) },
                         )
                     }
                 }
@@ -68,7 +106,7 @@ fun RelationTaskPickerDialog(
                         query = it
                         onQueryChange(it)
                     },
-                    label = { Text("Search tasks") },
+                    label = { Text(stringResource(Res.string.picker_relation_search)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
@@ -90,7 +128,7 @@ fun RelationTaskPickerDialog(
                                 },
                                 textDecoration = if (task.done) TextDecoration.LineThrough else null,
                             )
-                            relationResultSubtitle(projectTitleOf(task.projectId), task.done)?.let { line ->
+                            relationResultSubtitle(projectTitleOf(task.projectId), task.done, doneText)?.let { line ->
                                 Text(
                                     text = line,
                                     style = MaterialTheme.typography.bodySmall,
@@ -103,6 +141,6 @@ fun RelationTaskPickerDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) } },
     )
 }

@@ -1,5 +1,14 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.editor_notes_kept
+import com.rendyhd.vicu.resources.editor_notes_label
+import com.rendyhd.vicu.resources.editor_notes_placeholder
+import com.rendyhd.vicu.resources.editor_notes_remove_image
+import com.rendyhd.vicu.resources.editor_notes_show_all
+import com.rendyhd.vicu.resources.editor_notes_too_large
+import com.rendyhd.vicu.resources.editor_notes_uploading
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -243,9 +252,10 @@ internal fun DescriptionField(
         }
     }
     val editorTheme = vicuCascadeEditorTheme()
-    val editorStrings = remember {
+    val addNotes = stringResource(Res.string.editor_notes_placeholder)
+    val editorStrings = remember(addNotes) {
         CascadeEditorStrings.default().copy(
-            emptyDocumentPlaceholder = "Add notes",
+            emptyDocumentPlaceholder = addNotes,
         )
     }
     val notesMeasure = remember(session) { NotesContentMeasure() }
@@ -276,7 +286,7 @@ internal fun DescriptionField(
     ) {
         if (!plain) {
             Text(
-                text = "Description",
+                text = stringResource(Res.string.editor_notes_label),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (editorFocused) {
                     MaterialTheme.colorScheme.primary
@@ -306,11 +316,11 @@ internal fun DescriptionField(
                     Icon(Icons.Default.WarningAmber, contentDescription = null)
                     Column {
                         Text(
-                            text = "Description too large to edit",
+                            text = stringResource(Res.string.editor_notes_too_large),
                             style = MaterialTheme.typography.labelLarge,
                         )
                         Text(
-                            text = "The original description will be kept unchanged.",
+                            text = stringResource(Res.string.editor_notes_kept),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -406,7 +416,7 @@ internal fun DescriptionField(
             }
             }
             if (notesState.folded) {
-                TextButton(onClick = { notesState.open = true }) { Text("Show all") }
+                TextButton(onClick = { notesState.open = true }) { Text(stringResource(Res.string.editor_notes_show_all)) }
             }
         }
 
@@ -494,7 +504,7 @@ internal fun DescriptionField(
                     strokeWidth = 2.dp,
                 )
                 Text(
-                    text = "Uploading image…",
+                    text = stringResource(Res.string.editor_notes_uploading),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -615,7 +625,7 @@ private fun BoxScope.RemoveBadge(onClick: () -> Unit) {
     ) {
         Icon(
             Icons.Default.Close,
-            contentDescription = "Remove image",
+            contentDescription = stringResource(Res.string.editor_notes_remove_image),
             tint = Color.White,
             modifier = Modifier
                 .size(22.dp)

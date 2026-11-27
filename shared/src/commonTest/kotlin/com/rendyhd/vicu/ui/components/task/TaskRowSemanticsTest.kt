@@ -1,5 +1,14 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_move_up
+import com.rendyhd.vicu.resources.common_move_down
+import com.rendyhd.vicu.resources.common_complete
+import com.rendyhd.vicu.resources.task_action_reopen
+import com.rendyhd.vicu.resources.editor_quick_due_today
+import com.rendyhd.vicu.resources.editor_quick_due_tomorrow
+import com.rendyhd.vicu.resources.task_priority_description_urgent
+import com.rendyhd.vicu.resources.task_priority_description_do_now
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.ui.theme.VicuDarkColors
 import com.rendyhd.vicu.ui.theme.VicuLightColors
@@ -34,8 +43,8 @@ class TaskRowSemanticsTest {
             taskRowActions(done = false, canSchedule = false, canMoveDown = true),
             "the first row of a list cannot move up",
         )
-        assertEquals("Move up", TaskRowAction.MOVE_UP.label)
-        assertEquals("Move down", TaskRowAction.MOVE_DOWN.label)
+        assertEquals(Res.string.common_move_up, TaskRowAction.MOVE_UP.label)
+        assertEquals(Res.string.common_move_down, TaskRowAction.MOVE_DOWN.label)
     }
 
     @Test
@@ -56,10 +65,10 @@ class TaskRowSemanticsTest {
 
     @Test
     fun `the action labels say what they do`() {
-        assertEquals("Complete", TaskRowAction.COMPLETE.label)
-        assertEquals("Mark as not done", TaskRowAction.REOPEN.label)
-        assertEquals("Due today", TaskRowAction.DUE_TODAY.label)
-        assertEquals("Due tomorrow", TaskRowAction.DUE_TOMORROW.label)
+        assertEquals(Res.string.common_complete, TaskRowAction.COMPLETE.label)
+        assertEquals(Res.string.task_action_reopen, TaskRowAction.REOPEN.label)
+        assertEquals(Res.string.editor_quick_due_today, TaskRowAction.DUE_TODAY.label)
+        assertEquals(Res.string.editor_quick_due_tomorrow, TaskRowAction.DUE_TOMORROW.label)
     }
 
     @Test
@@ -67,8 +76,8 @@ class TaskRowSemanticsTest {
         for (priority in 0..7) {
             assertEquals(priorityMarkKind(priority) == null, priorityDescription(priority) == null, "priority $priority")
         }
-        assertEquals("Urgent priority", priorityDescription(4))
-        assertEquals("Do now priority", priorityDescription(5))
+        assertEquals(Res.string.task_priority_description_urgent, priorityDescription(4))
+        assertEquals(Res.string.task_priority_description_do_now, priorityDescription(5))
     }
 
     @Test

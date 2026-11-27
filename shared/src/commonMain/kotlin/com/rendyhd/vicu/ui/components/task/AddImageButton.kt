@@ -1,5 +1,10 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.entry_add_image
+import com.rendyhd.vicu.resources.entry_choose_photo
+import com.rendyhd.vicu.resources.entry_take_photo
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -42,7 +47,7 @@ internal fun AddImageButton(
         ) {
             Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(4.dp))
-            Text("Add image")
+            Text(stringResource(Res.string.entry_add_image))
         }
         if (onTakePhoto != null) {
             ImageSourceMenu(
@@ -66,7 +71,7 @@ internal fun ImageSourceMenu(
 ) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         DropdownMenuItem(
-            text = { Text("Take photo") },
+            text = { Text(stringResource(Res.string.entry_take_photo)) },
             leadingIcon = { Icon(Icons.Outlined.PhotoCamera, contentDescription = null) },
             onClick = {
                 onDismiss()
@@ -74,7 +79,7 @@ internal fun ImageSourceMenu(
             },
         )
         DropdownMenuItem(
-            text = { Text("Choose photo") },
+            text = { Text(stringResource(Res.string.entry_choose_photo)) },
             leadingIcon = { Icon(Icons.Outlined.Image, contentDescription = null) },
             onClick = {
                 onDismiss()

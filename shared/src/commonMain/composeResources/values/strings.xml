@@ -27,6 +27,26 @@
     <string name="common_copy">Copy</string>
     <string name="common_clear">Clear</string>
     <string name="common_change">Change</string>
+    <!-- Screen reader label of the check mark that shows a row is the chosen one. -->
+    <string name="common_selected">Selected</string>
+    <!-- The choice that means nothing is set. -->
+    <string name="common_none">None</string>
+    <!-- Button that goes to the next step of a dialog. -->
+    <string name="common_next">Next</string>
+    <!-- Button that applies what was chosen in a dialog. -->
+    <string name="common_apply">Apply</string>
+    <!-- Button or action that marks a task as done. -->
+    <string name="common_complete">Complete</string>
+    <!-- Label of a text field for a name. -->
+    <string name="common_name">Name</string>
+    <!-- Spoken action for tapping a row that opens something. -->
+    <string name="common_open">Open</string>
+    <!-- Spoken action that moves a row one place up, and the name of the menu item. -->
+    <string name="common_move_up">Move up</string>
+    <!-- Spoken action that moves a row one place down, and the name of the menu item. -->
+    <string name="common_move_down">Move down</string>
+    <!-- Screen reader label of a button that removes something. %1$s is what it removes. -->
+    <string name="common_remove_named">Remove %1$s</string>
 
     <!-- The built-in lists, as the drawer names them. -->
     <string name="nav_inbox">Inbox</string>
@@ -2067,4 +2087,681 @@
     <string name="plan_options_hours_end">Work hours end</string>
     <!-- Plan settings: title of the time picker for the time of the evening notification. -->
     <string name="plan_options_ask_at">Ask at</string>
+
+    <!-- ===== Task rows, new-task sheet, editor and pickers ===== -->
+    <!-- Title of the label picker dialog. -->
+    <string name="picker_labels_title">Labels</string>
+    <!-- Placeholder of the search field in the label picker. -->
+    <string name="picker_labels_search">Search labels</string>
+    <!-- Shown in the label picker when the account has no labels. -->
+    <string name="picker_labels_none_yet">No labels yet</string>
+    <!-- Shown in the label picker when the search matches no label. -->
+    <string name="picker_labels_no_match">No label matches</string>
+    <!-- Row in the label picker that creates a label with the searched name. %1$s is the name. -->
+    <string name="picker_labels_create_named">Create \"%1$s\"</string>
+    <!-- Heading of the new label section and the button that opens it, in the label picker. -->
+    <string name="picker_labels_new">New label</string>
+    <!-- Placeholder of the name field of a new label. -->
+    <string name="picker_labels_name">Label name</string>
+    <!-- Button that creates the new label in the label picker. -->
+    <string name="picker_labels_create">Create</string>
+    <!-- Screen reader label of the button that shows the previous month in a calendar. -->
+    <string name="picker_calendar_previous">Previous month</string>
+    <!-- Screen reader label of the button that shows the next month in a calendar. -->
+    <string name="picker_calendar_next">Next month</string>
+    <!-- Screen reader label of today's cell in a calendar. %1$s is the full date. -->
+    <string name="picker_calendar_today_named">Today, %1$s</string>
+    <!-- Screen reader label of a calendar day that has a note. %1$s is the day (date), %2$s the note. -->
+    <string name="picker_calendar_day_note">%1$s, %2$s</string>
+    <!-- Title of the priority picker dialog. -->
+    <string name="picker_priority_title">Priority</string>
+    <!-- Priority name. -->
+    <string name="picker_priority_low">Low</string>
+    <!-- Priority name. -->
+    <string name="picker_priority_medium">Medium</string>
+    <!-- Priority name. -->
+    <string name="picker_priority_high">High</string>
+    <!-- Priority name. -->
+    <string name="picker_priority_urgent">Urgent</string>
+    <!-- Title of the project picker dialog. -->
+    <string name="picker_project_title">Project</string>
+    <!-- Placeholder of the search field in the project picker. -->
+    <string name="picker_project_search">Search projects...</string>
+    <!-- Shown in the project picker when the search matches no project. -->
+    <string name="picker_project_no_match">No project matches</string>
+    <!-- Line under a subproject in the project picker. %1$s is the name of its parent project. -->
+    <string name="picker_project_in_parent">in %1$s</string>
+    <!-- Title of the repeat picker dialog. -->
+    <string name="picker_repeat_title">Repeat</string>
+    <!-- Repeat choice. -->
+    <string name="picker_repeat_daily">Daily</string>
+    <!-- Repeat choice. -->
+    <string name="picker_repeat_weekly">Weekly</string>
+    <!-- Repeat choice. -->
+    <string name="picker_repeat_monthly">Monthly</string>
+    <!-- Repeat choice. -->
+    <string name="picker_repeat_yearly">Yearly</string>
+    <!-- Repeat choice that lets the person set the interval. -->
+    <string name="picker_repeat_custom">Custom</string>
+    <!-- Line at the top of the repeat picker that says what the task repeats now. %1$s is the repeat in words, for example Every 2 weeks. -->
+    <string name="picker_repeat_current">Current: %1$s</string>
+    <!-- Label of the interval field of a custom repeat. -->
+    <string name="picker_repeat_every">Every</string>
+    <!-- Error under the interval field of a custom repeat. -->
+    <string name="picker_repeat_interval_error">Enter a number from 1 to 365</string>
+    <!-- Unit choice of a custom repeat. -->
+    <string name="picker_repeat_days">Days</string>
+    <!-- Unit choice of a custom repeat. -->
+    <string name="picker_repeat_weeks">Weeks</string>
+    <!-- Checkbox in the repeat picker: the next date counts from the day the task is completed. -->
+    <string name="picker_repeat_from_completion">Repeat from completion date</string>
+    <!-- Title of the dialog that adds a relation between tasks. -->
+    <string name="picker_relation_title">Relation</string>
+    <!-- Label of the search field in the relation dialog. -->
+    <string name="picker_relation_search">Search tasks</string>
+    <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
+    <string name="picker_relation_kind_subtask">Subtask</string>
+    <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
+    <string name="picker_relation_kind_parenttask">Parent task</string>
+    <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
+    <string name="picker_relation_kind_related">Related</string>
+    <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
+    <string name="picker_relation_kind_duplicateof">Duplicate of</string>
+    <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
+    <string name="picker_relation_kind_duplicates">Duplicates</string>
+    <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
+    <string name="picker_relation_kind_blocking">Blocking</string>
+    <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
+    <string name="picker_relation_kind_blocked">Blocked by</string>
+    <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
+    <string name="picker_relation_kind_precedes">Precedes</string>
+    <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
+    <string name="picker_relation_kind_follows">Follows</string>
+    <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
+    <string name="picker_relation_kind_copiedfrom">Copied from</string>
+    <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
+    <string name="picker_relation_kind_copiedto">Copied to</string>
+    <!-- Part of the line under a task in the relation dialog, after the project name, when the task is done. -->
+    <string name="picker_relation_done">Done</string>
+    <!-- Title of the reminders dialog. -->
+    <string name="picker_reminders_title">Reminders</string>
+    <!-- Screen reader label of the button that removes the location reminder. -->
+    <string name="picker_reminders_remove_location">Remove location reminder</string>
+    <!-- Shown in the reminders dialog when the task has no reminder. -->
+    <string name="picker_reminders_none">No reminders set</string>
+    <!-- Button in the reminders dialog that shows the ways to add a reminder. -->
+    <string name="picker_reminders_add">Add reminder</string>
+    <!-- Heading above the quick choices for a reminder. -->
+    <string name="picker_reminders_quick_add">Quick add</string>
+    <!-- Note in the reminders dialog: a reminder before the due time needs a due date. -->
+    <string name="picker_reminders_needs_due">Set a due date to use relative reminders</string>
+    <!-- Quick choice for a reminder. -->
+    <string name="picker_reminders_at_due">At due time</string>
+    <!-- Quick choice for a reminder. -->
+    <string name="picker_reminders_5_min">5 minutes before</string>
+    <!-- Quick choice for a reminder. -->
+    <string name="picker_reminders_15_min">15 minutes before</string>
+    <!-- Quick choice for a reminder. -->
+    <string name="picker_reminders_1_hour">1 hour before</string>
+    <!-- Quick choice for a reminder. -->
+    <string name="picker_reminders_1_day">1 day before</string>
+    <!-- Button in the reminders dialog that opens the date and time pickers. -->
+    <string name="picker_reminders_pick_date">Pick date &amp; time...</string>
+    <!-- Button in the reminders dialog that sets a reminder at a place. -->
+    <string name="picker_reminders_at_location">At a location...</string>
+    <!-- Button in the reminders dialog that changes the place of the location reminder. -->
+    <string name="picker_reminders_change_location">Change location...</string>
+    <!-- Small heading of the date step of a reminder. -->
+    <string name="picker_reminders_select_date">Select date</string>
+    <!-- Title of the time step of a reminder. -->
+    <string name="picker_reminders_set_time">Set time</string>
+    <!-- Title of the When sheet, where a task's date and time are chosen. -->
+    <string name="picker_when_title">When</string>
+    <!-- Label of the text field in the When sheet. -->
+    <string name="picker_when_field">Date and time</string>
+    <!-- Placeholder of the text field in the When sheet. -->
+    <string name="picker_when_placeholder">Type a day, a date or a time</string>
+    <!-- Error under the text field of the When sheet when the typed text is no date. -->
+    <string name="picker_when_not_found">No date found</string>
+    <!-- Small heading above the time choices in the When sheet. -->
+    <string name="picker_when_time">Time</string>
+    <!-- Chip in the When sheet that opens the clock to pick a time; after a custom time is chosen it shows that time instead. -->
+    <string name="picker_when_custom">Custom</string>
+    <!-- Button in the When sheet that removes the date. -->
+    <string name="picker_when_clear">Clear date</string>
+    <!-- Screen reader label of a quick day choice in the When sheet. %1$s is the choice (Today), %2$s the date it leads to. -->
+    <string name="picker_when_choice_description">%1$s, %2$s</string>
+    <!-- Title of the dialog with the clock where a custom time is set. -->
+    <string name="picker_when_set_time">Set time</string>
+    <!-- Note at the top of the When choices settings. -->
+    <string name="when_choices_intro">The choices the When pickers offer, the same on all your devices.</string>
+    <!-- Heading in the When choices settings above the named times of day. -->
+    <string name="when_choices_times_heading">Times of day</string>
+    <!-- Note under the times of day in the When choices settings. The times (17:00, 12:00) stay as they are. -->
+    <string name="when_choices_times_note">This evening and Tomorrow morning use the latest time from 17:00 and the earliest before 12:00.</string>
+    <!-- Heading in the When choices settings above the day choices. -->
+    <string name="when_choices_days_heading">Day choices</string>
+    <!-- Note under the Day choices heading. %1$d is the most choices that can be on. -->
+    <string name="when_choices_days_note">Up to %1$d, in this order. No date is always last in quick add.</string>
+    <!-- Heading in the When choices settings above the Move by steps. -->
+    <string name="when_choices_move_by_heading">Move by</string>
+    <!-- Note under the Move by heading in the When choices settings. -->
+    <string name="when_choices_move_by_note">Offered when a task already has a date. An overdue task moves from today.</string>
+    <!-- Error under the name field of a time of day. %1$d is the longest name allowed, in characters. -->
+    <string name="when_choices_name_invalid">Use letters and numbers, up to %1$d</string>
+    <!-- Error under the name field of a time of day when another time has that name. -->
+    <string name="when_choices_name_taken">There is a time with this name</string>
+    <!-- Error under the name field of a time of day when another time has the same clock time. %1$s is that time. -->
+    <string name="when_choices_time_taken">There is a time at %1$s</string>
+    <!-- Title of the dialog that adds a time of day. -->
+    <string name="when_choices_dialog_add">Add a time</string>
+    <!-- Title of the dialog that edits a time of day. -->
+    <string name="when_choices_dialog_edit">Edit time</string>
+    <!-- Title of the full-screen When choices. -->
+    <string name="when_choices_title">When choices</string>
+    <!-- Button under the notes of a task (editor and quick add) that adds a picture. -->
+    <string name="entry_add_image">Add image</string>
+    <!-- Menu item that opens the camera to add a picture. -->
+    <string name="entry_take_photo">Take photo</string>
+    <!-- Menu item that picks a picture from the phone to add. -->
+    <string name="entry_choose_photo">Choose photo</string>
+    <!-- Button at the end of a list or section that adds a task there. -->
+    <string name="task_add_task">Add Task</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_bold">Bold</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_italic">Italic</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_underline">Underline</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_strikethrough">Strikethrough</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_inline_code">Inline code</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_checklist">Checklist</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_bullet_list">Bullet list</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_numbered_list">Numbered list</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_indent_decrease">Decrease indent</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_indent_increase">Increase indent</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_move_up">Move line up</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_move_down">Move line down</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_link">Link</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_undo">Undo</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_redo">Redo</string>
+    <!-- Screen reader label of a button in the notes formatting toolbar. -->
+    <string name="editor_toolbar_hide_keyboard">Hide keyboard</string>
+    <!-- Screen reader state of a toolbar button that is on (for example Bold is on). -->
+    <string name="editor_toolbar_on">On</string>
+    <!-- Screen reader state of a toolbar button when only part of the selection has that style. -->
+    <string name="editor_toolbar_mixed">Mixed</string>
+    <!-- Screen reader state of a toolbar button that is off. -->
+    <string name="editor_toolbar_off">Off</string>
+    <!-- Error in the link dialog when the address is not an http, https or mailto link. -->
+    <string name="editor_link_invalid">Use an http://, https://, or mailto: link</string>
+    <!-- Error in the link dialog when no address was typed. -->
+    <string name="editor_link_blank">Enter a URL</string>
+    <!-- Title of the link dialog for a link that already exists. -->
+    <string name="editor_link_edit">Edit link</string>
+    <!-- Title of the link dialog for a new link. -->
+    <string name="editor_link_add">Add link</string>
+    <!-- Label of the address field in the link dialog. -->
+    <string name="editor_link_url">URL</string>
+    <!-- Label of the field with the visible text of a link. -->
+    <string name="editor_link_text">Text</string>
+    <!-- Placeholder in the empty notes of a task. -->
+    <string name="editor_notes_placeholder">Add notes</string>
+    <!-- Small label above the description field when it is not the plain notes view. -->
+    <string name="editor_notes_label">Description</string>
+    <!-- Heading of the warning shown instead of the notes when the description is too large for the editor. -->
+    <string name="editor_notes_too_large">Description too large to edit</string>
+    <!-- Line under that warning. -->
+    <string name="editor_notes_kept">The original description will be kept unchanged.</string>
+    <!-- Button under folded notes that shows all of them. -->
+    <string name="editor_notes_show_all">Show all</string>
+    <!-- Line shown while a picture is being uploaded into the notes. -->
+    <string name="editor_notes_uploading">Uploading image…</string>
+    <!-- Screen reader label of the button that removes a picture from the notes. -->
+    <string name="editor_notes_remove_image">Remove image</string>
+    <!-- Screen reader description of the picture in the full-screen picture viewer when there is one picture. -->
+    <string name="editor_image_one">Image</string>
+    <!-- Screen reader description of a picture in the full-screen viewer. %1$d is its place, %2$d how many pictures there are. -->
+    <string name="editor_image_of">Image %1$d of %2$d</string>
+    <!-- Screen reader label of the viewer's button that saves the picture to the phone. -->
+    <string name="editor_image_save">Save image</string>
+    <!-- Screen reader label of the viewer's button that shares the picture. -->
+    <string name="editor_image_share">Share image</string>
+    <!-- Title of the question before an HTML block the editor cannot show is removed. -->
+    <string name="editor_preserved_remove_title">Remove this content?</string>
+    <!-- Text of that question when the block is an HTML tag. %1$s is the tag name, for example table. -->
+    <string name="editor_preserved_remove_tag">The description has a &lt;%1$s&gt; block that this editor cannot show. It is kept as it is until you remove it, and removing it deletes it from the description.</string>
+    <!-- Text of that question when the tag is not known. -->
+    <string name="editor_preserved_remove_block">The description has a block that this editor cannot show. It is kept as it is until you remove it, and removing it deletes it from the description.</string>
+    <!-- Button that keeps the HTML block instead of removing it. -->
+    <string name="editor_preserved_keep">Keep</string>
+    <!-- Line that stands for an HTML block the editor cannot show. %1$s is the tag name, for example table. -->
+    <string name="editor_preserved_tag">Unsupported &lt;%1$s&gt; HTML preserved</string>
+    <!-- Line that stands for an HTML block the editor cannot show. -->
+    <string name="editor_preserved">Unsupported HTML preserved</string>
+    <!-- Screen reader label of the button that removes that HTML block. -->
+    <string name="editor_preserved_remove_button">Remove preserved HTML block</string>
+    <!-- Name of a swipe action in the list of choices in Settings, Input. -->
+    <string name="task_swipe_name_choose_when">Choose when</string>
+    <!-- Name of a swipe action in the list of choices in Settings, Input. -->
+    <string name="task_swipe_name_due_today">Due today</string>
+    <!-- Name of a swipe action in the list of choices in Settings, Input. -->
+    <string name="task_swipe_name_due_tomorrow">Due tomorrow</string>
+    <!-- Name of a swipe action in the list of choices in Settings, Input. -->
+    <string name="task_swipe_name_urgent">Mark urgent</string>
+    <!-- Name of a swipe action in the list of choices in Settings, Input. -->
+    <string name="task_swipe_name_move">Move to project</string>
+    <!-- Name of a swipe action in the list of choices in Settings, Input. -->
+    <string name="task_swipe_name_none">Nothing</string>
+    <!-- The word beside the icon behind a task row while it is being swiped. -->
+    <string name="task_swipe_word_schedule">Schedule</string>
+    <!-- The word beside the icon behind a task row while it is being swiped. -->
+    <string name="task_swipe_word_urgent">Urgent</string>
+    <!-- The word beside the icon behind a task row while it is being swiped. -->
+    <string name="task_swipe_word_tomorrow">Tomorrow</string>
+    <!-- The word beside the icon behind a task row while it is being swiped. -->
+    <string name="task_swipe_word_move">Move</string>
+    <!-- What a swipe action does, shown under its name in Settings, Input. -->
+    <string name="task_swipe_description_complete">Complete the task</string>
+    <!-- What a swipe action does, shown under its name in Settings, Input. -->
+    <string name="task_swipe_description_choose_when">Open the When sheet to choose a day and time</string>
+    <!-- What a swipe action does, shown under its name in Settings, Input. -->
+    <string name="task_swipe_description_due_today">Make the task due today</string>
+    <!-- What a swipe action does, shown under its name in Settings, Input. -->
+    <string name="task_swipe_description_due_tomorrow">Make the task due tomorrow</string>
+    <!-- What a swipe action does, shown under its name in Settings, Input. -->
+    <string name="task_swipe_description_urgent">Mark the task urgent (priority 4)</string>
+    <!-- What a swipe action does, shown under its name in Settings, Input. -->
+    <string name="task_swipe_description_move">Choose a project to move the task to</string>
+    <!-- What a swipe action does, shown under its name in Settings, Input. -->
+    <string name="task_swipe_description_delete">Delete the task. Asks first while Confirm before deleting is on, and always for a task with subtasks</string>
+    <!-- What a swipe action does, shown under its name in Settings, Input. -->
+    <string name="task_swipe_description_none">Nothing: the row stays put</string>
+    <!-- Title of the question before a task is deleted. -->
+    <string name="task_delete_title">Delete task?</string>
+    <!-- Title of the question before a task that has subtasks is deleted. -->
+    <string name="task_delete_title_subtasks">Delete task and subtasks?</string>
+    <!-- Text of that question when the task has subtasks. %1$d is how many. -->
+    <plurals name="task_delete_subtasks_body">
+        <item quantity="one">This task has %1$d subtask. Delete them too, or keep them as standalone tasks.</item>
+        <item quantity="other">This task has %1$d subtasks. Delete them too, or keep them as standalone tasks.</item>
+    </plurals>
+    <!-- Text of the question before a task without subtasks is deleted. -->
+    <string name="task_delete_body">This action cannot be undone.</string>
+    <!-- Button that deletes the task but keeps its subtasks as separate tasks. -->
+    <string name="task_delete_keep_subtasks">Keep subtasks</string>
+    <!-- Button that deletes the task and its subtasks. -->
+    <string name="task_delete_all">Delete all</string>
+    <!-- Text of the question before a task with open subtasks is completed. %1$d is how many subtasks are open. -->
+    <plurals name="task_complete_confirm_body">
+        <item quantity="one">One subtask is still open. Completing this task will complete it too.</item>
+        <item quantity="other">%1$d subtasks are still open. Completing this task will complete them too.</item>
+    </plurals>
+    <!-- Title of the question before a task with open subtasks is completed. -->
+    <string name="task_complete_confirm_title">Complete task and subtasks?</string>
+    <!-- Button that completes the task and its open subtasks. -->
+    <string name="task_complete_confirm_all">Complete all</string>
+    <!-- Screen reader label of the button that removes a file that is waiting to be uploaded. %1$s is the file name. -->
+    <string name="task_waiting_remove">Remove %1$s</string>
+    <!-- A quick date move under the notes in the editor (and its name in the list). -->
+    <string name="editor_quick_today">Today</string>
+    <!-- Message after the editor's quick move to today. -->
+    <string name="editor_quick_due_today">Due today</string>
+    <!-- Message after the editor's quick move to tomorrow. -->
+    <string name="editor_quick_due_tomorrow">Due tomorrow</string>
+    <!-- Message after the editor's quick move to the weekend. -->
+    <string name="editor_quick_due_weekend">Due this weekend</string>
+    <!-- Message after the editor's quick move to next week. -->
+    <string name="editor_quick_due_next_week">Due next week</string>
+    <!-- A quick date move under the notes in the editor. -->
+    <string name="editor_quick_tomorrow">Tomorrow</string>
+    <!-- A quick date move under the notes in the editor. -->
+    <string name="editor_quick_weekend">This weekend</string>
+    <!-- A quick date move under the notes in the editor. -->
+    <string name="editor_quick_next_week">Next week</string>
+    <!-- A reminder the editor and quick add offer: one hour from now. -->
+    <string name="editor_remind_in_hour">In 1 hour</string>
+    <!-- A reminder the editor and quick add offer: this evening. %1$s is the clock time. -->
+    <string name="editor_remind_evening">This evening, %1$s</string>
+    <!-- A reminder the editor and quick add offer: tomorrow morning. %1$s is the clock time. -->
+    <string name="editor_remind_tomorrow">Tomorrow, %1$s</string>
+    <!-- Spoken action for tapping a template in quick add. -->
+    <string name="entry_tray_use_template">Make a task from this template</string>
+    <!-- Spoken action for pressing and holding a template in quick add. -->
+    <string name="entry_tray_edit_or_remove">Edit or remove</string>
+    <!-- Hint under the list of templates in quick add. -->
+    <string name="entry_tray_templates_hint">Hold a template to edit or remove it.</string>
+    <!-- Small heading in the When and Remind trays of quick add, above the times. -->
+    <string name="entry_tray_time">Time</string>
+    <!-- Chip in the When tray of quick add: a date without a time. -->
+    <string name="entry_tray_no_time">No time</string>
+    <!-- Chip in the When tray of quick add that opens the clock. -->
+    <string name="entry_tray_other_time">Other time…</string>
+    <!-- Chip in the When tray of quick add that closes the calendar. -->
+    <string name="entry_tray_hide_calendar">Hide calendar</string>
+    <!-- Chip in the When tray of quick add that opens the calendar. -->
+    <string name="entry_tray_pick_date">Pick a date…</string>
+    <!-- Screen reader label of the cross on a reminder chip in quick add. %1$s is the reminder in words. -->
+    <string name="entry_tray_remove_reminder">Remove reminder %1$s</string>
+    <!-- Note in the Remind tray when a template has no due date yet. -->
+    <string name="entry_tray_set_date_first">Set a date to add a reminder.</string>
+    <!-- Chip in the Remind tray of quick add that opens the date and time pickers. -->
+    <string name="entry_tray_pick_time">Pick a time…</string>
+    <!-- Small heading in the Remind tray of quick add, above the saved places. -->
+    <string name="entry_tray_place">Place</string>
+    <!-- Note in the Remind tray of quick add when no place is saved. -->
+    <string name="entry_tray_no_places">Save places in Settings, Notifications, Places to be reminded when you arrive or leave.</string>
+    <!-- Chip in the Remind tray: remind when arriving at a saved place. %1$s is the place name. -->
+    <string name="entry_tray_arrive">Arrive at %1$s</string>
+    <!-- Chip in the Remind tray: remind when leaving a saved place. %1$s is the place name. -->
+    <string name="entry_tray_leave">Leave %1$s</string>
+    <!-- Chip in the Repeat tray of quick add that opens the full repeat picker. -->
+    <string name="entry_tray_other_repeat">Other…</string>
+    <!-- Name of the When chip in the new-task sheet while no date is set (also the name of its row at full height). -->
+    <string name="entry_chip_when">When</string>
+    <!-- Name of the Remind chip in the new-task sheet while no reminder is set. -->
+    <string name="entry_chip_remind">Remind</string>
+    <!-- Name of the Priority chip in the new-task sheet while no priority is set. -->
+    <string name="entry_chip_priority">Priority</string>
+    <!-- Name of the Project chip in the new-task sheet (the fallback when the project is unknown). -->
+    <string name="entry_chip_project">Project</string>
+    <!-- Name of the Template chip in the new-task sheet. -->
+    <string name="entry_chip_template">Template</string>
+    <!-- What the When chip shows for a time block. %1$s is the day, %2$s the time range. -->
+    <string name="entry_chip_date_block">%1$s, %2$s</string>
+    <!-- Part of the line under a template in quick add. %1$d is how many subtasks the template makes. -->
+    <plurals name="entry_template_subtasks">
+        <item quantity="one">%1$d subtask</item>
+        <item quantity="other">%1$d subtasks</item>
+    </plurals>
+    <!-- Placeholder of the title field and title of the full-height new-task sheet. -->
+    <string name="entry_new_task">New task</string>
+    <!-- Title of the full-height sheet while a template is edited. -->
+    <string name="entry_edit_template">Edit template</string>
+    <!-- Button in the new-task sheet that opens the notes field. -->
+    <string name="entry_notes">Notes</string>
+    <!-- Screen reader label of the button that clears the draft of a new task. -->
+    <string name="entry_clear_draft">Clear the draft</string>
+    <!-- Screen reader label of the button that opens the new-task sheet at full height. -->
+    <string name="entry_show_all">Show all details</string>
+    <!-- Screen reader label of the button that closes the full-height sheet back to the compact one. -->
+    <string name="entry_show_fewer">Show fewer details</string>
+    <!-- Screen reader label of the button that closes the template editor without saving. -->
+    <string name="entry_close_without_saving">Close without saving</string>
+    <!-- Screen reader label of the button that saves the new task. -->
+    <string name="entry_save_task">Save task</string>
+    <!-- Screen reader label of a property row in the full-height sheet. %1$s is the property (Priority), %2$s its value. -->
+    <string name="entry_row_description">%1$s: %2$s</string>
+    <!-- The value a property row says when nothing is set (screen readers). -->
+    <string name="entry_row_none">none</string>
+    <!-- Small heading above the files that will be attached to the new task. -->
+    <string name="entry_attachments">Attachments</string>
+    <!-- Name shown for an attached file whose name is unknown. -->
+    <string name="entry_attachment_file">File</string>
+    <!-- Screen reader label of the button that takes a file off the new task. -->
+    <string name="entry_remove_attachment">Remove attachment</string>
+    <!-- Placeholder of the first line of the subtask field in the full-height sheet. -->
+    <string name="entry_subtasks">Subtasks</string>
+    <!-- Placeholder of the subtask field once there is a subtask. -->
+    <string name="entry_add_subtask">Add a subtask</string>
+    <!-- Screen reader label of the button that removes a subtask from the new task. %1$s is its title. -->
+    <string name="entry_remove_subtask">Remove %1$s</string>
+    <!-- Spoken action for pressing and holding a task row, which starts selecting tasks. -->
+    <string name="task_row_select">Select</string>
+    <!-- Screen reader label of the checkbox that selects a task while tasks are being selected. %1$s is the task title. -->
+    <string name="task_row_select_named">Select %1$s</string>
+    <!-- Small tag on a task row that is the next step of its project (Pro). -->
+    <string name="task_row_pro_next">Next</string>
+    <!-- Small tag on a task row that was put in the recap (Pro). -->
+    <string name="task_row_pro_recap">In recap</string>
+    <!-- Line on a task row that is a subtask. %1$s is the title of the parent task. -->
+    <string name="task_row_subtask_of">Subtask of %1$s</string>
+    <!-- Spoken action for tapping the subtask count of a task row when the subtasks are hidden. -->
+    <string name="task_row_expand_subtasks">Expand subtasks</string>
+    <!-- Spoken action for tapping the subtask count of a task row when the subtasks are shown. -->
+    <string name="task_row_collapse_subtasks">Collapse subtasks</string>
+    <!-- Screen reader label of the subtask count on a task row. %1$d is how many subtasks are completed, %2$d how many there are. -->
+    <plurals name="task_row_subtasks_done">
+        <item quantity="one">%1$d of %2$d subtask completed</item>
+        <item quantity="other">%1$d of %2$d subtasks completed</item>
+    </plurals>
+    <!-- Screen reader label of the small notes icon on a task row. -->
+    <string name="task_row_has_notes">Has notes</string>
+    <!-- Screen reader label of the small repeat icon on a task row. -->
+    <string name="task_row_repeating">Repeating</string>
+    <!-- Small line under a subtask in a task row that belongs to another project than its parent. -->
+    <string name="task_row_different_project">Different project</string>
+    <!-- Note at the top of the quick-add chip settings (Settings, Input, Quick add, and Customize on the new-task sheet). -->
+    <string name="entry_chips_intro">Choose which chips are always on the quick-add row. The others show once they hold something, and at full height.</string>
+    <!-- Preset of the quick-add chips: the fewest chips. -->
+    <string name="entry_chips_preset_minimal">Minimal</string>
+    <!-- Preset of the quick-add chips: the usual set. -->
+    <string name="entry_chips_preset_standard">Standard</string>
+    <!-- Preset of the quick-add chips: every chip. -->
+    <string name="entry_chips_preset_everything">Everything</string>
+    <!-- Note under the Template chip in the quick-add chip settings. -->
+    <string name="entry_chips_template_note">Only while you have a template</string>
+    <!-- Note under the Open at full height switch. -->
+    <string name="entry_chips_open_full_note">Start with every field instead of the compact sheet</string>
+    <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
+    <string name="entry_chip_remove_date">Remove due date</string>
+    <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
+    <string name="entry_chip_remove_block">Remove time block</string>
+    <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
+    <string name="entry_chip_remove_priority">Remove priority</string>
+    <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. %1$s is the label or project name. -->
+    <string name="entry_chip_remove_label">Remove label %1$s</string>
+    <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. %1$s is the label or project name. -->
+    <string name="entry_chip_remove_project">Remove project %1$s</string>
+    <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
+    <string name="entry_chip_remove_repeat">Remove repeat</string>
+    <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
+    <string name="entry_chip_remove_place">Remove location reminder</string>
+    <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
+    <string name="entry_chip_remove_person">Remove person</string>
+    <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
+    <string name="entry_chip_remove_check_on">Remove check date</string>
+    <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
+    <string name="entry_chip_remove_start">Remove start date</string>
+    <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
+    <string name="entry_chip_remove_estimate">Remove estimate</string>
+    <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
+    <string name="entry_chip_remove_flag">Remove flag</string>
+    <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
+    <string name="entry_chip_remove_request">Remove request</string>
+    <!-- Chip for a repeat read from the typed text. %1$d is the number of days. -->
+    <plurals name="entry_chip_every_day">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <!-- Chip for a repeat read from the typed text. %1$d is the number of weeks. -->
+    <plurals name="entry_chip_every_week">
+        <item quantity="one">Every week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <!-- Chip for a repeat read from the typed text. %1$d is the number of months. -->
+    <plurals name="entry_chip_every_month">
+        <item quantity="one">Every month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <!-- Chip for a repeat read from the typed text. %1$d is the number of years. -->
+    <plurals name="entry_chip_every_year">
+        <item quantity="one">Every year</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
+    <!-- Spoken action on a completed task row that makes the task open again. -->
+    <string name="task_action_reopen">Mark as not done</string>
+    <!-- Screen reader description of the priority mark on a task row. -->
+    <string name="task_priority_description_low">Low priority</string>
+    <!-- Screen reader description of the priority mark on a task row. -->
+    <string name="task_priority_description_medium">Medium priority</string>
+    <!-- Screen reader description of the priority mark on a task row. -->
+    <string name="task_priority_description_high">High priority</string>
+    <!-- Screen reader description of the priority mark on a task row. -->
+    <string name="task_priority_description_urgent">Urgent priority</string>
+    <!-- Screen reader description of the priority mark on a task row. -->
+    <string name="task_priority_description_do_now">Do now priority</string>
+    <!-- The subtask count on a task row and in the editor. %1$d is how many subtasks are done, %2$d how many there are. -->
+    <string name="task_row_progress">%1$d of %2$d</string>
+    <!-- Screen reader label of the link icon on a task row that opens an Obsidian note. %1$s is the note name. -->
+    <string name="task_link_open_obsidian">Open \"%1$s\" in Obsidian</string>
+    <!-- Screen reader label of the link icon on a task row that opens a web page. %1$s is the page name. -->
+    <string name="task_link_open">Open \"%1$s\"</string>
+    <!-- Priority name for level 5, the highest Vikunja has. -->
+    <string name="picker_priority_do_now">Do now</string>
+    <!-- Screen reader state of an editor row whose choices are open. -->
+    <string name="editor_row_expanded">Expanded</string>
+    <!-- Screen reader state of an editor row whose choices are closed. -->
+    <string name="editor_row_collapsed">Collapsed</string>
+    <!-- Screen reader label of the round checkbox next to the title in the task editor. -->
+    <string name="editor_complete_task">Complete task</string>
+    <!-- Placeholder of the title field in the task editor. -->
+    <string name="editor_title_placeholder">Task title</string>
+    <!-- Name of the Assign row in the task editor (people on a shared project). -->
+    <string name="editor_assign">Assign</string>
+    <!-- Name of the Comments row in the task editor. -->
+    <string name="editor_comments">Comments</string>
+    <!-- Name of the chip in the editor's Add row that attaches a file. -->
+    <string name="editor_add_file">File</string>
+    <!-- Small word before the chips of the properties a task does not have yet, in the task editor. -->
+    <string name="editor_add_label">Add</string>
+    <!-- Screen reader label of a chip in the editor's Add row. %1$s is the property in lower case, for example when. -->
+    <string name="editor_add_property">Add %1$s</string>
+    <!-- Value a screen reader says for the Repeat row when the task does not repeat. -->
+    <string name="editor_row_none_never">never</string>
+    <!-- Value of the Project row when the task's project is not known. -->
+    <string name="editor_no_project">No project</string>
+    <!-- Screen reader label of the Subtasks row in the task editor. %1$d is how many subtasks are completed, %2$d how many there are. -->
+    <string name="editor_subtasks_description">Subtasks: %1$d of %2$d completed</string>
+    <!-- Chip in the editor's Remind row: remind when arriving at a saved place. %1$s is the place name. -->
+    <string name="editor_arrive_named">Arrive: %1$s</string>
+    <!-- Chip in the editor's Remind row that opens the place dialog. -->
+    <string name="editor_place_chip">Place…</string>
+    <!-- Chip in the editor's Repeat row that opens the full repeat picker. -->
+    <string name="editor_repeat_custom">Custom…</string>
+    <!-- Chip in the editor's Repeat row that makes the task stop repeating. -->
+    <string name="editor_repeat_none">Don\'t repeat</string>
+    <!-- Value of the Attachments row in the task editor. %1$d is how many files. -->
+    <plurals name="editor_files_count">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <!-- Screen reader label of the Attachments row in the task editor. %1$d is how many files are attached. -->
+    <plurals name="editor_attach_description">
+        <item quantity="one">Add attachment, %1$d attached</item>
+        <item quantity="other">Add attachment, %1$d attached</item>
+    </plurals>
+    <!-- Screen reader label of the Comments row in the task editor. %1$d is the number of comments. -->
+    <string name="editor_comments_description">Comments, %1$d</string>
+    <!-- Screen reader label of the Comments row when there are unread comments. %1$d is the number of comments. -->
+    <string name="editor_comments_description_new">Comments, %1$d, new</string>
+    <!-- Spoken action for tapping a subtask in the task editor. -->
+    <string name="editor_open_subtask">Open subtask</string>
+    <!-- Placeholder of the new subtask field in the task editor. -->
+    <string name="editor_subtask_title">Subtask title</string>
+    <!-- Button under the subtasks in the task editor that shows the new subtask field. -->
+    <string name="editor_add_subtask">Add subtask</string>
+    <!-- Small heading above the related tasks in the task editor. -->
+    <string name="editor_relations">Relations</string>
+    <!-- Screen reader label of the button that removes a relation to another task. -->
+    <string name="editor_remove_relation">Remove relation</string>
+    <!-- Spoken action for tapping an attached picture in the task editor. %1$s is the file name. -->
+    <string name="editor_view_named">View %1$s</string>
+    <!-- Spoken action for tapping an attached file in the task editor. %1$s is the file name. -->
+    <string name="editor_open_named">Open %1$s</string>
+    <!-- Screen reader label of the button that saves an attached file to the phone. %1$s is the file name. -->
+    <string name="editor_save_named">Save %1$s</string>
+    <!-- Screen reader label of the button that shares an attached file. %1$s is the file name. -->
+    <string name="editor_share_named">Share %1$s</string>
+    <!-- Line at the very end of the task editor. %1$s is the date the task was created. -->
+    <string name="editor_footer_created">Created %1$s. Saved as you type.</string>
+    <!-- Line at the very end of the task editor. -->
+    <string name="editor_footer">Saved as you type.</string>
+    <!-- Button at the bottom of the task editor that makes a completed task open again. -->
+    <string name="editor_reopen">Reopen</string>
+    <!-- Title of the question before an attached file is deleted. -->
+    <string name="editor_delete_attachment_title">Delete attachment?</string>
+    <!-- Text of that question. %1$s is the file name. -->
+    <string name="editor_delete_attachment_body">\"%1$s\" will be removed from this task. This cannot be undone.</string>
+    <!-- Text of the question before a task with open subtasks is completed in the editor. %1$d is how many subtasks are open. -->
+    <plurals name="editor_complete_confirm_body">
+        <item quantity="one">This will also complete %1$d unfinished subtask.</item>
+        <item quantity="other">This will also complete %1$d unfinished subtasks.</item>
+    </plurals>
+    <!-- Screen reader label of the button that opens the task menu in the editor. -->
+    <string name="editor_more">More</string>
+    <!-- Item in the editor's task menu. -->
+    <string name="editor_menu_add_relation">Add relation</string>
+    <!-- Item in the editor's task menu that asks the assistant to split the task into steps. -->
+    <string name="editor_menu_break_into_steps">Break into steps</string>
+    <!-- Item in the editor's task menu. -->
+    <string name="editor_menu_duplicate">Duplicate</string>
+    <!-- Item in the editor's task menu that copies the notes to the clipboard. -->
+    <string name="editor_menu_copy_notes">Copy notes</string>
+    <!-- Item in the editor's task menu that saves the task as a template. -->
+    <string name="editor_menu_save_template">Save as template</string>
+    <!-- Item in the editor's task menu. -->
+    <string name="editor_menu_delete">Delete task</string>
+    <!-- Name of the Promise row in the task editor (Pro). -->
+    <string name="editor_pro_promise">Promise</string>
+    <!-- Name of the Start row in the task editor (Pro). -->
+    <string name="editor_pro_start">Start</string>
+    <!-- Screen reader name of the Start row in the task editor (Pro). -->
+    <string name="editor_pro_start_date">Start date</string>
+    <!-- Value of the Start row (Pro). %1$s is the day the task starts. -->
+    <string name="editor_pro_starts">Starts %1$s</string>
+    <!-- Name of the Estimate row in the task editor (Pro). -->
+    <string name="editor_pro_estimate">Estimate</string>
+    <!-- Name of the After row in the task editor (Pro): the task waits on other tasks. -->
+    <string name="editor_pro_after">After</string>
+    <!-- Screen reader label of the After row (Pro). %1$s is what the task waits on. -->
+    <string name="editor_pro_waits_on">Waits on: %1$s</string>
+    <!-- Screen reader value of the After row when the task waits on nothing (Pro). -->
+    <string name="editor_pro_waits_on_nothing">nothing</string>
+    <!-- Name of the Flag row in the task editor (Pro). -->
+    <string name="editor_pro_flag">Flag</string>
+    <!-- Value of the Flag row when the task is flagged (Pro). -->
+    <string name="editor_pro_flagged">Flagged</string>
+    <!-- Screen reader label of the Flag row when the task is flagged (Pro). -->
+    <string name="editor_pro_flag_description">Flagged. Remove the flag</string>
+    <!-- Said to a screen reader after a file was attached to the task. %1$s is the file name. -->
+    <string name="editor_attached">%1$s attached</string>
+    <!-- Message after a file that waited to be uploaded was removed. %1$s is the file name. -->
+    <string name="editor_waiting_removed">Removed %1$s</string>
+    <!-- Message when a removed file that waited to be uploaded cannot be brought back. %1$s is the file name. -->
+    <string name="editor_waiting_gone">Could not bring back %1$s: its copy is gone</string>
+    <!-- Message when an attached file could not be deleted. %1$s is the reason. -->
+    <string name="editor_attachment_delete_failed">Could not delete the attachment: %1$s</string>
+    <!-- Message after a task was duplicated. -->
+    <string name="editor_duplicated">Duplicated. This is the copy.</string>
+    <!-- Message after a task was duplicated but not everything came along. -->
+    <string name="editor_duplicated_partial">Duplicated, but some labels, people or subtasks could not be copied</string>
+    <!-- Message when a task could not be duplicated. %1$s is the reason. -->
+    <string name="editor_duplicate_failed">Could not duplicate the task: %1$s</string>
+    <!-- Message when a task is too long to be saved as a template. -->
+    <string name="editor_template_too_long">This task is too long to save as a template</string>
+    <!-- Message after a task was saved as a template. -->
+    <string name="editor_template_saved">Saved as a template</string>
+    <!-- Message when a label typed in the title could not be created. %1$s is the label name, %2$s the reason. -->
+    <string name="editor_label_create_failed">Could not create label \"%1$s\": %2$s</string>
+    <!-- Message when a label typed in the title could not be added to the task. %1$s is the label name, %2$s the reason. -->
+    <string name="editor_label_add_failed">Could not add label \"%1$s\": %2$s</string>
+    <!-- Message when the task could not be saved. %1$s is the task title, %2$s the reason. -->
+    <string name="editor_save_failed">Could not save \"%1$s\": %2$s</string>
+    <!-- Message when the title was emptied: the old title stays. -->
+    <string name="editor_title_kept_blank">A task needs a title, so the previous title was kept.</string>
+    <!-- Message when the title holds only quick-add words: the old title stays. -->
+    <string name="editor_title_kept_shortcuts">A title cannot be only a date, priority, project or label, so the previous title was kept.</string>
 </resources>

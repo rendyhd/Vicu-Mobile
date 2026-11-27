@@ -1,5 +1,87 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.common_add
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_clear
+import com.rendyhd.vicu.resources.common_close
+import com.rendyhd.vicu.resources.common_complete
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.common_move_down
+import com.rendyhd.vicu.resources.common_move_up
+import com.rendyhd.vicu.resources.common_none
+import com.rendyhd.vicu.resources.editor_add_file
+import com.rendyhd.vicu.resources.editor_add_label
+import com.rendyhd.vicu.resources.editor_add_property
+import com.rendyhd.vicu.resources.editor_add_subtask
+import com.rendyhd.vicu.resources.editor_arrive_named
+import com.rendyhd.vicu.resources.editor_assign
+import com.rendyhd.vicu.resources.editor_attach_description
+import com.rendyhd.vicu.resources.editor_comments
+import com.rendyhd.vicu.resources.editor_comments_description
+import com.rendyhd.vicu.resources.editor_comments_description_new
+import com.rendyhd.vicu.resources.editor_complete_confirm_body
+import com.rendyhd.vicu.resources.editor_complete_task
+import com.rendyhd.vicu.resources.editor_delete_attachment_body
+import com.rendyhd.vicu.resources.editor_delete_attachment_title
+import com.rendyhd.vicu.resources.editor_files_count
+import com.rendyhd.vicu.resources.editor_footer
+import com.rendyhd.vicu.resources.editor_footer_created
+import com.rendyhd.vicu.resources.editor_menu_add_relation
+import com.rendyhd.vicu.resources.editor_menu_break_into_steps
+import com.rendyhd.vicu.resources.editor_menu_copy_notes
+import com.rendyhd.vicu.resources.editor_menu_delete
+import com.rendyhd.vicu.resources.editor_menu_duplicate
+import com.rendyhd.vicu.resources.editor_menu_save_template
+import com.rendyhd.vicu.resources.editor_more
+import com.rendyhd.vicu.resources.editor_no_project
+import com.rendyhd.vicu.resources.editor_open_named
+import com.rendyhd.vicu.resources.editor_open_subtask
+import com.rendyhd.vicu.resources.editor_place_chip
+import com.rendyhd.vicu.resources.editor_pro_after
+import com.rendyhd.vicu.resources.editor_pro_estimate
+import com.rendyhd.vicu.resources.editor_pro_flag
+import com.rendyhd.vicu.resources.editor_pro_flag_description
+import com.rendyhd.vicu.resources.editor_pro_flagged
+import com.rendyhd.vicu.resources.editor_pro_promise
+import com.rendyhd.vicu.resources.editor_pro_start
+import com.rendyhd.vicu.resources.editor_pro_start_date
+import com.rendyhd.vicu.resources.editor_pro_starts
+import com.rendyhd.vicu.resources.editor_pro_waits_on
+import com.rendyhd.vicu.resources.editor_pro_waits_on_nothing
+import com.rendyhd.vicu.resources.editor_relations
+import com.rendyhd.vicu.resources.editor_remove_relation
+import com.rendyhd.vicu.resources.editor_reopen
+import com.rendyhd.vicu.resources.editor_repeat_custom
+import com.rendyhd.vicu.resources.editor_repeat_none
+import com.rendyhd.vicu.resources.editor_row_none_never
+import com.rendyhd.vicu.resources.editor_save_named
+import com.rendyhd.vicu.resources.editor_share_named
+import com.rendyhd.vicu.resources.editor_subtask_title
+import com.rendyhd.vicu.resources.editor_subtasks_description
+import com.rendyhd.vicu.resources.editor_title_placeholder
+import com.rendyhd.vicu.resources.editor_view_named
+import com.rendyhd.vicu.resources.entry_attachments
+import com.rendyhd.vicu.resources.entry_chip_priority
+import com.rendyhd.vicu.resources.entry_chip_project
+import com.rendyhd.vicu.resources.entry_chip_remind
+import com.rendyhd.vicu.resources.entry_chip_when
+import com.rendyhd.vicu.resources.entry_chips_labels
+import com.rendyhd.vicu.resources.entry_chips_repeat
+import com.rendyhd.vicu.resources.entry_row_description
+import com.rendyhd.vicu.resources.entry_row_none
+import com.rendyhd.vicu.resources.entry_subtasks
+import com.rendyhd.vicu.resources.entry_tray_pick_date
+import com.rendyhd.vicu.resources.entry_tray_pick_time
+import com.rendyhd.vicu.resources.entry_tray_remove_reminder
+import com.rendyhd.vicu.resources.picker_reminders_remove_location
+import com.rendyhd.vicu.resources.picker_reminders_title
+import com.rendyhd.vicu.resources.picker_repeat_daily
+import com.rendyhd.vicu.resources.picker_repeat_monthly
+import com.rendyhd.vicu.resources.picker_repeat_weekly
+import com.rendyhd.vicu.resources.task_complete_confirm_all
+import com.rendyhd.vicu.resources.task_complete_confirm_title
+import org.jetbrains.compose.resources.pluralStringResource
 import com.rendyhd.vicu.ui.components.shared.LocalWhenChoices
 import com.rendyhd.vicu.util.WhenChoices
 import kotlinx.datetime.toLocalDateTime
@@ -161,6 +243,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.rendyhd.vicu.ui.components.picker.relationKindText
+import org.jetbrains.compose.resources.StringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.draw.clip
@@ -423,7 +507,7 @@ fun TaskDetailScreen(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClickLabel = "Close",
+                    onClickLabel = stringResource(Res.string.common_close),
                     onClick = dismissEditor,
                 ),
         )
@@ -548,7 +632,7 @@ fun TaskDetailScreen(
                         AnimatedCheckbox(
                             done = task.done,
                             onToggle = viewModel::requestToggleDone,
-                            contentDescription = "Complete task",
+                            contentDescription = stringResource(Res.string.editor_complete_task),
                         )
                         Box(modifier = Modifier.weight(1f)) {
                             BasicTextField(
@@ -591,7 +675,7 @@ fun TaskDetailScreen(
                                     Box {
                                         if (titleFieldValue.text.isEmpty()) {
                                             Text(
-                                                text = "Task title",
+                                                text = stringResource(Res.string.editor_title_placeholder),
                                                 style = editorTitleStyle(),
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
@@ -685,7 +769,7 @@ fun TaskDetailScreen(
                 val locationLabel = locationReminder?.label()
                 val hasReminder = task.reminders.isNotEmpty() || locationLabel != null
                 val reminderText = if (!hasReminder) "" else ReminderFormat.summary(task.reminders, dateFormat, locationLabel)
-                val projectName = state.allProjects.find { it.id == task.projectId }?.title ?: "No project"
+                val projectName = state.allProjects.find { it.id == task.projectId }?.title ?: stringResource(Res.string.editor_no_project)
                 val (doneSubtasks, totalSubtasks) = remember(task.relatedTasks) { task.subtaskProgress() }
                 val collab = LocalCollab.current
                 val access = collab.access(task.projectId)
@@ -702,12 +786,12 @@ fun TaskDetailScreen(
                 }
 
                 val entries = listOf(
-                    EditorEntry("date", set = hasDueDate, addLabel = "When", addIcon = Icons.Outlined.CalendarMonth, onAdd = { toggle("date") }) {
+                    EditorEntry("date", set = hasDueDate, addLabel = Res.string.entry_chip_when, addIcon = Icons.Outlined.CalendarMonth, onAdd = { toggle("date") }) {
                         PropertyRow(
                             icon = Icons.Outlined.CalendarMonth,
-                            name = "When",
+                            name = stringResource(Res.string.entry_chip_when),
                             value = dueDateLabel,
-                            description = "When: ${dueDateLabel ?: "none"}",
+                            description = stringResource(Res.string.entry_row_description, stringResource(Res.string.entry_chip_when), dueDateLabel ?: stringResource(Res.string.entry_row_none)),
                             onClick = { toggle("date") },
                             expandable = true,
                             open = openRow == "date",
@@ -745,21 +829,21 @@ fun TaskDetailScreen(
                                     )
                                 }
                             }
-                            PresetChip(label = "Pick a date…", onClick = { showDatePicker = true })
+                            PresetChip(label = stringResource(Res.string.entry_tray_pick_date), onClick = { showDatePicker = true })
                             if (hasDueDate) {
-                                PresetChip(label = "Clear", danger = true, onClick = {
+                                PresetChip(label = stringResource(Res.string.common_clear), danger = true, onClick = {
                                     viewModel.clearDueDate()
                                     openRow = null
                                 })
                             }
                         }
                     },
-                    EditorEntry("priority", set = priorityLabel != null, addLabel = "Priority", addIcon = Icons.Outlined.Flag, onAdd = { toggle("priority") }) {
+                    EditorEntry("priority", set = priorityLabel != null, addLabel = Res.string.entry_chip_priority, addIcon = Icons.Outlined.Flag, onAdd = { toggle("priority") }) {
                         PropertyRow(
                             icon = Icons.Outlined.Flag,
-                            name = "Priority",
+                            name = stringResource(Res.string.entry_chip_priority),
                             value = priorityLabel,
-                            description = "Priority: ${priorityLabel ?: "none"}",
+                            description = stringResource(Res.string.entry_row_description, stringResource(Res.string.entry_chip_priority), priorityLabel ?: stringResource(Res.string.entry_row_none)),
                             onClick = { toggle("priority") },
                             expandable = true,
                             open = openRow == "priority",
@@ -780,18 +864,18 @@ fun TaskDetailScreen(
                                 )
                             }
                             if (priorityLabel != null) {
-                                PresetChip(label = "None", onClick = {
+                                PresetChip(label = stringResource(Res.string.common_none), onClick = {
                                     viewModel.setPriority(0)
                                     openRow = null
                                 })
                             }
                         }
                     },
-                    EditorEntry("label", set = task.labels.isNotEmpty(), addLabel = "Labels", addIcon = Icons.AutoMirrored.Outlined.Label, onAdd = { showLabelPicker = true }) {
+                    EditorEntry("label", set = task.labels.isNotEmpty(), addLabel = Res.string.entry_chips_labels, addIcon = Icons.AutoMirrored.Outlined.Label, onAdd = { showLabelPicker = true }) {
                         LabelsPropertyRow(
                             icon = Icons.AutoMirrored.Outlined.Label,
-                            name = "Labels",
-                            description = "Labels: ${task.labels.joinToString(", ") { it.title }}",
+                            name = stringResource(Res.string.entry_chips_labels),
+                            description = stringResource(Res.string.entry_row_description, stringResource(Res.string.entry_chips_labels), task.labels.joinToString(", ") { it.title }),
                             onClick = { showLabelPicker = true },
                         ) {
                             task.labels.forEach { label ->
@@ -799,21 +883,21 @@ fun TaskDetailScreen(
                             }
                         }
                     },
-                    EditorEntry("subtasks", set = totalSubtasks > 0, addLabel = "Subtasks", addIcon = Icons.Outlined.Checklist, onAdd = openSubtasks) {
+                    EditorEntry("subtasks", set = totalSubtasks > 0, addLabel = Res.string.entry_subtasks, addIcon = Icons.Outlined.Checklist, onAdd = openSubtasks) {
                         PropertyRow(
                             icon = Icons.Outlined.Checklist,
-                            name = "Subtasks",
-                            value = subtaskProgressLabel(doneSubtasks, totalSubtasks),
-                            description = "Subtasks: $doneSubtasks of $totalSubtasks completed",
+                            name = stringResource(Res.string.entry_subtasks),
+                            value = subtaskProgressLabel(doneSubtasks, totalSubtasks).text(),
+                            description = stringResource(Res.string.editor_subtasks_description, doneSubtasks, totalSubtasks),
                             onClick = openSubtasks,
                         )
                     },
-                    EditorEntry("reminder", set = hasReminder, addLabel = "Remind", addIcon = Icons.Outlined.Notifications, onAdd = { toggle("reminder") }) {
+                    EditorEntry("reminder", set = hasReminder, addLabel = Res.string.entry_chip_remind, addIcon = Icons.Outlined.Notifications, onAdd = { toggle("reminder") }) {
                         PropertyRow(
                             icon = Icons.Outlined.Notifications,
-                            name = "Remind",
+                            name = stringResource(Res.string.entry_chip_remind),
                             value = reminderText.ifEmpty { null },
-                            description = "Reminders: ${reminderText.ifEmpty { "none" }}",
+                            description = stringResource(Res.string.entry_row_description, stringResource(Res.string.picker_reminders_title), reminderText.ifEmpty { stringResource(Res.string.entry_row_none) }),
                             onClick = { toggle("reminder") },
                             expandable = true,
                             open = openRow == "reminder",
@@ -827,7 +911,7 @@ fun TaskDetailScreen(
                                     icon = Icons.Outlined.Notifications,
                                     onClick = { showReminderPicker = true },
                                     onRemove = { viewModel.removeReminder(index) },
-                                    removeDescription = "Remove reminder $text",
+                                    removeDescription = stringResource(Res.string.entry_tray_remove_reminder, text),
                                 )
                             }
                             locationReminder?.let { location ->
@@ -837,7 +921,7 @@ fun TaskDetailScreen(
                                     icon = Icons.Outlined.Place,
                                     onClick = { showLocationDialog = true },
                                     onRemove = { placesViewModel.removeReminder(editorTaskId) },
-                                    removeDescription = "Remove location reminder",
+                                    removeDescription = stringResource(Res.string.picker_reminders_remove_location),
                                 )
                             }
                             // The times are read when the row opens, so "In 1 hour" means from now.
@@ -845,7 +929,7 @@ fun TaskDetailScreen(
                                 reminderPresets(task.dueDate, SystemTimeSource.now(), clockDay.zone, dateFormat)
                             }
                             presets.forEach { preset ->
-                                PresetChip(label = preset.label, onClick = {
+                                PresetChip(label = preset.label.text(), onClick = {
                                     viewModel.addReminder(preset.reminder)
                                     // A reminder needs notifications: ask now if the permission is missing.
                                     notificationPermission.onFeatureEnabled()
@@ -854,7 +938,7 @@ fun TaskDetailScreen(
                             }
                             if (locationReminder == null) {
                                 places.take(MAX_PLACE_PRESETS).forEach { place ->
-                                    PresetChip(label = "Arrive: ${place.name}", icon = Icons.Outlined.Place, onClick = {
+                                    PresetChip(label = stringResource(Res.string.editor_arrive_named, place.name), icon = Icons.Outlined.Place, onClick = {
                                         placesViewModel.saveReminder(
                                             LocationReminder(
                                                 taskId = editorTaskId,
@@ -872,17 +956,17 @@ fun TaskDetailScreen(
                                         openRow = null
                                     })
                                 }
-                                PresetChip(label = "Place…", icon = Icons.Outlined.Place, onClick = { showLocationDialog = true })
+                                PresetChip(label = stringResource(Res.string.editor_place_chip), icon = Icons.Outlined.Place, onClick = { showLocationDialog = true })
                             }
-                            PresetChip(label = "Pick a time…", onClick = { showReminderPicker = true })
+                            PresetChip(label = stringResource(Res.string.entry_tray_pick_time), onClick = { showReminderPicker = true })
                         }
                     },
-                    EditorEntry("repeat", set = recurrence.isRecurring, addLabel = "Repeat", addIcon = Icons.Outlined.Repeat, onAdd = { toggle("repeat") }) {
+                    EditorEntry("repeat", set = recurrence.isRecurring, addLabel = Res.string.entry_chips_repeat, addIcon = Icons.Outlined.Repeat, onAdd = { toggle("repeat") }) {
                         PropertyRow(
                             icon = Icons.Outlined.Repeat,
-                            name = "Repeat",
+                            name = stringResource(Res.string.entry_chips_repeat),
                             value = recurrenceLabel.ifBlank { null },
-                            description = "Repeat: ${recurrenceLabel.ifBlank { "never" }}",
+                            description = stringResource(Res.string.entry_row_description, stringResource(Res.string.entry_chips_repeat), recurrenceLabel.ifBlank { stringResource(Res.string.editor_row_none_never) }),
                             onClick = { toggle("repeat") },
                             expandable = true,
                             open = openRow == "repeat",
@@ -890,18 +974,18 @@ fun TaskDetailScreen(
                         RowPresets(visible = openRow == "repeat") {
                             val current = detectRecurrencePreset(recurrence)
                             listOf(
-                                RecurrencePreset.DAILY to "Daily",
-                                RecurrencePreset.WEEKLY to "Weekly",
-                                RecurrencePreset.MONTHLY to "Monthly",
+                                RecurrencePreset.DAILY to Res.string.picker_repeat_daily,
+                                RecurrencePreset.WEEKLY to Res.string.picker_repeat_weekly,
+                                RecurrencePreset.MONTHLY to Res.string.picker_repeat_monthly,
                             ).forEach { (preset, label) ->
-                                PresetChip(label = label, selected = current == preset, onClick = {
+                                PresetChip(label = stringResource(label), selected = current == preset, onClick = {
                                     viewModel.setRecurrence(recurrenceForPreset(preset, recurrence.fromCompletion))
                                     openRow = null
                                 })
                             }
-                            PresetChip(label = "Custom…", selected = current == RecurrencePreset.CUSTOM, onClick = { showRecurrencePicker = true })
+                            PresetChip(label = stringResource(Res.string.editor_repeat_custom), selected = current == RecurrencePreset.CUSTOM, onClick = { showRecurrencePicker = true })
                             if (recurrence.isRecurring) {
-                                PresetChip(label = "Don't repeat", danger = true, onClick = {
+                                PresetChip(label = stringResource(Res.string.editor_repeat_none), danger = true, onClick = {
                                     viewModel.setRecurrence(RecurrenceValue.NONE)
                                     openRow = null
                                 })
@@ -912,9 +996,9 @@ fun TaskDetailScreen(
                     EditorEntry("project", set = true) {
                         PropertyRow(
                             icon = Icons.Outlined.Folder,
-                            name = "Project",
+                            name = stringResource(Res.string.entry_chip_project),
                             value = projectName,
-                            description = "Project: $projectName",
+                            description = stringResource(Res.string.entry_row_description, stringResource(Res.string.entry_chip_project), projectName),
                             onClick = { showProjectPicker = true },
                         )
                     },
@@ -922,7 +1006,7 @@ fun TaskDetailScreen(
                         "assign",
                         set = assignees.isNotEmpty(),
                         present = access.shared,
-                        addLabel = "Assign",
+                        addLabel = Res.string.editor_assign,
                         addIcon = Icons.Outlined.Person,
                         addable = access.canWrite,
                         onAdd = { showAssignSheet = true },
@@ -930,7 +1014,7 @@ fun TaskDetailScreen(
                         // With read-only access the row shows the assignees and does not open.
                         PropertyRow(
                             icon = Icons.Outlined.Person,
-                            name = "Assign",
+                            name = stringResource(Res.string.editor_assign),
                             value = collab.nameList(assignees),
                             description = Collaboration.assignChipLabel(assignees.map { it.toCollabUser() }, collab.state.me),
                             onClick = { showAssignSheet = true },
@@ -946,29 +1030,29 @@ fun TaskDetailScreen(
                             },
                         )
                     },
-                    EditorEntry("attachments", set = state.attachments.isNotEmpty() || state.waitingUploads.isNotEmpty() || state.uploadingFiles.isNotEmpty(), addLabel = "File", addIcon = Icons.Outlined.AttachFile, onAdd = filePickerLauncher) {
+                    EditorEntry("attachments", set = state.attachments.isNotEmpty() || state.waitingUploads.isNotEmpty() || state.uploadingFiles.isNotEmpty(), addLabel = Res.string.editor_add_file, addIcon = Icons.Outlined.AttachFile, onAdd = filePickerLauncher) {
                         val count = state.attachments.size + state.waitingUploads.size + state.uploadingFiles.size
                         PropertyRow(
                             icon = Icons.Outlined.AttachFile,
-                            name = "Attachments",
-                            value = if (count == 1) "1 file" else "$count files",
-                            description = "Add attachment, $count attached",
+                            name = stringResource(Res.string.entry_attachments),
+                            value = pluralStringResource(Res.plurals.editor_files_count, count, count),
+                            description = pluralStringResource(Res.plurals.editor_attach_description, count, count),
                             onClick = filePickerLauncher,
                         )
                     },
                     EditorEntry(
                         "comments",
                         set = signal.commentCount > 0,
-                        addLabel = "Comments",
+                        addLabel = Res.string.editor_comments,
                         addIcon = Icons.Outlined.ChatBubbleOutline,
                         onAdd = { collab.openComments(task.id) },
                     ) {
                         val count = signal.commentCount
                         PropertyRow(
                             icon = Icons.Outlined.ChatBubbleOutline,
-                            name = "Comments",
+                            name = stringResource(Res.string.editor_comments),
                             value = count.toString(),
-                            description = if (signal.isUnread) "Comments, $count, new" else "Comments, $count",
+                            description = if (signal.isUnread) stringResource(Res.string.editor_comments_description_new, count) else stringResource(Res.string.editor_comments_description, count),
                             onClick = { collab.openComments(task.id) },
                             trailing = {
                                 CommentIcon(
@@ -1009,16 +1093,17 @@ fun TaskDetailScreen(
                             itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "Add",
+                                stringResource(Res.string.editor_add_label),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = 4.dp, end = 2.dp),
                             )
                             unset.forEach { entry ->
+                                val addName = stringResource(entry.addLabel)
                                 AddPropertyChip(
-                                    label = entry.addLabel,
+                                    label = addName,
                                     icon = entry.addIcon,
-                                    description = "Add ${entry.addLabel.lowercase()}",
+                                    description = stringResource(Res.string.editor_add_property, addName.lowercase()),
                                     onClick = entry.onAdd,
                                 )
                             }
@@ -1032,7 +1117,7 @@ fun TaskDetailScreen(
             if (state.subtasks.isNotEmpty() || showSubtaskInput) {
                 item(key = "divider_subtasks") {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    Text("Subtasks", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(Res.string.entry_subtasks), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.height(4.dp))
                 }
 
@@ -1040,7 +1125,9 @@ fun TaskDetailScreen(
                 itemsIndexed(state.subtasks, key = { _, it -> "subtask_${it.id}" }, contentType = { _, _ -> "subtask" }) { index, subtask ->
                     ReorderableItem(subtaskReorder, key = "subtask_${subtask.id}", enabled = canMoveSubtasks) { isDragging ->
                         val clickGuard = remember { DragClickGuard() }
-                        val elevation by animateDpAsState(if (isDragging) 4.dp else 0.dp, label = "subtaskDragElevation")
+                        val moveUpLabel = stringResource(Res.string.common_move_up)
+                        val moveDownLabel = stringResource(Res.string.common_move_down)
+                        val elevation by animateDpAsState(if (isDragging) 4.dp else 0.dp, label = "subtaskDragElevation") // i18n-ignore: animation name
                         Surface(
                             modifier = Modifier.dragClickGuardPresses(clickGuard),
                             shadowElevation = elevation,
@@ -1061,10 +1148,10 @@ fun TaskDetailScreen(
                                             ).semantics {
                                                 customActions = buildList {
                                                     if (index > 0) {
-                                                        add(CustomAccessibilityAction("Move up") { viewModel.moveSubtaskBy(subtask.id, -1); true })
+                                                        add(CustomAccessibilityAction(moveUpLabel) { viewModel.moveSubtaskBy(subtask.id, -1); true })
                                                     }
                                                     if (index < state.subtasks.lastIndex) {
-                                                        add(CustomAccessibilityAction("Move down") { viewModel.moveSubtaskBy(subtask.id, 1); true })
+                                                        add(CustomAccessibilityAction(moveDownLabel) { viewModel.moveSubtaskBy(subtask.id, 1); true })
                                                     }
                                                 }
                                             }
@@ -1072,7 +1159,7 @@ fun TaskDetailScreen(
                                             Modifier
                                         },
                                     )
-                                    .clickable(onClickLabel = "Open subtask", onClick = clickGuard.guarded { openSubtask(subtask.id) })
+                                    .clickable(onClickLabel = stringResource(Res.string.editor_open_subtask), onClick = clickGuard.guarded { openSubtask(subtask.id) })
                                     .padding(vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -1101,7 +1188,7 @@ fun TaskDetailScreen(
                         OutlinedTextField(
                             value = subtaskInput,
                             onValueChange = { subtaskInput = it },
-                            placeholder = { Text("Subtask title") },
+                            placeholder = { Text(stringResource(Res.string.editor_subtask_title)) },
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1123,7 +1210,7 @@ fun TaskDetailScreen(
                                     showSubtaskInput = false
                                     subtaskInput = ""
                                 }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Cancel")
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.common_cancel))
                                 }
                             },
                         )
@@ -1131,7 +1218,7 @@ fun TaskDetailScreen(
                         TextButton(onClick = { showSubtaskInput = true }) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Add subtask")
+                            Text(stringResource(Res.string.editor_add_subtask))
                         }
                     }
                 }
@@ -1142,7 +1229,7 @@ fun TaskDetailScreen(
                 item(key = "divider_relations") {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                     Text(
-                        "Relations",
+                        stringResource(Res.string.editor_relations),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1151,7 +1238,7 @@ fun TaskDetailScreen(
                 state.relations.forEach { (kind, tasks) ->
                     item(key = "relation_header_$kind") {
                         Text(
-                            text = com.rendyhd.vicu.util.RelationKind.label(kind),
+                            text = relationKindText(kind),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 8.dp),
@@ -1173,7 +1260,7 @@ fun TaskDetailScreen(
                                 IconButton(onClick = { viewModel.removeRelation(kind, related.id) }) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = "Remove relation",
+                                        contentDescription = stringResource(Res.string.editor_remove_relation),
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
@@ -1185,12 +1272,13 @@ fun TaskDetailScreen(
             if (visibleAttachments.isNotEmpty() || state.waitingUploads.isNotEmpty() || state.uploadingFiles.isNotEmpty()) {
                 item(key = "divider_attachments") {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    Text("Attachments", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(Res.string.entry_attachments), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     // "plan.pdf attached" for a screen reader, while the upload row turns into the file's own.
                     state.uploadNotice?.let { notice ->
+                        val noticeText = notice.text()
                         Box(
                             modifier = Modifier.size(1.dp).semantics {
-                                contentDescription = notice
+                                contentDescription = noticeText
                                 liveRegion = LiveRegionMode.Polite
                             },
                         )
@@ -1209,7 +1297,7 @@ fun TaskDetailScreen(
                             .fillMaxWidth()
                             .clickable(
                                 enabled = attachment.id !in state.downloadingAttachmentIds,
-                                onClickLabel = "${if (showsImage) "View" else "Open"} ${attachment.fileName}",
+                                onClickLabel = stringResource(if (showsImage) Res.string.editor_view_named else Res.string.editor_open_named, attachment.fileName),
                             ) {
                                 if (showsImage) viewingAttachmentId = attachment.id else viewModel.openAttachment(attachment)
                             }
@@ -1258,14 +1346,14 @@ fun TaskDetailScreen(
                             IconButton(onClick = { viewModel.saveAttachment(attachment) }) {
                                 Icon(
                                     Icons.Default.Download,
-                                    contentDescription = "Save ${attachment.fileName}",
+                                    contentDescription = stringResource(Res.string.editor_save_named, attachment.fileName),
                                     modifier = Modifier.size(18.dp),
                                 )
                             }
                             IconButton(onClick = { viewModel.shareAttachment(attachment) }) {
                                 Icon(
                                     Icons.Default.Share,
-                                    contentDescription = "Share ${attachment.fileName}",
+                                    contentDescription = stringResource(Res.string.editor_share_named, attachment.fileName),
                                     modifier = Modifier.size(18.dp),
                                 )
                             }
@@ -1273,7 +1361,7 @@ fun TaskDetailScreen(
                         IconButton(onClick = { attachmentPendingDelete = attachment }) {
                             Icon(
                                 Icons.Default.Delete,
-                                contentDescription = "Delete",
+                                contentDescription = stringResource(Res.string.common_delete),
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -1297,13 +1385,16 @@ fun TaskDetailScreen(
             // The footer: when it was made, and that nothing needs saving.
             item(key = "footer") {
                 Spacer(modifier = Modifier.height(16.dp))
-                val created = if (DateUtils.isNullDate(task.created)) {
-                    ""
+                val footer = if (DateUtils.isNullDate(task.created)) {
+                    stringResource(Res.string.editor_footer)
                 } else {
-                    "Created ${DateDisplay.formatDayMonthYear(task.created, LocalClockDay.current.zone, LocalDateFormat.current)}. "
+                    stringResource(
+                        Res.string.editor_footer_created,
+                        DateDisplay.formatDayMonthYear(task.created, LocalClockDay.current.zone, LocalDateFormat.current),
+                    )
                 }
                 Text(
-                    text = "${created}Saved as you type.",
+                    text = footer,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1338,7 +1429,7 @@ fun TaskDetailScreen(
                 ) {
                     Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (task.done) "Reopen" else "Complete")
+                    Text(stringResource(if (task.done) Res.string.editor_reopen else Res.string.common_complete))
                 }
             }
             }
@@ -1348,17 +1439,17 @@ fun TaskDetailScreen(
     attachmentPendingDelete?.let { attachment ->
         AlertDialog(
             onDismissRequest = { attachmentPendingDelete = null },
-            title = { Text("Delete attachment?") },
-            text = { Text("\"${attachment.fileName}\" will be removed from this task. This cannot be undone.") },
+            title = { Text(stringResource(Res.string.editor_delete_attachment_title)) },
+            text = { Text(stringResource(Res.string.editor_delete_attachment_body, attachment.fileName)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         attachmentPendingDelete = null
                         viewModel.deleteAttachment(attachment.id)
                     },
-                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(Res.string.common_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { attachmentPendingDelete = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { attachmentPendingDelete = null }) { Text(stringResource(Res.string.common_cancel)) } },
         )
     }
 
@@ -1378,15 +1469,15 @@ fun TaskDetailScreen(
         val count = state.task?.unfinishedDescendants()?.size ?: 0
         AlertDialog(
             onDismissRequest = viewModel::dismissCompletion,
-            title = { Text("Complete task and subtasks?") },
+            title = { Text(stringResource(Res.string.task_complete_confirm_title)) },
             text = {
-                Text("This will also complete $count unfinished ${if (count == 1) "subtask" else "subtasks"}.")
+                Text(pluralStringResource(Res.plurals.editor_complete_confirm_body, count, count))
             },
             confirmButton = {
-                TextButton(onClick = viewModel::confirmCompletion) { Text("Complete all") }
+                TextButton(onClick = viewModel::confirmCompletion) { Text(stringResource(Res.string.task_complete_confirm_all)) }
             },
             dismissButton = {
-                TextButton(onClick = viewModel::dismissCompletion) { Text("Cancel") }
+                TextButton(onClick = viewModel::dismissCompletion) { Text(stringResource(Res.string.common_cancel)) }
             },
         )
     }
@@ -1395,15 +1486,15 @@ fun TaskDetailScreen(
         val count = subtask.descendantsDepthFirst().count { !it.done }
         AlertDialog(
             onDismissRequest = viewModel::dismissSubtaskCompletion,
-            title = { Text("Complete task and subtasks?") },
+            title = { Text(stringResource(Res.string.task_complete_confirm_title)) },
             text = {
-                Text("This will also complete $count unfinished ${if (count == 1) "subtask" else "subtasks"}.")
+                Text(pluralStringResource(Res.plurals.editor_complete_confirm_body, count, count))
             },
             confirmButton = {
-                TextButton(onClick = viewModel::confirmSubtaskCompletion) { Text("Complete all") }
+                TextButton(onClick = viewModel::confirmSubtaskCompletion) { Text(stringResource(Res.string.task_complete_confirm_all)) }
             },
             dismissButton = {
-                TextButton(onClick = viewModel::dismissSubtaskCompletion) { Text("Cancel") }
+                TextButton(onClick = viewModel::dismissSubtaskCompletion) { Text(stringResource(Res.string.common_cancel)) }
             },
         )
     }
@@ -1621,7 +1712,7 @@ private class EditorEntry(
     val key: String,
     val set: Boolean,
     val present: Boolean = true,
-    val addLabel: String = "",
+    val addLabel: StringResource = Res.string.common_add,
     val addIcon: ImageVector = Icons.Outlined.Add,
     val addable: Boolean = true,
     val onAdd: () -> Unit = {},
@@ -1650,18 +1741,18 @@ private fun EditorHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onClose) {
-            Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Close")
+            Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = stringResource(Res.string.common_close))
         }
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             VicuDragHandleBar()
         }
         Box {
             IconButton(onClick = { showMore = true }, enabled = menuEnabled) {
-                Icon(Icons.Default.MoreHoriz, contentDescription = "More")
+                Icon(Icons.Default.MoreHoriz, contentDescription = stringResource(Res.string.editor_more))
             }
             DropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }) {
                 DropdownMenuItem(
-                    text = { Text("Add relation") },
+                    text = { Text(stringResource(Res.string.editor_menu_add_relation)) },
                     onClick = {
                         showMore = false
                         onAddRelation()
@@ -1669,7 +1760,7 @@ private fun EditorHeader(
                 )
                 if (onBreakIntoSteps != null) {
                     DropdownMenuItem(
-                        text = { Text("Break into steps") },
+                        text = { Text(stringResource(Res.string.editor_menu_break_into_steps)) },
                         onClick = {
                             showMore = false
                             onBreakIntoSteps()
@@ -1677,7 +1768,7 @@ private fun EditorHeader(
                     )
                 }
                 DropdownMenuItem(
-                    text = { Text("Duplicate") },
+                    text = { Text(stringResource(Res.string.editor_menu_duplicate)) },
                     onClick = {
                         showMore = false
                         onDuplicate()
@@ -1685,7 +1776,7 @@ private fun EditorHeader(
                 )
                 if (onCopyNotes != null) {
                     DropdownMenuItem(
-                        text = { Text("Copy notes") },
+                        text = { Text(stringResource(Res.string.editor_menu_copy_notes)) },
                         onClick = {
                             showMore = false
                             onCopyNotes()
@@ -1693,14 +1784,14 @@ private fun EditorHeader(
                     )
                 }
                 DropdownMenuItem(
-                    text = { Text("Save as template") },
+                    text = { Text(stringResource(Res.string.editor_menu_save_template)) },
                     onClick = {
                         showMore = false
                         onSaveAsTemplate()
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("Delete task", color = MaterialTheme.colorScheme.error) },
+                    text = { Text(stringResource(Res.string.editor_menu_delete), color = MaterialTheme.colorScheme.error) },
                     onClick = {
                         showMore = false
                         onDelete()
@@ -1727,7 +1818,7 @@ private fun QuickMoveRow(moves: List<WhenQuickChoice>, onMove: (WhenQuickChoice)
             ) {
                 Icon(quickMoveIcon(move.id), contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(move.label)
+                Text(quickMoveName(move).text())
             }
         }
     }
@@ -1760,7 +1851,6 @@ private fun proEditorEntries(
 ): List<EditorEntry> {
     if (!world.on) return emptyList()
     val start = StartDates.startDayOf(task, zone)
-    val startText = start?.let { "Starts ${com.rendyhd.vicu.util.DateDisplay.formatWeekdayDate(it, world.today, fmt)}" }
     val estimate = world.estimateOf(task.id)
     val blockers = (world.openById[task.id] ?: task).relatedTasks[RelationKind.BLOCKED].orEmpty()
     val afterText = ProScreens.afterValue(blockers.map { it.title })
@@ -1772,15 +1862,15 @@ private fun proEditorEntries(
             "pro_promise",
             set = promiseText != null,
             present = world.promisesOn,
-            addLabel = "Promise",
+            addLabel = Res.string.editor_pro_promise,
             addIcon = Icons.Outlined.Handshake,
             onAdd = { openSheet(PRO_PROMISE) },
         ) {
             PropertyRow(
                 icon = Icons.Outlined.Handshake,
-                name = "Promise",
+                name = stringResource(Res.string.editor_pro_promise),
                 value = promiseText,
-                description = "Promise: ${promiseText ?: "none"}",
+                description = stringResource(Res.string.entry_row_description, stringResource(Res.string.editor_pro_promise), promiseText ?: stringResource(Res.string.entry_row_none)),
                 onClick = { openSheet(PRO_PROMISE) },
             )
         },
@@ -1788,15 +1878,21 @@ private fun proEditorEntries(
             "pro_start",
             set = start != null,
             present = world.availabilityOn && TimeBlocks.blockOf(task, zone) == null,
-            addLabel = "Start",
+            addLabel = Res.string.editor_pro_start,
             addIcon = Icons.Outlined.EventAvailable,
             onAdd = { openSheet(PRO_START) },
         ) {
+            val startText = start?.let {
+                stringResource(
+                    Res.string.editor_pro_starts,
+                    com.rendyhd.vicu.util.DateDisplay.formatWeekdayDate(it, world.today, fmt),
+                )
+            }
             PropertyRow(
                 icon = Icons.Outlined.EventAvailable,
-                name = "Start",
+                name = stringResource(Res.string.editor_pro_start),
                 value = startText,
-                description = "Start date: ${startText ?: "none"}",
+                description = stringResource(Res.string.entry_row_description, stringResource(Res.string.editor_pro_start_date), startText ?: stringResource(Res.string.entry_row_none)),
                 onClick = { openSheet(PRO_START) },
             )
         },
@@ -1804,16 +1900,16 @@ private fun proEditorEntries(
             "pro_estimate",
             set = estimate != null,
             present = world.availabilityOn,
-            addLabel = "Estimate",
+            addLabel = Res.string.editor_pro_estimate,
             addIcon = Icons.Outlined.Timer,
             onAdd = { openSheet(PRO_ESTIMATE) },
         ) {
             val text = estimate?.let(PlannerTimeline::formatLength)
             PropertyRow(
                 icon = Icons.Outlined.Timer,
-                name = "Estimate",
+                name = stringResource(Res.string.editor_pro_estimate),
                 value = text,
-                description = "Estimate: ${text ?: "none"}",
+                description = stringResource(Res.string.entry_row_description, stringResource(Res.string.editor_pro_estimate), text ?: stringResource(Res.string.entry_row_none)),
                 onClick = { openSheet(PRO_ESTIMATE) },
             )
         },
@@ -1821,15 +1917,15 @@ private fun proEditorEntries(
             "pro_after",
             set = afterText != null,
             present = world.availabilityOn,
-            addLabel = "After",
+            addLabel = Res.string.editor_pro_after,
             addIcon = Icons.Outlined.Link,
             onAdd = { openSheet(PRO_AFTER) },
         ) {
             PropertyRow(
                 icon = Icons.Outlined.Link,
-                name = "After",
+                name = stringResource(Res.string.editor_pro_after),
                 value = afterText,
-                description = "Waits on: ${afterText ?: "nothing"}",
+                description = stringResource(Res.string.editor_pro_waits_on, afterText ?: stringResource(Res.string.editor_pro_waits_on_nothing)),
                 onClick = { openSheet(PRO_AFTER) },
             )
         },
@@ -1837,15 +1933,15 @@ private fun proEditorEntries(
             "pro_flag",
             set = task.isFavorite,
             present = world.availabilityOn,
-            addLabel = "Flag",
+            addLabel = Res.string.editor_pro_flag,
             addIcon = Icons.Filled.Flag,
             onAdd = { setFlag(true) },
         ) {
             PropertyRow(
                 icon = Icons.Filled.Flag,
-                name = "Flag",
-                value = "Flagged",
-                description = "Flagged. Remove the flag",
+                name = stringResource(Res.string.editor_pro_flag),
+                value = stringResource(Res.string.editor_pro_flagged),
+                description = stringResource(Res.string.editor_pro_flag_description),
                 onClick = { setFlag(false) },
             )
         },

@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.editor_duplicated
+import com.rendyhd.vicu.resources.common_undo
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.auth.FakeNetworkMonitor
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
@@ -96,8 +100,8 @@ class TaskDetailViewModelDuplicateTest {
         assertEquals(100L, vm.uiState.value.task?.id)
 
         val message = rig.messages.messages.first()
-        assertEquals("Duplicated. This is the copy.", message.text)
-        assertEquals("Undo", message.actionLabel)
+        assertEquals(UiText.Res(Res.string.editor_duplicated), message.content)
+        assertEquals(UiText.Res(Res.string.common_undo), message.action)
         assertNull(message.openTaskId)
         assertNotNull(message.onAction).invoke()
         advanceUntilIdle()

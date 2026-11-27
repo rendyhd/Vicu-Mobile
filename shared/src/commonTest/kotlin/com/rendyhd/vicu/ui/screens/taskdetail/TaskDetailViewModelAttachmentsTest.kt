@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.editor_attachment_delete_failed
+import com.rendyhd.vicu.resources.editor_attached
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.auth.FakeNetworkMonitor
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
@@ -59,11 +63,15 @@ class TaskDetailViewModelAttachmentsTest {
         val attachments = FakeAttachmentRepository()
         val files = FakePlatformFiles()
         val received = mutableListOf<String>()
+        val contents = mutableListOf<UiText>()
         private val authScope = CoroutineScope(SupervisorJob())
         private val messages = AppMessages()
 
         init {
-            scope.backgroundScope.launch { messages.messages.collect { received += it.text } }
+            scope.backgroundScope.launch { messages.messages.collect {
+                    received += it.text
+                    contents += it.content
+                } }
         }
 
         fun close() = authScope.cancel()
@@ -128,7 +136,7 @@ class TaskDetailViewModelAttachmentsTest {
 
         assertEquals(emptySet<Long>(), rig.viewModel.uiState.value.deletingAttachmentIds, "no longer hidden")
         assertEquals(listOf(pdf), rig.viewModel.uiState.value.attachments, "still attached")
-        assertEquals(listOf("Could not delete the attachment: boom"), rig.received)
+        assertEquals(listOf<UiText>(UiText.Res(Res.string.editor_attachment_delete_failed, "boom")), rig.contents)
         rig.close()
     }
 
@@ -290,7 +298,7 @@ class TaskDetailViewModelAttachmentsTest {
         gate.complete(Unit)
         runCurrent()
         assertTrue(rig.viewModel.uiState.value.uploadingFiles.isEmpty())
-        assertEquals("report.pdf attached", rig.viewModel.uiState.value.uploadNotice)
+        assertEquals(UiText.Res(Res.string.editor_attached, "report.pdf"), rig.viewModel.uiState.value.uploadNotice)
         assertTrue(rig.received.isEmpty(), "no snackbar for a file that went through")
 
         advanceTimeBy(TaskDetailViewModel.UPLOAD_NOTICE_MS + 1)

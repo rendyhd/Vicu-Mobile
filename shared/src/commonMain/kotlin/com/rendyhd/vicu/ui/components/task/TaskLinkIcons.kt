@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.task_link_open
+import com.rendyhd.vicu.resources.task_link_open_obsidian
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -95,12 +99,12 @@ fun TaskLinkIcons(
             is TaskLinkParser.TaskLink.ObsidianNote -> Triple(
                 ObsidianIcon,
                 Color(0xFFA855F7).copy(alpha = 0.6f),
-                "Open \"${link.displayName}\" in Obsidian",
+                stringResource(Res.string.task_link_open_obsidian, link.displayName),
             )
             is TaskLinkParser.TaskLink.BrowserPage -> Triple(
                 LinkChainIcon,
                 Color(0xFF3B82F6).copy(alpha = 0.6f),
-                "Open \"${link.displayName}\"",
+                stringResource(Res.string.task_link_open, link.displayName),
             )
         }
         val url = when (link) {

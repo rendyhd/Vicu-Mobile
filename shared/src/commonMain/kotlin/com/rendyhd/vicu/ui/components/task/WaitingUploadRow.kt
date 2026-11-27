@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.resources.task_waiting_remove
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,10 +98,10 @@ fun WaitingUploadRow(
             )
         }
         if (upload.failed && upload.canRetry) {
-            TextButton(onClick = onRetry) { Text("Retry") }
+            TextButton(onClick = onRetry) { Text(stringResource(Res.string.common_retry)) }
         }
         IconButton(onClick = onRemove) {
-            Icon(Icons.Outlined.Close, contentDescription = "Remove ${upload.fileName}", modifier = Modifier.size(18.dp))
+            Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.task_waiting_remove, upload.fileName), modifier = Modifier.size(18.dp))
         }
     }
 }

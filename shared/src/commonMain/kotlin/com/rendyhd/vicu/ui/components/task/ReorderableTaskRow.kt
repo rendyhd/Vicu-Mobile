@@ -53,7 +53,7 @@ fun LazyItemScope.ReorderableTaskRow(
     ReorderableItem(reorderableState, key = task.id) { isDragging ->
         val elevation by animateDpAsState(
             if (isDragging) 4.dp else 0.dp,
-            label = "dragElevation",
+            label = "dragElevation", // i18n-ignore: animation name
         )
         // The Surface stays in the tree even when idle: swapping it in/out on isDragging
         // would change the slot structure and reset the row's internal state mid-drag.

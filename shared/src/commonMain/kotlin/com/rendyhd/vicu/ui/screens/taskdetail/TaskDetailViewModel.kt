@@ -1,5 +1,23 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_edit
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.editor_attached
+import com.rendyhd.vicu.resources.editor_attachment_delete_failed
+import com.rendyhd.vicu.resources.editor_duplicate_failed
+import com.rendyhd.vicu.resources.editor_duplicated
+import com.rendyhd.vicu.resources.editor_duplicated_partial
+import com.rendyhd.vicu.resources.editor_label_add_failed
+import com.rendyhd.vicu.resources.editor_label_create_failed
+import com.rendyhd.vicu.resources.editor_save_failed
+import com.rendyhd.vicu.resources.editor_template_saved
+import com.rendyhd.vicu.resources.editor_template_too_long
+import com.rendyhd.vicu.resources.editor_title_kept_blank
+import com.rendyhd.vicu.resources.editor_title_kept_shortcuts
+import com.rendyhd.vicu.resources.editor_waiting_gone
+import com.rendyhd.vicu.resources.editor_waiting_removed
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.util.Logger
 import com.rendyhd.vicu.util.PlatformFiles
@@ -91,7 +109,7 @@ data class TaskDetailUiState(
     /** Files being sent to the server now, after the attachments, until the attachment they made is listed. */
     val uploadingFiles: List<UploadingFile> = emptyList(),
     /** "plan.pdf attached", for a screen reader, for a few seconds after an upload lands. */
-    val uploadNotice: String? = null,
+    val uploadNotice: UiText? = null,
     /** Attachments being deleted: hidden until the server answers, back again if it refuses. */
     val deletingAttachmentIds: Set<Long> = emptySet(),
     /** Attachments being downloaded to open or share. */
@@ -474,7 +492,7 @@ class TaskDetailViewModel(
     fun moveDue(choice: WhenQuickChoice) {
         val task = _uiState.value.task ?: return
         setDueDate(movedDue(task.dueDate, choice.date, dayClock.day.value.zone))
-        appMessages.post(quickMoveMessage(choice), "Undo") { restoreDue(task) }
+        appMessages.post(quickMoveMessage(choice), UiText.Res(Res.string.common_undo)) { restoreDue(task) }
     }
 
     /** Back to [before]: its due date and the block, which followed the due date (contract 16.3). */
@@ -817,7 +835,7 @@ class TaskDetailViewModel(
 
     /** Tells a screen reader that [fileName] is attached, for a few seconds. */
     private fun announceAttached(fileName: String) {
-        val notice = "$fileName attached"
+        val notice = UiText.Res(Res.string.editor_attached, fileName)
         _uiState.update { it.copy(uploadNotice = notice) }
         viewModelScope.launch {
             delay(UPLOAD_NOTICE_MS)
@@ -829,10 +847,10 @@ class TaskDetailViewModel(
     fun removeWaitingUpload(id: Long) {
         viewModelScope.launch {
             val removed = attachmentRepository.removeWaiting(id) ?: return@launch
-            appMessages.post("Removed ${removed.fileName}", "Undo") {
+            appMessages.post(UiText.Res(Res.string.editor_waiting_removed, removed.fileName), UiText.Res(Res.string.common_undo)) {
                 viewModelScope.launch {
                     if (!attachmentRepository.restoreWaiting(removed)) {
-                        appMessages.post("Could not bring back ${removed.fileName}: its copy is gone")
+                        appMessages.post(UiText.Res(Res.string.editor_waiting_gone, removed.fileName))
                     }
                 }
             }
@@ -889,7 +907,7 @@ class TaskDetailViewModel(
             val result = attachmentRepository.delete(task.id, attachmentId)
             _uiState.update { it.copy(deletingAttachmentIds = it.deletingAttachmentIds - attachmentId) }
             if (result is NetworkResult.Error) {
-                appMessages.post("Could not delete the attachment: ${result.message}")
+                appMessages.post(UiText.Res(Res.string.editor_attachment_delete_failed, result.message))
             }
         }
     }
@@ -965,11 +983,11 @@ class TaskDetailViewModel(
                     val copy = result.data
                     loadTask(copy.copy.id)
                     appMessages.post(
-                        if (copy.complete) "Duplicated. This is the copy." else "Duplicated, but some labels, people or subtasks could not be copied",
-                        "Undo",
+                        UiText.Res(if (copy.complete) Res.string.editor_duplicated else Res.string.editor_duplicated_partial),
+                        UiText.Res(Res.string.common_undo),
                     ) { undoDuplicate(copy, source.id) }
                 }
-                is NetworkResult.Error -> appMessages.post("Could not duplicate the task: ${result.message}")
+                is NetworkResult.Error -> appMessages.post(UiText.Res(Res.string.editor_duplicate_failed, result.message))
                 is NetworkResult.Loading -> Unit
             }
         }
@@ -998,9 +1016,9 @@ class TaskDetailViewModel(
             val source = taskRepository.getByIds(setOf(id)).firstOrNull() ?: _uiState.value.task ?: return@launch
             val template = store.saveFrom(source)
             if (template == null) {
-                appMessages.post("This task is too long to save as a template")
+                appMessages.post(UiText.Res(Res.string.editor_template_too_long))
             } else {
-                appMessages.post("Saved as a template", actionLabel = "Edit") { onEdit(template.id) }
+                appMessages.post(UiText.Res(Res.string.editor_template_saved), UiText.Res(Res.string.common_edit)) { onEdit(template.id) }
             }
         }
     }
@@ -1172,7 +1190,7 @@ class TaskDetailViewModel(
 
         var task = shortcuts.result.task
         var labelNames = shortcuts.result.labelNames
-        var keptTitleMessage: String? = null
+        var keptTitleMessage: UiText? = null
         if (shortcuts.hasTokens && !final) {
             // The title is probably still being typed: a half-typed "#proj" or "@lab" must not
             // create anything. Everything else is saved now, the title and its shortcuts wait
@@ -1186,9 +1204,9 @@ class TaskDetailViewModel(
             labelNames = emptyList()
             if (final) {
                 keptTitleMessage = if (edited.title.isBlank()) {
-                    "A task needs a title, so the previous title was kept."
+                    UiText.Res(Res.string.editor_title_kept_blank)
                 } else {
-                    "A title cannot be only a date, priority, project or label, so the previous title was kept."
+                    UiText.Res(Res.string.editor_title_kept_shortcuts)
                 }
             }
         }
@@ -1295,7 +1313,7 @@ class TaskDetailViewModel(
                             is NetworkResult.Success -> createResult.data.id
                             is NetworkResult.Error -> {
                                 Logger.w(TAG, "Auto-create label '$labelName' failed: ${createResult.message}")
-                                appMessages.post("Could not create label \"$labelName\": ${createResult.message}")
+                                appMessages.post(UiText.Res(Res.string.editor_label_create_failed, labelName, createResult.message))
                                 null
                             }
                             is NetworkResult.Loading -> null
@@ -1304,7 +1322,7 @@ class TaskDetailViewModel(
                     if (labelId != null) {
                         when (val addResult = labelRepository.addToTask(displayed.id, labelId)) {
                             is NetworkResult.Error ->
-                                appMessages.post("Could not add label \"$labelName\": ${addResult.message}")
+                                appMessages.post(UiText.Res(Res.string.editor_label_add_failed, labelName, addResult.message))
                             else -> {}
                         }
                     }
@@ -1314,7 +1332,7 @@ class TaskDetailViewModel(
                 // The editor may be closed by now, so this goes to the app-level message channel.
                 // The editor still holds the edits (the baseline did not move while the save ran), so
                 // the next edit, the stop save or the closing save tries again.
-                appMessages.post("Could not save \"${request.base.title}\": ${result.message}")
+                appMessages.post(UiText.Res(Res.string.editor_save_failed, request.base.title, result.message))
             }
             else -> {}
         }

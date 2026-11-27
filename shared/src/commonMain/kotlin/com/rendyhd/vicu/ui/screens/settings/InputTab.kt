@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.settings
 
+import com.rendyhd.vicu.i18n.text
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -215,7 +216,7 @@ internal fun InputTab(
     choosingRight?.let { right ->
         ChoiceDialog(
             title = if (right) stringResource(Res.string.settings_gestures_choose_right) else stringResource(Res.string.settings_gestures_choose_left),
-            options = SwipeAction.entries.map { it.name to SwipeActions.name(it) },
+            options = SwipeAction.entries.map { it.name to SwipeActions.name(it).text() },
             selected = (if (right) swipeRight else swipeLeft).name,
             onPick = { name ->
                 val action = SwipeAction.valueOf(name)
@@ -243,9 +244,9 @@ private fun SwipeSettingRow(
     GestureRow(
         icon = icon,
         gesture = gesture,
-        description = SwipeActions.description(action),
+        description = SwipeActions.description(action).text(),
         color = color,
-        value = SwipeActions.name(action),
+        value = SwipeActions.name(action).text(),
         modifier = Modifier.clickable(onClickLabel = stringResource(Res.string.common_change), role = Role.Button, onClick = onClick),
     )
 }

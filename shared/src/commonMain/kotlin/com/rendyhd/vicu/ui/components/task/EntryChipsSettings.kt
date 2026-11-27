@@ -1,5 +1,18 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.resources.entry_chip_priority
+import com.rendyhd.vicu.resources.entry_chip_project
+import com.rendyhd.vicu.resources.entry_chip_remind
+import com.rendyhd.vicu.resources.entry_chip_template
+import com.rendyhd.vicu.resources.entry_chip_when
+import com.rendyhd.vicu.resources.entry_chips_intro
+import com.rendyhd.vicu.resources.entry_chips_labels
+import com.rendyhd.vicu.resources.entry_chips_open_full_note
+import com.rendyhd.vicu.resources.entry_chips_preset_everything
+import com.rendyhd.vicu.resources.entry_chips_preset_minimal
+import com.rendyhd.vicu.resources.entry_chips_preset_standard
+import com.rendyhd.vicu.resources.entry_chips_repeat
+import com.rendyhd.vicu.resources.entry_chips_template_note
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,20 +69,18 @@ import com.rendyhd.vicu.resources.entry_chips_open_full
 import com.rendyhd.vicu.resources.entry_chips_own_choice
 import org.jetbrains.compose.resources.stringResource
 
-/** Under the presets: what pinning a chip means. */
-internal const val ENTRY_CHIPS_INTRO =
-    "Choose which chips are always on the quick-add row. The others show once they hold something, " +
-        "and at full height."
-
-internal fun entryChipName(chip: EntryChip): String = when (chip) {
-    EntryChip.WHEN -> "When"
-    EntryChip.REMIND -> "Remind"
-    EntryChip.PRIORITY -> "Priority"
-    EntryChip.LABELS -> "Labels"
-    EntryChip.PROJECT -> "Project"
-    EntryChip.REPEAT -> "Repeat"
-    EntryChip.TEMPLATE -> "Template"
-}
+@Composable
+internal fun entryChipName(chip: EntryChip): String = stringResource(
+    when (chip) {
+        EntryChip.WHEN -> Res.string.entry_chip_when
+        EntryChip.REMIND -> Res.string.entry_chip_remind
+        EntryChip.PRIORITY -> Res.string.entry_chip_priority
+        EntryChip.LABELS -> Res.string.entry_chips_labels
+        EntryChip.PROJECT -> Res.string.entry_chip_project
+        EntryChip.REPEAT -> Res.string.entry_chips_repeat
+        EntryChip.TEMPLATE -> Res.string.entry_chip_template
+    },
+)
 
 internal fun entryChipIcon(chip: EntryChip): ImageVector = when (chip) {
     EntryChip.WHEN -> Icons.Outlined.CalendarMonth
@@ -81,11 +92,14 @@ internal fun entryChipIcon(chip: EntryChip): ImageVector = when (chip) {
     EntryChip.TEMPLATE -> Icons.Outlined.Description
 }
 
-private fun presetName(preset: EntryChipPreset): String = when (preset) {
-    EntryChipPreset.MINIMAL -> "Minimal"
-    EntryChipPreset.STANDARD -> "Standard"
-    EntryChipPreset.EVERYTHING -> "Everything"
-}
+@Composable
+private fun presetName(preset: EntryChipPreset): String = stringResource(
+    when (preset) {
+        EntryChipPreset.MINIMAL -> Res.string.entry_chips_preset_minimal
+        EntryChipPreset.STANDARD -> Res.string.entry_chips_preset_standard
+        EntryChipPreset.EVERYTHING -> Res.string.entry_chips_preset_everything
+    },
+)
 
 /**
  * The quick-add chip setting (Settings, Input, and Customize on the sheet): the presets, then every
@@ -102,7 +116,7 @@ internal fun EntryChipsEditor(
 ) {
     Column(modifier = modifier) {
         Text(
-            text = ENTRY_CHIPS_INTRO,
+            text = stringResource(Res.string.entry_chips_intro),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -203,7 +217,7 @@ private fun EntryChipRow(
                     Text(name, style = MaterialTheme.typography.bodyLarge)
                     if (chip == EntryChip.TEMPLATE) {
                         Text(
-                            "Only while you have a template",
+                            stringResource(Res.string.entry_chips_template_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -229,7 +243,7 @@ internal fun EntryOpenFullRow(checked: Boolean, onChange: (Boolean) -> Unit) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(Res.string.entry_chips_open_full), style = MaterialTheme.typography.bodyLarge)
             Text(
-                "Start with every field instead of the compact sheet",
+                stringResource(Res.string.entry_chips_open_full_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

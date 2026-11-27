@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.task_row_progress
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Project
@@ -54,4 +57,4 @@ fun rowLabels(labels: List<Label>, view: RowView): List<Label> =
     if (view.labelId == null) labels else labels.filter { it.id != view.labelId }
 
 /** The subtask count of the meta line ("1 of 3"). */
-fun subtaskProgressLabel(completed: Int, total: Int): String = "$completed of $total"
+fun subtaskProgressLabel(completed: Int, total: Int): UiText = UiText.Res(Res.string.task_row_progress, completed, total)

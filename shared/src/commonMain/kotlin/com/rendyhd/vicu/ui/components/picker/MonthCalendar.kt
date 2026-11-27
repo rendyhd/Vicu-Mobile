@@ -1,5 +1,11 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.picker_calendar_day_note
+import com.rendyhd.vicu.resources.picker_calendar_next
+import com.rendyhd.vicu.resources.picker_calendar_previous
+import com.rendyhd.vicu.resources.picker_calendar_today_named
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -95,10 +101,10 @@ fun MonthCalendar(
                     .semantics { liveRegion = LiveRegionMode.Polite },
             )
             IconButton(onClick = { month = WhenLogic.addMonths(month, -1) }) {
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "Previous month")
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = stringResource(Res.string.picker_calendar_previous))
             }
             IconButton(onClick = { month = WhenLogic.addMonths(month, 1) }) {
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "Next month")
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = stringResource(Res.string.picker_calendar_next))
             }
         }
 
@@ -106,7 +112,7 @@ fun MonthCalendar(
         Crossfade(
             targetState = month,
             animationSpec = tween(VicuMotion.fadeFastMs),
-            label = "month",
+            label = "month", // i18n-ignore: animation name
             modifier = Modifier.pointerInput(rtl) {
                 val threshold = 48.dp.toPx()
                 var drag = 0f
@@ -169,12 +175,13 @@ private fun MonthGrid(
                 for (day in week) {
                     val isToday = day.date == today
                     val full = DateDisplay.formatFullDateWithYear(day.date, fmt)
-                    val named = if (isToday) "Today, $full" else full
+                    val named = if (isToday) stringResource(Res.string.picker_calendar_today_named, full) else full
+                    val note = dayNote(day.date)
                     DayCell(
                         day = day,
                         isSelected = day.date == selected,
                         isToday = isToday,
-                        label = dayNote(day.date)?.let { "$named, $it" } ?: named,
+                        label = note?.let { stringResource(Res.string.picker_calendar_day_note, named, it) } ?: named,
                         onClick = { onSelect(day.date) },
                         modifier = Modifier.weight(1f),
                         content = dayContent,

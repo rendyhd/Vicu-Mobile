@@ -1,5 +1,27 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_open
+import com.rendyhd.vicu.resources.entry_attachments
+import com.rendyhd.vicu.resources.picker_reminders_title
+import com.rendyhd.vicu.resources.task_complete_confirm_all
+import com.rendyhd.vicu.resources.task_complete_confirm_body
+import com.rendyhd.vicu.resources.task_complete_confirm_title
+import com.rendyhd.vicu.resources.task_row_collapse_subtasks
+import com.rendyhd.vicu.resources.task_row_different_project
+import com.rendyhd.vicu.resources.task_row_expand_subtasks
+import com.rendyhd.vicu.resources.task_row_has_notes
+import com.rendyhd.vicu.resources.task_row_pro_next
+import com.rendyhd.vicu.resources.task_row_pro_recap
+import com.rendyhd.vicu.resources.task_row_repeating
+import com.rendyhd.vicu.resources.task_row_select
+import com.rendyhd.vicu.resources.task_row_select_named
+import com.rendyhd.vicu.resources.task_row_subtask_of
+import com.rendyhd.vicu.resources.task_row_subtasks_done
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -185,8 +207,8 @@ fun TaskItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(
-                    onClickLabel = if (selectionActive) null else "Open",
-                    onLongClickLabel = if (selectionActive) null else "Select",
+                    onClickLabel = if (selectionActive) null else stringResource(Res.string.common_open),
+                    onLongClickLabel = if (selectionActive) null else stringResource(Res.string.task_row_select),
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )
@@ -204,10 +226,11 @@ fun TaskItem(
             verticalAlignment = Alignment.Top,
         ) {
             if (selectionActive) {
+                val selectLabel = stringResource(Res.string.task_row_select_named, task.title)
                 Checkbox(
                     checked = selected,
                     onCheckedChange = { onClick() },
-                    modifier = Modifier.semantics { contentDescription = "Select ${task.title}" },
+                    modifier = Modifier.semantics { contentDescription = selectLabel },
                 )
             } else if (proRow?.theirs == true) {
                 // A promise of theirs is not yours to tick: their mark opens the verdicts.
@@ -297,7 +320,7 @@ fun TaskItem(
                             maxLines = 1,
                         ) {
                             if (proRow != null) {
-                                if (proRow.next) ProTintChip("Next")
+                                if (proRow.next) ProTintChip(stringResource(Res.string.task_row_pro_next))
                                 if (proRow.reason != null && !proRow.theirs) {
                                     Text(
                                         text = proRow.reason,
@@ -317,7 +340,7 @@ fun TaskItem(
                                     )
                                 }
                                 proRow.words?.let { PromiseWords(it, Modifier.widthIn(max = 160.dp)) }
-                                if (proRow.sent) ProTintChip("In recap")
+                                if (proRow.sent) ProTintChip(stringResource(Res.string.task_row_pro_recap))
                             }
                             if (metaProject != null) {
                                 RowProject(title = metaProject.title, hexColor = metaProject.hexColor)
@@ -332,14 +355,14 @@ fun TaskItem(
                             val overflow = metaLabels.size - 3
                             if (overflow > 0) {
                                 Text(
-                                    text = "+$overflow",
+                                    text = "+$overflow", // i18n-ignore: a number
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             if (parentTitle != null) {
                                 Text(
-                                    text = "Subtask of $parentTitle",
+                                    text = stringResource(Res.string.task_row_subtask_of, parentTitle),
                                     modifier = Modifier.widthIn(max = 160.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -349,12 +372,13 @@ fun TaskItem(
                             }
                         }
                         if (subtaskCount > 0) {
+                            val progressDescription = pluralStringResource(Res.plurals.task_row_subtasks_done, subtaskCount, completedSubtasks, subtaskCount)
                             Row(
                                 modifier = (
                                     if (expandable) {
                                         Modifier
                                             .clickable(
-                                                onClickLabel = if (subtasksExpanded) "Collapse subtasks" else "Expand subtasks",
+                                                onClickLabel = stringResource(if (subtasksExpanded) Res.string.task_row_collapse_subtasks else Res.string.task_row_expand_subtasks),
                                                 role = Role.Button,
                                             ) { subtasksExpanded = !subtasksExpanded }
                                             .minimumInteractiveComponentSize()
@@ -362,7 +386,7 @@ fun TaskItem(
                                         Modifier
                                     }
                                     ).semantics(mergeDescendants = true) {
-                                    contentDescription = "$completedSubtasks of $subtaskCount subtasks completed"
+                                    contentDescription = progressDescription
                                 },
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -374,7 +398,7 @@ fun TaskItem(
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    text = subtaskProgressLabel(completedSubtasks, subtaskCount),
+                                    text = subtaskProgressLabel(completedSubtasks, subtaskCount).text(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -393,7 +417,7 @@ fun TaskItem(
                         if (hasNotes) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.Notes,
-                                contentDescription = "Has notes",
+                                contentDescription = stringResource(Res.string.task_row_has_notes),
                                 modifier = Modifier.size(14.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -401,7 +425,7 @@ fun TaskItem(
                         if (isRepeating) {
                             Icon(
                                 imageVector = Icons.Outlined.Repeat,
-                                contentDescription = "Repeating",
+                                contentDescription = stringResource(Res.string.task_row_repeating),
                                 modifier = Modifier.size(14.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -409,7 +433,7 @@ fun TaskItem(
                         if (task.attachments.isNotEmpty()) {
                             Icon(
                                 imageVector = Icons.Outlined.AttachFile,
-                                contentDescription = "Attachments",
+                                contentDescription = stringResource(Res.string.entry_attachments),
                                 modifier = Modifier.size(14.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -465,7 +489,7 @@ fun TaskItem(
                 if (task.reminders.isNotEmpty()) {
                     Icon(
                         imageVector = Icons.Outlined.Notifications,
-                        contentDescription = "Reminders",
+                        contentDescription = stringResource(Res.string.picker_reminders_title),
                         modifier = Modifier.size(14.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -503,12 +527,9 @@ fun TaskItem(
         val count = candidate.unfinishedDescendants().size
         AlertDialog(
             onDismissRequest = { pendingCompletion = null },
-            title = { Text("Complete task and subtasks?") },
+            title = { Text(stringResource(Res.string.task_complete_confirm_title)) },
             text = {
-                Text(
-                    "${if (count == 1) "One subtask is" else "$count subtasks are"} still open. " +
-                        "Completing this task will complete ${if (count == 1) "it" else "them"} too.",
-                )
+                Text(pluralStringResource(Res.plurals.task_complete_confirm_body, count, count))
             },
             confirmButton = {
                 TextButton(
@@ -517,12 +538,12 @@ fun TaskItem(
                         if (candidate.id == task.id) onToggleDone() else onSubtaskToggleDone(candidate)
                     },
                 ) {
-                    Text("Complete all")
+                    Text(stringResource(Res.string.task_complete_confirm_all))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingCompletion = null }) {
-                    Text("Cancel")
+                    Text(stringResource(Res.string.common_cancel))
                 }
             },
         )
@@ -545,7 +566,7 @@ private fun InlineSubtaskTree(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClickLabel = "Open", onClick = { onClick(child) })
+                    .clickable(onClickLabel = stringResource(Res.string.common_open), onClick = { onClick(child) })
                     // The 48 dp checkbox brings 14 dp of space either side of its 20 dp circle.
                     .padding(start = (14 + depth.coerceAtMost(4) * 20).dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -572,7 +593,7 @@ private fun InlineSubtaskTree(
                     )
                     if (child.projectId != 0L && child.projectId != rootProjectId) {
                         Text(
-                            text = "Different project",
+                            text = stringResource(Res.string.task_row_different_project),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -591,7 +612,7 @@ private fun InlineSubtaskTree(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .clickable(
-                                onClickLabel = if (expanded) "Collapse subtasks" else "Expand subtasks",
+                                onClickLabel = stringResource(if (expanded) Res.string.task_row_collapse_subtasks else Res.string.task_row_expand_subtasks),
                                 role = Role.Button,
                             ) { expanded = !expanded },
                         verticalAlignment = Alignment.CenterVertically,
@@ -603,7 +624,7 @@ private fun InlineSubtaskTree(
                             modifier = Modifier.size(18.dp).rotate(if (expanded) 90f else 0f),
                         )
                         Text(
-                            text = "$completed/$total",
+                            text = "$completed/$total", // i18n-ignore: numbers
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -680,7 +701,7 @@ fun AnimatedCheckbox(
     val fillColor by animateColorAsState(
         targetValue = if (done) primaryColor else Color.Transparent,
         animationSpec = tween(durationMillis = VicuMotion.fadeBaseMs),
-        label = "checkboxFill",
+        label = "checkboxFill", // i18n-ignore: animation name
     )
     // The check sits on the primary fill, so it takes the role made for that (white is 1.7:1 on the dark primary).
     val checkColor = MaterialTheme.colorScheme.onPrimary

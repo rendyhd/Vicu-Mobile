@@ -1,5 +1,18 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_done
+import com.rendyhd.vicu.resources.common_none
+import com.rendyhd.vicu.resources.common_ok
+import com.rendyhd.vicu.resources.picker_when_choice_description
+import com.rendyhd.vicu.resources.picker_when_clear
+import com.rendyhd.vicu.resources.picker_when_custom
+import com.rendyhd.vicu.resources.picker_when_field
+import com.rendyhd.vicu.resources.picker_when_not_found
+import com.rendyhd.vicu.resources.picker_when_placeholder
+import com.rendyhd.vicu.resources.picker_when_set_time
+import com.rendyhd.vicu.resources.picker_when_time
+import com.rendyhd.vicu.resources.picker_when_title
 import com.rendyhd.vicu.ui.components.shared.LocalWhenChoices
 import com.rendyhd.vicu.util.WhenChoices
 import com.rendyhd.vicu.ui.screens.taskentry.dayChoiceHint
@@ -131,7 +144,7 @@ fun WhenSheet(
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("When", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.picker_when_title), style = MaterialTheme.typography.titleMedium)
 
                 OutlinedTextField(
                     value = text,
@@ -141,8 +154,8 @@ fun WhenSheet(
                         typed = WhenLogic.parseText(raw, now, zone, previous = selected.date, weekStart = clockDay.weekStart)?.value
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Date and time") },
-                    placeholder = { Text("Type a day, a date or a time") },
+                    label = { Text(stringResource(Res.string.picker_when_field)) },
+                    placeholder = { Text(stringResource(Res.string.picker_when_placeholder)) },
                     singleLine = true,
                     isError = typedReadsNothing,
                     supportingText = {
@@ -150,7 +163,7 @@ fun WhenSheet(
                         when {
                             value != null && text != WhenLogic.text(value, today, fmt) ->
                                 Text(WhenLogic.text(value, today, fmt))
-                            typedReadsNothing -> Text("No date found")
+                            typedReadsNothing -> Text(stringResource(Res.string.picker_when_not_found))
                         }
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -210,7 +223,7 @@ fun WhenSheet(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Text("Time", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.picker_when_time), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val namedTimes = whenChoices.times
                 val timeIsPreset = shown.time != null && namedTimes.any { it.time == shown.time }
                 FlowRow(
@@ -220,7 +233,7 @@ fun WhenSheet(
                     FilterChip(
                         selected = shown.time == null,
                         onClick = { apply(WhenLogic.withTime(shown, null, today)) },
-                        label = { Text("None") },
+                        label = { Text(stringResource(Res.string.common_none)) },
                     )
                     for (timeOfDay in namedTimes) {
                         FilterChip(
@@ -233,7 +246,7 @@ fun WhenSheet(
                         selected = shown.time != null && !timeIsPreset,
                         onClick = { showCustomTime = true },
                         label = {
-                            Text(shown.time?.takeIf { !timeIsPreset }?.let { WhenLogic.timeLabel(it, fmt) } ?: "Custom")
+                            Text(shown.time?.takeIf { !timeIsPreset }?.let { WhenLogic.timeLabel(it, fmt) } ?: stringResource(Res.string.picker_when_custom))
                         },
                     )
                 }
@@ -247,12 +260,12 @@ fun WhenSheet(
             ) {
                 if (initial.date != null) {
                     TextButton(onClick = { close(onClearDate) }) {
-                        Text("Clear date", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(Res.string.picker_when_clear), color = MaterialTheme.colorScheme.error)
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 Button(onClick = { if (shown.date != null) finish(shown) else close() }) {
-                    Text("Done")
+                    Text(stringResource(Res.string.common_done))
                 }
             }
         }
@@ -277,11 +290,12 @@ private fun QuickChoiceButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val described = stringResource(Res.string.picker_when_choice_description, label, hint)
     Surface(
         onClick = onClick,
         modifier = modifier
             .heightIn(min = 48.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "$label, $hint" },
+            .semantics(mergeDescendants = true) { contentDescription = described },
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
@@ -306,9 +320,9 @@ internal fun CustomTimeDialog(initial: LocalTime, onPick: (LocalTime) -> Unit, o
     )
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Set time") },
+        title = { Text(stringResource(Res.string.picker_when_set_time)) },
         text = { TimePicker(state = state) },
-        confirmButton = { TextButton(onClick = { onPick(LocalTime(state.hour, state.minute)) }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onPick(LocalTime(state.hour, state.minute)) }) { Text(stringResource(Res.string.common_ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) } },
     )
 }

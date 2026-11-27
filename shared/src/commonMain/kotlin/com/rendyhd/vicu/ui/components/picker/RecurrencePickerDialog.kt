@@ -1,5 +1,22 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_none
+import com.rendyhd.vicu.resources.common_apply
+import com.rendyhd.vicu.resources.picker_repeat_current
+import com.rendyhd.vicu.resources.picker_repeat_custom
+import com.rendyhd.vicu.resources.picker_repeat_daily
+import com.rendyhd.vicu.resources.picker_repeat_days
+import com.rendyhd.vicu.resources.picker_repeat_every
+import com.rendyhd.vicu.resources.picker_repeat_from_completion
+import com.rendyhd.vicu.resources.picker_repeat_interval_error
+import com.rendyhd.vicu.resources.picker_repeat_monthly
+import com.rendyhd.vicu.resources.picker_repeat_title
+import com.rendyhd.vicu.resources.picker_repeat_weekly
+import com.rendyhd.vicu.resources.picker_repeat_weeks
+import com.rendyhd.vicu.resources.picker_repeat_yearly
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,10 +52,11 @@ import com.rendyhd.vicu.util.customRecurrence
 import com.rendyhd.vicu.util.detectRecurrencePreset
 import com.rendyhd.vicu.util.formatRecurrence
 import com.rendyhd.vicu.util.recurrenceForPreset
+import org.jetbrains.compose.resources.StringResource
 
 private data class RecurrenceOption(
     val preset: RecurrencePreset,
-    val label: String,
+    val label: StringResource,
 )
 
 @Composable
@@ -74,23 +92,23 @@ fun RecurrencePickerDialog(
     val canApply = selectedPreset != RecurrencePreset.CUSTOM || customIsValid
     val options = remember {
         listOf(
-            RecurrenceOption(RecurrencePreset.NONE, "None"),
-            RecurrenceOption(RecurrencePreset.DAILY, "Daily"),
-            RecurrenceOption(RecurrencePreset.WEEKLY, "Weekly"),
-            RecurrenceOption(RecurrencePreset.MONTHLY, "Monthly"),
-            RecurrenceOption(RecurrencePreset.YEARLY, "Yearly"),
-            RecurrenceOption(RecurrencePreset.CUSTOM, "Custom"),
+            RecurrenceOption(RecurrencePreset.NONE, Res.string.common_none),
+            RecurrenceOption(RecurrencePreset.DAILY, Res.string.picker_repeat_daily),
+            RecurrenceOption(RecurrencePreset.WEEKLY, Res.string.picker_repeat_weekly),
+            RecurrenceOption(RecurrencePreset.MONTHLY, Res.string.picker_repeat_monthly),
+            RecurrenceOption(RecurrencePreset.YEARLY, Res.string.picker_repeat_yearly),
+            RecurrenceOption(RecurrencePreset.CUSTOM, Res.string.picker_repeat_custom),
         )
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Repeat") },
+        title = { Text(stringResource(Res.string.picker_repeat_title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 if (current.isRecurring) {
                     Text(
-                        text = "Current: ${formatRecurrence(current)}",
+                        text = stringResource(Res.string.picker_repeat_current, formatRecurrence(current)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -109,7 +127,7 @@ fun RecurrencePickerDialog(
                             selected = selectedPreset == option.preset,
                             onClick = { selectedPreset = option.preset },
                         )
-                        Text(option.label, style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(option.label), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
 
@@ -120,9 +138,9 @@ fun RecurrencePickerDialog(
                         onValueChange = { value ->
                             if (value.all(Char::isDigit) && value.length <= 3) customInterval = value
                         },
-                        label = { Text("Every") },
+                        label = { Text(stringResource(Res.string.picker_repeat_every)) },
                         supportingText = {
-                            if (!customIsValid) Text("Enter a number from 1 to 365")
+                            if (!customIsValid) Text(stringResource(Res.string.picker_repeat_interval_error))
                         },
                         isError = !customIsValid,
                         singleLine = true,
@@ -133,12 +151,12 @@ fun RecurrencePickerDialog(
                         FilterChip(
                             selected = customUnit == RecurrenceCustomUnit.DAYS,
                             onClick = { customUnit = RecurrenceCustomUnit.DAYS },
-                            label = { Text("Days") },
+                            label = { Text(stringResource(Res.string.picker_repeat_days)) },
                         )
                         FilterChip(
                             selected = customUnit == RecurrenceCustomUnit.WEEKS,
                             onClick = { customUnit = RecurrenceCustomUnit.WEEKS },
-                            label = { Text("Weeks") },
+                            label = { Text(stringResource(Res.string.picker_repeat_weeks)) },
                         )
                     }
                 }
@@ -155,7 +173,7 @@ fun RecurrencePickerDialog(
                             checked = fromCompletion,
                             onCheckedChange = { fromCompletion = it },
                         )
-                        Text("Repeat from completion date")
+                        Text(stringResource(Res.string.picker_repeat_from_completion))
                     }
                 }
             }
@@ -177,11 +195,11 @@ fun RecurrencePickerDialog(
                     onDismiss()
                 },
             ) {
-                Text("Apply")
+                Text(stringResource(Res.string.common_apply))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         },
     )
 }

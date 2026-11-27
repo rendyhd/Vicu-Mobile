@@ -1,5 +1,29 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_add
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_done
+import com.rendyhd.vicu.resources.common_next
+import com.rendyhd.vicu.resources.common_remove
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.picker_reminders_15_min
+import com.rendyhd.vicu.resources.picker_reminders_1_day
+import com.rendyhd.vicu.resources.picker_reminders_1_hour
+import com.rendyhd.vicu.resources.picker_reminders_5_min
+import com.rendyhd.vicu.resources.picker_reminders_add
+import com.rendyhd.vicu.resources.picker_reminders_at_due
+import com.rendyhd.vicu.resources.picker_reminders_at_location
+import com.rendyhd.vicu.resources.picker_reminders_change_location
+import com.rendyhd.vicu.resources.picker_reminders_needs_due
+import com.rendyhd.vicu.resources.picker_reminders_none
+import com.rendyhd.vicu.resources.picker_reminders_pick_date
+import com.rendyhd.vicu.resources.picker_reminders_quick_add
+import com.rendyhd.vicu.resources.picker_reminders_remove_location
+import com.rendyhd.vicu.resources.picker_reminders_select_date
+import com.rendyhd.vicu.resources.picker_reminders_set_time
+import com.rendyhd.vicu.resources.picker_reminders_title
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,17 +75,18 @@ import com.rendyhd.vicu.util.ReminderFormat
 import com.rendyhd.vicu.util.ReminderPickerStart
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.StringResource
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 
-private data class RelativeOption(val label: String, val seconds: Long, val relativeTo: String)
+private data class RelativeOption(val label: StringResource, val seconds: Long, val relativeTo: String)
 
 private val RELATIVE_OPTIONS = listOf(
-    RelativeOption("At due time", 0, "due_date"),
-    RelativeOption("5 minutes before", -300, "due_date"),
-    RelativeOption("15 minutes before", -900, "due_date"),
-    RelativeOption("1 hour before", -3600, "due_date"),
-    RelativeOption("1 day before", -86400, "due_date"),
+    RelativeOption(Res.string.picker_reminders_at_due, 0, "due_date"),
+    RelativeOption(Res.string.picker_reminders_5_min, -300, "due_date"),
+    RelativeOption(Res.string.picker_reminders_15_min, -900, "due_date"),
+    RelativeOption(Res.string.picker_reminders_1_hour, -3600, "due_date"),
+    RelativeOption(Res.string.picker_reminders_1_day, -86400, "due_date"),
 )
 
 // Where the add or edit of an absolute reminder is. The list dialog stays underneath the pickers.
@@ -117,7 +142,7 @@ fun ReminderPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Reminders") },
+        title = { Text(stringResource(Res.string.picker_reminders_title)) },
         text = {
             Column {
                 if (locationReminder != null) {
@@ -143,7 +168,7 @@ fun ReminderPickerDialog(
                         IconButton(onClick = onRemoveLocation) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = "Remove location reminder",
+                                contentDescription = stringResource(Res.string.picker_reminders_remove_location),
                                 modifier = Modifier.padding(4.dp),
                             )
                         }
@@ -151,7 +176,7 @@ fun ReminderPickerDialog(
                 }
                 if (reminders.isEmpty() && locationReminder == null) {
                     Text(
-                        "No reminders set",
+                        stringResource(Res.string.picker_reminders_none),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -176,7 +201,7 @@ fun ReminderPickerDialog(
                                 IconButton(onClick = { onRemoveReminder(index) }) {
                                     Icon(
                                         Icons.Default.Close,
-                                        contentDescription = "Remove",
+                                        contentDescription = stringResource(Res.string.common_remove),
                                         modifier = Modifier.padding(4.dp),
                                     )
                                 }
@@ -194,16 +219,16 @@ fun ReminderPickerDialog(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Add reminder")
+                        Text(stringResource(Res.string.picker_reminders_add))
                     }
                 } else {
-                    Text("Quick add", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(Res.string.picker_reminders_quick_add), style = MaterialTheme.typography.labelMedium)
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (!hasDueDate) {
                             Text(
-                                "Set a due date to use relative reminders",
+                                stringResource(Res.string.picker_reminders_needs_due),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -222,7 +247,7 @@ fun ReminderPickerDialog(
                                 enabled = hasDueDate,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(option.label)
+                                Text(stringResource(option.label))
                             }
                         }
 
@@ -230,7 +255,7 @@ fun ReminderPickerDialog(
                             onClick = { openPickers(existing = null, index = -1) },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("Pick date & time...")
+                            Text(stringResource(Res.string.picker_reminders_pick_date))
                         }
 
                         if (onLocationClick != null) {
@@ -241,7 +266,7 @@ fun ReminderPickerDialog(
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(if (locationReminder == null) "At a location..." else "Change location...")
+                                Text(stringResource(if (locationReminder == null) Res.string.picker_reminders_at_location else Res.string.picker_reminders_change_location))
                             }
                         }
                     }
@@ -250,7 +275,7 @@ fun ReminderPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Done")
+                Text(stringResource(Res.string.common_done))
             }
         },
         dismissButton = {},
@@ -262,10 +287,10 @@ fun ReminderPickerDialog(
         DatePickerDialog(
             onDismissRequest = ::closePickers,
             confirmButton = {
-                TextButton(onClick = { step = STEP_TIME }) { Text("Next") }
+                TextButton(onClick = { step = STEP_TIME }) { Text(stringResource(Res.string.common_next)) }
             },
             dismissButton = {
-                TextButton(onClick = ::closePickers) { Text("Cancel") }
+                TextButton(onClick = ::closePickers) { Text(stringResource(Res.string.common_cancel)) }
             },
         ) {
             // Scrolls when the dialog is shorter than the calendar (a phone in landscape).
@@ -275,7 +300,7 @@ fun ReminderPickerDialog(
                     .padding(start = 12.dp, end = 12.dp, top = 16.dp),
             ) {
                 Text(
-                    "Select date",
+                    stringResource(Res.string.picker_reminders_select_date),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 12.dp),
@@ -302,7 +327,7 @@ fun ReminderPickerDialog(
         )
         AlertDialog(
             onDismissRequest = ::closePickers,
-            title = { Text("Set time") },
+            title = { Text(stringResource(Res.string.picker_reminders_set_time)) },
             text = {
                 TimePicker(state = timePickerState)
             },
@@ -324,10 +349,10 @@ fun ReminderPickerDialog(
                         showAddOptions = false
                         closePickers()
                     },
-                ) { Text(if (editingIndex >= 0) "Save" else "Add") }
+                ) { Text(stringResource(if (editingIndex >= 0) Res.string.common_save else Res.string.common_add)) }
             },
             dismissButton = {
-                TextButton(onClick = ::closePickers) { Text("Cancel") }
+                TextButton(onClick = ::closePickers) { Text(stringResource(Res.string.common_cancel)) }
             },
         )
     }

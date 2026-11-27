@@ -1,5 +1,18 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import com.rendyhd.vicu.resources.when_choices_days_heading
+import com.rendyhd.vicu.resources.when_choices_days_note
+import com.rendyhd.vicu.resources.when_choices_dialog_add
+import com.rendyhd.vicu.resources.when_choices_dialog_edit
+import com.rendyhd.vicu.resources.when_choices_intro
+import com.rendyhd.vicu.resources.when_choices_move_by_heading
+import com.rendyhd.vicu.resources.when_choices_move_by_note
+import com.rendyhd.vicu.resources.when_choices_name_invalid
+import com.rendyhd.vicu.resources.when_choices_name_taken
+import com.rendyhd.vicu.resources.when_choices_time_taken
+import com.rendyhd.vicu.resources.when_choices_times_heading
+import com.rendyhd.vicu.resources.when_choices_times_note
+import com.rendyhd.vicu.resources.when_choices_title
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,9 +116,9 @@ internal fun WhenChoicesEditor(
     // The time of day being edited: its index, or -1 for a new one; null when none is.
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     Column(modifier = modifier) {
-        Note("The choices the When pickers offer, the same on all your devices.")
+        Note(stringResource(Res.string.when_choices_intro))
 
-        SubHeading("Times of day")
+        SubHeading(stringResource(Res.string.when_choices_times_heading))
         choices.times.forEachIndexed { index, timeOfDay ->
             Row(
                 modifier = Modifier
@@ -144,14 +157,14 @@ internal fun WhenChoicesEditor(
                 Text(stringResource(Res.string.when_choices_add_time), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
             }
         }
-        Note("This evening and Tomorrow morning use the latest time from 17:00 and the earliest before 12:00.")
+        Note(stringResource(Res.string.when_choices_times_note))
 
-        SubHeading("Day choices")
-        Note("Up to ${WhenChoices.MAX_DAYS}, in this order. No date is always last in quick add.")
+        SubHeading(stringResource(Res.string.when_choices_days_heading))
+        Note(stringResource(Res.string.when_choices_days_note, WhenChoices.MAX_DAYS))
         DayChoiceList(choices.days, onDays)
 
-        SubHeading("Move by")
-        Note("Offered when a task already has a date. An overdue task moves from today.")
+        SubHeading(stringResource(Res.string.when_choices_move_by_heading))
+        Note(stringResource(Res.string.when_choices_move_by_note))
         MoveStep.entries.forEach { step ->
             val on = step in choices.moveBy
             val full = !on && choices.moveBy.size >= WhenChoices.MAX_MOVE_BY
@@ -302,15 +315,15 @@ private fun TimeOfDayDialog(
     val trimmed = name.trim().replace(Regex("\\s+"), " ")
     val problem = when {
         trimmed.isEmpty() -> null
-        !WhenChoices.isValidName(trimmed) -> "Use letters and numbers, up to ${WhenChoices.MAX_NAME_LENGTH}"
-        others.any { it.name.equals(trimmed, ignoreCase = true) } -> "There is a time with this name"
-        others.any { it.time == time } -> "There is a time at ${WhenLogic.timeLabel(time, LocalDateFormat.current)}"
+        !WhenChoices.isValidName(trimmed) -> stringResource(Res.string.when_choices_name_invalid, WhenChoices.MAX_NAME_LENGTH)
+        others.any { it.name.equals(trimmed, ignoreCase = true) } -> stringResource(Res.string.when_choices_name_taken)
+        others.any { it.time == time } -> stringResource(Res.string.when_choices_time_taken, WhenLogic.timeLabel(time, LocalDateFormat.current))
         else -> null
     }
     val canSave = trimmed.isNotEmpty() && problem == null
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Add a time" else "Edit time") },
+        title = { Text(stringResource(if (initial == null) Res.string.when_choices_dialog_add else Res.string.when_choices_dialog_edit)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -378,7 +391,7 @@ internal fun WhenChoicesDialog(onDismiss: () -> Unit) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.when_choices_back))
                     }
                     Text(
-                        "When choices",
+                        stringResource(Res.string.when_choices_title),
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(start = 8.dp).semantics { heading() },
                     )

@@ -1,5 +1,22 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.editor_quick_due_next_week
+import com.rendyhd.vicu.resources.editor_quick_due_today
+import com.rendyhd.vicu.resources.editor_quick_due_tomorrow
+import com.rendyhd.vicu.resources.editor_quick_due_weekend
+import com.rendyhd.vicu.resources.editor_quick_next_week
+import com.rendyhd.vicu.resources.editor_quick_today
+import com.rendyhd.vicu.resources.editor_quick_tomorrow
+import com.rendyhd.vicu.resources.editor_quick_weekend
+import com.rendyhd.vicu.resources.editor_remind_evening
+import com.rendyhd.vicu.resources.editor_remind_in_hour
+import com.rendyhd.vicu.resources.editor_remind_tomorrow
+import com.rendyhd.vicu.resources.picker_reminders_15_min
+import com.rendyhd.vicu.resources.picker_reminders_1_day
+import com.rendyhd.vicu.resources.picker_reminders_1_hour
+import com.rendyhd.vicu.resources.picker_reminders_at_due
 import com.rendyhd.vicu.domain.model.TaskReminder
 import com.rendyhd.vicu.util.DateDisplay
 import com.rendyhd.vicu.util.DateDisplayFormat
@@ -52,18 +69,34 @@ internal fun movedDue(due: String?, date: LocalDate, zone: TimeZone): String {
 }
 
 /** What a quick move says on the app snackbar: "Due tomorrow", "Due this weekend". */
-internal fun quickMoveMessage(choice: WhenQuickChoice): String =
-    "Due " + choice.label.replaceFirstChar { it.lowercase() }
+internal fun quickMoveMessage(choice: WhenQuickChoice): UiText = UiText.Res(
+    when (choice.id) {
+        WhenQuickChoice.Id.TODAY -> Res.string.editor_quick_due_today
+        WhenQuickChoice.Id.TOMORROW -> Res.string.editor_quick_due_tomorrow
+        WhenQuickChoice.Id.WEEKEND -> Res.string.editor_quick_due_weekend
+        WhenQuickChoice.Id.NEXT_WEEK -> Res.string.editor_quick_due_next_week
+    },
+)
+
+/** What a quick move is called on its chip, in the language in use. */
+internal fun quickMoveName(choice: WhenQuickChoice): UiText = UiText.Res(
+    when (choice.id) {
+        WhenQuickChoice.Id.TODAY -> Res.string.editor_quick_today
+        WhenQuickChoice.Id.TOMORROW -> Res.string.editor_quick_tomorrow
+        WhenQuickChoice.Id.WEEKEND -> Res.string.editor_quick_weekend
+        WhenQuickChoice.Id.NEXT_WEEK -> Res.string.editor_quick_next_week
+    },
+)
 
 /** A reminder the editor offers in place, and what its chip says. */
-internal data class ReminderPreset(val label: String, val reminder: TaskReminder)
+internal data class ReminderPreset(val label: UiText, val reminder: TaskReminder)
 
 /** The relative presets: they count from the due date, so they are offered only when there is one. */
 private val RELATIVE_PRESETS = listOf(
-    "At due time" to 0L,
-    "15 minutes before" to -15 * 60L,
-    "1 hour before" to -60 * 60L,
-    "1 day before" to -24 * 60 * 60L,
+    Res.string.picker_reminders_at_due to 0L,
+    Res.string.picker_reminders_15_min to -15 * 60L,
+    Res.string.picker_reminders_1_hour to -60 * 60L,
+    Res.string.picker_reminders_1_day to -24 * 60 * 60L,
 )
 
 /** The evening preset is offered until this hour; after it the evening is too close to plan for. */
@@ -82,24 +115,24 @@ internal fun reminderPresets(due: String?, now: Instant, zone: TimeZone, fmt: Da
     val presets = mutableListOf<ReminderPreset>()
 
     val inAnHour = roundUpToFiveMinutes(now + 1.hours, zone)
-    presets += ReminderPreset("In 1 hour", TaskReminder(reminder = inAnHour.toString()))
+    presets += ReminderPreset(UiText.Res(Res.string.editor_remind_in_hour), TaskReminder(reminder = inAnHour.toString()))
     if (local.hour < EVENING_UNTIL_HOUR) {
         val evening = LocalDateTime(local.date, EVENING).toInstant(zone)
         presets += ReminderPreset(
-            "This evening, ${DateDisplay.formatTime(EVENING, fmt)}",
+            UiText.Res(Res.string.editor_remind_evening, DateDisplay.formatTime(EVENING, fmt)),
             TaskReminder(reminder = evening.toString()),
         )
     }
     val tomorrowMorning = LocalDateTime(local.date.plus(1, DateTimeUnit.DAY), MORNING).toInstant(zone)
     presets += ReminderPreset(
-        "Tomorrow, ${DateDisplay.formatTime(MORNING, fmt)}",
+        UiText.Res(Res.string.editor_remind_tomorrow, DateDisplay.formatTime(MORNING, fmt)),
         TaskReminder(reminder = tomorrowMorning.toString()),
     )
 
     val hasDue = WhenLogic.valueOfDue(due, zone).date != null
     if (hasDue) {
         RELATIVE_PRESETS.forEach { (label, seconds) ->
-            presets += ReminderPreset(label, TaskReminder(relativePeriod = seconds, relativeTo = "due_date"))
+            presets += ReminderPreset(UiText.Res(label), TaskReminder(relativePeriod = seconds, relativeTo = "due_date"))
         }
     }
     return presets
