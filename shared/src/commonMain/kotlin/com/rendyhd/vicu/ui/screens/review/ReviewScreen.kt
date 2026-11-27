@@ -60,6 +60,33 @@ import com.rendyhd.vicu.ui.components.shared.VicuTopAppBar
 import com.rendyhd.vicu.ui.theme.LocalVicuColors
 import com.rendyhd.vicu.ui.theme.VicuChipShape
 import com.rendyhd.vicu.util.parseHexColor
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.load
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.nav_review
+import com.rendyhd.vicu.resources.review_cadence_custom
+import com.rendyhd.vicu.resources.review_cadence_default
+import com.rendyhd.vicu.resources.review_cadence_every
+import com.rendyhd.vicu.resources.review_cadence_title
+import com.rendyhd.vicu.resources.review_caught_up
+import com.rendyhd.vicu.resources.review_collapse
+import com.rendyhd.vicu.resources.review_exclude
+import com.rendyhd.vicu.resources.review_expand
+import com.rendyhd.vicu.resources.review_loading
+import com.rendyhd.vicu.resources.review_mark_named
+import com.rendyhd.vicu.resources.review_marked_reviewed
+import com.rendyhd.vicu.resources.review_more
+import com.rendyhd.vicu.resources.review_no_open_tasks
+import com.rendyhd.vicu.resources.review_no_tracked
+import com.rendyhd.vicu.resources.review_reviewed
+import com.rendyhd.vicu.resources.review_start
+import com.rendyhd.vicu.resources.review_tab_all
+import com.rendyhd.vicu.resources.review_tab_due
+import com.rendyhd.vicu.resources.review_weekly
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,8 +112,8 @@ fun ReviewScreen(
     LaunchedEffect(state.undo) {
         val prev = state.undo ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
-            message = "Marked \"${prev.title}\" reviewed",
-            actionLabel = "Undo",
+            message = UiText.Res(Res.string.review_marked_reviewed, prev.title).load(),
+            actionLabel = UiText.Res(Res.string.common_undo).load(),
             duration = SnackbarDuration.Long,
         )
         if (result == SnackbarResult.ActionPerformed) viewModel.undo() else viewModel.dismissUndo()
@@ -95,7 +122,7 @@ fun ReviewScreen(
     Scaffold(
         topBar = {
             VicuTopAppBar(
-                title = { Text("Review") },
+                title = { Text(stringResource(Res.string.nav_review)) },
                 onOpenDrawer = onOpenDrawer,
                 onNavigateToSearch = onNavigateToSearch,
             )
@@ -118,25 +145,25 @@ fun ReviewScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             ) {
-                FilledTonalButton(onClick = onStartReview, enabled = remaining > 0) { Text("Start review") }
-                OutlinedButton(onClick = onWeeklyReview) { Text("Weekly review") }
+                FilledTonalButton(onClick = onStartReview, enabled = remaining > 0) { Text(stringResource(Res.string.review_start)) }
+                OutlinedButton(onClick = onWeeklyReview) { Text(stringResource(Res.string.review_weekly)) }
             }
             PrimaryTabRow(selectedTabIndex = if (state.tab == ReviewTab.DUE) 0 else 1) {
                 Tab(
                     selected = state.tab == ReviewTab.DUE,
                     onClick = { viewModel.setTab(ReviewTab.DUE) },
-                    text = { Text("Due (${state.due.size})") },
+                    text = { Text(stringResource(Res.string.review_tab_due, state.due.size)) },
                 )
                 Tab(
                     selected = state.tab == ReviewTab.ALL,
                     onClick = { viewModel.setTab(ReviewTab.ALL) },
-                    text = { Text("All tracked (${state.all.size})") },
+                    text = { Text(stringResource(Res.string.review_tab_all, state.all.size)) },
                 )
             }
             val items = if (state.tab == ReviewTab.DUE) state.due else state.all
             if (items.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(if (state.tab == ReviewTab.DUE) "You're caught up." else "No tracked projects.")
+                    Text(stringResource(if (state.tab == ReviewTab.DUE) Res.string.review_caught_up else Res.string.review_no_tracked))
                 }
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -185,7 +212,7 @@ private fun ReviewRow(
         ) {
             Icon(
                 imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = if (expanded) "Collapse" else "Expand",
+                contentDescription = stringResource(if (expanded) Res.string.review_collapse else Res.string.review_expand),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Box(
@@ -208,22 +235,22 @@ private fun ReviewRow(
             if (reviewed) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Reviewed",
+                    contentDescription = stringResource(Res.string.review_reviewed),
                     modifier = Modifier.size(48.dp).padding(12.dp),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             } else {
                 IconButton(onClick = onMarkReviewed) {
-                    Icon(Icons.Outlined.CheckCircle, contentDescription = "Mark ${item.project.title} reviewed")
+                    Icon(Icons.Outlined.CheckCircle, contentDescription = stringResource(Res.string.review_mark_named, item.project.title))
                 }
             }
             IconButton(onClick = { menuOpen = true }) {
-                Icon(Icons.Default.MoreVert, contentDescription = "More")
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.review_more))
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 listOf(7, 14, 30, 60, 90).forEach { d ->
                     DropdownMenuItem(
-                        text = { Text("Cadence: every $d days") },
+                        text = { Text(pluralStringResource(Res.plurals.review_cadence_every, d, d)) },
                         onClick = {
                             onSetCadence(d)
                             menuOpen = false
@@ -231,21 +258,21 @@ private fun ReviewRow(
                     )
                 }
                 DropdownMenuItem(
-                    text = { Text("Set custom cadence\u2026") },
+                    text = { Text(stringResource(Res.string.review_cadence_custom)) },
                     onClick = {
                         menuOpen = false
                         customCadenceOpen = true
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("Use default cadence") },
+                    text = { Text(stringResource(Res.string.review_cadence_default)) },
                     onClick = {
                         onSetCadence(null)
                         menuOpen = false
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("Exclude from review") },
+                    text = { Text(stringResource(Res.string.review_exclude)) },
                     onClick = {
                         onExclude()
                         menuOpen = false
@@ -259,7 +286,7 @@ private fun ReviewRow(
     }
     if (customCadenceOpen) {
         ReviewCadenceInputDialog(
-            title = "Set review cadence",
+            title = stringResource(Res.string.review_cadence_title),
             initialDays = item.status.metadata.cadenceDaysOverride ?: item.status.effectiveCadenceDays,
             onConfirm = { days ->
                 onSetCadence(days)
@@ -279,7 +306,7 @@ private fun ReviewExpandedContent(
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
     if (content == null || content.isLoading) {
         Text(
-            text = "Loading…",
+            text = stringResource(Res.string.review_loading),
             style = mutedStyle,
             color = mutedColor,
             modifier = Modifier.padding(start = 38.dp, end = 16.dp, bottom = 12.dp),
@@ -289,7 +316,7 @@ private fun ReviewExpandedContent(
     val isEmpty = content.tasks.isEmpty() && content.subProjects.all { it.tasks.isEmpty() }
     if (isEmpty) {
         Text(
-            text = "No open tasks",
+            text = stringResource(Res.string.review_no_open_tasks),
             style = mutedStyle,
             color = mutedColor,
             modifier = Modifier.padding(start = 38.dp, end = 16.dp, bottom = 12.dp),
@@ -311,7 +338,7 @@ private fun ReviewExpandedContent(
             )
             if (sub.tasks.isEmpty()) {
                 Text(
-                    text = "No open tasks",
+                    text = stringResource(Res.string.review_no_open_tasks),
                     style = mutedStyle,
                     color = mutedColor,
                     modifier = Modifier.padding(start = 52.dp, end = 16.dp, bottom = 4.dp),
@@ -360,7 +387,7 @@ private fun StalenessPillView(pill: StalenessPill) {
     val scheme = MaterialTheme.colorScheme
     val role = LocalVicuColors.current.dueToday
     Text(
-        text = pill.text,
+        text = pill.text.text(),
         modifier = Modifier
             .background(if (pill.amber) role.container else scheme.surfaceVariant, VicuChipShape)
             .padding(horizontal = 8.dp, vertical = 2.dp),

@@ -39,6 +39,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.minus
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.pro_recap_marked_sent
+import com.rendyhd.vicu.resources.pro_someone
+import com.rendyhd.vicu.resources.pro_waiting_no_one
 
 /** What the Pro list screens share: the world, and completing a row with the completion hold. */
 abstract class ProTaskListViewModel(
@@ -112,7 +117,7 @@ class FlaggedViewModel(
 }
 
 /** One person's group on Waiting on. */
-data class WaitingGroupUi(val person: Long?, val name: String, val hexColor: String, val tasks: List<Task>)
+data class WaitingGroupUi(val person: Long?, val name: UiText, val hexColor: String, val tasks: List<Task>)
 
 data class WaitingOnUiState(val on: Boolean = false, val groups: List<WaitingGroupUi> = emptyList())
 
@@ -134,7 +139,11 @@ class WaitingOnViewModel(
             val label = world.label(group.person)
             WaitingGroupUi(
                 person = group.person,
-                name = if (group.person == null) "No one" else label?.title ?: "Someone",
+                name = when {
+                    group.person == null -> UiText.Res(Res.string.pro_waiting_no_one)
+                    label != null -> UiText.Raw(label.title)
+                    else -> UiText.Res(Res.string.pro_someone)
+                },
                 hexColor = label?.hexColor.orEmpty(),
                 tasks = completions.merge(group.tasks.mapNotNull { world.openById[it] }, listScope = group.person ?: -1L),
             )
@@ -216,7 +225,7 @@ class PersonViewModel(
     /** The 1:1 agenda through the share sheet. */
     fun shareAgenda() {
         val state = uiState.value
-        platformFiles.shareText(state.agenda.text, subject = "1:1 with ${state.label?.title ?: "Person"}")?.let(appMessages::post)
+        platformFiles.shareText(state.agenda.text, subject = "1:1 with ${state.label?.title ?: "Person"}")?.let(appMessages::post) // i18n-ignore: the subject of text shared with another person
     }
 
     /**
@@ -235,7 +244,7 @@ class PersonViewModel(
         val tasks = (world.open + world.donePromiseTasks).filter { world.promiseFor(it) != null }
         val items = Recaps.items(scope, tasks, world.ledger, world.zone)
         return Recaps.build(
-            title = "Recap for $name",
+            title = "Recap for $name", // i18n-ignore: the title of text shared with another person, in English like the recap itself
             date = world.today,
             items = items,
             personName = world::nameOf,
@@ -259,7 +268,7 @@ class PersonViewModel(
             actions.markSent(recap.taskIds)
             if (recap.taskIds.isNotEmpty()) {
                 val count = recap.taskIds.size
-                appMessages.post(if (count == 1) "1 promise marked as sent" else "$count promises marked as sent")
+                appMessages.post(UiText.Plural(Res.plurals.pro_recap_marked_sent, count))
             }
         }
     }

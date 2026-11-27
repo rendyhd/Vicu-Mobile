@@ -66,6 +66,34 @@ import com.rendyhd.vicu.data.repository.ProActions
 import com.rendyhd.vicu.data.repository.ProWorld
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_back
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.pro_capture_done_when
+import com.rendyhd.vicu.resources.pro_capture_for_new
+import com.rendyhd.vicu.resources.pro_capture_from_new
+import com.rendyhd.vicu.resources.pro_flagged
+import com.rendyhd.vicu.resources.pro_label_make_active
+import com.rendyhd.vicu.resources.pro_label_not_person
+import com.rendyhd.vicu.resources.pro_label_options
+import com.rendyhd.vicu.resources.pro_label_put_on_hold
+import com.rendyhd.vicu.resources.pro_label_this_is_person
+import com.rendyhd.vicu.resources.pro_promise_of
+import com.rendyhd.vicu.resources.pro_show_remaining
+import com.rendyhd.vicu.resources.pro_verdict_ask_again_on
+import com.rendyhd.vicu.resources.pro_verdict_ask_tomorrow
+import com.rendyhd.vicu.resources.pro_verdict_delivered_by
+import com.rendyhd.vicu.resources.pro_verdict_done_ask
+import com.rendyhd.vicu.resources.pro_verdict_from
+import com.rendyhd.vicu.resources.pro_verdict_give
+import com.rendyhd.vicu.resources.pro_verdict_i_did_it
+import com.rendyhd.vicu.resources.pro_verdict_in_the_way
+import com.rendyhd.vicu.resources.pro_verdict_new_date
+import com.rendyhd.vicu.resources.pro_view_all
+import com.rendyhd.vicu.resources.pro_view_available
+import com.rendyhd.vicu.resources.pro_view_remaining
+import com.rendyhd.vicu.resources.pro_view_show
+import com.rendyhd.vicu.resources.pro_words_mine
+import com.rendyhd.vicu.resources.pro_words_theirs
 import com.rendyhd.vicu.resources.pro_label_not_private
 import com.rendyhd.vicu.resources.pro_label_open_group
 import com.rendyhd.vicu.resources.pro_label_private
@@ -117,11 +145,13 @@ fun PersonMark(
     val isDark = scheme.background.luminance() < 0.5f
     val chip = remember(hexColor, isDark) { parseHexArgb(hexColor)?.let { labelChipColors(it, isDark) } }
     val initials = remember(name) { ProScreens.initials(name) }
+    val verdictLabel = stringResource(Res.string.pro_verdict_give)
+    val promiseDescription = stringResource(Res.string.pro_promise_of, name)
     val target = if (onClick != null) {
         modifier
             .size(48.dp)
-            .clickable(role = Role.Button, onClickLabel = "Give a verdict", onClick = onClick)
-            .semantics { contentDescription = "$name's promise" }
+            .clickable(role = Role.Button, onClickLabel = verdictLabel, onClick = onClick)
+            .semantics { contentDescription = promiseDescription }
     } else {
         modifier.clearAndSetSemantics { contentDescription = name }
     }
@@ -155,13 +185,13 @@ fun LabelProMenu(labelId: Long, onOpenGroup: ((Long) -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Outlined.MoreVert, contentDescription = "Label options")
+            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(Res.string.pro_label_options))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (world.availabilityOn) {
                 val held = world.labelOnHold(labelId)
                 DropdownMenuItem(
-                    text = { Text(if (held) "Make active" else "Put on hold") },
+                    text = { Text(stringResource(if (held) Res.string.pro_label_make_active else Res.string.pro_label_put_on_hold)) },
                     onClick = {
                         open = false
                         pro.actions?.setLabelOnHold(labelId, !held)
@@ -182,7 +212,7 @@ fun LabelProMenu(labelId: Long, onOpenGroup: ((Long) -> Unit)? = null) {
             } else if (world.promisesOn) {
                 val person = world.isPerson(labelId)
                 DropdownMenuItem(
-                    text = { Text(if (person) "Not a person" else "This is a person") },
+                    text = { Text(stringResource(if (person) Res.string.pro_label_not_person else Res.string.pro_label_this_is_person)) },
                     onClick = {
                         open = false
                         pro.actions?.setPerson(labelId, !person)
@@ -210,7 +240,7 @@ fun LabelProMenu(labelId: Long, onOpenGroup: ((Long) -> Unit)? = null) {
 fun FlagMark(modifier: Modifier = Modifier, size: Dp = 14.dp) {
     Icon(
         imageVector = Icons.Filled.Flag,
-        contentDescription = "Flagged",
+        contentDescription = stringResource(Res.string.pro_flagged),
         tint = LocalVicuColors.current.priorityHigh,
         modifier = modifier.size(size),
     )
@@ -240,15 +270,16 @@ fun ProViewSwitch(view: AvailabilityView, onChange: (AvailabilityView) -> Unit, 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         listOf(
-            AvailabilityView.AVAILABLE to "Available",
-            AvailabilityView.REMAINING to "Remaining",
-            AvailabilityView.ALL to "All",
+            AvailabilityView.AVAILABLE to stringResource(Res.string.pro_view_available),
+            AvailabilityView.REMAINING to stringResource(Res.string.pro_view_remaining),
+            AvailabilityView.ALL to stringResource(Res.string.pro_view_all),
         ).forEach { (option, label) ->
+            val showLabel = stringResource(Res.string.pro_view_show, label)
             FilterChip(
                 selected = view == option,
                 onClick = { onChange(option) },
                 label = { Text(label) },
-                modifier = Modifier.semantics { contentDescription = "Show $label" },
+                modifier = Modifier.semantics { contentDescription = showLabel },
             )
         }
     }
@@ -280,7 +311,7 @@ fun ProHiddenSummary(count: Int, onShow: () -> Unit, modifier: Modifier = Modifi
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onShow) { Text("Show remaining") }
+        TextButton(onClick = onShow) { Text(stringResource(Res.string.pro_show_remaining)) }
     }
 }
 
@@ -302,12 +333,12 @@ fun PromiseCaptureFields(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (newPerson != null) {
             Text(
-                "${if (mine) "For" else "From"} $newPerson (new person)",
+                stringResource(if (mine) Res.string.pro_capture_for_new else Res.string.pro_capture_from_new, newPerson),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val wordsLabel = if (mine) "What you said" else "In their words"
+        val wordsLabel = stringResource(if (mine) Res.string.pro_words_mine else Res.string.pro_words_theirs)
         OutlinedTextField(
             value = words,
             onValueChange = onWords,
@@ -318,7 +349,7 @@ fun PromiseCaptureFields(
         OutlinedTextField(
             value = doneWhen,
             onValueChange = onDoneWhen,
-            label = { Text("We'll see it's done when") },
+            label = { Text(stringResource(Res.string.pro_capture_done_when)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -369,7 +400,7 @@ fun VerdictSheet(
             )
             if (task.done) {
                 Text(
-                    "Delivered by $personName, or did you do it?",
+                    stringResource(Res.string.pro_verdict_done_ask, personName),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -377,18 +408,18 @@ fun VerdictSheet(
                     OutlinedButton(onClick = {
                         actions?.verdict(task, "delivered")
                         onDismiss()
-                    }) { Text("Delivered by $personName") }
+                    }) { Text(stringResource(Res.string.pro_verdict_delivered_by, personName)) }
                     OutlinedButton(onClick = {
                         actions?.verdict(task, "taken_over")
                         onDismiss()
-                    }) { Text("I did it") }
+                    }) { Text(stringResource(Res.string.pro_verdict_i_did_it)) }
                 }
                 return@Column
             }
             val dated = asking
             if (dated == null) {
                 Text(
-                    "From $personName",
+                    stringResource(Res.string.pro_verdict_from, personName),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -410,12 +441,12 @@ fun VerdictSheet(
                         OutlinedButton(onClick = {
                             actions?.snooze(task)
                             onDismiss()
-                        }) { Text("Ask me tomorrow") }
+                        }) { Text(stringResource(Res.string.pro_verdict_ask_tomorrow)) }
                     }
                 }
             } else {
                 Text(
-                    if (dated == "not_yet") "Ask again on" else "New date",
+                    stringResource(if (dated == "not_yet") Res.string.pro_verdict_ask_again_on else Res.string.pro_verdict_new_date),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 MonthCalendar(
@@ -426,13 +457,13 @@ fun VerdictSheet(
                     OutlinedTextField(
                         value = blocker,
                         onValueChange = { blocker = it },
-                        label = { Text("What is in the way?") },
+                        label = { Text(stringResource(Res.string.pro_verdict_in_the_way)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { asking = null }) { Text("Back") }
+                    TextButton(onClick = { asking = null }) { Text(stringResource(Res.string.common_back)) }
                     Spacer(Modifier.weight(1f))
                     Button(
                         enabled = date != null,
@@ -440,7 +471,7 @@ fun VerdictSheet(
                             actions?.verdict(task, dated, date, blocker.takeIf { dated == "not_yet" })
                             onDismiss()
                         },
-                    ) { Text("Save") }
+                    ) { Text(stringResource(Res.string.common_save)) }
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -452,7 +483,7 @@ fun VerdictSheet(
 @Composable
 fun PromiseWords(words: String, modifier: Modifier = Modifier) {
     Text(
-        text = "“$words”",
+        text = "“$words”", // i18n-ignore: typographic quotes around what a person said
         modifier = modifier,
         style = MaterialTheme.typography.labelSmall,
         fontStyle = FontStyle.Italic,

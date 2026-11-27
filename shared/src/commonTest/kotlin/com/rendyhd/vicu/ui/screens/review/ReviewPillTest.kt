@@ -1,5 +1,10 @@
 package com.rendyhd.vicu.ui.screens.review
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.review_pill_ago
+import com.rendyhd.vicu.resources.review_pill_due
+import com.rendyhd.vicu.resources.review_pill_never
 import com.rendyhd.vicu.util.ReviewMetadata
 import com.rendyhd.vicu.util.ReviewState
 import com.rendyhd.vicu.util.ReviewStatus
@@ -20,16 +25,16 @@ class ReviewPillTest {
 
     @Test
     fun `a project never reviewed is grey and says so`() {
-        assertEquals(StalenessPill("Not reviewed yet", amber = false), stalenessPill(status(ReviewState.NEVER, true, null)))
+        assertEquals(StalenessPill(UiText.Res(Res.string.review_pill_never), amber = false), stalenessPill(status(ReviewState.NEVER, true, null)))
     }
 
     @Test
     fun `an overdue review is the one amber state`() {
-        assertEquals(StalenessPill("Due", amber = true), stalenessPill(status(ReviewState.REVIEWED, true, 20)))
+        assertEquals(StalenessPill(UiText.Res(Res.string.review_pill_due), amber = true), stalenessPill(status(ReviewState.REVIEWED, true, 20)))
     }
 
     @Test
     fun `a review that is not due says how long ago`() {
-        assertEquals(StalenessPill("3d ago", amber = false), stalenessPill(status(ReviewState.REVIEWED, false, 3)))
+        assertEquals(StalenessPill(UiText.Res(Res.string.review_pill_ago, 3), amber = false), stalenessPill(status(ReviewState.REVIEWED, false, 3)))
     }
 }

@@ -58,6 +58,44 @@ import com.rendyhd.vicu.util.pro.People
 import com.rendyhd.vicu.util.pro.ProScreens
 import com.rendyhd.vicu.util.pro.ProjectMode
 import com.rendyhd.vicu.util.pro.Promises
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_done
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.pro_after_find
+import com.rendyhd.vicu.resources.pro_after_loop
+import com.rendyhd.vicu.resources.pro_after_note
+import com.rendyhd.vicu.resources.pro_after_stop_waiting
+import com.rendyhd.vicu.resources.pro_after_task_fallback
+import com.rendyhd.vicu.resources.pro_after_this_task
+import com.rendyhd.vicu.resources.pro_after_title
+import com.rendyhd.vicu.resources.pro_after_wait_on_this
+import com.rendyhd.vicu.resources.pro_estimate_minutes
+import com.rendyhd.vicu.resources.pro_estimate_remove
+import com.rendyhd.vicu.resources.pro_estimate_set
+import com.rendyhd.vicu.resources.pro_estimate_title
+import com.rendyhd.vicu.resources.pro_promise_done_when
+import com.rendyhd.vicu.resources.pro_promise_i_promised
+import com.rendyhd.vicu.resources.pro_promise_make_theirs
+import com.rendyhd.vicu.resources.pro_promise_mark_person_first
+import com.rendyhd.vicu.resources.pro_promise_not_a_promise
+import com.rendyhd.vicu.resources.pro_promise_person
+import com.rendyhd.vicu.resources.pro_promise_they_promised
+import com.rendyhd.vicu.resources.pro_promise_title
+import com.rendyhd.vicu.resources.pro_start_note
+import com.rendyhd.vicu.resources.pro_start_remove
+import com.rendyhd.vicu.resources.pro_start_title
+import com.rendyhd.vicu.resources.pro_status_active
+import com.rendyhd.vicu.resources.pro_status_on_hold
+import com.rendyhd.vicu.resources.pro_status_title
+import com.rendyhd.vicu.resources.pro_type_manual
+import com.rendyhd.vicu.resources.pro_type_parallel
+import com.rendyhd.vicu.resources.pro_type_sequential
+import com.rendyhd.vicu.resources.pro_type_sequential_note
+import com.rendyhd.vicu.resources.pro_type_single
+import com.rendyhd.vicu.resources.pro_type_title
+import com.rendyhd.vicu.resources.pro_words_mine
+import com.rendyhd.vicu.resources.pro_words_theirs
+import org.jetbrains.compose.resources.stringResource
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -104,8 +142,8 @@ private fun SheetNote(text: String) {
 fun ProStartSheet(current: LocalDate?, onSet: (LocalDate?) -> Unit, onDismiss: () -> Unit) {
     val clockDay = LocalClockDay.current
     val today = clockDay.date
-    ProSheet("Start date", onDismiss) {
-        SheetNote("Until that day the task waits: it leaves Available.")
+    ProSheet(stringResource(Res.string.pro_start_title), onDismiss) {
+        SheetNote(stringResource(Res.string.pro_start_note))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ProScreens.startChoices(today, clockDay.weekStart).forEach { (label, day) ->
                 FilterChip(selected = current == day, onClick = { onSet(day) }, label = { Text(label) })
@@ -114,7 +152,7 @@ fun ProStartSheet(current: LocalDate?, onSet: (LocalDate?) -> Unit, onDismiss: (
         MonthCalendar(selected = current, onSelect = { onSet(it) })
         if (current != null) {
             TextButton(onClick = { onSet(null) }) {
-                Text("Remove start date", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(Res.string.pro_start_remove), color = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -125,7 +163,7 @@ fun ProStartSheet(current: LocalDate?, onSet: (LocalDate?) -> Unit, onDismiss: (
 @Composable
 fun ProEstimateSheet(current: Int?, onSet: (Int?) -> Unit, onDismiss: () -> Unit) {
     var typed by rememberSaveable { mutableStateOf("") }
-    ProSheet("Estimate", onDismiss) {
+    ProSheet(stringResource(Res.string.pro_estimate_title), onDismiss) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ProScreens.ESTIMATE_PRESETS.forEach { minutes ->
                 FilterChip(
@@ -139,17 +177,17 @@ fun ProEstimateSheet(current: Int?, onSet: (Int?) -> Unit, onDismiss: () -> Unit
             OutlinedTextField(
                 value = typed,
                 onValueChange = { value -> typed = value.filter { it.isDigit() }.take(4) },
-                label = { Text("Minutes") },
+                label = { Text(stringResource(Res.string.pro_estimate_minutes)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
             )
             val minutes = typed.toIntOrNull()?.takeIf { it in 1..1440 }
-            Button(enabled = minutes != null, onClick = { onSet(minutes) }) { Text("Set") }
+            Button(enabled = minutes != null, onClick = { onSet(minutes) }) { Text(stringResource(Res.string.pro_estimate_set)) }
         }
         if (current != null) {
             TextButton(onClick = { onSet(null) }) {
-                Text("Remove estimate", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(Res.string.pro_estimate_remove), color = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -180,8 +218,10 @@ fun ProAfterSheet(
             world.open.filter { it.id != task.id && it.id !in blockerIds && it.title.lowercase().contains(words) }.take(8)
         }
     }
-    ProSheet("After", onDismiss) {
-        SheetNote("This task becomes available when these are done.")
+    val waitOnLabel = stringResource(Res.string.pro_after_wait_on_this)
+    val thisTask = stringResource(Res.string.pro_after_this_task)
+    ProSheet(stringResource(Res.string.pro_after_title), onDismiss) {
+        SheetNote(stringResource(Res.string.pro_after_note))
         blockers.forEach { blocker ->
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -190,20 +230,20 @@ fun ProAfterSheet(
             ) {
                 Icon(Icons.Outlined.Link, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(
-                    text = blocker.title.ifBlank { "Task ${blocker.id}" },
+                    text = blocker.title.ifBlank { stringResource(Res.string.pro_after_task_fallback, blocker.id) },
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = { onRemove(blocker.id) }) {
-                    Icon(Icons.Outlined.Close, contentDescription = "Stop waiting on ${blocker.title.ifBlank { "this task" }}")
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.pro_after_stop_waiting, blocker.title.ifBlank { thisTask }))
                 }
             }
         }
         if (task.id in world.cycles) {
             Text(
-                "These tasks wait on each other in a loop, so the loop is ignored. Remove one of them.",
+                stringResource(Res.string.pro_after_loop),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -211,7 +251,7 @@ fun ProAfterSheet(
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            label = { Text("Find a task") },
+            label = { Text(stringResource(Res.string.pro_after_find)) },
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -225,7 +265,7 @@ fun ProAfterSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clickable(role = Role.Button, onClickLabel = "Wait on this task") {
+                    .clickable(role = Role.Button, onClickLabel = waitOnLabel) {
                         onAdd(other.id)
                         query = ""
                     }
@@ -268,21 +308,21 @@ fun ProPromiseSheet(
         return JsonObject(fields)
     }
 
-    ProSheet("Promise", onDismiss) {
+    ProSheet(stringResource(Res.string.pro_promise_title), onDismiss) {
         if (confirm != null && confirmPerson != null && existing == null) {
             Button(onClick = {
                 onSave(value(dirMine = false, who = confirmPerson), confirm.second)
                 onDismiss()
-            }) { Text("Make it ${confirm.first}'s promise") }
+            }) { Text(stringResource(Res.string.pro_promise_make_theirs, confirm.first)) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !mine, onClick = { mine = false }, label = { Text("They promised me") })
-            FilterChip(selected = mine, onClick = { mine = true }, label = { Text("I promised them") })
+            FilterChip(selected = !mine, onClick = { mine = false }, label = { Text(stringResource(Res.string.pro_promise_they_promised)) })
+            FilterChip(selected = mine, onClick = { mine = true }, label = { Text(stringResource(Res.string.pro_promise_i_promised)) })
         }
         if (world.people.isEmpty()) {
-            SheetNote("Mark a label as a person first: open the label and choose This is a person, or use People.")
+            SheetNote(stringResource(Res.string.pro_promise_mark_person_first))
         } else {
-            Text("Person", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(Res.string.pro_promise_person), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 world.people.forEach { label ->
                     FilterChip(selected = person == label.id, onClick = { person = label.id }, label = { Text(label.title) })
@@ -292,14 +332,14 @@ fun ProPromiseSheet(
         OutlinedTextField(
             value = words,
             onValueChange = { words = it },
-            label = { Text(if (mine) "What you said" else "In their words") },
+            label = { Text(stringResource(if (mine) Res.string.pro_words_mine else Res.string.pro_words_theirs)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
             value = doneWhen,
             onValueChange = { doneWhen = it },
-            label = { Text("We will see it is done when") },
+            label = { Text(stringResource(Res.string.pro_promise_done_when)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -308,14 +348,14 @@ fun ProPromiseSheet(
                 TextButton(onClick = {
                     onRemove()
                     onDismiss()
-                }) { Text("Not a promise", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(Res.string.pro_promise_not_a_promise), color = MaterialTheme.colorScheme.error) }
             }
             Spacer(Modifier.weight(1f))
             val who = person
             Button(enabled = who != null, onClick = {
                 if (who != null) onSave(value(mine, who), null)
                 onDismiss()
-            }) { Text("Save") }
+            }) { Text(stringResource(Res.string.common_save)) }
         }
     }
 }
@@ -350,28 +390,28 @@ fun ProjectTypeDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Type") },
+        title = { Text(stringResource(Res.string.pro_type_title)) },
         text = {
             Column {
                 listOf(
-                    ProjectMode.PARALLEL to "Parallel",
-                    ProjectMode.SEQUENTIAL to "Sequential",
-                    ProjectMode.SINGLE to "Single actions",
+                    ProjectMode.PARALLEL to stringResource(Res.string.pro_type_parallel),
+                    ProjectMode.SEQUENTIAL to stringResource(Res.string.pro_type_sequential),
+                    ProjectMode.SINGLE to stringResource(Res.string.pro_type_single),
                 ).forEach { (mode, label) ->
                     RadioRow(label, current == mode) { onChoose(mode) }
                 }
                 if (current == ProjectMode.SEQUENTIAL && !orderIsManual) {
                     Text(
-                        "A sequential project makes its first task available, in the project's order.",
+                        stringResource(Res.string.pro_type_sequential_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp),
                     )
-                    TextButton(onClick = onManual) { Text("Order tasks by hand (Manual)") }
+                    TextButton(onClick = onManual) { Text(stringResource(Res.string.pro_type_manual)) }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_done)) } },
     )
 }
 
@@ -380,13 +420,13 @@ fun ProjectTypeDialog(
 fun ProjectStatusDialog(onHold: Boolean, onChoose: (Boolean) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Status") },
+        title = { Text(stringResource(Res.string.pro_status_title)) },
         text = {
             Column {
-                RadioRow("Active", !onHold) { onChoose(false) }
-                RadioRow("On hold", onHold) { onChoose(true) }
+                RadioRow(stringResource(Res.string.pro_status_active), !onHold) { onChoose(false) }
+                RadioRow(stringResource(Res.string.pro_status_on_hold), onHold) { onChoose(true) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_done)) } },
     )
 }

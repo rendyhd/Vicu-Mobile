@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.ui.screens.routines.RoutineSharing
 import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.routines_archive_project_note
 import com.rendyhd.vicu.resources.common_archive
 import com.rendyhd.vicu.resources.common_cancel
 import com.rendyhd.vicu.resources.common_delete
@@ -35,7 +37,7 @@ fun ArchiveProjectDialog(
         text = {
             Text(
                 stringResource(Res.string.shared_project_archive_message, project.title) +
-                    if (sharedRoutineNames.isEmpty()) "" else "\n\n${RoutineSharing.ARCHIVE_PROJECT_NOTE}",
+                    if (sharedRoutineNames.isEmpty()) "" else "\n\n${stringResource(Res.string.routines_archive_project_note)}",
             )
         },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(Res.string.common_archive)) } },
@@ -62,7 +64,7 @@ fun DeleteProjectDialog(
         text = {
             Text(
                 stringResource(Res.string.shared_project_delete_message, project.title) +
-                    if (note == null) "" else "\n\n$note",
+                    if (note == null) "" else "\n\n${note.text()}",
             )
         },
         confirmButton = {

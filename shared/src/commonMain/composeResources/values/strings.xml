@@ -3617,4 +3617,874 @@
     <string name="icon_build">Build</string>
     <!-- Icon name. -->
     <string name="icon_palette">Palette</string>
+
+    <!-- ===== Guided sessions, setup, routines, location, Pro screens and review ===== -->
+
+    <!-- Location reminders and places -->
+    <!-- Title of the sheet that explains the location permission. -->
+    <string name="location_title">Remind you at a place</string>
+    <!-- The location disclosure Google Play requires before background location is requested. -->
+    <string name="location_disclosure">Vicu uses your location to remind you when you arrive at or leave a place you chose, even when the app is closed or not in use.</string>
+    <!-- What stays on the device and what syncs. -->
+    <string name="location_privacy">Your location, and where your places are, stay on this device. Only the names of your places and your location reminders sync through your Vikunja server, so your other devices can use them.</string>
+    <!-- Hint before the system asks for location access. -->
+    <string name="location_always_hint">On the next screen, allow location access all the time (Always).</string>
+    <!-- Banner in the location reminder dialog while access is not Always. -->
+    <string name="location_access_needed">Location reminders need location access set to Always, so they work while Vicu is closed.</string>
+    <!-- A saved place whose position this phone does not know. -->
+    <string name="location_not_set">Not set on this phone</string>
+    <!-- Note under a chosen place this phone cannot locate. %1$s is the place name. -->
+    <string name="location_not_on_this_phone">This phone does not know where %1$s is yet, so it will not remind you there. Set it in Settings &gt; Notifications &gt; Places.</string>
+    <!-- Button on the location disclosure sheet that goes on to the system permission. -->
+    <string name="location_continue">Continue</string>
+    <!-- Button on the location disclosure sheet that dismisses it. -->
+    <string name="location_not_now">Not now</string>
+    <!-- Title of the location reminder dialog. -->
+    <string name="location_reminder_title">Location reminder</string>
+    <!-- Button that asks for location access. -->
+    <string name="location_allow">Allow</string>
+    <!-- Heading above the arrive or leave choice. -->
+    <string name="location_remind_me">Remind me</string>
+    <!-- Choice chip: remind when arriving at the place. -->
+    <string name="location_when_arrive">When I arrive</string>
+    <!-- Choice chip: remind when leaving the place. -->
+    <string name="location_when_leave">When I leave</string>
+    <!-- Button that saves a searched place as a saved place. -->
+    <string name="location_save_as_place">Save as place…</string>
+    <!-- Heading above the saved places in the dialog, and the settings heading. -->
+    <string name="location_places">Places</string>
+    <!-- Shown when no place is saved yet. -->
+    <string name="location_places_empty">Save places like Home or Work to pick them quickly.</string>
+    <!-- Button that uses the phone's position as the place. -->
+    <string name="location_use_current">Use current location</string>
+    <!-- Button text while the position is being found. -->
+    <string name="location_finding">Finding your location…</string>
+    <!-- Heading above the distance choice. -->
+    <string name="location_distance">Distance</string>
+    <!-- Distance chip. %1$d is metres. -->
+    <string name="location_radius_meters">%1$d m</string>
+    <!-- Title of the dialog that names a searched place. -->
+    <string name="location_save_place_title">Save place</string>
+    <!-- Placeholder of the place search field. -->
+    <string name="location_search_places">Search places</string>
+    <!-- Accessibility label of the button that clears the search. -->
+    <string name="location_clear_search">Clear search</string>
+    <!-- Note while the place search runs. -->
+    <string name="location_searching">Searching…</string>
+    <!-- Note when the place search found nothing. -->
+    <string name="location_no_places_found">No places found</string>
+    <!-- Note when the place search failed. -->
+    <string name="location_search_failed">Could not search. Check the connection and try again.</string>
+    <!-- Placeholder of the place name field. -->
+    <string name="location_name_hint">Home, Work, Parents…</string>
+    <!-- Intro under the Places heading in Settings. -->
+    <string name="location_settings_intro">Places for location reminders. Their names sync with your other devices; where they are stays on this phone.</string>
+    <!-- Settings row title for the location permission. -->
+    <string name="location_access">Location access</string>
+    <!-- Status when location access is Always. -->
+    <string name="location_access_always">Always: location reminders work while Vicu is closed</string>
+    <!-- Status when location access is only while using the app. -->
+    <string name="location_access_while_using">Only while using the app: location reminders need Always</string>
+    <!-- Status when location access is off. -->
+    <string name="location_access_off">Off: location reminders need Always</string>
+    <!-- Accessibility action on a place row. -->
+    <string name="location_rename">Rename</string>
+    <!-- Button that sets where a place is on this phone. -->
+    <string name="location_set_location">Set location</string>
+    <!-- Accessibility label of a place's delete button. %1$s is the place name. -->
+    <string name="location_delete_named">Delete %1$s</string>
+    <!-- Title of the delete place question. %1$s is the place name. -->
+    <string name="location_delete_title">Delete %1$s?</string>
+    <!-- Body of the delete place question. %1$s is the place name. -->
+    <string name="location_delete_text">It is deleted on all your devices, with the location reminders set at %1$s.</string>
+    <!-- Button and dialog title for adding a place. -->
+    <string name="location_add_place">Add place</string>
+    <!-- Title of the rename dialog. -->
+    <string name="location_rename_title">Rename place</string>
+    <!-- Title of the dialog that names a found place. -->
+    <string name="location_name_this_place">Name this place</string>
+    <!-- Title of the dialog that sets where a saved place is. %1$s is the place name. -->
+    <string name="location_where_is">Where is %1$s?</string>
+
+
+    <!-- Pro: marks, view switch, verdicts and editor sheets -->
+    <!-- Accessibility action on a person's mark that opens the verdicts. -->
+    <string name="pro_verdict_give">Give a verdict</string>
+    <!-- Accessibility label of a person's mark on a promise of theirs. %1$s is their name. -->
+    <string name="pro_promise_of">%1$s\'s promise</string>
+    <!-- Accessibility label of the label menu button. -->
+    <string name="pro_label_options">Label options</string>
+    <!-- Label menu item: take a label off hold. -->
+    <string name="pro_label_make_active">Make active</string>
+    <!-- Label menu item: put a label on hold. -->
+    <string name="pro_label_put_on_hold">Put on hold</string>
+    <!-- Label menu item: the label stops being a person. -->
+    <string name="pro_label_not_person">Not a person</string>
+    <!-- Label menu item: the label becomes a person. -->
+    <string name="pro_label_this_is_person">This is a person</string>
+    <!-- Accessibility label of the flag after a flagged task. -->
+    <string name="pro_flagged">Flagged</string>
+    <!-- Chip above a list: tasks that can be worked on now. -->
+    <string name="pro_view_available">Available</string>
+    <!-- Chip above a list: tasks still waiting. -->
+    <string name="pro_view_remaining">Remaining</string>
+    <!-- Chip above a list: every open task. -->
+    <string name="pro_view_all">All</string>
+    <!-- Accessibility label of a view chip. %1$s is the chip name. -->
+    <string name="pro_view_show">Show %1$s</string>
+    <!-- Button under an Available list that shows the waiting tasks. -->
+    <string name="pro_show_remaining">Show remaining</string>
+    <!-- Note in quick add when a promise is for a new person. %1$s is the name. -->
+    <string name="pro_capture_for_new">For %1$s (new person)</string>
+    <!-- Note in quick add when a promise is from a new person. %1$s is the name. -->
+    <string name="pro_capture_from_new">From %1$s (new person)</string>
+    <!-- Field label for your own promise: what you said. -->
+    <string name="pro_words_mine">What you said</string>
+    <!-- Field label for a promise of theirs: what they said. -->
+    <string name="pro_words_theirs">In their words</string>
+    <!-- Field label in quick add: how you will see the promise is done. -->
+    <string name="pro_capture_done_when">We\'ll see it\'s done when</string>
+    <!-- Question on the verdict sheet for a task that is already done. %1$s is the person. -->
+    <string name="pro_verdict_done_ask">Delivered by %1$s, or did you do it?</string>
+    <!-- Verdict button: the person delivered. %1$s is the person. -->
+    <string name="pro_verdict_delivered_by">Delivered by %1$s</string>
+    <!-- Verdict button: you did it yourself. -->
+    <string name="pro_verdict_i_did_it">I did it</string>
+    <!-- Line under the verdict sheet title. %1$s is the person. -->
+    <string name="pro_verdict_from">From %1$s</string>
+    <!-- Verdict button: ask again tomorrow. -->
+    <string name="pro_verdict_ask_tomorrow">Ask me tomorrow</string>
+    <!-- Heading when a Not yet verdict asks for a date. -->
+    <string name="pro_verdict_ask_again_on">Ask again on</string>
+    <!-- Heading when a New date verdict asks for a date. -->
+    <string name="pro_verdict_new_date">New date</string>
+    <!-- Field label for what blocks a promise. -->
+    <string name="pro_verdict_in_the_way">What is in the way?</string>
+    <!-- Title of the start date sheet. -->
+    <string name="pro_start_title">Start date</string>
+    <!-- Note on the start date sheet. -->
+    <string name="pro_start_note">Until that day the task waits: it leaves Available.</string>
+    <!-- Button that removes the start date. -->
+    <string name="pro_start_remove">Remove start date</string>
+    <!-- Title of the estimate sheet. -->
+    <string name="pro_estimate_title">Estimate</string>
+    <!-- Field label for an estimate in minutes. -->
+    <string name="pro_estimate_minutes">Minutes</string>
+    <!-- Button that sets the typed estimate. -->
+    <string name="pro_estimate_set">Set</string>
+    <!-- Button that removes the estimate. -->
+    <string name="pro_estimate_remove">Remove estimate</string>
+    <!-- Title of the After sheet (tasks this one waits on). -->
+    <string name="pro_after_title">After</string>
+    <!-- Note on the After sheet. -->
+    <string name="pro_after_note">This task becomes available when these are done.</string>
+    <!-- Name of a task with no title. %1$d is its number. -->
+    <string name="pro_after_task_fallback">Task %1$d</string>
+    <!-- Stands in for a task's title in the next label. -->
+    <string name="pro_after_this_task">this task</string>
+    <!-- Accessibility label of the button that stops waiting on a task. %1$s is its title. -->
+    <string name="pro_after_stop_waiting">Stop waiting on %1$s</string>
+    <!-- Warning on the After sheet when tasks wait on each other. -->
+    <string name="pro_after_loop">These tasks wait on each other in a loop, so the loop is ignored. Remove one of them.</string>
+    <!-- Field label for searching a task to wait on. -->
+    <string name="pro_after_find">Find a task</string>
+    <!-- Accessibility action on a search result of the After sheet. -->
+    <string name="pro_after_wait_on_this">Wait on this task</string>
+    <!-- Title of the promise sheet. -->
+    <string name="pro_promise_title">Promise</string>
+    <!-- Button that turns a Confirm with task into a promise. %1$s is the person. -->
+    <string name="pro_promise_make_theirs">Make it %1$s\'s promise</string>
+    <!-- Choice chip: someone promised you. -->
+    <string name="pro_promise_they_promised">They promised me</string>
+    <!-- Choice chip: you promised someone. -->
+    <string name="pro_promise_i_promised">I promised them</string>
+    <!-- Note on the promise sheet when no label is a person. -->
+    <string name="pro_promise_mark_person_first">Mark a label as a person first: open the label and choose This is a person, or use People.</string>
+    <!-- Heading above the person choices. -->
+    <string name="pro_promise_person">Person</string>
+    <!-- Field label on the promise sheet: how you will see it is done. -->
+    <string name="pro_promise_done_when">We will see it is done when</string>
+    <!-- Button that turns a promise back into an ordinary task. -->
+    <string name="pro_promise_not_a_promise">Not a promise</string>
+    <!-- Title of the project type dialog. -->
+    <string name="pro_type_title">Type</string>
+    <!-- Project type: tasks in any order. -->
+    <string name="pro_type_parallel">Parallel</string>
+    <!-- Project type: only the first task is available. -->
+    <string name="pro_type_sequential">Sequential</string>
+    <!-- Project type: unrelated single actions. -->
+    <string name="pro_type_single">Single actions</string>
+    <!-- Note in the project type dialog for a sequential project that is not ordered by hand. -->
+    <string name="pro_type_sequential_note">A sequential project makes its first task available, in the project\'s order.</string>
+    <!-- Button that switches the project's task order to Manual. -->
+    <string name="pro_type_manual">Order tasks by hand (Manual)</string>
+    <!-- Title of the project status dialog. -->
+    <string name="pro_status_title">Status</string>
+    <!-- Project status: in use. -->
+    <string name="pro_status_active">Active</string>
+    <!-- Project status: paused, its tasks wait. -->
+    <string name="pro_status_on_hold">On hold</string>
+
+
+    <!-- Pro: list screens (Flagged, Waiting on, People, a person) -->
+    <!-- Title of the Waiting on screen. -->
+    <string name="pro_waiting_title">Waiting on</string>
+    <!-- Empty state title of the Waiting on screen. -->
+    <string name="pro_waiting_empty_title">Nothing to wait for</string>
+    <!-- Empty state hint of the Waiting on screen; the example is typed in quick add. -->
+    <string name="pro_waiting_empty_subtitle">Type “Jan: send the deck” to note what someone promised you</string>
+    <!-- Header of tasks that wait on no person. -->
+    <string name="pro_waiting_no_one">No one</string>
+    <!-- Name of a person whose label is gone. -->
+    <string name="pro_someone">Someone</string>
+    <!-- Button in a Waiting on group header that opens the person. %1$s is their name. -->
+    <string name="pro_waiting_open">Open %1$s</string>
+    <!-- Empty state title of the Flagged screen. -->
+    <string name="pro_flagged_empty_title">Nothing flagged</string>
+    <!-- Empty state hint of the Flagged screen; !flag is quick add syntax. -->
+    <string name="pro_flagged_empty_subtitle">Flag a task in its editor, or type !flag when you add it</string>
+    <!-- Title of the People screen. -->
+    <string name="pro_people_title">People</string>
+    <!-- Empty state of the People screen. -->
+    <string name="pro_people_empty">No people yet. A person is a label: add one below, or open a label and choose This is a person.</string>
+    <!-- Counts on a person row. %1$d are promises from them, %2$d from you. -->
+    <string name="pro_people_counts">%1$d from them, %2$d from you</string>
+    <!-- Count of overdue promises on a person row. -->
+    <string name="pro_people_overdue">%1$d overdue</string>
+    <!-- Button that offers labels to make a person. -->
+    <string name="pro_people_add">Add a person</string>
+    <!-- Title of a person page whose label is gone. -->
+    <string name="pro_person_fallback">Person</string>
+    <!-- Note on a label page that is not a person. -->
+    <string name="pro_person_not_marked">This label is not marked as a person.</string>
+    <!-- Button on a person page that shares the 1:1 agenda. -->
+    <string name="pro_person_share_agenda">Share agenda</string>
+    <!-- Button on a person page that opens the recap; also the recap sheet title. -->
+    <string name="pro_person_recap">Recap</string>
+    <!-- Header of the next 1:1 agenda. -->
+    <string name="pro_person_next_one_to_one">Next 1:1</string>
+    <!-- Header of what a person promised you. %1$s is their name. -->
+    <string name="pro_person_from">From %1$s</string>
+    <!-- Header of what you owe a person. %1$s is their name. -->
+    <string name="pro_person_you_owe">You owe %1$s</string>
+    <!-- Header of promises waiting to be confirmed. -->
+    <string name="pro_person_to_confirm">To confirm</string>
+    <!-- Recap period choice: just today. -->
+    <string name="pro_recap_today">Today</string>
+    <!-- Recap period choice. -->
+    <string name="pro_recap_last_7">Last 7 days</string>
+    <!-- Recap period choice. -->
+    <string name="pro_recap_last_30">Last 30 days</string>
+    <!-- Recap option: include what you owe. -->
+    <string name="pro_recap_what_i_owe">What I owe</string>
+    <!-- Recap option: include their own words. -->
+    <string name="pro_recap_their_words">Their words</string>
+    <!-- Message after sharing a recap. %1$d is how many promises were marked as sent. -->
+    <plurals name="pro_recap_marked_sent">
+        <item quantity="one">%1$d promise marked as sent</item>
+        <item quantity="other">%1$d promises marked as sent</item>
+    </plurals>
+
+
+    <!-- Review screen -->
+    <!-- Snackbar after a project was marked reviewed. %1$s is the project name. -->
+    <string name="review_marked_reviewed">Marked \"%1$s\" reviewed</string>
+    <!-- Button that starts the guided project review. -->
+    <string name="review_start">Start review</string>
+    <!-- Button that starts the weekly review. -->
+    <string name="review_weekly">Weekly review</string>
+    <!-- Tab of projects due for review. %1$d is how many. -->
+    <string name="review_tab_due">Due (%1$d)</string>
+    <!-- Tab of every tracked project. %1$d is how many. -->
+    <string name="review_tab_all">All tracked (%1$d)</string>
+    <!-- Empty state of the Due tab. -->
+    <string name="review_caught_up">You\'re caught up.</string>
+    <!-- Empty state of the All tracked tab. -->
+    <string name="review_no_tracked">No tracked projects.</string>
+    <!-- Accessibility label of a project row's collapse icon. -->
+    <string name="review_collapse">Collapse</string>
+    <!-- Accessibility label of a project row's expand icon. -->
+    <string name="review_expand">Expand</string>
+    <!-- Accessibility label of the tick on a project reviewed in this session. -->
+    <string name="review_reviewed">Reviewed</string>
+    <!-- Accessibility label of the button that marks a project reviewed. %1$s is the project name. -->
+    <string name="review_mark_named">Mark %1$s reviewed</string>
+    <!-- Accessibility label of a project row's menu button. -->
+    <string name="review_more">More</string>
+    <!-- Menu item that sets the review cadence. %1$d is the number of days. -->
+    <plurals name="review_cadence_every">
+        <item quantity="one">Cadence: every %1$d day</item>
+        <item quantity="other">Cadence: every %1$d days</item>
+    </plurals>
+    <!-- Menu item that asks for a custom review cadence. -->
+    <string name="review_cadence_custom">Set custom cadence…</string>
+    <!-- Menu item that goes back to the default review cadence. -->
+    <string name="review_cadence_default">Use default cadence</string>
+    <!-- Menu item that leaves the project out of review. -->
+    <string name="review_exclude">Exclude from review</string>
+    <!-- Title of the custom cadence dialog. -->
+    <string name="review_cadence_title">Set review cadence</string>
+    <!-- Shown while a project's tasks load. -->
+    <string name="review_loading">Loading…</string>
+    <!-- Shown when a project has no open tasks. -->
+    <string name="review_no_open_tasks">No open tasks</string>
+    <!-- Pill on a project that was never reviewed. -->
+    <string name="review_pill_never">Not reviewed yet</string>
+    <!-- Pill on a project whose review is overdue. -->
+    <string name="review_pill_due">Due</string>
+    <!-- Pill on a project reviewed some days ago. %1$d is the number of days. -->
+    <string name="review_pill_ago">%1$dd ago</string>
+
+
+    <!-- Routines -->
+    <!-- Accessibility label of the Routines screen's menu button. -->
+    <string name="routines_options">Routine options</string>
+    <!-- Menu item that pauses every routine reminder. -->
+    <string name="routines_pause_reminders">Pause all reminders</string>
+    <!-- Menu item that turns routine reminders back on. -->
+    <string name="routines_resume_reminders">Resume reminders</string>
+    <!-- Menu item that copies the routine history as a CSV table. -->
+    <string name="routines_copy_csv">Copy history as CSV</string>
+    <!-- Label of the clipboard entry that holds the CSV. -->
+    <string name="routines_history_clip_label">Routine history</string>
+    <!-- Snackbar after the CSV was copied. -->
+    <string name="routines_history_copied">Routine history copied</string>
+    <!-- Snackbar after the CSV was copied but older history could not be loaded. -->
+    <string name="routines_history_copied_partial">Routine history copied, without older history that could not be loaded</string>
+    <!-- Label of the button that adds a routine, and the title of the new routine dialog. -->
+    <string name="routines_new">New routine</string>
+    <!-- Empty state when there are no routines. -->
+    <string name="routines_empty_none">Add something you do regularly, like taking vitamins or watering the plants.</string>
+    <!-- Empty state when nothing is scheduled today. -->
+    <string name="routines_empty_today">Nothing scheduled for today.</string>
+    <!-- Section header above the list of routines. -->
+    <string name="routines_all_header">ALL ROUTINES</string>
+    <!-- Section header above archived routines. -->
+    <string name="routines_archived_header">ARCHIVED</string>
+    <!-- Notice about routines written by a newer version of Vicu. %1$d is how many. -->
+    <plurals name="routines_newer_version">
+        <item quantity="one">%1$d routine was saved by a newer version of Vicu. Update Vicu to see it.</item>
+        <item quantity="other">%1$d routines were saved by a newer version of Vicu. Update Vicu to see them.</item>
+    </plurals>
+    <!-- Notice about damaged routine records. %1$d is how many. -->
+    <plurals name="routines_damaged">
+        <item quantity="one">%1$d routine record needs repair</item>
+        <item quantity="other">%1$d routine records need repair</item>
+    </plurals>
+    <!-- Title of the delete routine question. %1$s is the routine name. -->
+    <string name="routines_delete_title">Delete %1$s?</string>
+    <!-- Body of the delete routine question. -->
+    <string name="routines_delete_text">Its synced and local history will be permanently removed.</string>
+    <!-- Heading of the day summary at the top of Routines. -->
+    <string name="routines_rhythm">Today’s rhythm</string>
+    <!-- Summary when nothing is scheduled today. -->
+    <string name="routines_ready">Ready when you are</string>
+    <!-- Summary of today's progress. %1$d done of %2$d scheduled. -->
+    <string name="routines_progress">%1$d of %2$d done</string>
+    <!-- Accessibility label of the tick on a routine row that is not done. -->
+    <string name="routines_not_done">Not done</string>
+    <!-- Detail on a routine row that nobody logged. -->
+    <string name="routines_not_logged">Not logged</string>
+    <!-- Detail on a routine row that was skipped. -->
+    <string name="routines_skipped">Skipped</string>
+    <!-- Button on a routine row that skips this time. -->
+    <string name="routines_skip">Skip</string>
+    <!-- Accessibility label of a routine card's menu button. -->
+    <string name="routines_actions">Routine actions</string>
+    <!-- Menu item on a shared routine: turn off your own reminders. -->
+    <string name="routines_reminders_off_mine">Turn off my reminders</string>
+    <!-- Menu item on a shared routine: turn on your own reminders. -->
+    <string name="routines_reminders_on_mine">Turn on my reminders</string>
+    <!-- Menu item on a shared routine: hide it on this account. -->
+    <string name="routines_hide_for_me">Hide for me</string>
+    <!-- Menu item that brings an archived routine back. -->
+    <string name="routines_restore">Restore</string>
+    <!-- Title of the edit routine dialog. -->
+    <string name="routines_edit_title">Edit routine</string>
+    <!-- Placeholder of the routine name field. -->
+    <string name="routines_name_hint">e.g. Take vitamins</string>
+    <!-- Heading above the times of a routine. -->
+    <string name="routines_times_label">TIMES</string>
+    <!-- Accessibility label of a time's reminder switch when on. -->
+    <string name="routines_reminder_on">Reminder on</string>
+    <!-- Accessibility label of a time's reminder switch when off. -->
+    <string name="routines_reminder_off">Reminder off</string>
+    <!-- Button that picks the follow-up reminder. %1$s is the choice, such as 15 min. -->
+    <string name="routines_follow_up">Follow up: %1$s</string>
+    <!-- Follow-up choice: no follow-up. -->
+    <string name="routines_follow_up_off">Off</string>
+    <!-- Follow-up choice. -->
+    <string name="routines_follow_up_15">15 min</string>
+    <!-- Follow-up choice. -->
+    <string name="routines_follow_up_30">30 min</string>
+    <!-- Follow-up choice. -->
+    <string name="routines_follow_up_60">1 hour</string>
+    <!-- Follow-up of another number of minutes. %1$d is the minutes. -->
+    <string name="routines_follow_up_minutes">%1$d min</string>
+    <!-- Accessibility label of the button that removes a time. %1$s is the time. -->
+    <string name="routines_remove_time">Remove %1$s</string>
+    <!-- Button that adds another time. -->
+    <string name="routines_add_time">Add time</string>
+    <!-- Heading above how the routine repeats. -->
+    <string name="routines_repeat_label">REPEAT</string>
+    <!-- Choice chip: the routine repeats on chosen days. -->
+    <string name="routines_on_schedule">On a schedule</string>
+    <!-- Choice chip: the routine comes back after it is completed. -->
+    <string name="routines_after_completion">After completion</string>
+    <!-- Hint under the chips for After completion. -->
+    <string name="routines_after_completion_hint">Comes back a set number of days after you complete it.</string>
+    <!-- Hint under the chips for On a schedule. -->
+    <string name="routines_schedule_hint">Repeats on the days you pick, whether or not you did it last time.</string>
+    <!-- Label before the number of days field. -->
+    <string name="routines_show_again">Show again</string>
+    <!-- Words after the number of days field. The quantity is the number of days. -->
+    <plurals name="routines_days_after_complete">
+        <item quantity="one">day after I complete it</item>
+        <item quantity="other">days after I complete it</item>
+    </plurals>
+    <!-- Chip: every day. -->
+    <string name="routines_daily">Daily</string>
+    <!-- Chip: repeat every week or every few weeks. The quantity is the number of weeks. -->
+    <plurals name="routines_every_weeks">
+        <item quantity="one">Every week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <!-- Heading above the colour choice. -->
+    <string name="routines_color_label">COLOR</string>
+    <!-- Save button text while saving. -->
+    <string name="routines_saving">Saving…</string>
+    <!-- Title of the time picker dialog. -->
+    <string name="routines_time_title">Time</string>
+    <!-- Button of the time picker dialog. -->
+    <string name="routines_time_set">Set</string>
+    <!-- Initial of Monday on a weekday chip. -->
+    <string name="routines_weekday_letter_1">M</string>
+    <!-- Initial of Tuesday on a weekday chip. -->
+    <string name="routines_weekday_letter_2">T</string>
+    <!-- Initial of Wednesday on a weekday chip. -->
+    <string name="routines_weekday_letter_3">W</string>
+    <!-- Initial of Thursday on a weekday chip. -->
+    <string name="routines_weekday_letter_4">T</string>
+    <!-- Initial of Friday on a weekday chip. -->
+    <string name="routines_weekday_letter_5">F</string>
+    <!-- Initial of Saturday on a weekday chip. -->
+    <string name="routines_weekday_letter_6">S</string>
+    <!-- Initial of Sunday on a weekday chip. -->
+    <string name="routines_weekday_letter_7">S</string>
+    <!-- Full day name read by a screen reader on a weekday chip. -->
+    <string name="routines_weekday_1">Monday</string>
+    <string name="routines_weekday_2">Tuesday</string>
+    <string name="routines_weekday_3">Wednesday</string>
+    <string name="routines_weekday_4">Thursday</string>
+    <string name="routines_weekday_5">Friday</string>
+    <string name="routines_weekday_6">Saturday</string>
+    <string name="routines_weekday_7">Sunday</string>
+    <!-- Short day name in a routine's schedule line. -->
+    <string name="routines_weekday_short_1">Mon</string>
+    <string name="routines_weekday_short_2">Tue</string>
+    <string name="routines_weekday_short_3">Wed</string>
+    <string name="routines_weekday_short_4">Thu</string>
+    <string name="routines_weekday_short_5">Fri</string>
+    <string name="routines_weekday_short_6">Sat</string>
+    <string name="routines_weekday_short_7">Sun</string>
+    <!-- A routine's schedule line: every day. -->
+    <string name="routines_every_day">Every day</string>
+    <!-- A routine's schedule line. %1$s are the days, such as Mon, Thu; %2$d is the number of weeks. -->
+    <string name="routines_summary_every_weeks">%1$s, every %2$d weeks</string>
+    <!-- A routine's schedule line for After completion. The quantity is the number of days. -->
+    <plurals name="routines_summary_after_days">
+        <item quantity="one">%1$d day after completion</item>
+        <item quantity="other">%1$d days after completion</item>
+    </plurals>
+    <!-- Empty state title when routines are turned off in Settings. -->
+    <string name="routines_off_title">Routines are turned off</string>
+    <!-- Empty state hint when routines are off. -->
+    <string name="routines_off_subtitle">Turn them on in Settings to keep track of what you do regularly</string>
+    <!-- Heading above who a routine is shared with. -->
+    <string name="routines_share_label">SHARE WITH</string>
+    <!-- Accessibility label of the button that explains sharing. -->
+    <string name="routines_share_about">About sharing a routine</string>
+    <!-- Title of the dialog that explains sharing a routine. -->
+    <string name="routines_sharing_title">Sharing a routine</string>
+    <!-- Body of that dialog. -->
+    <string name="routines_sharing_explanation">A shared routine is kept in a project you share with that person, so everyone in that project can see it and tick it off. Only people you already share a project with are listed; to share with someone else, share a project with them first, in Vicu or in Vikunja. Deleting that project deletes the routine and its history for everyone, and if you lose access to the project, you lose the routine.</string>
+    <!-- Choice: the routine is private. -->
+    <string name="routines_share_only_you">Only you</string>
+    <!-- Accessibility label of the share button. %1$s is the choice. -->
+    <string name="routines_share_with_cd">Share with: %1$s</string>
+    <!-- Note under a person who cannot edit shared projects. -->
+    <string name="routines_can_view_only">Can view only</string>
+    <!-- Note when nobody shares a project with the user. -->
+    <string name="routines_share_project_first">Share a project with someone first; then you can share routines with them.</string>
+    <!-- Heading above the choice of project to keep a shared routine in. -->
+    <string name="routines_keep_in_label">KEEP IN</string>
+    <!-- A project the user owns, in the keep in list. %1$s is the project name. -->
+    <string name="routines_project_yours">%1$s · Yours</string>
+    <!-- Error under the keep in list when none is picked. -->
+    <string name="routines_choose_project">Choose the project to keep it in</string>
+    <!-- Accessibility label of a project in the keep in list. %1$s is the project, %2$s who can see it. -->
+    <string name="routines_keep_in_cd">%1$s, %2$s</string>
+    <!-- The same for a project of yours. -->
+    <string name="routines_keep_in_cd_yours">%1$s, yours, %2$s</string>
+    <!-- The same for the selected project. -->
+    <string name="routines_keep_in_cd_selected">%1$s, %2$s, selected</string>
+    <!-- The same for the selected project of yours. -->
+    <string name="routines_keep_in_cd_yours_selected">%1$s, yours, %2$s, selected</string>
+    <!-- Line saying which project holds the routine. %1$s is the project name. -->
+    <string name="routines_kept_in">Kept in %1$s</string>
+    <!-- Line saying who sees the routine and where it is kept. %1$s who sees it, %2$s the project. -->
+    <string name="routines_visible_kept_in">%1$s · Kept in %2$s</string>
+    <!-- Card line when the routine is shared but nobody else is named. -->
+    <string name="routines_shared">Shared</string>
+    <!-- Card line for the owner. %1$s is a person. -->
+    <string name="routines_shared_with_one">Shared with %1$s</string>
+    <!-- Card line for the owner. %1$s are the first people, such as Maya, Sam; %2$s the last. -->
+    <string name="routines_shared_with_many">Shared with %1$s and %2$s</string>
+    <!-- Card line for a member. %1$s is the owner. -->
+    <string name="routines_shared_by">Shared by %1$s</string>
+    <!-- Card line for a member when the owner is not known. -->
+    <string name="routines_shared_with_you">Shared with you</string>
+    <!-- Who completed a time. %1$s is a person. -->
+    <string name="routines_done_by">Done by %1$s</string>
+    <!-- Who completed a time, when it was you. -->
+    <string name="routines_done_by_you">Done by you</string>
+    <!-- Who skipped a time. %1$s is a person. -->
+    <string name="routines_skipped_by">Skipped by %1$s</string>
+    <!-- Who skipped a time, when it was you. -->
+    <string name="routines_skipped_by_you">Skipped by you</string>
+    <!-- Added to the archive question of a project that holds shared routines. -->
+    <string name="routines_archive_project_note">Shared routines in it can\'t be ticked off until it is restored.</string>
+    <!-- Added to the delete question of a project that holds one shared routine. %1$s is its name in quotes. -->
+    <string name="routines_delete_project_note_one">It also holds the shared routine %1$s. Deleting the project deletes the routine and its history for everyone.</string>
+    <!-- Added to the delete question of a project that holds several shared routines. %1$s are the first names in quotes, %2$s the last. -->
+    <string name="routines_delete_project_note_many">It also holds the shared routines %1$s and %2$s. Deleting the project deletes the routines and their history for everyone.</string>
+    <!-- Screen reader word after a date in the history calendar. -->
+    <string name="routines_day_done">done</string>
+    <!-- Screen reader word after a date in the history calendar. -->
+    <string name="routines_day_part">partly done</string>
+    <!-- Screen reader word after a date in the history calendar. -->
+    <string name="routines_day_skipped">skipped</string>
+    <!-- Screen reader word after a date in the history calendar. -->
+    <string name="routines_day_missed">not logged</string>
+    <!-- Screen reader word after a date in the history calendar. -->
+    <string name="routines_day_open">to do</string>
+    <!-- History: a day in the future with nothing yet. -->
+    <string name="routines_history_still_to_come">Still to come</string>
+    <!-- History: a past day on which the routine was not scheduled. -->
+    <string name="routines_history_nothing_scheduled">Nothing scheduled</string>
+    <!-- History: status of a time that was done. -->
+    <string name="routines_status_done">Done</string>
+    <!-- History: status of a time that was not logged. -->
+    <string name="routines_status_not_logged">Not logged</string>
+    <!-- History: status of a time still to do. -->
+    <string name="routines_status_todo">To do</string>
+    <!-- Screen reader text of the weekly bars. %1$d is the number of weeks. -->
+    <string name="routines_weeks_spoken">Last %1$d weeks</string>
+    <!-- Screen reader text of the weekly bars with this week's progress. %1$d weeks, %2$d done, %3$d expected. -->
+    <string name="routines_weeks_spoken_this_week">Last %1$d weeks. This week %2$d of %3$d</string>
+    <!-- Left caption of the weekly bars. %1$d is the number of weeks. -->
+    <string name="routines_weeks_ago">%1$d weeks ago</string>
+    <!-- Right caption of the weekly bars. -->
+    <string name="routines_this_week">This week</string>
+
+
+    <!-- Setup: server address, sign-in and Inbox choice -->
+    <!-- Title of the dialog that asks before discarding changes of another account. -->
+    <string name="setup_discard_title">Discard unsynced changes?</string>
+    <!-- Body of that dialog. The quantity is the number of changes that never reached the server. -->
+    <plurals name="setup_discard_text">
+        <item quantity="one">You are signing in to a different account than the one used on this device. One change made there never reached the server and will be discarded.</item>
+        <item quantity="other">You are signing in to a different account than the one used on this device. %1$d changes made there never reached the server and will be discarded.</item>
+    </plurals>
+    <!-- Button that discards the changes and signs in. -->
+    <string name="setup_discard_confirm">Discard and sign in</string>
+    <!-- Button that leaves the dialog without discarding. -->
+    <string name="setup_discard_back">Go back</string>
+    <!-- Warning under the server address when it is plain http to a host outside the local network. -->
+    <string name="setup_cleartext_warning">This address is not encrypted (http://). Your password or token would cross the network in plain text. Use https:// unless this server is only reachable on your own network.</string>
+    <!-- Accessibility label of the show-text button of a hidden password field. -->
+    <string name="setup_show_password">Show password</string>
+    <!-- Accessibility label of the hide-text button of a password field. -->
+    <string name="setup_hide_password">Hide password</string>
+    <!-- Accessibility label of the show-text button of an API token field. -->
+    <string name="setup_show_token">Show api token</string>
+    <!-- Accessibility label of the hide-text button of an API token field. -->
+    <string name="setup_hide_token">Hide api token</string>
+    <!-- Heading of the first setup step. -->
+    <string name="setup_welcome">Welcome to Vicu</string>
+    <!-- Hint under the welcome heading. -->
+    <string name="setup_enter_server">Enter your Vikunja server URL to get started.</string>
+    <!-- Label of the server address field. -->
+    <string name="setup_server_url">Server URL</string>
+    <!-- Hint under the empty server address field. -->
+    <string name="setup_server_empty_hint">Leave empty to use Vikunja Cloud</string>
+    <!-- Button that goes on from a step. -->
+    <string name="setup_continue">Continue</string>
+    <!-- The sign-up line under the server step. %1$s is the link text, which opens the registration page. -->
+    <string name="setup_sign_up_line">Don\'t have an account? %1$s</string>
+    <!-- The link text inside the sign-up line. -->
+    <string name="setup_sign_up_link">Sign up</string>
+    <!-- Heading of the sign-in steps. -->
+    <string name="setup_sign_in">Sign In</string>
+    <!-- Hint under the sign-in method heading. -->
+    <string name="setup_choose_method">Choose how to authenticate with your server.</string>
+    <!-- Card title for a single sign-on provider. %1$s is the provider name. -->
+    <string name="setup_sign_in_with">Sign in with %1$s</string>
+    <!-- Button that signs in through the browser for passkeys. -->
+    <string name="setup_passkey_browser">Uses a passkey? Sign in through your browser</string>
+    <!-- Card title for password sign-in. -->
+    <string name="setup_sign_in_password">Sign in with password</string>
+    <!-- Card subtitle for password sign-in. -->
+    <string name="setup_username_and_password">Username and password</string>
+    <!-- Card title for API token sign-in. -->
+    <string name="setup_use_token">Use API token</string>
+    <!-- Card subtitle for API token sign-in. -->
+    <string name="setup_manual_token">Manual token entry</string>
+    <!-- Label of the username field. -->
+    <string name="setup_username">Username</string>
+    <!-- Label of the password field. -->
+    <string name="setup_password">Password</string>
+    <!-- Label of the one-time code field on the password sign-in. -->
+    <string name="setup_totp_code">TOTP Code</string>
+    <!-- Button that sends the one-time code. -->
+    <string name="setup_verify">Verify</string>
+    <!-- Heading of the browser sign-in step. -->
+    <string name="setup_browser_title">Sign in with your browser</string>
+    <!-- Explanation after the web view met a passkey prompt. %1$s is the provider name. -->
+    <string name="setup_browser_passkey_prompted">%1$s asked for a passkey. Passkeys can\'t be used in the in-app sign-in, so sign in through your browser instead.</string>
+    <!-- Advice on Android about the browser sign-in. -->
+    <string name="setup_browser_android_note">Browser sign-in is meant for passkeys; without one, the in-app sign-in is the safer choice.</string>
+    <!-- Explains the redirect address. %1$s is the provider name. -->
+    <string name="setup_browser_redirect">Your browser returns to Vicu at the address below. Add it once as a redirect URL (callback URL) of the Vikunja client in %1$s:</string>
+    <!-- Label of the clipboard entry that holds the redirect address. -->
+    <string name="setup_redirect_clip_label">Redirect URL</string>
+    <!-- Button that copies the redirect address. -->
+    <string name="setup_copy">Copy</string>
+    <!-- The copy button right after copying. -->
+    <string name="setup_copied">Copied</string>
+    <!-- Button that signs in through the browser with a provider. %1$s is the provider name. -->
+    <string name="setup_browser_continue_with">Continue in browser with %1$s</string>
+    <!-- Button that signs in through the browser. -->
+    <string name="setup_browser_continue">Continue in browser</string>
+    <!-- Button that goes back to the in-app sign-in. -->
+    <string name="setup_use_web_view">Use the in-app sign-in instead</string>
+    <!-- Heading of the SSO two-factor step. -->
+    <string name="setup_two_factor_title">Two-Factor Authentication</string>
+    <!-- Hint under that heading. -->
+    <string name="setup_two_factor_hint">Enter the 6-digit code from your authenticator app, then complete SSO once more.</string>
+    <!-- Label of the two-factor code field. -->
+    <string name="setup_two_factor_code">Two-Factor Code</string>
+    <!-- Button that continues SSO after the code. -->
+    <string name="setup_continue_sso">Continue with SSO</string>
+    <!-- Heading of the API token step, and the label of its field. -->
+    <string name="setup_api_token">API Token</string>
+    <!-- Hint under the API token heading. -->
+    <string name="setup_api_token_hint">Paste an API token from your Vikunja settings.</string>
+    <!-- Button that signs in with the API token. -->
+    <string name="setup_connect">Connect</string>
+    <!-- Shown while the SSO sign-in finishes. -->
+    <string name="setup_completing">Completing sign-in...</string>
+    <!-- Heading of the Inbox choice step. -->
+    <string name="setup_select_inbox">Select Inbox Project</string>
+    <!-- Hint under that heading. -->
+    <string name="setup_select_inbox_hint">Choose which project to use as your Inbox.</string>
+    <!-- Button that finishes setup. -->
+    <string name="setup_complete">Complete Setup</string>
+    <!-- Error: the server could not be reached. %1$s is the reason. -->
+    <string name="setup_error_connect">Could not connect to server: %1$s</string>
+    <!-- Error: the server is older than 2.4.0. %1$s is the version it reports. -->
+    <string name="setup_error_version">Could not connect to server: Vikunja 2.4.0 or newer is required (server reports %1$s)</string>
+    <!-- Error: the server is older than 2.4.0 and does not report a version. -->
+    <string name="setup_error_version_unknown">Could not connect to server: Vikunja 2.4.0 or newer is required (server reports an unknown version)</string>
+    <!-- Error: the SSO sign-in could not start. %1$s is the reason. -->
+    <string name="setup_error_oidc_start">Failed to start OIDC: %1$s</string>
+    <!-- Error: the authenticator code is not 6 digits. -->
+    <string name="setup_error_totp_incomplete">Enter the 6-digit code from your authenticator app</string>
+    <!-- Error: the code was refused. -->
+    <string name="setup_error_code_refused">That code was not accepted</string>
+    <!-- Error: username or password is empty. -->
+    <string name="setup_error_credentials">Please enter username and password</string>
+    <!-- Error: the API token is empty. -->
+    <string name="setup_error_token_empty">Please enter an API token</string>
+    <!-- Error: the account could not be verified. %1$s is the reason. -->
+    <string name="setup_error_verify">Could not verify your account: %1$s</string>
+    <!-- Error: the API token was refused. %1$s is the reason. -->
+    <string name="setup_error_invalid_token">Invalid API token: %1$s</string>
+    <!-- Error: signing in failed after verification. %1$s is the reason. -->
+    <string name="setup_error_sign_in">Sign-in failed: %1$s</string>
+    <!-- Error: the projects could not be fetched. %1$s is the reason. -->
+    <string name="setup_error_projects">Failed to fetch projects: %1$s</string>
+
+
+    <!-- Guided sessions and the weekly review -->
+    <!-- Title of the guided session over the Inbox. -->
+    <string name="guided_title_inbox">Sort the Inbox</string>
+    <!-- Title of the guided session over overdue tasks. -->
+    <string name="guided_title_overdue">Sort out overdue</string>
+    <!-- Title of the guided session over tasks that waited a long time. -->
+    <string name="guided_title_waiting">Waiting a long time</string>
+    <!-- How far along a session is: card %1$d of %2$d. -->
+    <string name="guided_progress">%1$d of %2$d</string>
+    <!-- End of a session that had nothing to sort. -->
+    <string name="guided_sort_none_title">Nothing to sort</string>
+    <!-- End of a session that sorted its cards. -->
+    <string name="guided_sort_done_title">All done</string>
+    <!-- Summary when a session had nothing to show. -->
+    <string name="guided_sort_none_summary">There is nothing here right now.</string>
+    <!-- Summary after Undo all. -->
+    <string name="guided_everything_back">Everything is back as it was</string>
+    <!-- Title of the question before deleting a task. %1$s is the task title. -->
+    <string name="guided_delete_title">Delete \"%1$s\"?</string>
+    <!-- Body of that question. -->
+    <string name="guided_delete_text">Deleting cannot be undone.</string>
+    <!-- Label of the title field on a card. -->
+    <string name="guided_field_title">Title</string>
+    <!-- Heading above the date choices of a card. -->
+    <string name="guided_field_when">When</string>
+    <!-- Heading above the project choice of a card. -->
+    <string name="guided_field_project">Project</string>
+    <!-- Button under every card that leaves it as it is and goes on. -->
+    <string name="guided_skip">Skip</string>
+    <!-- Choice chip that opens the date picker. -->
+    <string name="guided_pick_date">Pick a date</string>
+    <!-- Choice chip that clears the date. -->
+    <string name="guided_no_date">No date</string>
+    <!-- Project chip when no project is shown. -->
+    <string name="guided_choose_project">Choose a project</string>
+    <!-- Suggestion line: the model thinks the task is done. -->
+    <string name="guided_suggest_done">Looks done already</string>
+    <!-- The same with its reason. %1$s is the reason. -->
+    <string name="guided_suggest_done_reason">Looks done already: %1$s</string>
+    <!-- Suggestion line: the model thinks the task can be deleted. -->
+    <string name="guided_suggest_delete">Looks like it can go</string>
+    <!-- The same with its reason. %1$s is the reason. -->
+    <string name="guided_suggest_delete_reason">Looks like it can go: %1$s</string>
+    <!-- Suggestion line: the model would leave the task. %1$s is the reason. -->
+    <string name="guided_suggest_leave">Fine as it is: %1$s</string>
+    <!-- Shown while a suggestion is on its way. -->
+    <string name="guided_suggest_waiting">Getting a suggestion</string>
+    <!-- Accessibility label of the sparkle before a suggestion. -->
+    <string name="guided_suggestion">Suggestion</string>
+    <!-- Accessibility label of the sparkle before the model's pick. -->
+    <string name="guided_suggested">Suggested</string>
+    <!-- Button that puts back everything a session changed. -->
+    <string name="guided_undo_all">Undo all</string>
+    <!-- Message: a card change was not saved. %1$s is the task title. -->
+    <string name="guided_could_not_change">Could not change \"%1$s\"</string>
+    <!-- Message: a task could not be completed. %1$s is the task title. -->
+    <string name="guided_could_not_complete">Could not complete \"%1$s\"</string>
+    <!-- Message: a task could not be deleted. %1$s is the task title. -->
+    <string name="guided_could_not_delete">Could not delete \"%1$s\"</string>
+    <!-- Message: the model gave no suggestions. %1$s is the reason. -->
+    <string name="guided_no_suggestions">No suggestions: %1$s</string>
+    <!-- Message: the model gave no suggestions and said nothing. -->
+    <string name="guided_no_suggestions_silent">No suggestions: the model did not answer.</string>
+    <!-- Title of the project review session. -->
+    <string name="guided_review_title">Review projects</string>
+    <!-- Button that marks the project reviewed and goes on. -->
+    <string name="guided_review_mark">Mark reviewed</string>
+    <!-- End of a review with nothing to review. -->
+    <string name="guided_review_none_title">Nothing to review</string>
+    <!-- End of a review. -->
+    <string name="guided_review_done_title">Review done</string>
+    <!-- Summary of a review with nothing to review. -->
+    <string name="guided_review_none_summary">No project is due for review.</string>
+    <!-- Line under a project name: when it was last reviewed. %1$s is how long ago, such as 3 weeks ago. -->
+    <string name="guided_reviewed_ago">Reviewed %1$s</string>
+    <!-- Line under a project name: it was never reviewed. -->
+    <string name="guided_not_reviewed_yet">Not reviewed yet</string>
+    <!-- Heading above Keep and Archive. -->
+    <string name="guided_still_working">Still working on it?</string>
+    <!-- Heading above the untouched tasks. %1$d is the number of days. -->
+    <string name="guided_untouched_heading">Untouched for %1$d+ days</string>
+    <!-- Detail of an untouched task. The quantity is the number of days. -->
+    <plurals name="guided_untouched_days">
+        <item quantity="one">Untouched for %1$d day</item>
+        <item quantity="other">Untouched for %1$d days</item>
+    </plurals>
+    <!-- Heading above the next step of a project. -->
+    <string name="guided_next_step">Next step</string>
+    <!-- Shown when a project has no open task. -->
+    <string name="guided_no_open_task">No open task yet.</string>
+    <!-- Name of a task whose title is gone. -->
+    <string name="guided_task_fallback">A task</string>
+    <!-- Accessibility label of the button that gives a task a date. %1$s is the title. -->
+    <string name="guided_give_date">Give %1$s a date</string>
+    <!-- Accessibility label of the button that completes a task. %1$s is the title. -->
+    <string name="guided_complete_named">Complete %1$s</string>
+    <!-- Accessibility label of the button that deletes a task. %1$s is the title. -->
+    <string name="guided_delete_named">Delete %1$s</string>
+    <!-- Placeholder of the new next step field. -->
+    <string name="guided_new_task_hint">Or name a new task</string>
+    <!-- Note on an untouched task that was given a date. -->
+    <string name="guided_note_scheduled">Scheduled</string>
+    <!-- Note on an untouched task whose date was cleared. -->
+    <string name="guided_note_no_date">No date now</string>
+    <!-- Note on an untouched task that was completed. -->
+    <string name="guided_note_completed">Completed</string>
+    <!-- Note on an untouched task that was deleted. -->
+    <string name="guided_note_deleted">Deleted</string>
+    <!-- Message after adding a next step. %1$s is the task, %2$s the project. -->
+    <string name="guided_added_task">Added \"%1$s\" to %2$s</string>
+    <!-- Message: a next step could not be added. %1$s is the title. -->
+    <string name="guided_could_not_add">Could not add \"%1$s\"</string>
+    <!-- Review summary: projects marked reviewed. %1$d is how many. -->
+    <string name="guided_summary_reviewed">%1$d reviewed</string>
+    <!-- Review summary: projects archived. %1$d is how many. -->
+    <string name="guided_summary_archived">%1$d archived</string>
+    <!-- Review summary: tasks added. The quantity is how many. -->
+    <plurals name="guided_summary_added">
+        <item quantity="one">%1$d task added</item>
+        <item quantity="other">%1$d tasks added</item>
+    </plurals>
+    <!-- Review summary line. %1$s lists what happened, such as 3 reviewed, 1 archived. -->
+    <string name="guided_summary_projects">Projects: %1$s</string>
+    <!-- Review summary when no project was reviewed. -->
+    <string name="guided_summary_no_projects">No project was reviewed</string>
+    <!-- Review summary line about tasks. %1$s is what happened to them. -->
+    <string name="guided_summary_tasks">Tasks: %1$s</string>
+    <!-- Group heading of the weekly review: steps that clear things. -->
+    <string name="guided_group_clear">Get clear</string>
+    <!-- Group heading of the weekly review: steps that look ahead creatively. -->
+    <string name="guided_group_creative">Get creative</string>
+    <!-- Group heading of the weekly review: steps that bring things up to date. -->
+    <string name="guided_group_current">Get current</string>
+    <!-- Button that finishes the weekly review. -->
+    <string name="guided_weekly_finish">Finish</string>
+    <!-- Button that opens the next weekly review step. %1$s is the step's title. -->
+    <string name="guided_weekly_next">Next: %1$s</string>
+    <!-- End of the weekly review, and the message after Finish. -->
+    <string name="guided_weekly_done_title">Weekly review done</string>
+    <!-- Summary at the end of the weekly review. %1$d steps done of %2$d. -->
+    <string name="guided_weekly_done_summary">%1$d of %2$d steps done. Ask will offer the next one in a week.</string>
+    <!-- Under the weekly review title: when it was last done. %1$s is how long ago. -->
+    <string name="guided_last_done">Last done %1$s</string>
+    <!-- Under the weekly review title: never done. -->
+    <string name="guided_not_done_yet">Not done yet</string>
+    <!-- Detail of the brain dump step. -->
+    <string name="guided_step_mind">Talk or type out whatever is on your mind</string>
+    <!-- Detail of a step with nothing in it. -->
+    <string name="guided_step_nothing">Nothing here</string>
+    <!-- Detail of the look back step. The quantity is how many tasks. -->
+    <plurals name="guided_step_done">
+        <item quantity="one">%1$d completed this week</item>
+        <item quantity="other">%1$d completed this week</item>
+    </plurals>
+    <!-- Detail of the look ahead step. %1$d tasks, %2$d days. -->
+    <plurals name="guided_step_upcoming">
+        <item quantity="one">%1$d due in the next %2$d days</item>
+        <item quantity="other">%1$d due in the next %2$d days</item>
+    </plurals>
+    <!-- Detail of the project review step. -->
+    <plurals name="guided_step_projects">
+        <item quantity="one">%1$d project due</item>
+        <item quantity="other">%1$d projects due</item>
+    </plurals>
+    <!-- Detail of a step with tasks. -->
+    <plurals name="guided_step_tasks">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
+    <!-- Accessibility label of the circle of a step that is not done. -->
+    <string name="guided_step_not_done">Not done</string>
 </resources>

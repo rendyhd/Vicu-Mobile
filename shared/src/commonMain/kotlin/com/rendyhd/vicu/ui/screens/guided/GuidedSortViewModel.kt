@@ -24,6 +24,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.guided_could_not_change
+import com.rendyhd.vicu.resources.guided_could_not_complete
+import com.rendyhd.vicu.resources.guided_could_not_delete
+import com.rendyhd.vicu.resources.guided_everything_back
+import com.rendyhd.vicu.resources.guided_no_suggestions
+import com.rendyhd.vicu.resources.guided_no_suggestions_silent
 
 /** A project the card can move a task to, with its path. */
 data class GuidedProject(val id: Long, val path: String)
@@ -50,7 +58,8 @@ data class GuidedSortUiState(
     val busy: Boolean = false,
     val canGoBack: Boolean = false,
     val finished: Boolean = false,
-    val summary: String = "",
+    /** What the session did: the contract's counts line (English, pinned), or that Undo all put it back. */
+    val summary: UiText = UiText.Raw(""),
     val canUndo: Boolean = false,
 ) {
     fun pathOf(projectId: Long): String = projects.firstOrNull { it.id == projectId }?.path.orEmpty()
@@ -186,7 +195,7 @@ class GuidedSortViewModel(
                 throw e
             } catch (e: Exception) {
                 // Said once; the session goes on without suggestions (9.4).
-                if (suggestionsOn) messages.post("No suggestions: " + (e.message ?: "the model did not answer."))
+                if (suggestionsOn) messages.post(e.message?.let { UiText.Res(Res.string.guided_no_suggestions, it) } ?: UiText.Res(Res.string.guided_no_suggestions_silent))
                 suggestionsOn = false
             } finally {
                 waiting -= batch
@@ -219,7 +228,7 @@ class GuidedSortViewModel(
         val task = state.task ?: return
         val change = state.draft.changeOf(task) ?: return skip()
         act(task) {
-            if (writer.write(change)) log.changed(change, dayClock.day.value.zone) else messages.post("Could not change \"${task.title}\"")
+            if (writer.write(change)) log.changed(change, dayClock.day.value.zone) else messages.post(UiText.Res(Res.string.guided_could_not_change, task.title))
         }
     }
 
@@ -231,12 +240,12 @@ class GuidedSortViewModel(
 
     fun complete() {
         val task = _uiState.value.task ?: return
-        act(task) { if (writer.complete(task)) log.completed(task) else messages.post("Could not complete \"${task.title}\"") }
+        act(task) { if (writer.complete(task)) log.completed(task) else messages.post(UiText.Res(Res.string.guided_could_not_complete, task.title)) }
     }
 
     fun delete() {
         val task = _uiState.value.task ?: return
-        act(task) { if (writer.delete(task)) log.deleted(task) else messages.post("Could not delete \"${task.title}\"") }
+        act(task) { if (writer.delete(task)) log.deleted(task) else messages.post(UiText.Res(Res.string.guided_could_not_delete, task.title)) }
     }
 
     /** The previous card that is still there, as it is now. */
@@ -263,7 +272,7 @@ class GuidedSortViewModel(
     private fun finish() {
         progress.finished(queue.id)
         _uiState.update {
-            it.copy(finished = true, task = null, summary = log.counts().text, canUndo = log.all.any { e -> !e.deleted })
+            it.copy(finished = true, task = null, summary = UiText.Raw(log.counts().text), canUndo = log.all.any { e -> !e.deleted })
         }
     }
 
@@ -274,7 +283,7 @@ class GuidedSortViewModel(
         viewModelScope.launch {
             writing.withLock { writer.undo(log) }
             log.clear()
-            _uiState.update { it.copy(busy = false, canUndo = false, summary = "Everything is back as it was") }
+            _uiState.update { it.copy(busy = false, canUndo = false, summary = UiText.Res(Res.string.guided_everything_back)) }
         }
     }
 

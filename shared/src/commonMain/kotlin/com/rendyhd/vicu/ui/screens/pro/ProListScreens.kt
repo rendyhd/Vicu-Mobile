@@ -87,6 +87,38 @@ import com.rendyhd.vicu.util.pro.AvailabilityView
 import com.rendyhd.vicu.util.pro.ProScreens
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_open
+import com.rendyhd.vicu.resources.common_share
+import com.rendyhd.vicu.resources.pro_flagged
+import com.rendyhd.vicu.resources.pro_flagged_empty_subtitle
+import com.rendyhd.vicu.resources.pro_flagged_empty_title
+import com.rendyhd.vicu.resources.pro_label_this_is_person
+import com.rendyhd.vicu.resources.pro_off_notice
+import com.rendyhd.vicu.resources.pro_off_settings
+import com.rendyhd.vicu.resources.pro_people_add
+import com.rendyhd.vicu.resources.pro_people_counts
+import com.rendyhd.vicu.resources.pro_people_empty
+import com.rendyhd.vicu.resources.pro_people_overdue
+import com.rendyhd.vicu.resources.pro_people_title
+import com.rendyhd.vicu.resources.pro_person_fallback
+import com.rendyhd.vicu.resources.pro_person_from
+import com.rendyhd.vicu.resources.pro_person_next_one_to_one
+import com.rendyhd.vicu.resources.pro_person_not_marked
+import com.rendyhd.vicu.resources.pro_person_recap
+import com.rendyhd.vicu.resources.pro_person_share_agenda
+import com.rendyhd.vicu.resources.pro_person_to_confirm
+import com.rendyhd.vicu.resources.pro_person_you_owe
+import com.rendyhd.vicu.resources.pro_recap_last_30
+import com.rendyhd.vicu.resources.pro_recap_last_7
+import com.rendyhd.vicu.resources.pro_recap_their_words
+import com.rendyhd.vicu.resources.pro_recap_today
+import com.rendyhd.vicu.resources.pro_recap_what_i_owe
+import com.rendyhd.vicu.resources.pro_waiting_empty_subtitle
+import com.rendyhd.vicu.resources.pro_waiting_empty_title
+import com.rendyhd.vicu.resources.pro_waiting_open
+import com.rendyhd.vicu.resources.pro_waiting_title
 
 /** The frame of a Pro screen: the top bar, the error snackbar and one list. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -141,12 +173,12 @@ private fun ProOffNotice(onOpenSettings: () -> Unit, modifier: Modifier = Modifi
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            "This is part of Pro, which is off on this device.",
+            stringResource(Res.string.pro_off_notice),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        TextButton(onClick = onOpenSettings) { Text("Pro settings") }
+        TextButton(onClick = onOpenSettings) { Text(stringResource(Res.string.pro_off_settings)) }
     }
 }
 
@@ -183,7 +215,7 @@ fun FlaggedScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val held by viewModel.completedIds.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
-    ProScreenScaffold("Flagged", onOpenDrawer, onNavigateToSearch, error, viewModel::clearError) {
+    ProScreenScaffold(stringResource(Res.string.pro_flagged), onOpenDrawer, onNavigateToSearch, error, viewModel::clearError) {
         if (!state.on) {
             item(key = "off") { ProOffNotice(onOpenSettings) }
         } else {
@@ -192,8 +224,8 @@ fun FlaggedScreen(
                 item(key = "empty") {
                     EmptyState(
                         icon = ProIcons.FLAGGED,
-                        title = "Nothing flagged",
-                        subtitle = "Flag a task in its editor, or type !flag when you add it",
+                        title = stringResource(Res.string.pro_flagged_empty_title),
+                        subtitle = stringResource(Res.string.pro_flagged_empty_subtitle),
                     )
                 }
             }
@@ -233,15 +265,15 @@ fun WaitingOnScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val held by viewModel.completedIds.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
-    ProScreenScaffold("Waiting on", onOpenDrawer, onNavigateToSearch, error, viewModel::clearError) {
+    ProScreenScaffold(stringResource(Res.string.pro_waiting_title), onOpenDrawer, onNavigateToSearch, error, viewModel::clearError) {
         if (!state.on) {
             item(key = "off") { ProOffNotice(onOpenSettings) }
         } else if (state.groups.isEmpty()) {
             item(key = "empty") {
                 EmptyState(
                     icon = ProIcons.WAITING_ON,
-                    title = "Nothing to wait for",
-                    subtitle = "Type “Jan: send the deck” to note what someone promised you",
+                    title = stringResource(Res.string.pro_waiting_empty_title),
+                    subtitle = stringResource(Res.string.pro_waiting_empty_subtitle),
                 )
             }
         } else {
@@ -249,10 +281,10 @@ fun WaitingOnScreen(
                 val groupKey = group.person ?: 0L
                 item(key = "group_$groupKey", contentType = "header") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { SectionHeader(title = group.name, count = group.tasks.size) }
+                        Box(Modifier.weight(1f)) { SectionHeader(title = group.name.text(), count = group.tasks.size) }
                         if (group.person != null) {
                             TextButton(onClick = { onOpenPerson(group.person) }, modifier = Modifier.padding(end = 8.dp)) {
-                                Text("Open ${group.name}")
+                                Text(stringResource(Res.string.pro_waiting_open, group.name.text()))
                             }
                         }
                     }
@@ -279,7 +311,7 @@ fun PeopleScreen(
     val rows = remember(world) { ProScreens.peopleRows(world.people, world.open, world::promiseFor, world.today, world.zone) }
     // A group's label (contract 21.16) is never offered as a person.
     val candidates = remember(world) { world.labels.filter { !world.isPerson(it.id) && !world.isGroup(it.id) }.sortedBy { it.title.lowercase() } }
-    ProScreenScaffold("People", onOpenDrawer, onNavigateToSearch) {
+    ProScreenScaffold(stringResource(Res.string.pro_people_title), onOpenDrawer, onNavigateToSearch) {
         if (!world.promisesOn) {
             item(key = "off") { ProOffNotice(onOpenSettings) }
             return@ProScreenScaffold
@@ -287,7 +319,7 @@ fun PeopleScreen(
         if (rows.isEmpty()) {
             item(key = "empty") {
                 Text(
-                    "No people yet. A person is a label: add one below, or open a label and choose This is a person.",
+                    stringResource(Res.string.pro_people_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
@@ -299,7 +331,7 @@ fun PeopleScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    .clickable(role = Role.Button, onClickLabel = "Open") { onOpenPerson(row.id) }
+                    .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.common_open)) { onOpenPerson(row.id) }
                     .padding(start = 4.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -314,12 +346,12 @@ fun PeopleScreen(
                 )
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        "${row.theirs} from them, ${row.mine} from you",
+                        stringResource(Res.string.pro_people_counts, row.theirs, row.mine),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (row.overdue > 0) {
-                        Text("${row.overdue} overdue", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(Res.string.pro_people_overdue, row.overdue), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
@@ -329,7 +361,7 @@ fun PeopleScreen(
             item(key = "add_person") {
                 var open by remember { mutableStateOf(false) }
                 Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
-                    OutlinedButton(onClick = { open = true }) { Text("Add a person") }
+                    OutlinedButton(onClick = { open = true }) { Text(stringResource(Res.string.pro_people_add)) }
                     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                         candidates.forEach { label ->
                             DropdownMenuItem(
@@ -388,7 +420,10 @@ fun PersonScreen(
     val held by viewModel.completedIds.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     var recapOpen by rememberSaveable { mutableStateOf(false) }
-    val name = state.label?.title ?: "Person"
+    val name = state.label?.title ?: stringResource(Res.string.pro_person_fallback)
+    val fromTitle = stringResource(Res.string.pro_person_from, name)
+    val oweTitle = stringResource(Res.string.pro_person_you_owe, name)
+    val confirmTitle = stringResource(Res.string.pro_person_to_confirm)
     ProScreenScaffold(name, onOpenDrawer, onNavigateToSearch, error, viewModel::clearError) {
         when {
             !state.on -> item(key = "off") { ProOffNotice(onOpenSettings) }
@@ -399,11 +434,11 @@ fun PersonScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        "This label is not marked as a person.",
+                        stringResource(Res.string.pro_person_not_marked),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    TextButton(onClick = viewModel::markAsPerson) { Text("This is a person") }
+                    TextButton(onClick = viewModel::markAsPerson) { Text(stringResource(Res.string.pro_label_this_is_person)) }
                 }
             }
             else -> {
@@ -426,29 +461,29 @@ fun PersonScreen(
                             OutlinedButton(onClick = viewModel::shareAgenda) {
                                 Icon(Icons.Outlined.Share, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Share agenda")
+                                Text(stringResource(Res.string.pro_person_share_agenda))
                             }
                             OutlinedButton(onClick = { recapOpen = true }) {
                                 Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Recap")
+                                Text(stringResource(Res.string.pro_person_recap))
                             }
                         }
                     }
                 }
                 item(key = "agenda_header", contentType = "header") {
-                    SectionHeader(title = "Next 1:1", count = state.agenda.items.size)
+                    SectionHeader(title = stringResource(Res.string.pro_person_next_one_to_one), count = state.agenda.items.size)
                 }
                 items(state.agenda.items, key = { "agenda_$it" }) { line ->
                     Text(
-                        "- $line",
+                        "- $line", // i18n-ignore: a list dash before the agenda line, which util/pro writes in English
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
                     )
                 }
-                personSection("theirs", "From $name", state.sections.theirs, held, viewModel, onTaskClick)
-                personSection("mine", "You owe $name", state.sections.mine, held, viewModel, onTaskClick)
-                personSection("confirm", "To confirm", state.sections.confirm, held, viewModel, onTaskClick)
+                personSection("theirs", fromTitle, state.sections.theirs, held, viewModel, onTaskClick)
+                personSection("mine", oweTitle, state.sections.mine, held, viewModel, onTaskClick)
+                personSection("confirm", confirmTitle, state.sections.confirm, held, viewModel, onTaskClick)
                 item(key = "topics_header", contentType = "header") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
@@ -543,15 +578,19 @@ private fun RecapSheet(viewModel: PersonViewModel, onDismiss: () -> Unit) {
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Recap", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(stringResource(Res.string.pro_person_recap), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(1 to "Today", 7 to "Last 7 days", 30 to "Last 30 days").forEach { (value, label) ->
+                listOf(
+                    1 to stringResource(Res.string.pro_recap_today),
+                    7 to stringResource(Res.string.pro_recap_last_7),
+                    30 to stringResource(Res.string.pro_recap_last_30),
+                ).forEach { (value, label) ->
                     FilterChip(selected = days == value, onClick = { days = value }, label = { Text(label) })
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = includeMine, onClick = { includeMine = !includeMine }, label = { Text("What I owe") })
-                FilterChip(selected = includeQuotes, onClick = { includeQuotes = !includeQuotes }, label = { Text("Their words") })
+                FilterChip(selected = includeMine, onClick = { includeMine = !includeMine }, label = { Text(stringResource(Res.string.pro_recap_what_i_owe)) })
+                FilterChip(selected = includeQuotes, onClick = { includeQuotes = !includeQuotes }, label = { Text(stringResource(Res.string.pro_recap_their_words)) })
             }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -561,12 +600,12 @@ private fun RecapSheet(viewModel: PersonViewModel, onDismiss: () -> Unit) {
                 Text(recap.text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
                 Spacer(Modifier.weight(1f))
                 Button(onClick = {
                     viewModel.shareRecap(recap)
                     onDismiss()
-                }) { Text("Share") }
+                }) { Text(stringResource(Res.string.common_share)) }
             }
         }
     }

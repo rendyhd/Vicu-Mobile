@@ -27,9 +27,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.NonCancellable
+import org.jetbrains.compose.resources.StringResource
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.setup_error_code_refused
+import com.rendyhd.vicu.resources.setup_error_connect
+import com.rendyhd.vicu.resources.setup_error_credentials
+import com.rendyhd.vicu.resources.setup_error_invalid_token
+import com.rendyhd.vicu.resources.setup_error_oidc_start
+import com.rendyhd.vicu.resources.setup_error_projects
+import com.rendyhd.vicu.resources.setup_error_sign_in
+import com.rendyhd.vicu.resources.setup_error_token_empty
+import com.rendyhd.vicu.resources.setup_error_totp_incomplete
+import com.rendyhd.vicu.resources.setup_error_verify
+import com.rendyhd.vicu.resources.setup_error_version
+import com.rendyhd.vicu.resources.setup_error_version_unknown
 
 enum class SetupStep {
     ServerUrl,
@@ -48,7 +63,7 @@ data class SetupUiState(
     /** Empty on a fresh install (the field then shows Vikunja Cloud as its hint); the stored URL on re-authentication. */
     val serverUrl: String = "",
     val isLoading: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val localAuthEnabled: Boolean = false,
     val oidcProviders: List<OidcProviderDto> = emptyList(),
     val username: String = "",
@@ -84,6 +99,9 @@ data class SetupUiState(
 }
 
 data class DiscardPrompt(val unsyncedChanges: Int)
+
+/** The server answered, but it is older than Vicu needs; [version] is what it reported (maybe blank). */
+private class UnsupportedServerVersion(val version: String) : IllegalStateException()
 
 class SetupViewModel(
     private val apiService: VikunjaApiService,
@@ -151,11 +169,7 @@ class SetupViewModel(
                 val normalized = normalizeServerAddress(url)
                 baseUrlHolder.baseUrl = normalized
                 val info = apiService.getServerInfo()
-                if (!isSupportedVikunjaVersion(info.version)) {
-                    throw IllegalStateException(
-                        "Vikunja 2.4.0 or newer is required (server reports ${info.version.ifBlank { "an unknown version" }})",
-                    )
-                }
+                if (!isSupportedVikunjaVersion(info.version)) throw UnsupportedServerVersion(info.version)
                 authManager.storeServerIsV2(true)
                 _uiState.update {
                     it.copy(
@@ -171,9 +185,16 @@ class SetupViewModel(
             } catch (e: Exception) {
                 Logger.e(TAG, "Server discovery failed", e)
                 baseUrlHolder.baseUrl = ""
-                _uiState.update {
-                    it.copy(isLoading = false, error = "Could not connect to server: ${e.message}")
+                val error = if (e is UnsupportedServerVersion) {
+                    if (e.version.isBlank()) {
+                        UiText.Res(Res.string.setup_error_version_unknown)
+                    } else {
+                        UiText.Res(Res.string.setup_error_version, e.version)
+                    }
+                } else {
+                    UiText.Res(Res.string.setup_error_connect, e.message.orEmpty())
                 }
+                _uiState.update { it.copy(isLoading = false, error = error) }
             }
         }
     }
@@ -223,7 +244,7 @@ class SetupViewModel(
             _uiState.update { it.copy(step = SetupStep.OidcInProgress, error = null) }
             oidcHandler.prepareAuthParams(provider, state.serverUrl, state.oidcMode)
         } catch (e: Exception) {
-            _uiState.update { it.copy(error = "Failed to start OIDC: ${e.message}", step = oidcStartStep(it)) }
+            _uiState.update { it.copy(error = UiText.Res(Res.string.setup_error_oidc_start, e.message.orEmpty()), step = oidcStartStep(it)) }
             null
         }
     }
@@ -234,7 +255,7 @@ class SetupViewModel(
 
     fun retryOidcWithTotp(): OidcHandler.AuthParams? {
         if (!isTotpPasscodeComplete(_uiState.value.totpPasscode)) {
-            _uiState.update { it.copy(error = "Enter the 6-digit code from your authenticator app") }
+            _uiState.update { it.copy(error = UiText.Res(Res.string.setup_error_totp_incomplete)) }
             return null
         }
         return getOidcAuthParams()
@@ -255,7 +276,7 @@ class SetupViewModel(
                 is OidcResult.Success -> verifyAndSignIn(
                     serverUrl = url,
                     token = result.token,
-                    failurePrefix = "Could not verify your account",
+                    failure = Res.string.setup_error_verify,
                     createBackupToken = true,
                 ) {
                     authManager.onLoginSuccess(result.token, "oidc", url, provider.key, result.refreshToken)
@@ -266,14 +287,14 @@ class SetupViewModel(
                             isLoading = false,
                             step = SetupStep.OidcTotp,
                             totpPasscode = "",
-                            error = if (totpPasscode == null) null else result.message ?: "That code was not accepted",
+                            error = if (totpPasscode == null) null else result.message?.let { UiText.Raw(it) } ?: UiText.Res(Res.string.setup_error_code_refused),
                         )
                     }
                 }
                 is OidcResult.PasskeyUnavailable -> showOidcBrowser(provider, passkeyPrompted = true)
                 is OidcResult.Error -> {
                     _uiState.update {
-                        it.copy(isLoading = false, error = result.message, step = oidcStartStep(it))
+                        it.copy(isLoading = false, error = UiText.Raw(result.message), step = oidcStartStep(it))
                     }
                 }
             }
@@ -283,11 +304,11 @@ class SetupViewModel(
     fun submitPasswordLogin() {
         val state = _uiState.value
         if (state.username.isBlank() || state.password.isBlank()) {
-            _uiState.update { it.copy(error = "Please enter username and password") }
+            _uiState.update { it.copy(error = UiText.Res(Res.string.setup_error_credentials)) }
             return
         }
         if (state.showTotpField && !isTotpPasscodeComplete(state.totpPasscode)) {
-            _uiState.update { it.copy(error = "Enter the 6-digit code from your authenticator app") }
+            _uiState.update { it.copy(error = UiText.Res(Res.string.setup_error_totp_incomplete)) }
             return
         }
 
@@ -298,7 +319,7 @@ class SetupViewModel(
                 is PasswordLoginResult.Success -> verifyAndSignIn(
                     serverUrl = state.serverUrl,
                     token = result.token,
-                    failurePrefix = "Could not verify your account",
+                    failure = Res.string.setup_error_verify,
                     createBackupToken = true,
                 ) {
                     authManager.onLoginSuccess(result.token, "password", state.serverUrl, refreshToken = result.refreshToken)
@@ -307,7 +328,7 @@ class SetupViewModel(
                     _uiState.update { it.copy(isLoading = false, showTotpField = true, error = null) }
                 }
                 is PasswordLoginResult.Error -> {
-                    _uiState.update { it.copy(isLoading = false, error = result.message) }
+                    _uiState.update { it.copy(isLoading = false, error = UiText.Raw(result.message)) }
                 }
             }
         }
@@ -316,7 +337,7 @@ class SetupViewModel(
     fun submitApiToken() {
         val token = _uiState.value.apiToken.trim()
         if (token.isBlank()) {
-            _uiState.update { it.copy(error = "Please enter an API token") }
+            _uiState.update { it.copy(error = UiText.Res(Res.string.setup_error_token_empty)) }
             return
         }
 
@@ -329,7 +350,7 @@ class SetupViewModel(
             verifyAndSignIn(
                 serverUrl = serverUrl,
                 token = token,
-                failurePrefix = "Invalid API token",
+                failure = Res.string.setup_error_invalid_token,
                 createBackupToken = false,
             ) {
                 authManager.onApiTokenLogin(token, serverUrl)
@@ -348,7 +369,7 @@ class SetupViewModel(
     private suspend fun verifyAndSignIn(
         serverUrl: String,
         token: String,
-        failurePrefix: String,
+        failure: StringResource,
         createBackupToken: Boolean,
         storeCredentials: suspend () -> Unit,
     ) {
@@ -358,7 +379,7 @@ class SetupViewModel(
             throw e
         } catch (e: Exception) {
             Logger.e(TAG, "Could not verify the account", e)
-            _uiState.update { it.copy(isLoading = false, error = "$failurePrefix: ${e.message}") }
+            _uiState.update { it.copy(isLoading = false, error = UiText.Res(failure, e.message.orEmpty())) }
             return
         }
 
@@ -413,7 +434,7 @@ class SetupViewModel(
             throw e
         } catch (e: Exception) {
             Logger.e(TAG, "Sign-in failed after verification", e)
-            _uiState.update { it.copy(isLoading = false, error = "Sign-in failed: ${e.message}") }
+            _uiState.update { it.copy(isLoading = false, error = UiText.Res(Res.string.setup_error_sign_in, e.message.orEmpty())) }
             return
         }
         _uiState.update { it.copy(password = "", totpPasscode = "", apiToken = "") }
@@ -504,7 +525,7 @@ class SetupViewModel(
                 )
             }
         } catch (e: Exception) {
-            _uiState.update { it.copy(isLoading = false, error = "Failed to fetch projects: ${e.message}") }
+            _uiState.update { it.copy(isLoading = false, error = UiText.Res(Res.string.setup_error_projects, e.message.orEmpty())) }
         }
     }
 

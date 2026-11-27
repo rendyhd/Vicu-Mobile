@@ -6,8 +6,21 @@ import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Routine
 import com.rendyhd.vicu.domain.model.User
 import com.rendyhd.vicu.domain.model.toCollabUser
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.util.Collaboration
 import com.rendyhd.vicu.util.Permission
+import com.rendyhd.vicu.resources.routines_delete_project_note_many
+import com.rendyhd.vicu.resources.routines_delete_project_note_one
+import com.rendyhd.vicu.resources.routines_done_by
+import com.rendyhd.vicu.resources.routines_done_by_you
+import com.rendyhd.vicu.resources.routines_shared
+import com.rendyhd.vicu.resources.routines_shared_by
+import com.rendyhd.vicu.resources.routines_shared_with_many
+import com.rendyhd.vicu.resources.routines_shared_with_one
+import com.rendyhd.vicu.resources.routines_shared_with_you
+import com.rendyhd.vicu.resources.routines_skipped_by
+import com.rendyhd.vicu.resources.routines_skipped_by_you
 
 /** A project a routine can be shared through, with everyone who can see it. */
 data class ShareProjectOption(
@@ -33,13 +46,6 @@ data class SharePersonOption(
  */
 object RoutineSharing {
 
-    const val EXPLANATION =
-        "A shared routine is kept in a project you share with that person, so everyone in that project can see it " +
-            "and tick it off. Only people you already share a project with are listed; to share with someone else, " +
-            "share a project with them first, in Vicu or in Vikunja. Deleting that project deletes the routine and its " +
-            "history for everyone, and if you lose access to the project, you lose the routine."
-
-    const val ARCHIVE_PROJECT_NOTE = "Shared routines in it can't be ticked off until it is restored."
 
     /** The projects a routine can be shared through: shared with someone, active, and writable for you. */
     fun eligibleProjects(state: CollabState, projects: List<Project>): List<ShareProjectOption> =
@@ -86,23 +92,24 @@ object RoutineSharing {
     fun canWrite(routine: Routine, state: CollabState): Boolean = state.access(routine.projectId).canWrite
 
     /** "Shared with Maya", "Shared with Maya and Sam", "Shared with Maya, Sam and Lee"; the others only. */
-    fun sharedWithText(members: List<User>, me: Long?): String {
+    fun sharedWithText(members: List<User>, me: Long?): UiText {
         val names = members.filter { it.id != me }.map { Collaboration.displayName(it.toCollabUser()) }
         return when (names.size) {
-            0 -> "Shared"
-            1 -> "Shared with ${names[0]}"
-            else -> "Shared with ${names.dropLast(1).joinToString(", ")} and ${names.last()}"
+            0 -> UiText.Res(Res.string.routines_shared)
+            1 -> UiText.Res(Res.string.routines_shared_with_one, names[0])
+            else -> UiText.Res(Res.string.routines_shared_with_many, names.dropLast(1).joinToString(", "), names.last())
         }
     }
 
     /** "Shared by Maya": the owner's name, from the people of the routine's project. */
-    fun sharedByText(routine: Routine, state: CollabState): String {
+    fun sharedByText(routine: Routine, state: CollabState): UiText {
         val owner = state.access(routine.projectId).members.firstOrNull { it.id == routine.ownerId }
-        return owner?.let { "Shared by ${Collaboration.displayName(it.toCollabUser())}" } ?: "Shared with you"
+        return owner?.let { UiText.Res(Res.string.routines_shared_by, Collaboration.displayName(it.toCollabUser())) }
+            ?: UiText.Res(Res.string.routines_shared_with_you)
     }
 
     /** The card's line: "Shared with Maya" for the owner, "Shared by Maya" for a member; null when private. */
-    fun cardText(routine: Routine, state: CollabState): String? = when {
+    fun cardText(routine: Routine, state: CollabState): UiText? = when {
         !isShared(routine, state) -> null
         isOwn(routine, state.me) -> sharedWithText(state.access(routine.projectId).members, state.me)
         else -> sharedByText(routine, state)
@@ -114,21 +121,20 @@ object RoutineSharing {
         status: OccurrenceStatus,
         loggedByUserId: Long?,
         state: CollabState,
-    ): String? {
+    ): UiText? {
         if (loggedByUserId == null || !isShared(routine, state)) return null
-        val verb = when (status) {
-            OccurrenceStatus.COMPLETED -> "Done"
-            OccurrenceStatus.SKIPPED -> "Skipped"
+        val completed = when (status) {
+            OccurrenceStatus.COMPLETED -> true
+            OccurrenceStatus.SKIPPED -> false
             else -> return null
         }
-        val name = if (loggedByUserId == state.me) {
-            "you"
-        } else {
-            state.access(routine.projectId).members.firstOrNull { it.id == loggedByUserId }
-                ?.let { Collaboration.displayName(it.toCollabUser()) }
-                ?: return null
+        if (loggedByUserId == state.me) {
+            return UiText.Res(if (completed) Res.string.routines_done_by_you else Res.string.routines_skipped_by_you)
         }
-        return "$verb by $name"
+        val name = state.access(routine.projectId).members.firstOrNull { it.id == loggedByUserId }
+            ?.let { Collaboration.displayName(it.toCollabUser()) }
+            ?: return null
+        return UiText.Res(if (completed) Res.string.routines_done_by else Res.string.routines_skipped_by, name)
     }
 
     /**
@@ -142,14 +148,13 @@ object RoutineSharing {
      * What the delete confirmation of a project adds when it holds shared routines:
      * `It also holds the shared routine "Feed the cat". ...`; null when it holds none.
      */
-    fun deleteProjectNote(routineNames: List<String>): String? {
+    fun deleteProjectNote(routineNames: List<String>): UiText? {
         if (routineNames.isEmpty()) return null
         val quoted = routineNames.map { "\"$it\"" }
         return if (quoted.size == 1) {
-            "It also holds the shared routine ${quoted[0]}. Deleting the project deletes the routine and its history for everyone."
+            UiText.Res(Res.string.routines_delete_project_note_one, quoted[0])
         } else {
-            "It also holds the shared routines ${quoted.dropLast(1).joinToString(", ")} and ${quoted.last()}. " +
-                "Deleting the project deletes the routines and their history for everyone."
+            UiText.Res(Res.string.routines_delete_project_note_many, quoted.dropLast(1).joinToString(", "), quoted.last())
         }
     }
 }

@@ -50,6 +50,25 @@ import com.rendyhd.vicu.util.GridDay
 import com.rendyhd.vicu.util.RoutineTrend
 import com.rendyhd.vicu.util.RoutineTrend.DayState
 import kotlinx.datetime.LocalDate
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_done
+import com.rendyhd.vicu.resources.routines_day_done
+import com.rendyhd.vicu.resources.routines_day_missed
+import com.rendyhd.vicu.resources.routines_day_open
+import com.rendyhd.vicu.resources.routines_day_part
+import com.rendyhd.vicu.resources.routines_day_skipped
+import com.rendyhd.vicu.resources.routines_history_nothing_scheduled
+import com.rendyhd.vicu.resources.routines_history_still_to_come
+import com.rendyhd.vicu.resources.routines_skipped
+import com.rendyhd.vicu.resources.routines_status_done
+import com.rendyhd.vicu.resources.routines_status_not_logged
+import com.rendyhd.vicu.resources.routines_status_todo
+import com.rendyhd.vicu.resources.routines_this_week
+import com.rendyhd.vicu.resources.routines_weeks_ago
+import com.rendyhd.vicu.resources.routines_weeks_spoken
+import com.rendyhd.vicu.resources.routines_weeks_spoken_this_week
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A routine's history (docs/cross-app-semantics-v1.md, section 6.11): the summary line, a month
@@ -69,6 +88,7 @@ internal fun RoutineHistoryDialog(
     }
     var picked by remember { mutableStateOf(today) }
     val tint = routineTint(routine.definition)
+    val stateWords = DayState.entries.associateWith { dayStateWords(it) }
     Dialog(onDismissRequest = onDismiss) {
         Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
             Column(modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)) {
@@ -86,7 +106,7 @@ internal fun RoutineHistoryDialog(
                         selected = picked,
                         onSelect = { picked = it },
                         modifier = Modifier.padding(horizontal = 8.dp),
-                        dayNote = { date -> dayStateWords(trend.state(date)) },
+                        dayNote = { date -> stateWords[trend.state(date)] },
                     ) { day, isSelected, isToday ->
                         TrendDay(day, trend.state(day.date), isSelected, isToday, tint)
                     }
@@ -95,19 +115,20 @@ internal fun RoutineHistoryDialog(
                         WeekBars(weeks, tint, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                     }
                 }
-                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End).padding(end = 12.dp)) { Text("Done") }
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End).padding(end = 12.dp)) { Text(stringResource(Res.string.common_done)) }
             }
         }
     }
 }
 
 /** What a screen reader says after the date; null for a day that holds nothing. */
+@Composable
 private fun dayStateWords(state: DayState): String? = when (state) {
-    DayState.DONE -> "done"
-    DayState.PART -> "partly done"
-    DayState.SKIPPED -> "skipped"
-    DayState.MISSED -> "not logged"
-    DayState.OPEN -> "to do"
+    DayState.DONE -> stringResource(Res.string.routines_day_done)
+    DayState.PART -> stringResource(Res.string.routines_day_part)
+    DayState.SKIPPED -> stringResource(Res.string.routines_day_skipped)
+    DayState.MISSED -> stringResource(Res.string.routines_day_missed)
+    DayState.OPEN -> stringResource(Res.string.routines_day_open)
     DayState.NONE -> null
 }
 
@@ -179,7 +200,7 @@ private fun PickedDay(routine: Routine, trend: RoutineTrend, date: LocalDate, to
         )
         if (occurrences.isEmpty()) {
             Text(
-                if (date > today) "Still to come" else "Nothing scheduled",
+                stringResource(if (date > today) Res.string.routines_history_still_to_come else Res.string.routines_history_nothing_scheduled),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -194,13 +215,15 @@ private fun PickedDay(routine: Routine, trend: RoutineTrend, date: LocalDate, to
                 )
                 Text(
                     // "Done by Maya" on a shared routine, else the plain status.
-                    occurrence.record?.let { RoutineSharing.loggedText(routine, it.status, it.loggedByUserId, collab.state) }
-                        ?: when (occurrence.status) {
-                            OccurrenceStatus.COMPLETED -> "Done"
-                            OccurrenceStatus.SKIPPED -> "Skipped"
-                            OccurrenceStatus.NOT_LOGGED -> "Not logged"
-                            OccurrenceStatus.PENDING -> "To do"
-                        },
+                    occurrence.record?.let { RoutineSharing.loggedText(routine, it.status, it.loggedByUserId, collab.state) }?.text()
+                        ?: stringResource(
+                            when (occurrence.status) {
+                                OccurrenceStatus.COMPLETED -> Res.string.routines_status_done
+                                OccurrenceStatus.SKIPPED -> Res.string.routines_skipped
+                                OccurrenceStatus.NOT_LOGGED -> Res.string.routines_status_not_logged
+                                OccurrenceStatus.PENDING -> Res.string.routines_status_todo
+                            },
+                        ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -213,7 +236,11 @@ private fun PickedDay(routine: Routine, trend: RoutineTrend, date: LocalDate, to
 private fun WeekBars(weeks: List<RoutineTrend.Tally>, tint: Color, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val last = weeks.lastOrNull()
-    val spoken = "Last ${weeks.size} weeks" + if (last != null && last.expected > 0) ". This week ${last.done} of ${last.expected}" else ""
+    val spoken = if (last != null && last.expected > 0) {
+        stringResource(Res.string.routines_weeks_spoken_this_week, weeks.size, last.done, last.expected)
+    } else {
+        stringResource(Res.string.routines_weeks_spoken, weeks.size)
+    }
     Column(modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = spoken }) {
         Row(
             modifier = Modifier.fillMaxWidth().height(32.dp).clearAndSetSemantics { },
@@ -238,12 +265,12 @@ private fun WeekBars(weeks: List<RoutineTrend.Tally>, tint: Color, modifier: Mod
         }
         Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clearAndSetSemantics { }) {
             Text(
-                "${weeks.size} weeks ago",
+                stringResource(Res.string.routines_weeks_ago, weeks.size),
                 style = MaterialTheme.typography.labelSmall,
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            Text("This week", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            Text(stringResource(Res.string.routines_this_week), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
         }
     }
 }

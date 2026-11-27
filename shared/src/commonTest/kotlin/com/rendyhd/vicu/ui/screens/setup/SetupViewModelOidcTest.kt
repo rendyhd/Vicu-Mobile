@@ -4,6 +4,7 @@ import com.rendyhd.vicu.auth.LoginHarness
 import com.rendyhd.vicu.auth.OidcBrowserSignIn
 import com.rendyhd.vicu.auth.OidcHandler
 import com.rendyhd.vicu.auth.OidcSignInMode
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.auth.PasswordLoginHandler
 import com.rendyhd.vicu.data.remote.api.OidcProviderDto
 import com.rendyhd.vicu.worker.awaitUntil
@@ -94,7 +95,7 @@ class SetupViewModelOidcTest {
         vm.handleOidcCallback(null, null, "access_denied")
         awaitUntil { vm.uiState.value.step == SetupStep.OidcBrowser }
 
-        assertEquals("OIDC error: access_denied", vm.uiState.value.error)
+        assertEquals(UiText.Raw("OIDC error: access_denied"), vm.uiState.value.error)
         assertFalse(vm.uiState.value.passkeyPrompted, "chosen by the user, not after a passkey prompt")
         h.close()
     }
