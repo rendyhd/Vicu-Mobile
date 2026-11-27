@@ -1,5 +1,14 @@
 package com.rendyhd.vicu.ui.screens.project
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.category_move_to
+import com.rendyhd.vicu.resources.common_archive
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.project_menu_add_subproject
+import com.rendyhd.vicu.resources.project_menu_edit
+import com.rendyhd.vicu.resources.project_menu_mark_reviewed
+import com.rendyhd.vicu.resources.project_menu_set_inbox
+import com.rendyhd.vicu.resources.shared_sort_tasks
 import androidx.lifecycle.SavedStateHandle
 import com.rendyhd.vicu.data.local.BehaviorPrefsStore
 import com.rendyhd.vicu.data.local.ProjectSectionPrefsStore
@@ -69,7 +78,16 @@ class ProjectViewModelMenuTest {
             menu.entries(),
         )
         assertEquals(
-            listOf("Sort tasks", "Edit project", "Add subproject", "Move to category", "Set as Inbox", "Mark reviewed", "Archive", "Delete"),
+            listOf(
+                Res.string.shared_sort_tasks,
+                Res.string.project_menu_edit,
+                Res.string.project_menu_add_subproject,
+                Res.string.category_move_to,
+                Res.string.project_menu_set_inbox,
+                Res.string.project_menu_mark_reviewed,
+                Res.string.common_archive,
+                Res.string.common_delete,
+            ),
             menu.entries().map { it.label },
         )
         assertTrue(ProjectMenuEntry.DELETE.destructive)

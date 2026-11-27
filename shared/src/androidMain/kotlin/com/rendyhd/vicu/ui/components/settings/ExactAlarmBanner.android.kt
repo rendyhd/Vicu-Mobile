@@ -24,6 +24,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.app_exact_alarm_message
+import com.rendyhd.vicu.resources.app_exact_alarm_title
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Banner shown in Settings when exact-alarm permission is missing on Android 12+.
@@ -75,12 +79,12 @@ actual fun ExactAlarmBanner() {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Exact reminders are off",
+                text = stringResource(Res.string.app_exact_alarm_title),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )
             Text(
-                text = "Without permission, reminders may fire late. Tap to allow exact alarms.",
+                text = stringResource(Res.string.app_exact_alarm_message),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )

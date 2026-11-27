@@ -51,6 +51,7 @@ import com.rendyhd.vicu.ai.dictation.CheckedProject
 import com.rendyhd.vicu.ai.dictation.DictationChecks
 import com.rendyhd.vicu.ai.dictation.DictationContext
 import com.rendyhd.vicu.ai.dictation.DraftLabel
+import com.rendyhd.vicu.ai.dictation.DraftRepeat
 import com.rendyhd.vicu.ai.dictation.DroppedField
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
@@ -60,6 +61,47 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.assistant_add_notes
+import com.rendyhd.vicu.resources.assistant_date_next_week
+import com.rendyhd.vicu.resources.assistant_date_tomorrow
+import com.rendyhd.vicu.resources.assistant_dropped_other
+import com.rendyhd.vicu.resources.assistant_dropped_parent
+import com.rendyhd.vicu.resources.assistant_dropped_place
+import com.rendyhd.vicu.resources.assistant_dropped_priority
+import com.rendyhd.vicu.resources.assistant_dropped_project_title
+import com.rendyhd.vicu.resources.assistant_dropped_projects
+import com.rendyhd.vicu.resources.assistant_dropped_reminder
+import com.rendyhd.vicu.resources.assistant_dropped_repeat
+import com.rendyhd.vicu.resources.assistant_dropped_tasks
+import com.rendyhd.vicu.resources.assistant_dropped_title
+import com.rendyhd.vicu.resources.assistant_dropped_when
+import com.rendyhd.vicu.resources.assistant_no_date
+import com.rendyhd.vicu.resources.assistant_place_arrive
+import com.rendyhd.vicu.resources.assistant_place_leave
+import com.rendyhd.vicu.resources.assistant_place_unknown
+import com.rendyhd.vicu.resources.assistant_priority
+import com.rendyhd.vicu.resources.assistant_priority_high
+import com.rendyhd.vicu.resources.assistant_priority_low
+import com.rendyhd.vicu.resources.assistant_priority_medium
+import com.rendyhd.vicu.resources.assistant_priority_none
+import com.rendyhd.vicu.resources.assistant_priority_urgent
+import com.rendyhd.vicu.resources.assistant_project_new
+import com.rendyhd.vicu.resources.assistant_remind_at
+import com.rendyhd.vicu.resources.assistant_remind_days
+import com.rendyhd.vicu.resources.assistant_remind_due
+import com.rendyhd.vicu.resources.assistant_remind_hours
+import com.rendyhd.vicu.resources.assistant_remind_minutes
+import com.rendyhd.vicu.resources.assistant_remove_draft
+import com.rendyhd.vicu.resources.assistant_repeat_day
+import com.rendyhd.vicu.resources.assistant_repeat_month
+import com.rendyhd.vicu.resources.assistant_repeat_week
+import com.rendyhd.vicu.resources.assistant_repeat_year
+import com.rendyhd.vicu.resources.common_remove
+import com.rendyhd.vicu.resources.nav_inbox
+import com.rendyhd.vicu.resources.nav_today
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** A dashed outline: a field Vicu or the model was not sure of (section 4.3). */
 fun Modifier.dashedOutline(color: Color, active: Boolean): Modifier =
@@ -76,18 +118,22 @@ fun Modifier.dashedOutline(color: Color, active: Boolean): Modifier =
     }
 
 /** Why a field was left empty, in words for the card; [brainDump] for a brain dump's limits (section 4.8.3). */
+@Composable
 fun droppedText(d: DroppedField, brainDump: Boolean = false): String = when (d.field) {
-    "when" -> "Did not understand the date “${d.value.toString().trim('"')}”"
-    "priority" -> "Left out the priority"
-    "repeat" -> "Left out the repeat"
-    "reminder" -> "Left out the reminder"
-    "place" -> "No saved place matches"
-    "title" -> "Skipped a task without a title"
-    "task" -> "More than ${if (brainDump) AiContract.limits.brainDumpTasksMax else AiContract.limits.draftsMax} tasks: the rest were left out"
-    "project" -> "More than ${AiContract.limits.brainDumpProjectsMax} new projects: the rest were left out"
-    "project_title" -> "Skipped a new project without a name"
-    "parent" -> "Its parent project was not found, so it goes at the top level"
-    else -> "Left out ${d.field}"
+    "when" -> stringResource(Res.string.assistant_dropped_when, d.value.toString().trim('"'))
+    "priority" -> stringResource(Res.string.assistant_dropped_priority)
+    "repeat" -> stringResource(Res.string.assistant_dropped_repeat)
+    "reminder" -> stringResource(Res.string.assistant_dropped_reminder)
+    "place" -> stringResource(Res.string.assistant_dropped_place)
+    "title" -> stringResource(Res.string.assistant_dropped_title)
+    "task" -> stringResource(
+        Res.string.assistant_dropped_tasks,
+        if (brainDump) AiContract.limits.brainDumpTasksMax else AiContract.limits.draftsMax,
+    )
+    "project" -> stringResource(Res.string.assistant_dropped_projects, AiContract.limits.brainDumpProjectsMax)
+    "project_title" -> stringResource(Res.string.assistant_dropped_project_title)
+    "parent" -> stringResource(Res.string.assistant_dropped_parent)
+    else -> stringResource(Res.string.assistant_dropped_other, d.field)
 }
 
 /**
@@ -142,7 +188,7 @@ fun DraftCard(
                     }
                 }
                 if (onRemove != null) {
-                    IconButton(onClick = onRemove) { Icon(Icons.Outlined.Close, contentDescription = "Remove “${draft.title}”") }
+                    IconButton(onClick = onRemove) { Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.assistant_remove_draft, draft.title)) }
                 }
             }
             DraftNotes(
@@ -167,7 +213,7 @@ fun DraftCard(
                 PriorityChip(draft, editable, "priority" in guessed, "priority" in changed, onChange)
                 draft.repeat?.let { r ->
                     DraftChip(
-                        text = if (r.every == 1) "Every ${r.unit}" else "Every ${r.every} ${r.unit}s",
+                        text = repeatText(r),
                         guessed = "repeat" in guessed,
                         changed = "repeat" in changed,
                         onClick = if (editable) ({ onChange(draft.copy(repeat = null)) }) else null,
@@ -175,15 +221,23 @@ fun DraftCard(
                     )
                 }
                 draft.reminder?.let { r ->
-                    val text = r.beforeDueMinutes?.let { m -> if (m == 0) "Remind at due time" else "Remind ${minutesText(m)} before" }
-                        ?: r.at?.let { at -> "Remind " + DateDisplay.midSentence(DateDisplay.format(DateContext.CHIP, at, LocalClockDay.current.date, false, LocalDateFormat.current)) }
+                    val text = r.beforeDueMinutes?.let { m -> reminderBeforeText(m) }
+                        ?: r.at?.let { at ->
+                            stringResource(
+                                Res.string.assistant_remind_at,
+                                DateDisplay.midSentence(DateDisplay.format(DateContext.CHIP, at, LocalClockDay.current.date, false, LocalDateFormat.current)),
+                            )
+                        }
                         ?: ""
                     DraftChip(text, "reminder" in guessed, "reminder" in changed, if (editable) ({ onChange(draft.copy(reminder = null)) }) else null, editable)
                 }
                 draft.place?.let { p ->
-                    val name = context?.places?.firstOrNull { it.id == p.placeId }?.name ?: "a place"
+                    val name = context?.places?.firstOrNull { it.id == p.placeId }?.name ?: stringResource(Res.string.assistant_place_unknown)
                     DraftChip(
-                        text = (if (p.trigger == "leave") "When I leave " else "When I arrive at ") + name,
+                        text = stringResource(
+                            if (p.trigger == "leave") Res.string.assistant_place_leave else Res.string.assistant_place_arrive,
+                            name,
+                        ),
                         guessed = "place" in guessed,
                         changed = "place" in changed,
                         onClick = if (editable) ({ onChange(draft.copy(place = null)) }) else null,
@@ -194,7 +248,7 @@ fun DraftCard(
             if (draft.subtasks.isNotEmpty()) {
                 Column(Modifier.padding(start = 4.dp, top = 4.dp).dashedOutline(outline, "subtasks" in guessed)) {
                     for (step in draft.subtasks) {
-                        Text("• $step", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 1.dp))
+                        Text("• $step", /* i18n-ignore: a bullet and the step's own words */ style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 1.dp))
                     }
                 }
             }
@@ -232,7 +286,7 @@ private fun DraftNotes(notes: String, editable: Boolean, guessed: Boolean, chang
     }
     var adding by remember { mutableStateOf(false) }
     if (notes.isEmpty() && !adding) {
-        TextButton(onClick = { adding = true }) { Text("Add notes") }
+        TextButton(onClick = { adding = true }) { Text(stringResource(Res.string.assistant_add_notes)) }
         return
     }
     val focus = remember { FocusRequester() }
@@ -241,7 +295,7 @@ private fun DraftNotes(notes: String, editable: Boolean, guessed: Boolean, chang
         value = notes,
         onValueChange = onChange,
         textStyle = MaterialTheme.typography.bodySmall,
-        placeholder = { Text("Add notes", style = MaterialTheme.typography.bodySmall) },
+        placeholder = { Text(stringResource(Res.string.assistant_add_notes), style = MaterialTheme.typography.bodySmall) },
         maxLines = NOTES_MAX_LINES,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         colors = TextFieldDefaults.colors(
@@ -262,10 +316,25 @@ private fun DraftNotes(notes: String, editable: Boolean, guessed: Boolean, chang
 
 private const val NOTES_MAX_LINES = 6
 
-private fun minutesText(minutes: Int): String = when {
-    minutes % 1440 == 0 -> (minutes / 1440).let { if (it == 1) "1 day" else "$it days" }
-    minutes % 60 == 0 -> (minutes / 60).let { if (it == 1) "1 hour" else "$it hours" }
-    else -> "$minutes min"
+/** "Every day", "Every 2 weeks". */
+@Composable
+private fun repeatText(r: DraftRepeat): String {
+    val id = when (r.unit) {
+        "week" -> Res.plurals.assistant_repeat_week
+        "month" -> Res.plurals.assistant_repeat_month
+        "year" -> Res.plurals.assistant_repeat_year
+        else -> Res.plurals.assistant_repeat_day
+    }
+    return pluralStringResource(id, r.every, r.every)
+}
+
+/** "Remind at due time", "Remind 2 hours before". */
+@Composable
+private fun reminderBeforeText(minutes: Int): String = when {
+    minutes == 0 -> stringResource(Res.string.assistant_remind_due)
+    minutes % 1440 == 0 -> (minutes / 1440).let { pluralStringResource(Res.plurals.assistant_remind_days, it, it) }
+    minutes % 60 == 0 -> (minutes / 60).let { pluralStringResource(Res.plurals.assistant_remind_hours, it, it) }
+    else -> pluralStringResource(Res.plurals.assistant_remind_minutes, minutes, minutes)
 }
 
 @Composable
@@ -274,7 +343,7 @@ internal fun DraftChip(text: String, guessed: Boolean, changed: Boolean, onClick
         onClick = { onClick?.invoke() },
         enabled = true,
         label = { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        trailingIcon = if (trailingClose && onClick != null) ({ Icon(Icons.Outlined.Close, contentDescription = "Remove", modifier = Modifier.size(16.dp)) }) else null,
+        trailingIcon = if (trailingClose && onClick != null) ({ Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.common_remove), modifier = Modifier.size(16.dp)) }) else null,
         colors = if (changed) AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.secondaryContainer) else AssistChipDefaults.assistChipColors(),
         modifier = Modifier.dashedOutline(MaterialTheme.colorScheme.tertiary, guessed),
     )
@@ -292,7 +361,7 @@ private fun DueChip(
     val day = LocalClockDay.current
     val format = LocalDateFormat.current
     var open by remember { mutableStateOf(false) }
-    val text = draft.due?.let { DateDisplay.format(DateContext.CHIP, it, day.date, !draft.dueHasTime, format) } ?: "No date"
+    val text = draft.due?.let { DateDisplay.format(DateContext.CHIP, it, day.date, !draft.dueHasTime, format) } ?: stringResource(Res.string.assistant_no_date)
     Box {
         DraftChip(text, guessed, changed, onDueClick ?: if (editable) ({ open = true }) else null)
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -314,10 +383,10 @@ private fun DueChip(
                     onClick = { pick(date) },
                 )
             }
-            quickChoice("Today", day.date)
-            quickChoice("Tomorrow", day.date.plus(1, DateTimeUnit.DAY))
-            quickChoice("Next week", com.rendyhd.vicu.util.DueDates.nextWeekDay(day.date, day.weekStart))
-            DropdownMenuItem(text = { Text("No date") }, onClick = { pick(null) })
+            quickChoice(stringResource(Res.string.nav_today), day.date)
+            quickChoice(stringResource(Res.string.assistant_date_tomorrow), day.date.plus(1, DateTimeUnit.DAY))
+            quickChoice(stringResource(Res.string.assistant_date_next_week), com.rendyhd.vicu.util.DueDates.nextWeekDay(day.date, day.weekStart))
+            DropdownMenuItem(text = { Text(stringResource(Res.string.assistant_no_date)) }, onClick = { pick(null) })
         }
     }
 }
@@ -333,15 +402,15 @@ private fun ProjectChip(
     onChange: (CheckedDraft) -> Unit,
 ) {
     val projects = context?.projects.orEmpty()
-    val name = draft.projectRef?.let { ref -> newProjects.firstOrNull { it.ref == ref }?.let { it.title + " (new)" } }
+    val name = draft.projectRef?.let { ref -> newProjects.firstOrNull { it.ref == ref }?.let { stringResource(Res.string.assistant_project_new, it.title) } }
         ?: projects.firstOrNull { it.id == draft.projectId }?.path
-        ?: "Inbox"
+        ?: stringResource(Res.string.nav_inbox)
     var open by remember { mutableStateOf(false) }
     Box {
         DraftChip(name, guessed, changed, if (editable && (projects.isNotEmpty() || newProjects.isNotEmpty())) ({ open = true }) else null)
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for (p in newProjects) {
-                DropdownMenuItem(text = { Text(p.title + " (new)") }, onClick = {
+                DropdownMenuItem(text = { Text(stringResource(Res.string.assistant_project_new, p.title)) }, onClick = {
                     open = false
                     onChange(draft.copy(projectRef = p.ref, guessed = draft.guessed - "project"))
                 })
@@ -360,9 +429,15 @@ private fun ProjectChip(
 private fun PriorityChip(draft: CheckedDraft, editable: Boolean, guessed: Boolean, changed: Boolean, onChange: (CheckedDraft) -> Unit) {
     if (draft.priority == null && !editable) return
     var open by remember { mutableStateOf(false) }
-    val names = listOf("No priority", "Low", "Medium", "High", "Urgent")
+    val names = listOf(
+        stringResource(Res.string.assistant_priority_none),
+        stringResource(Res.string.assistant_priority_low),
+        stringResource(Res.string.assistant_priority_medium),
+        stringResource(Res.string.assistant_priority_high),
+        stringResource(Res.string.assistant_priority_urgent),
+    )
     Box {
-        DraftChip(if (draft.priority == null) "Priority" else names[draft.priority], guessed, changed, if (editable) ({ open = true }) else null)
+        DraftChip(if (draft.priority == null) stringResource(Res.string.assistant_priority) else names[draft.priority], guessed, changed, if (editable) ({ open = true }) else null)
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             names.forEachIndexed { value, label ->
                 DropdownMenuItem(text = { Text(label) }, onClick = {

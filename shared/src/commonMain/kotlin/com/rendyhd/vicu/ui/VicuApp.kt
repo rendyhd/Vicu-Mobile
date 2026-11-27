@@ -205,6 +205,19 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.app_share_make_tasks
+import com.rendyhd.vicu.resources.app_share_message
+import com.rendyhd.vicu.resources.app_share_one_task
+import com.rendyhd.vicu.resources.app_share_title
+import com.rendyhd.vicu.resources.app_task_gone_schedule
+import com.rendyhd.vicu.resources.common_open
+import com.rendyhd.vicu.resources.nav_anytime
+import com.rendyhd.vicu.resources.nav_inbox
+import com.rendyhd.vicu.resources.nav_plan
+import com.rendyhd.vicu.resources.nav_today
+import com.rendyhd.vicu.resources.nav_upcoming
 
 /**
  * What an app message leaves free at the + button's side: the button (56 dp) and its 16 dp from the
@@ -245,7 +258,7 @@ private fun SnackbarWithOpen(data: SnackbarData, onOpen: () -> Unit) {
                         data.dismiss()
                         onOpen()
                     },
-                ) { Text("Open") }
+                ) { Text(stringResource(Res.string.common_open)) }
                 data.visuals.actionLabel?.let { label ->
                     TextButton(colors = buttons, onClick = data::performAction) { Text(label) }
                 }
@@ -257,7 +270,7 @@ private fun SnackbarWithOpen(data: SnackbarData, onOpen: () -> Unit) {
 }
 
 internal data class BottomNavItem(
-    val label: String,
+    val label: UiText,
     val icon: ImageVector,
     val route: Any,
     val routeName: String,
@@ -289,28 +302,28 @@ internal fun resolveBottomBarItems(
 ): List<BottomNavItem> {
     fun identity(of: SmartListIdentity) = of.takeIf { smartListColors }
     val items = mutableListOf(
-        BottomNavItem("Inbox", SmartListIdentity.INBOX.icon, InboxRoute, "InboxRoute", identity = identity(SmartListIdentity.INBOX)),
+        BottomNavItem(UiText.Res(Res.string.nav_inbox), SmartListIdentity.INBOX.icon, InboxRoute, "InboxRoute", identity = identity(SmartListIdentity.INBOX)),
     )
     for (slot in slots) {
         val item = when (slot.type) {
             BottomBarSlotType.TODAY -> BottomNavItem(
-                "Today", IconRegistry.resolveIcon(slot), TodayRoute, "TodayRoute",
+                UiText.Res(Res.string.nav_today), IconRegistry.resolveIcon(slot), TodayRoute, "TodayRoute",
                 identity = identity(SmartListIdentity.TODAY),
             )
             BottomBarSlotType.PLAN -> {
                 // Off means no Plan entry (contract 16.9); the slot comes back when it is turned on.
                 if (!plannerEnabled) continue
                 BottomNavItem(
-                    "Plan", IconRegistry.resolveIcon(slot), PlanRoute, "PlanRoute",
+                    UiText.Res(Res.string.nav_plan), IconRegistry.resolveIcon(slot), PlanRoute, "PlanRoute",
                     identity = identity(SmartListIdentity.PLAN),
                 )
             }
             BottomBarSlotType.UPCOMING -> BottomNavItem(
-                "Upcoming", IconRegistry.resolveIcon(slot), UpcomingRoute, "UpcomingRoute",
+                UiText.Res(Res.string.nav_upcoming), IconRegistry.resolveIcon(slot), UpcomingRoute, "UpcomingRoute",
                 identity = identity(SmartListIdentity.UPCOMING),
             )
             BottomBarSlotType.ANYTIME -> BottomNavItem(
-                "Anytime", IconRegistry.resolveIcon(slot), AnytimeRoute, "AnytimeRoute",
+                UiText.Res(Res.string.nav_anytime), IconRegistry.resolveIcon(slot), AnytimeRoute, "AnytimeRoute",
                 identity = identity(SmartListIdentity.ANYTIME),
             )
             BottomBarSlotType.PROJECT -> {
@@ -318,7 +331,7 @@ internal fun resolveBottomBarItems(
                 if (projectId == inboxProjectId) continue
                 val project = allProjects.find { it.id == projectId } ?: continue
                 BottomNavItem(
-                    project.title, IconRegistry.resolveIcon(slot),
+                    UiText.Raw(project.title), IconRegistry.resolveIcon(slot),
                     ProjectRoute(projectId), "ProjectRoute/$projectId",
                     isParameterized = true,
                     color = parseHexColor(slot.colorHex),
@@ -327,7 +340,7 @@ internal fun resolveBottomBarItems(
             BottomBarSlotType.CUSTOM_LIST -> {
                 val list = customLists.find { it.id == slot.referenceId } ?: continue
                 BottomNavItem(
-                    list.name, IconRegistry.resolveIcon(slot),
+                    UiText.Raw(list.name), IconRegistry.resolveIcon(slot),
                     CustomListRoute(slot.referenceId), "CustomListRoute/${slot.referenceId}",
                     isParameterized = true,
                     color = parseHexColor(slot.colorHex),
@@ -482,7 +495,7 @@ fun VicuApp(
         scope.launch {
             val current = taskRepository.getById(taskId).first()
             if (current == null) {
-                appMessages.post("Could not schedule the task: it is no longer available")
+                appMessages.post(UiText.Res(Res.string.app_task_gone_schedule))
                 return@launch
             }
             appMessages.postIfRefused(taskRepository.update(current.copy(dueDate = dueDate)), "schedule the task")
@@ -930,7 +943,7 @@ fun VicuApp(
                                     val iconSelected = currentRoute == item.routeName
                                     val scale by animateFloatAsState(
                                         targetValue = if (iconSelected) 1.15f else 1f,
-                                        label = "navIconScale",
+                                        label = "navIconScale", // i18n-ignore: an animation name
                                     )
                                     // contentDescription = null: the label Text already announces
                                     // the destination, so this avoids a double TalkBack announcement.
@@ -947,7 +960,7 @@ fun VicuApp(
                                 },
                                 label = {
                                     Text(
-                                        item.label,
+                                        item.label.text(),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -1142,8 +1155,8 @@ fun VicuApp(
         shareChoice?.let { shared ->
             AlertDialog(
                 onDismissRequest = { shareChoice = null },
-                title = { Text("Add what you shared") },
-                text = { Text("Make separate tasks from it with the assistant, or add it as one task.") },
+                title = { Text(stringResource(Res.string.app_share_title)) },
+                text = { Text(stringResource(Res.string.app_share_message)) },
                 confirmButton = {
                     Row {
                         if (!shared.hasFiles) {
@@ -1151,7 +1164,7 @@ fun VicuApp(
                                 shareChoice = null
                                 val text = listOfNotNull(shared.subject, shared.text).joinToString("\n\n")
                                 dictationController.start(text, TaskDefaults(listName = "Inbox"))
-                            }) { Text("Make tasks") }
+                            }) { Text(stringResource(Res.string.app_share_make_tasks)) }
                         }
                         // Pictures, PDFs and text become pages of notes (4.9).
                         TextButton(onClick = {
@@ -1165,7 +1178,7 @@ fun VicuApp(
                         shareChoice = null
                         pendingSharedContent = shared
                         showTaskEntrySheet = true
-                    }) { Text("One task") }
+                    }) { Text(stringResource(Res.string.app_share_one_task)) }
                 },
             )
         }

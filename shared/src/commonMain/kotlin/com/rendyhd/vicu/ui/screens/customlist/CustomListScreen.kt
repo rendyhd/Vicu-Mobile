@@ -65,6 +65,22 @@ import com.rendyhd.vicu.ui.components.shared.rememberVicuTopBarScroll
 import com.rendyhd.vicu.ui.components.task.SwipeableTaskItem
 import com.rendyhd.vicu.ui.components.task.RowView
 import com.rendyhd.vicu.ui.components.task.projectMetas
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.resources.custom_list_delete
+import com.rendyhd.vicu.resources.custom_list_delete_message
+import com.rendyhd.vicu.resources.custom_list_delete_title
+import com.rendyhd.vicu.resources.custom_list_edit
+import com.rendyhd.vicu.resources.custom_list_empty
+import com.rendyhd.vicu.resources.custom_list_empty_subtitle
+import com.rendyhd.vicu.resources.custom_list_got_it
+import com.rendyhd.vicu.resources.custom_list_imported_filter_note
+import com.rendyhd.vicu.resources.custom_list_imported_title
+import com.rendyhd.vicu.resources.custom_list_imported_view_note
+import com.rendyhd.vicu.resources.custom_list_title_fallback
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The notice an imported list shows the first time it is opened on a device (cross-app semantics
@@ -88,17 +104,19 @@ private fun ImportedListNotice(filterName: String, fromView: Boolean, onClose: (
                     modifier = Modifier.size(20.dp),
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Imported from your server", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(Res.string.custom_list_imported_title), style = MaterialTheme.typography.titleSmall)
                     Text(
-                        (if (fromView) "This list is a copy of the project view \"$filterName\". " else "This list is a copy of the saved filter \"$filterName\". ") +
-                            "Changes you make here stay in Vicu and won't update it on your server.",
+                        stringResource(
+                            if (fromView) Res.string.custom_list_imported_view_note else Res.string.custom_list_imported_filter_note,
+                            filterName,
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onClose) { Text("Got it") }
+                TextButton(onClick = onClose) { Text(stringResource(Res.string.custom_list_got_it)) }
             }
         }
     }
@@ -159,13 +177,13 @@ fun CustomListScreen(
                 )
             } else {
                 VicuTopAppBar(
-                    title = { Text(state.customList?.name ?: "List") },
+                    title = { Text(state.customList?.name ?: stringResource(Res.string.custom_list_title_fallback)) },
                     onOpenDrawer = onOpenDrawer,
                     scroll = topBarScroll,
                     onNavigateToSearch = onNavigateToSearch,
                     extraActions = {
                         IconButton(onClick = { showEditDialog = true }) {
-                            Icon(Icons.Default.Edit, contentDescription = "Edit list")
+                            Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.custom_list_edit))
                         }
                         IconButton(
                             onClick = { showDeleteConfirmation = true },
@@ -173,7 +191,7 @@ fun CustomListScreen(
                         ) {
                             Icon(
                                 Icons.Default.Delete,
-                                contentDescription = "Delete list",
+                                contentDescription = stringResource(Res.string.custom_list_delete),
                                 tint = MaterialTheme.colorScheme.error,
                             )
                         }
@@ -218,8 +236,8 @@ fun CustomListScreen(
                     item {
                         EmptyState(
                             icon = Icons.Outlined.FilterList,
-                            title = "No matching tasks",
-                            subtitle = "Try adjusting the list filters",
+                            title = stringResource(Res.string.custom_list_empty),
+                            subtitle = stringResource(Res.string.custom_list_empty_subtitle),
                         )
                     }
                 } else {
@@ -252,11 +270,12 @@ fun CustomListScreen(
         }
     }
 
+    val retryLabel = stringResource(Res.string.common_retry)
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
                 message = msg,
-                actionLabel = "Retry",
+                actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {
@@ -295,8 +314,8 @@ fun CustomListScreen(
     if (showDeleteConfirmation && state.customList != null) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirmation = false },
-            title = { Text("Delete List") },
-            text = { Text("Delete \"${state.customList!!.name}\"?") },
+            title = { Text(stringResource(Res.string.custom_list_delete_title)) },
+            text = { Text(stringResource(Res.string.custom_list_delete_message, state.customList!!.name)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -304,12 +323,12 @@ fun CustomListScreen(
                         viewModel.deleteCustomList()
                     },
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(Res.string.common_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirmation = false }) {
-                    Text("Cancel")
+                    Text(stringResource(Res.string.common_cancel))
                 }
             },
         )

@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.components.shared
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.custom_list_changed_days
+import com.rendyhd.vicu.resources.custom_list_newer_version
 import com.rendyhd.vicu.domain.model.CustomList
 import com.rendyhd.vicu.domain.model.CustomListFilter
 import com.rendyhd.vicu.domain.model.Task
@@ -89,7 +93,7 @@ class CustomListEditorTest {
     fun `the changed choices keep a value from another device selectable`() {
         assertEquals(listOf("0", "1", "3", "7", "30"), changedOptions(null).map { it.first })
         assertEquals(changedOptions(null), changedOptions(7))
-        assertEquals("14" to "In the last 14 days", changedOptions(14).last())
+        assertEquals("14" to UiText.Res(Res.string.custom_list_changed_days, 14), changedOptions(14).last())
     }
 
     @Test
@@ -97,6 +101,7 @@ class CustomListEditorTest {
         assertEquals(listOf("") + CustomListFilter.ASSIGNED_VALUES, ASSIGNED_OPTIONS.map { it.first })
         assertEquals(listOf("") + CustomListFilter.COMMENTS_VALUES, COMMENTS_OPTIONS.map { it.first })
         assertEquals(ASSIGNED_OPTIONS, withKeptValue(ASSIGNED_OPTIONS, "me"))
-        assertEquals("team" to "Set by a newer version", withKeptValue(ASSIGNED_OPTIONS, "team").last())
+        assertEquals("team" to UiText.Res(Res.string.custom_list_newer_version), withKeptValue(ASSIGNED_OPTIONS, "team").last())
+        assertEquals(SORT_BY_OPTIONS.map { it.first }, SORT_BY_CHOICES.map { it.first })
     }
 }

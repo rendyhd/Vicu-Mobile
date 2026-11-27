@@ -59,6 +59,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.taskentry_template_no_images
+import com.rendyhd.vicu.resources.taskentry_template_partial
+import com.rendyhd.vicu.resources.taskentry_template_removed
+import com.rendyhd.vicu.resources.taskentry_template_too_long
 
 
 data class TaskEntryUiState(
@@ -361,7 +368,7 @@ class TaskEntryViewModel(
     /** Stage a pasted image: append `[[image-pending:uuid]]` to description and remember the URI. */
     fun stagePendingImage(uri: String) {
         if (_uiState.value.editingTemplate != null) {
-            appMessages.post("A template can't hold images")
+            appMessages.post(UiText.Res(Res.string.taskentry_template_no_images))
             return
         }
         val uuid = randomUuid().take(8)
@@ -585,7 +592,7 @@ class TaskEntryViewModel(
             val fallback = _uiState.value.projectId.takeIf { it != 0L } ?: resolveActiveProjectId(null)
             when (val made = store.make(template, fallback)) {
                 is NetworkResult.Success -> {
-                    if (!made.data.complete) appMessages.post("Made the task, but some labels or subtasks could not be added")
+                    if (!made.data.complete) appMessages.post(UiText.Res(Res.string.taskentry_template_partial))
                     _uiState.update { it.copy(isSaving = false, madeFromTemplateId = made.data.task.id) }
                 }
                 is NetworkResult.Error -> _uiState.update { it.copy(isSaving = false, error = made.message) }
@@ -603,7 +610,7 @@ class TaskEntryViewModel(
         val store = templateStore ?: return
         viewModelScope.launch {
             store.remove(template)
-            appMessages.post("Removed \"${template.title}\"", actionLabel = "Undo") {
+            appMessages.post(UiText.Res(Res.string.taskentry_template_removed, template.title), UiText.Res(Res.string.common_undo)) {
                 viewModelScope.launch { store.put(template) }
             }
         }
@@ -675,7 +682,7 @@ class TaskEntryViewModel(
             subtasks = TaskTemplates.withSubtaskTitles(template.subtasks, state.subtasks),
         )
         viewModelScope.launch {
-            if (!store.put(edited)) appMessages.post("This template is too long to save")
+            if (!store.put(edited)) appMessages.post(UiText.Res(Res.string.taskentry_template_too_long))
         }
     }
 

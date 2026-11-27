@@ -412,6 +412,7 @@ internal fun ArchivedGroupRow(
     expanded: Boolean,
     onToggle: () -> Unit,
 ) {
+    val stateText = sectionStateDescription(expanded).text()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -421,7 +422,7 @@ internal fun ArchivedGroupRow(
                 role = Role.Button,
                 onClick = onToggle,
             )
-            .semantics { stateDescription = sectionStateDescription(expanded) }
+            .semantics { stateDescription = stateText }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

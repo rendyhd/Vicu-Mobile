@@ -47,6 +47,15 @@
     <string name="common_move_down">Move down</string>
     <!-- Screen reader label of a button that removes something. %1$s is what it removes. -->
     <string name="common_remove_named">Remove %1$s</string>
+    <!-- Button that creates the thing a dialog describes. -->
+    <string name="common_create">Create</string>
+    <string name="common_archive">Archive</string>
+    <string name="common_discard">Discard</string>
+    <string name="common_keep">Keep</string>
+    <!-- Label of a colour choice. -->
+    <string name="common_color">Color</string>
+    <string name="common_search">Search</string>
+    <string name="common_share">Share</string>
 
     <!-- The built-in lists, as the drawer names them. -->
     <string name="nav_inbox">Inbox</string>
@@ -2764,4 +2773,848 @@
     <string name="editor_title_kept_blank">A task needs a title, so the previous title was kept.</string>
     <!-- Message when the title holds only quick-add words: the old title stays. -->
     <string name="editor_title_kept_shortcuts">A title cannot be only a date, priority, project or label, so the previous title was kept.</string>
+    <!-- ===== Shared components, list screens and navigation ===== -->
+    <!-- Settings, bottom bar: title of the dialog that sets one slot. %1$d is the slot number. -->
+    <string name="shared_slot_title">Bottom Bar Slot %1$d</string>
+    <!-- Bottom bar slot dialog: label of the list of view types. -->
+    <string name="shared_slot_view_type">View type</string>
+    <!-- Bottom bar slot dialog: a view type that shows one project. -->
+    <string name="shared_slot_type_project">Project</string>
+    <!-- Bottom bar slot dialog: a view type that shows one custom list. -->
+    <string name="shared_slot_type_custom_list">Custom List</string>
+    <!-- Bottom bar slot dialog: heading above the projects. -->
+    <string name="shared_slot_select_project">Select project</string>
+    <!-- Bottom bar slot dialog: heading above the custom lists. -->
+    <string name="shared_slot_select_list">Select list</string>
+    <!-- Bottom bar slot dialog: heading above the icons. -->
+    <string name="shared_slot_choose_icon">Choose icon</string>
+    <!-- Bottom bar slot dialog: heading above the colours. -->
+    <string name="shared_slot_choose_color">Choose colour</string>
+    <!-- Title of the dialog that edits a label. -->
+    <string name="shared_label_edit_title">Edit Label</string>
+    <!-- Title of the dialog that makes a label. -->
+    <string name="shared_label_create_title">Create Label</string>
+    <!-- Title of the question before a project is archived. -->
+    <string name="shared_project_archive_title">Archive Project</string>
+    <!-- Question before a project is archived. %1$s is the project name. -->
+    <string name="shared_project_archive_message">Archive \"%1$s\"? Its tasks will be kept, but the project will disappear from normal views. You can restore it from Settings.</string>
+    <!-- Title of the question before a project is deleted. -->
+    <string name="shared_project_delete_title">Delete Project</string>
+    <!-- Question before a project is deleted. %1$s is the project name. -->
+    <string name="shared_project_delete_message">Delete \"%1$s\"? All tasks in this project will be deleted.</string>
+    <!-- Review cadence dialog: label of the field. -->
+    <string name="shared_cadence_label">Cadence in days</string>
+    <!-- Review cadence dialog: shown while the number is not valid. -->
+    <string name="shared_cadence_error">Enter a number from 1 to 365</string>
+    <!-- List editor, Due date filter: no window. -->
+    <string name="custom_list_due_all">All</string>
+    <string name="custom_list_due_overdue">Overdue</string>
+    <string name="custom_list_due_today">Today</string>
+    <string name="custom_list_due_this_week">This week</string>
+    <string name="custom_list_due_this_month">This month</string>
+    <string name="custom_list_due_has_date">Has due date</string>
+    <string name="custom_list_due_no_date">No due date</string>
+    <!-- List editor, Sort by: the field to sort on. -->
+    <string name="custom_list_sort_due_date">Due date</string>
+    <string name="custom_list_sort_start_date">Start date</string>
+    <string name="custom_list_sort_end_date">End date</string>
+    <string name="custom_list_sort_created">Created</string>
+    <string name="custom_list_sort_updated">Updated</string>
+    <string name="custom_list_sort_done_at">Completed</string>
+    <string name="custom_list_sort_priority">Priority</string>
+    <string name="custom_list_sort_percent_done">Progress</string>
+    <string name="custom_list_sort_title">Title</string>
+    <string name="custom_list_sort_done">Done</string>
+    <string name="custom_list_sort_id">Order created</string>
+    <string name="custom_list_sort_position">Position</string>
+    <!-- List editor, Order: the two directions of a date field. -->
+    <string name="custom_list_order_soonest">Soonest first</string>
+    <string name="custom_list_order_latest">Latest first</string>
+    <!-- List editor, Order: the two directions of a created or updated field. -->
+    <string name="custom_list_order_oldest">Oldest first</string>
+    <string name="custom_list_order_newest">Newest first</string>
+    <!-- List editor, Order: the two directions of the priority. -->
+    <string name="custom_list_order_lowest">Lowest first</string>
+    <string name="custom_list_order_highest">Highest first</string>
+    <!-- List editor, Order: the two directions of the progress. -->
+    <string name="custom_list_order_least_done">Least done first</string>
+    <string name="custom_list_order_most_done">Most done first</string>
+    <!-- List editor, Order: the two directions of the title. -->
+    <string name="custom_list_order_a_to_z">A to Z</string>
+    <string name="custom_list_order_z_to_a">Z to A</string>
+    <!-- List editor, Order: the two directions of done. -->
+    <string name="custom_list_order_open_first">Open first</string>
+    <string name="custom_list_order_done_first">Done first</string>
+    <!-- List editor, Order: the two directions of any other field. -->
+    <string name="custom_list_order_ascending">Ascending</string>
+    <string name="custom_list_order_descending">Descending</string>
+    <!-- List editor: a choice made in a newer version of the app that this version does not know. -->
+    <string name="custom_list_newer_version">Set by a newer version</string>
+    <!-- List editor, Changed: no condition. -->
+    <string name="custom_list_changed_any">Any time</string>
+    <!-- List editor, Changed: changed today. -->
+    <string name="custom_list_changed_today">Today</string>
+    <!-- List editor, Changed: changed in the last number of days. -->
+    <string name="custom_list_changed_days">In the last %1$d days</string>
+    <!-- List editor, Assigned and Comments: no condition. -->
+    <string name="custom_list_assigned_any">Any task</string>
+    <string name="custom_list_assigned_me">To me</string>
+    <string name="custom_list_assigned_others">To someone else</string>
+    <string name="custom_list_assigned_nobody">To nobody</string>
+    <string name="custom_list_comments_unread">Unread comments</string>
+    <string name="custom_list_comments_any">Has comments</string>
+    <!-- Title of the list editor for an existing custom list. -->
+    <string name="custom_list_edit_title">Edit List</string>
+    <!-- Title of the list editor for a new custom list. -->
+    <string name="custom_list_new_title">New List</string>
+    <!-- List editor: heading above the icons. -->
+    <string name="custom_list_icon">Icon</string>
+    <!-- List editor: heading above the project filter. -->
+    <string name="custom_list_projects">Projects</string>
+    <!-- List editor: the chosen projects are included. -->
+    <string name="custom_list_include">Include</string>
+    <!-- List editor: the chosen projects are excluded. -->
+    <string name="custom_list_exclude">Exclude</string>
+    <!-- List editor: summary of the project filter. -->
+    <string name="custom_list_projects_none_excluded">None excluded</string>
+    <!-- List editor: summary of the project filter. -->
+    <string name="custom_list_projects_all">All projects</string>
+    <!-- List editor: summary of the project filter. %1$d is how many projects. -->
+    <plurals name="custom_list_projects_excluded">
+        <item quantity="one">%1$d excluded</item>
+        <item quantity="other">%1$d excluded</item>
+    </plurals>
+    <!-- List editor: summary of the project filter. %1$d is how many projects. -->
+    <plurals name="custom_list_projects_included">
+        <item quantity="one">%1$d included</item>
+        <item quantity="other">%1$d included</item>
+    </plurals>
+    <!-- List editor: label of the due date choice. -->
+    <string name="custom_list_due_filter">Due date filter</string>
+    <!-- List editor: switch. -->
+    <string name="custom_list_include_overdue">Include overdue tasks</string>
+    <!-- List editor: label of the changed-within choice. -->
+    <string name="custom_list_changed">Changed</string>
+    <!-- List editor: heading of the section about shared projects. -->
+    <string name="custom_list_shared_heading">Shared projects</string>
+    <!-- List editor: label of the assigned choice. -->
+    <string name="custom_list_assigned">Assigned</string>
+    <!-- List editor: label of the comments choice. -->
+    <string name="custom_list_comments">Comments</string>
+    <!-- List editor: switch. -->
+    <string name="custom_list_shared_only">Only tasks in shared projects</string>
+    <!-- List editor: note under the shared projects section. -->
+    <string name="custom_list_shared_note">Assigned and unread comments only match tasks in projects someone else can see.</string>
+    <!-- List editor: label of the rule field, also read out by a screen reader. -->
+    <string name="custom_list_rule">Rule</string>
+    <!-- List editor: help under the rule field. -->
+    <string name="custom_list_rule_help">Tasks must also match this. It is written as in Vikunja\'s saved filters.</string>
+    <!-- List editor: switch under the rule field. -->
+    <string name="custom_list_rule_nulls">Include tasks without a value</string>
+    <!-- List editor: label. -->
+    <string name="custom_list_sort_by">Sort by</string>
+    <!-- List editor: label. -->
+    <string name="custom_list_order">Order</string>
+    <!-- List editor: label of the second sort field. -->
+    <string name="custom_list_then_by">Then by</string>
+    <!-- List editor: label of the second sort order. -->
+    <string name="custom_list_then_order">Then order</string>
+    <!-- List editor: heading above the label filter. -->
+    <string name="custom_list_labels">Labels</string>
+    <!-- List editor: summary of the label filter. -->
+    <string name="custom_list_labels_all">All labels</string>
+    <!-- List editor: summary of the label filter. %1$d is how many labels. -->
+    <plurals name="custom_list_labels_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <!-- List editor: heading above the project a new task goes to. -->
+    <string name="custom_list_add_to">Add tasks to</string>
+    <!-- List editor: the choice of the Inbox as the project a new task goes to. -->
+    <string name="custom_list_inbox_default">Inbox (default)</string>
+    <!-- List editor: shown when the chosen project is gone. -->
+    <string name="custom_list_project_unavailable">Unavailable project (uses Inbox)</string>
+    <!-- List editor: switch. -->
+    <string name="custom_list_include_done">Include completed</string>
+    <!-- List editor: switch. -->
+    <string name="custom_list_include_today">Include today from all projects</string>
+    <!-- List editor: note on a list imported from a project view. -->
+    <string name="custom_list_imported_view">Imported from a Vikunja project view. Changes here stay in Vicu and won\'t update the view on your server.</string>
+    <!-- List editor: note on a list imported from a saved filter. -->
+    <string name="custom_list_imported_filter">Imported from a Vikunja saved filter. Changes here stay in Vicu and won\'t update the saved filter on your server.</string>
+    <!-- Title of the dialog that edits a project. -->
+    <string name="shared_project_edit_title">Edit Project</string>
+    <!-- Title of the dialog that makes a project. -->
+    <string name="shared_project_create_title">Create Project</string>
+    <!-- Project dialog: label of the parent project choice. -->
+    <string name="shared_project_parent">Parent Project</string>
+    <!-- Project dialog: the choice of no parent project. -->
+    <string name="shared_project_top_level">None (top-level)</string>
+    <!-- Project dialog: heading above the icon choice. -->
+    <string name="shared_project_icon">Icon</string>
+    <!-- Project dialog: the folder icon choice. -->
+    <string name="shared_project_icon_folder">Folder</string>
+    <!-- Project dialog: no icon. -->
+    <string name="shared_project_icon_none">None</string>
+    <!-- Project dialog: note under the icon choice. -->
+    <string name="shared_project_icon_help">With None the name starts where the icon would be, for a name that begins with an emoji.</string>
+    <!-- Project dialog: heading of the sharing section. -->
+    <string name="shared_share_heading">Shared with</string>
+    <!-- Project dialog, sharing: text under the heading. -->
+    <string name="shared_share_intro">People you add see every task in this project. Assignees and comments appear on its tasks once it is shared. Your other projects stay private.</string>
+    <!-- Project dialog, sharing: extra note for the Inbox. -->
+    <string name="shared_share_inbox_note">This is your Inbox, which also holds Vicu’s own synced settings and lists: the people you share it with can read and change them.</string>
+    <!-- Project dialog, sharing: shown when the username matches nobody. -->
+    <string name="shared_share_no_match">No one with that username. Names and emails only match people who made themselves findable.</string>
+    <!-- Project dialog, sharing: %1$s is the reason. -->
+    <string name="shared_share_load_error">Could not read who the project is shared with: %1$s</string>
+    <!-- Project dialog, sharing: while the list loads. -->
+    <string name="shared_share_loading">Loading…</string>
+    <!-- Project dialog, sharing: the owner of the project. -->
+    <string name="shared_share_owner">Owner</string>
+    <!-- Project dialog, sharing: marks a team in the list. -->
+    <string name="shared_share_team">Team</string>
+    <!-- Screen reader label of the permission button of a person. %1$s is the name. -->
+    <string name="shared_share_permission_of">Permission of %1$s</string>
+    <!-- Screen reader label of the permission button next to the username field. -->
+    <string name="shared_share_permission_new">Permission for the person you add</string>
+    <!-- Screen reader text of a permission button: what it is for, then the permission. -->
+    <string name="shared_share_permission_value">%1$s: %2$s</string>
+    <!-- A sharing permission. -->
+    <string name="shared_share_permission_admin">Admin</string>
+    <!-- A sharing permission. -->
+    <string name="shared_share_permission_edit">Can edit</string>
+    <!-- A sharing permission. -->
+    <string name="shared_share_permission_view">Can view</string>
+    <!-- Project dialog, sharing: label of the field for a username. -->
+    <string name="shared_share_username">Username</string>
+    <!-- Project dialog, sharing: the person typed already has access. -->
+    <string name="shared_share_already">Already has access.</string>
+    <!-- Project dialog, sharing: the person found. %1$s is the name, %2$s the username. -->
+    <string name="shared_share_match">%1$s · @%2$s</string>
+    <!-- Project dialog, sharing: your own name in the list. -->
+    <string name="shared_share_person_you">%1$s (you)</string>
+    <!-- Banner at the top while the phone has no network. -->
+    <string name="shared_sync_offline">Offline</string>
+    <!-- Banner at the top while the phone has a network but the server does not answer. -->
+    <string name="shared_sync_unreachable">Can\'t reach the server</string>
+    <!-- Banner at the top while offline with changes waiting. %1$d is how many. -->
+    <plurals name="shared_sync_offline_pending">
+        <item quantity="one">Offline — %1$d change pending</item>
+        <item quantity="other">Offline — %1$d changes pending</item>
+    </plurals>
+    <!-- Banner at the top while the server does not answer, with changes waiting. %1$d is how many. -->
+    <plurals name="shared_sync_unreachable_pending">
+        <item quantity="one">Can\'t reach the server — %1$d change pending</item>
+        <item quantity="other">Can\'t reach the server — %1$d changes pending</item>
+    </plurals>
+    <!-- Banner at the top: changes the server refused. %1$d is how many. -->
+    <plurals name="shared_sync_failed">
+        <item quantity="one">%1$d change could not be synced</item>
+        <item quantity="other">%1$d changes could not be synced</item>
+    </plurals>
+    <!-- Title of the question before refused changes are thrown away. -->
+    <string name="shared_sync_discard_title">Discard unsynced changes?</string>
+    <!-- Question before refused changes are thrown away. %1$d is how many. -->
+    <plurals name="shared_sync_discard_message">
+        <item quantity="one">The server refused %1$d change. If you discard them, the tasks go back to how the server has them and your edits to them are lost.</item>
+        <item quantity="other">The server refused %1$d changes. If you discard them, the tasks go back to how the server has them and your edits to them are lost.</item>
+    </plurals>
+    <!-- Screen reader label of the button in a top bar that opens the drawer. -->
+    <string name="shared_top_open_menu">Open menu</string>
+    <!-- Screen reader label of the button in a top bar that opens the assistant. -->
+    <string name="shared_top_ask">Ask</string>
+    <!-- Screen reader label of the bar at the top of a sheet. -->
+    <string name="shared_drag_handle">Sheet handle</string>
+    <!-- Title of the dialog that picks the order of a project's tasks. -->
+    <string name="shared_sort_tasks">Sort tasks</string>
+    <!-- Task order dialog: follow the default order. %1$s is the name of that order. -->
+    <string name="shared_order_default">Default (%1$s)</string>
+    <!-- Task order dialog: note under the choices. -->
+    <string name="shared_order_note">Tasks can be dragged in Manual, and undated ones in Due date, then manual.</string>
+    <!-- Task order choice. -->
+    <string name="shared_order_due_date_first">Due date, then manual</string>
+    <!-- Task order choice. -->
+    <string name="shared_order_due_date_priority">Due date, then priority</string>
+    <!-- Task order choice. -->
+    <string name="shared_order_manual">Manual</string>
+    <!-- Task order choice. -->
+    <string name="shared_order_priority">Priority</string>
+    <!-- Task order choice. -->
+    <string name="shared_order_title">Title</string>
+    <!-- Task order choice. -->
+    <string name="shared_order_newest">Newest first</string>
+    <!-- Task order choice. -->
+    <string name="shared_order_oldest">Oldest first</string>
+    <!-- Top bar while tasks are selected. %1$d is how many. -->
+    <plurals name="selection_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <!-- Screen reader label of the button that ends the selection. -->
+    <string name="selection_cancel">Cancel selection</string>
+    <!-- Screen reader label of the overflow menu of the selection bar. -->
+    <string name="selection_more_actions">More actions</string>
+    <!-- Selection menu: choose a date for the selected tasks. -->
+    <string name="selection_schedule">Schedule</string>
+    <!-- Selection menu: choose a priority for the selected tasks. -->
+    <string name="selection_set_priority">Set priority</string>
+    <!-- Selection menu: move the selected tasks to a project. -->
+    <string name="selection_move_project">Move project</string>
+    <!-- Selection menu: put a label on the selected tasks. -->
+    <string name="selection_apply_label">Apply label</string>
+    <!-- Selection menu: assign people to the selected tasks. -->
+    <string name="selection_assign">Assign</string>
+    <!-- Selection menu: copy the selected tasks. -->
+    <string name="selection_duplicate">Duplicate</string>
+    <!-- Selection menu: copy the titles of the selected tasks to the clipboard. -->
+    <plurals name="selection_copy_titles">
+        <item quantity="one">Copy title</item>
+        <item quantity="other">Copy titles</item>
+    </plurals>
+    <!-- Name of what Copy titles puts on the clipboard. -->
+    <string name="selection_titles_clip">Task titles</string>
+    <!-- Selection menu: remove the selected tasks. -->
+    <string name="selection_remove">Remove</string>
+    <!-- Question when completing tasks that have open subtasks. -->
+    <string name="selection_complete_title">Complete tasks and subtasks?</string>
+    <!-- Question when completing tasks that have open subtasks. %1$d is how many. -->
+    <plurals name="selection_complete_message">
+        <item quantity="one">This will also complete %1$d unfinished subtask.</item>
+        <item quantity="other">This will also complete %1$d unfinished subtasks.</item>
+    </plurals>
+    <!-- Button that completes the tasks and their subtasks. -->
+    <string name="selection_complete_all">Complete all</string>
+    <!-- Title when the selection holds a parent task with subtasks. -->
+    <string name="selection_remove_parent_title">Open parent task to remove</string>
+    <!-- Title of the question before the selected tasks are removed. -->
+    <string name="selection_remove_title">Remove selected tasks?</string>
+    <!-- Message when the selection holds a parent task. %1$d is how many subtasks. -->
+    <plurals name="selection_remove_parent_message">
+        <item quantity="one">The selection includes a parent task with %1$d nested subtask. Open the parent to choose whether to delete or keep them.</item>
+        <item quantity="other">The selection includes a parent task with %1$d nested subtasks. Open the parent to choose whether to delete or keep them.</item>
+    </plurals>
+    <!-- Question before one selected task is removed. -->
+    <string name="selection_remove_one">This task will be permanently removed.</string>
+    <!-- Question before the selected tasks are removed. %1$d is how many. -->
+    <plurals name="selection_remove_many">
+        <item quantity="one">%1$d task will be permanently removed.</item>
+        <item quantity="other">%1$d tasks will be permanently removed.</item>
+    </plurals>
+    <!-- Message when a new label could not be made. %1$s is the reason. -->
+    <string name="selection_label_failed">Could not create the label: %1$s</string>
+    <!-- Message when some selected tasks could not be completed. %1$d failed, %2$d in all, %3$s the reason. -->
+    <plurals name="selection_failed_complete">
+        <item quantity="one">Could not complete %1$d of %2$d task: %3$s</item>
+        <item quantity="other">Could not complete %1$d of %2$d tasks: %3$s</item>
+    </plurals>
+    <!-- Message when some selected tasks could not be moved. %1$d failed, %2$d in all, %3$s the reason. -->
+    <plurals name="selection_failed_move">
+        <item quantity="one">Could not move %1$d of %2$d task: %3$s</item>
+        <item quantity="other">Could not move %1$d of %2$d tasks: %3$s</item>
+    </plurals>
+    <!-- Message when some selected tasks could not be removed. %1$d failed, %2$d in all, %3$s the reason. -->
+    <plurals name="selection_failed_remove">
+        <item quantity="one">Could not remove %1$d of %2$d task: %3$s</item>
+        <item quantity="other">Could not remove %1$d of %2$d tasks: %3$s</item>
+    </plurals>
+    <!-- Message when some selected tasks could not be duplicated. %1$d failed, %2$d in all, %3$s the reason. -->
+    <plurals name="selection_failed_duplicate">
+        <item quantity="one">Could not duplicate %1$d of %2$d task: %3$s</item>
+        <item quantity="other">Could not duplicate %1$d of %2$d tasks: %3$s</item>
+    </plurals>
+    <!-- Message when some selected tasks could not get the label. %1$d failed, %2$d in all, %3$s the reason. -->
+    <plurals name="selection_failed_label">
+        <item quantity="one">Could not label %1$d of %2$d task: %3$s</item>
+        <item quantity="other">Could not label %1$d of %2$d tasks: %3$s</item>
+    </plurals>
+    <!-- Message when some selected tasks could not be scheduled. %1$d failed, %2$d in all, %3$s the reason. -->
+    <plurals name="selection_failed_schedule">
+        <item quantity="one">Could not schedule %1$d of %2$d task: %3$s</item>
+        <item quantity="other">Could not schedule %1$d of %2$d tasks: %3$s</item>
+    </plurals>
+    <!-- Message when some selected tasks could not get a new priority. %1$d failed, %2$d in all, %3$s the reason. -->
+    <plurals name="selection_failed_priority">
+        <item quantity="one">Could not change the priority of %1$d of %2$d task: %3$s</item>
+        <item quantity="other">Could not change the priority of %1$d of %2$d tasks: %3$s</item>
+    </plurals>
+    <!-- Message after tasks were duplicated but not everything was copied. -->
+    <string name="selection_duplicated_partial">Duplicated, but some labels, people or subtasks could not be copied</string>
+    <!-- Message after one task was duplicated. %1$s is its title. -->
+    <string name="selection_duplicated_one">Duplicated “%1$s”</string>
+    <!-- Message after tasks were duplicated. %1$d is how many. -->
+    <plurals name="selection_duplicated_many">
+        <item quantity="one">%1$d task duplicated</item>
+        <item quantity="other">%1$d tasks duplicated</item>
+    </plurals>
+    <!-- Screen reader: the + button's extra action that listens for a task, and the name of the voice card. -->
+    <string name="fab_say_a_task">Say a task</string>
+    <!-- Voice card: while the microphone listens. -->
+    <string name="fab_listening">Listening…</string>
+    <!-- Voice card: while the speech is turned into text. -->
+    <string name="fab_turning_into_text">Turning your words into text…</string>
+    <!-- Voice card: nothing was understood. -->
+    <string name="fab_not_caught">Didn\'t catch that</string>
+    <!-- Voice card, hold to talk: shown while the finger is in the cancel zone. -->
+    <string name="fab_let_go_cancel">Let go to cancel</string>
+    <!-- Voice card, hold to talk: instruction while holding. -->
+    <string name="fab_let_go_lock">Let go to add · slide up to keep talking · down to cancel</string>
+    <!-- Voice card, hold to talk: instruction while holding. -->
+    <string name="fab_let_go_add">Let go to add · slide down to cancel</string>
+    <!-- Voice card: button that keeps the microphone on and turns the words into task cards. -->
+    <string name="fab_keep_talking">Keep talking</string>
+    <!-- Voice card: button that listens again. -->
+    <string name="fab_try_again">Try again</string>
+    <!-- Little bubble above the + button that teaches the hold gesture. -->
+    <string name="fab_hint">Hold + to say a task</string>
+    <!-- Screen reader label of the close button of that bubble. -->
+    <string name="fab_hint_close">Close the hint</string>
+    <!-- Title of the sheet that assigns people to one task. -->
+    <string name="collab_assign">Assign</string>
+    <!-- Title of the sheet that assigns people to the selected tasks. %1$d is how many. -->
+    <plurals name="collab_assign_many">
+        <item quantity="one">Assign %1$d task</item>
+        <item quantity="other">Assign %1$d tasks</item>
+    </plurals>
+    <!-- Assign sheet: while the people of the project load. -->
+    <string name="collab_loading_people">Loading people…</string>
+    <!-- Assign sheet: under a person who may look but not be assigned. -->
+    <string name="collab_can_view_only">Can view only</string>
+    <!-- Assign sheet: your own name in the list. -->
+    <string name="collab_person_you">%1$s (you)</string>
+    <!-- Screen reader action of the comment count on a task row. -->
+    <string name="collab_open_comments">Open comments</string>
+    <!-- Sheet that asks to allow notifications: title. -->
+    <string name="app_notify_title">Get reminders on time</string>
+    <!-- Sheet that asks to allow notifications: explanation. -->
+    <string name="app_notify_rationale">Vicu needs permission to show notifications so it can remind you when a task is due.</string>
+    <!-- Sheet that sends the person to the system settings: title. -->
+    <string name="app_notify_settings_title">Notifications are off</string>
+    <!-- Sheet that sends the person to the system settings: explanation. -->
+    <string name="app_notify_settings_rationale">Turn notifications on for Vicu in system settings so reminders and summaries can reach you.</string>
+    <!-- Button that opens the system notification settings. -->
+    <string name="app_notify_open_settings">Open settings</string>
+    <!-- Button that shows the system question about notifications. -->
+    <string name="app_notify_allow">Allow notifications</string>
+    <!-- Button that closes the notification sheet. -->
+    <string name="app_notify_not_now">Not now</string>
+    <!-- Banner in Settings: title. -->
+    <string name="app_notify_off_title">Notifications are turned off</string>
+    <!-- Banner in Settings: explanation. -->
+    <string name="app_notify_off_message">Reminders and daily summaries cannot be shown until notifications are allowed for Vicu.</string>
+    <!-- Banner in Settings: button that opens the notification settings. -->
+    <string name="app_notify_turn_on">Turn on</string>
+    <!-- Banner in Settings: title. -->
+    <string name="app_exact_alarm_title">Exact reminders are off</string>
+    <!-- Banner in Settings: explanation. -->
+    <string name="app_exact_alarm_message">Without permission, reminders may fire late. Tap to allow exact alarms.</string>
+    <!-- Screen reader state of a header whose group is open. -->
+    <string name="section_expanded">Expanded</string>
+    <!-- Screen reader state of a header whose group is closed. -->
+    <string name="section_collapsed">Collapsed</string>
+    <!-- Screen reader action that opens a group. -->
+    <string name="section_expand">Expand</string>
+    <!-- Screen reader action that closes a group. -->
+    <string name="section_collapse">Collapse</string>
+    <!-- Screen reader text of a group header: its name and the open tasks it holds. -->
+    <plurals name="section_description">
+        <item quantity="one">%1$s, %2$d task</item>
+        <item quantity="other">%1$s, %2$d tasks</item>
+    </plurals>
+    <!-- Menu item that puts a project in a category. -->
+    <string name="category_move_to">Move to category</string>
+    <!-- Menu item that adds a category above a project. -->
+    <string name="category_add_above">Add category above</string>
+    <!-- Choice of no category for a project. -->
+    <string name="category_none">No category</string>
+    <!-- Button and dialog title that make a category. -->
+    <string name="category_new">New category</string>
+    <!-- Menu item that renames a category. -->
+    <string name="category_rename">Rename</string>
+    <!-- Title of the dialog that renames a category. -->
+    <string name="category_rename_title">Rename category</string>
+    <!-- Menu item that deletes a category. -->
+    <string name="category_delete">Delete category</string>
+    <!-- Screen reader action of a long press on a category header. -->
+    <string name="category_more_options">More options</string>
+    <!-- Screen reader label of the button that opens a category menu. %1$s is the category name. -->
+    <string name="category_more_options_for">More options for %1$s</string>
+    <!-- Screen reader text of a category header: its name and how many projects it holds. -->
+    <plurals name="category_header_description">
+        <item quantity="one">%1$s, category, %2$d project</item>
+        <item quantity="other">%1$s, category, %2$d projects</item>
+    </plurals>
+    <!-- A closed category header: its name and how many projects it holds. -->
+    <string name="category_collapsed_header">%1$s · %2$d</string>
+    <!-- Category name dialog: shown when the name is empty. -->
+    <string name="category_name_error">Enter a name</string>
+    <!-- Title of the dialog that picks the category of a project. %1$s is the project name. -->
+    <string name="category_move_dialog_title">Move \"%1$s\" to</string>
+    <!-- Project screen, options menu. -->
+    <string name="project_menu_edit">Edit project</string>
+    <!-- Project screen, options menu. -->
+    <string name="project_menu_add_subproject">Add subproject</string>
+    <!-- Project screen, options menu. -->
+    <string name="project_menu_set_inbox">Set as Inbox</string>
+    <!-- Project screen, options menu. -->
+    <string name="project_menu_mark_reviewed">Mark reviewed</string>
+    <!-- Draft card: why the date was left empty. %1$s is what the model wrote. -->
+    <string name="assistant_dropped_when">Did not understand the date “%1$s”</string>
+    <!-- Draft card: a field the checks removed. -->
+    <string name="assistant_dropped_priority">Left out the priority</string>
+    <!-- Draft card: a field the checks removed. -->
+    <string name="assistant_dropped_repeat">Left out the repeat</string>
+    <!-- Draft card: a field the checks removed. -->
+    <string name="assistant_dropped_reminder">Left out the reminder</string>
+    <!-- Draft card: the place the model named is not a saved place. -->
+    <string name="assistant_dropped_place">No saved place matches</string>
+    <!-- Draft card: a task the checks removed. -->
+    <string name="assistant_dropped_title">Skipped a task without a title</string>
+    <!-- Draft card: the model gave more tasks than are taken. %1$d is the limit. -->
+    <string name="assistant_dropped_tasks">More than %1$d tasks: the rest were left out</string>
+    <!-- Brain dump: the model gave more new projects than are taken. %1$d is the limit. -->
+    <string name="assistant_dropped_projects">More than %1$d new projects: the rest were left out</string>
+    <!-- Brain dump: a project the checks removed. -->
+    <string name="assistant_dropped_project_title">Skipped a new project without a name</string>
+    <!-- Brain dump: the parent of a new project was not found. -->
+    <string name="assistant_dropped_parent">Its parent project was not found, so it goes at the top level</string>
+    <!-- Draft card: a field the checks removed. %1$s is the field's internal name. -->
+    <string name="assistant_dropped_other">Left out %1$s</string>
+    <!-- Screen reader label of the button that removes one draft task. %1$s is its title. -->
+    <string name="assistant_remove_draft">Remove “%1$s”</string>
+    <!-- Draft card chip: the task repeats. %1$d is the interval. -->
+    <plurals name="assistant_repeat_day">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <!-- Draft card chip: the task repeats. %1$d is the interval. -->
+    <plurals name="assistant_repeat_week">
+        <item quantity="one">Every week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <!-- Draft card chip: the task repeats. %1$d is the interval. -->
+    <plurals name="assistant_repeat_month">
+        <item quantity="one">Every month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <!-- Draft card chip: the task repeats. %1$d is the interval. -->
+    <plurals name="assistant_repeat_year">
+        <item quantity="one">Every year</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
+    <!-- Draft card chip: a reminder at the time the task is due. -->
+    <string name="assistant_remind_due">Remind at due time</string>
+    <!-- Draft card chip: a reminder some days before the due time. -->
+    <plurals name="assistant_remind_days">
+        <item quantity="one">Remind %1$d day before</item>
+        <item quantity="other">Remind %1$d days before</item>
+    </plurals>
+    <!-- Draft card chip: a reminder some hours before the due time. -->
+    <plurals name="assistant_remind_hours">
+        <item quantity="one">Remind %1$d hour before</item>
+        <item quantity="other">Remind %1$d hours before</item>
+    </plurals>
+    <!-- Draft card chip: a reminder some minutes before the due time. -->
+    <plurals name="assistant_remind_minutes">
+        <item quantity="one">Remind %1$d min before</item>
+        <item quantity="other">Remind %1$d min before</item>
+    </plurals>
+    <!-- Draft card chip: a reminder at a date and time. %1$s is the date phrase, like "today, 9:00". -->
+    <string name="assistant_remind_at">Remind %1$s</string>
+    <!-- Draft card chip: a location reminder when leaving a place. %1$s is the place name. -->
+    <string name="assistant_place_leave">When I leave %1$s</string>
+    <!-- Draft card chip: a location reminder when arriving at a place. %1$s is the place name. -->
+    <string name="assistant_place_arrive">When I arrive at %1$s</string>
+    <!-- Draft card chip: the place name when it is not known. Used inside "When I arrive at ...". -->
+    <string name="assistant_place_unknown">a place</string>
+    <!-- Draft card: a project the brain dump makes. %1$s is its name. -->
+    <string name="assistant_project_new">%1$s (new)</string>
+    <!-- Draft card: priority choice. -->
+    <string name="assistant_priority_none">No priority</string>
+    <!-- Draft card: priority choice. -->
+    <string name="assistant_priority_low">Low</string>
+    <!-- Draft card: priority choice. -->
+    <string name="assistant_priority_medium">Medium</string>
+    <!-- Draft card: priority choice. -->
+    <string name="assistant_priority_high">High</string>
+    <!-- Draft card: priority choice. -->
+    <string name="assistant_priority_urgent">Urgent</string>
+    <!-- Draft card: the priority chip when none is set. -->
+    <string name="assistant_priority">Priority</string>
+    <!-- Draft card: button and placeholder for the notes of a draft task. -->
+    <string name="assistant_add_notes">Add notes</string>
+    <!-- Draft card: the date chip when there is no date, and the choice that removes it. -->
+    <string name="assistant_no_date">No date</string>
+    <!-- Draft card: quick choice of a date. -->
+    <string name="assistant_date_tomorrow">Tomorrow</string>
+    <!-- Draft card: quick choice of a date. -->
+    <string name="assistant_date_next_week">Next week</string>
+    <!-- Drawer: heading of the projects section. -->
+    <string name="nav_projects">Projects</string>
+    <!-- Screen reader label of the + button in the Projects heading of the drawer. -->
+    <string name="nav_projects_new">New project</string>
+    <!-- Drawer: heading of the custom lists section. -->
+    <string name="nav_lists">Lists</string>
+    <!-- Drawer: the row that makes a custom list. -->
+    <string name="nav_lists_new">New List</string>
+    <!-- Drawer: heading of the labels section. -->
+    <string name="nav_labels">Labels</string>
+    <!-- Drawer: the row that opens Settings. -->
+    <string name="nav_settings">Settings</string>
+    <!-- Drawer: the Pro list of flagged tasks. -->
+    <string name="nav_flagged">Flagged</string>
+    <!-- Drawer: the Pro list of tasks waiting on someone. -->
+    <string name="nav_waiting_on">Waiting on</string>
+    <!-- Drawer: the Pro list of people. -->
+    <string name="nav_people">People</string>
+    <!-- Drawer: the row that opens the assistant. -->
+    <string name="nav_ask">Ask</string>
+    <!-- Screen reader text of the count of open tasks next to a project in the drawer. -->
+    <plurals name="nav_open_tasks">
+        <item quantity="one">%1$d open task</item>
+        <item quantity="other">%1$d open tasks</item>
+    </plurals>
+    <!-- Screen reader label of the button that closes the projects below a project. %1$s is its name. -->
+    <string name="nav_project_collapse">Collapse %1$s</string>
+    <!-- Screen reader label of the button that opens the projects below a project. %1$s is its name. -->
+    <string name="nav_project_expand">Expand %1$s</string>
+    <!-- Message when a task that was being scheduled has been removed. -->
+    <string name="app_task_gone_schedule">Could not schedule the task: it is no longer available</string>
+    <!-- Question after something was shared to the app: title. -->
+    <string name="app_share_title">Add what you shared</string>
+    <!-- Question after something was shared to the app: explanation. -->
+    <string name="app_share_message">Make separate tasks from it with the assistant, or add it as one task.</string>
+    <!-- Button: let the assistant make tasks from what was shared. -->
+    <string name="app_share_make_tasks">Make tasks</string>
+    <!-- Button: add what was shared as one task. -->
+    <string name="app_share_one_task">One task</string>
+    <!-- Today: title of the empty state when nothing is due. -->
+    <string name="today_all_clear">All clear</string>
+    <!-- Today: text under the empty state title. -->
+    <string name="today_all_clear_subtitle">Nothing is due today</string>
+    <!-- Screen reader action of the Next up button on the Today empty state. -->
+    <string name="today_open_upcoming">Open Upcoming</string>
+    <!-- Today empty state: the next task that is due, offered as a button to Upcoming. -->
+    <string name="today_next_up">Next up</string>
+    <!-- Today: the switch that shows the task list. -->
+    <string name="today_view_list">List</string>
+    <!-- Today: the switch that shows the day as a timeline. -->
+    <string name="today_view_day">Day</string>
+    <!-- Screen reader label of the tick of a task chip that is done. %1$s is the task title. -->
+    <string name="today_chip_mark_not_done">Mark %1$s not done</string>
+    <!-- Screen reader label of the tick of a task chip. %1$s is the task title. -->
+    <string name="today_chip_complete">Complete %1$s</string>
+    <!-- Today: heading of the routines section. %1$d done of %2$d scheduled. -->
+    <string name="today_routines_header">Routines · %1$d/%2$d</string>
+    <!-- Today: button in the routines section that opens the routines screen. -->
+    <string name="today_routines_manage">Manage</string>
+    <!-- Today: button that folds the long routines list back. -->
+    <string name="today_routines_show_less">Show less</string>
+    <!-- Today, Pro: heading of the promises that are due. -->
+    <string name="today_promises_due">Promises due</string>
+    <!-- Today: heading of the overdue tasks. -->
+    <string name="today_overdue">Overdue</string>
+    <!-- Screen reader label of the button that starts the guided session over the Inbox. -->
+    <string name="inbox_sort_guided">Sort the Inbox, one task at a time</string>
+    <!-- Inbox: title of the empty state when there is no usable Inbox project. -->
+    <string name="inbox_unavailable">Inbox unavailable</string>
+    <!-- Inbox: title of the empty state. -->
+    <string name="inbox_empty">Inbox is empty</string>
+    <!-- Inbox: text under the empty state title. -->
+    <string name="inbox_empty_subtitle">Tasks without a project appear here</string>
+    <!-- Inbox: shown when the chosen Inbox project is archived. -->
+    <string name="inbox_archived">Your Inbox project is archived. Select an active Inbox project in Settings.</string>
+    <!-- Inbox: shown when no Inbox project is chosen. -->
+    <string name="inbox_none_selected">No Inbox project is selected. Choose one in Settings.</string>
+    <!-- Upcoming: title of the empty state. -->
+    <string name="upcoming_empty">Nothing upcoming</string>
+    <!-- Upcoming: text under the empty state title. -->
+    <string name="upcoming_empty_subtitle">Tasks with future due dates appear here</string>
+    <!-- Anytime: title of the empty state. -->
+    <string name="anytime_empty">No open tasks</string>
+    <!-- Anytime: text under the empty state title. -->
+    <string name="anytime_empty_subtitle">Open tasks from all your projects appear here</string>
+    <!-- Logbook: title of the empty state. -->
+    <string name="logbook_empty">No completed tasks</string>
+    <!-- Logbook: text under the empty state title. -->
+    <string name="logbook_empty_subtitle">Tasks you complete will appear here</string>
+    <!-- Logbook: button at the end of the list that loads older completed tasks. -->
+    <string name="logbook_load_older">Load older tasks</string>
+    <!-- Label screen: title of the empty state. -->
+    <string name="tag_empty">No tasks with this label</string>
+    <!-- Project options menu, Pro: the project type. -->
+    <string name="project_pro_type">Type</string>
+    <!-- Project options menu, Pro: the project status. -->
+    <string name="project_pro_status">Status</string>
+    <!-- Top bar title of the project screen while the project is not loaded. -->
+    <string name="project_title_fallback">Project</string>
+    <!-- Project screen: title of the empty state. -->
+    <string name="project_empty">No tasks</string>
+    <!-- Project screen: text under the empty state title. -->
+    <string name="project_empty_subtitle">Add a task to get started</string>
+    <!-- Screen reader label of the button that opens the project options menu. -->
+    <string name="project_options">Project options</string>
+    <!-- Custom list screen: title of the note on a list that was imported from Vikunja. -->
+    <string name="custom_list_imported_title">Imported from your server</string>
+    <!-- Custom list screen: note on a list imported from a project view. %1$s is the view name. -->
+    <string name="custom_list_imported_view_note">This list is a copy of the project view \"%1$s\". Changes you make here stay in Vicu and won\'t update it on your server.</string>
+    <!-- Custom list screen: note on a list imported from a saved filter. %1$s is the filter name. -->
+    <string name="custom_list_imported_filter_note">This list is a copy of the saved filter \"%1$s\". Changes you make here stay in Vicu and won\'t update it on your server.</string>
+    <!-- Custom list screen: button that closes the note about an imported list. -->
+    <string name="custom_list_got_it">Got it</string>
+    <!-- Top bar title of the custom list screen while the list is not loaded. -->
+    <string name="custom_list_title_fallback">List</string>
+    <!-- Screen reader label of the button that edits the custom list. -->
+    <string name="custom_list_edit">Edit list</string>
+    <!-- Screen reader label of the button that deletes the custom list. -->
+    <string name="custom_list_delete">Delete list</string>
+    <!-- Custom list screen: title of the empty state. -->
+    <string name="custom_list_empty">No matching tasks</string>
+    <!-- Custom list screen: text under the empty state title. -->
+    <string name="custom_list_empty_subtitle">Try adjusting the list filters</string>
+    <!-- Title of the question before a custom list is deleted. -->
+    <string name="custom_list_delete_title">Delete List</string>
+    <!-- Question before a custom list is deleted. %1$s is its name. -->
+    <string name="custom_list_delete_message">Delete \"%1$s\"?</string>
+    <!-- Search filter, Date: no date filter. -->
+    <string name="search_date_any">Any</string>
+    <!-- Search filter, Date. -->
+    <string name="search_date_overdue">Overdue</string>
+    <!-- Search filter, Date. -->
+    <string name="search_date_today">Today</string>
+    <!-- Search filter, Date. -->
+    <string name="search_date_this_week">This week</string>
+    <!-- Search filter, Date. -->
+    <string name="search_date_this_month">This month</string>
+    <!-- Search filter, Date: tasks without a due date. -->
+    <string name="search_date_none">No date</string>
+    <!-- Search filter, Status: open and completed tasks. -->
+    <string name="search_status_all">All</string>
+    <!-- Search filter, Status. -->
+    <string name="search_status_open">Open</string>
+    <!-- Search filter, Status. -->
+    <string name="search_status_done">Completed</string>
+    <!-- Search filter, Date: choose a range of days. -->
+    <string name="search_pick_dates">Pick dates</string>
+    <!-- Search filter, Date: a range of days. %1$s is the first day, %2$s the last. -->
+    <string name="search_range">%1$s to %2$s</string>
+    <!-- Search filter, Labels: how many labels are chosen. -->
+    <plurals name="search_labels_count">
+        <item quantity="one">%1$d label</item>
+        <item quantity="other">%1$d labels</item>
+    </plurals>
+    <!-- Search filter, Priority: how many priorities are chosen. -->
+    <plurals name="search_priorities_count">
+        <item quantity="one">%1$d priority</item>
+        <item quantity="other">%1$d priorities</item>
+    </plurals>
+    <!-- Search filter chip and sheet title. -->
+    <string name="search_filter_date">Date</string>
+    <!-- Search filter chip and sheet title. -->
+    <string name="search_filter_status">Status</string>
+    <!-- Search filter chip and sheet title. -->
+    <string name="search_filter_labels">Labels</string>
+    <!-- Search filter chip and sheet title. -->
+    <string name="search_filter_priority">Priority</string>
+    <!-- Screen reader label of the X on a chosen filter. %1$s is the filter name, like Date. -->
+    <string name="search_filter_clear">Clear %1$s filter</string>
+    <!-- Search filter, Date: title of the calendar while the first day is chosen. -->
+    <string name="search_first_day">First day</string>
+    <!-- Search filter, Date: title of the calendar while the last day is chosen. -->
+    <string name="search_last_day">Last day</string>
+    <!-- Search screen: placeholder of the search field. -->
+    <string name="search_placeholder">Search tasks...</string>
+    <!-- Search screen: title of the state before anything is typed. -->
+    <string name="search_empty">Search tasks</string>
+    <!-- Search screen: text under that title. -->
+    <string name="search_empty_subtitle">Type to search titles and notes</string>
+    <!-- Search screen: title when nothing matches. -->
+    <string name="search_no_results">No results</string>
+    <!-- Search screen: text under "No results" while filters are on. -->
+    <string name="search_no_results_filters">Try fewer filters</string>
+    <!-- Search screen: text under "No results". -->
+    <string name="search_no_results_term">Try a different search term</string>
+    <!-- Search screen: heading above the completed matches. -->
+    <string name="search_completed">Completed</string>
+    <!-- Search screen: button of the error message. -->
+    <string name="search_dismiss">Dismiss</string>
+    <!-- Message when Undo of a completion failed for some tasks. %1$d failed, %2$d in all. -->
+    <plurals name="shared_reopen_failed">
+        <item quantity="one">Could not reopen %1$d of %2$d task</item>
+        <item quantity="other">Could not reopen %1$d of %2$d tasks</item>
+    </plurals>
+    <!-- Quick add: message when an image is added while a template is edited. -->
+    <string name="taskentry_template_no_images">A template can\'t hold images</string>
+    <!-- Quick add: message after a task was made from a template, but not everything was added. -->
+    <string name="taskentry_template_partial">Made the task, but some labels or subtasks could not be added</string>
+    <!-- Quick add: message after a template was removed, with Undo. %1$s is its name. -->
+    <string name="taskentry_template_removed">Removed \"%1$s\"</string>
+    <!-- Quick add: message when an edited template does not fit. -->
+    <string name="taskentry_template_too_long">This template is too long to save</string>
+    <!-- Label of the + button on the lists; also its name for a screen reader. -->
+    <string name="fab_new_task">New task</string>
+    <!-- Assign sheet: note under the list. %1$s is the project name. -->
+    <string name="collab_assign_footer">People %1$s is shared with. Assigned people get a notification.</string>
+    <!-- Assign sheet for several tasks: note under the list. -->
+    <string name="collab_assign_footer_many">People these projects are shared with. Assigned people get a notification.</string>
+    <!-- Top bar title of the label screen while the label is not loaded. -->
+    <string name="tag_title_fallback">Label</string>
+    <!-- Screen reader name of the colour choice that means no colour. -->
+    <string name="color_none">No colour</string>
+    <!-- Screen reader name of a colour that is not one of the presets. -->
+    <string name="color_custom">Custom colour</string>
+    <!-- Colour name. -->
+    <string name="color_red">Red</string>
+    <!-- Colour name. -->
+    <string name="color_orange">Orange</string>
+    <!-- Colour name. -->
+    <string name="color_amber">Amber</string>
+    <!-- Colour name. -->
+    <string name="color_yellow">Yellow</string>
+    <!-- Colour name. -->
+    <string name="color_lime">Lime</string>
+    <!-- Colour name. -->
+    <string name="color_teal">Teal</string>
+    <!-- Colour name. -->
+    <string name="color_sky_blue">Sky blue</string>
+    <!-- Colour name. -->
+    <string name="color_blue">Blue</string>
+    <!-- Colour name. -->
+    <string name="color_indigo">Indigo</string>
+    <!-- Colour name. -->
+    <string name="color_purple">Purple</string>
+    <!-- Screen reader name of an icon in the icon picker. -->
+    <string name="icon_folder">Folder</string>
+    <!-- Icon name. -->
+    <string name="icon_star">Star</string>
+    <!-- Icon name. -->
+    <string name="icon_heart">Heart</string>
+    <!-- Icon name. -->
+    <string name="icon_home">Home</string>
+    <!-- Icon name. -->
+    <string name="icon_work">Work</string>
+    <!-- Icon name. -->
+    <string name="icon_school">School</string>
+    <!-- Icon name. -->
+    <string name="icon_cart">Cart</string>
+    <!-- Icon name. -->
+    <string name="icon_fitness">Fitness</string>
+    <!-- Icon name. -->
+    <string name="icon_code">Code</string>
+    <!-- Icon name. -->
+    <string name="icon_pets">Pets</string>
+    <!-- Icon name. -->
+    <string name="icon_sparkle">Sparkle</string>
+    <!-- Icon name. -->
+    <string name="icon_idea">Idea</string>
+    <!-- Icon name. -->
+    <string name="icon_filter">Filter</string>
+    <!-- Icon name. -->
+    <string name="icon_bookmark">Bookmark</string>
+    <!-- Icon name. -->
+    <string name="icon_flag">Flag</string>
+    <!-- Icon name. -->
+    <string name="icon_build">Build</string>
+    <!-- Icon name. -->
+    <string name="icon_palette">Palette</string>
 </resources>

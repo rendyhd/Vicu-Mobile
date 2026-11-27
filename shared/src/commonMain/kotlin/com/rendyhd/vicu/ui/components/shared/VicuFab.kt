@@ -10,6 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.fab_new_task
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The FAB for creating something new, an extended button with a "New task" label (or another
@@ -20,9 +23,10 @@ import androidx.compose.ui.semantics.semantics
 fun VicuFab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = "New task",
+    label: String? = null,
     expanded: Boolean = true,
 ) {
+    val label = label ?: stringResource(Res.string.fab_new_task)
     ExtendedFloatingActionButton(
         onClick = onClick,
         // One name in both states, the same words as the visible label.

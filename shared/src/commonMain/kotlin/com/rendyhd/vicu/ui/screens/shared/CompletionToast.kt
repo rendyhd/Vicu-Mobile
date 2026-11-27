@@ -10,6 +10,7 @@ import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.resources.shared_reopen_failed
 
 /** Where a completed row goes when its hold ends: it has left its list and joins the app-wide toast. */
 interface CompletionToast {
@@ -68,7 +69,7 @@ class CompletionToastCenter(
         scope.launch {
             val failed = ids.count { taskRepository.setDone(it, false) is NetworkResult.Error }
             if (failed > 0) {
-                messages.post("Could not reopen $failed of ${ids.size} ${if (ids.size == 1) "task" else "tasks"}")
+                messages.post(UiText.Plural(Res.plurals.shared_reopen_failed, ids.size, listOf(failed, ids.size)))
             }
         }
     }

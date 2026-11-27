@@ -56,6 +56,12 @@ import com.rendyhd.vicu.ui.components.shared.VicuTopAppBar
 import com.rendyhd.vicu.ui.components.shared.rememberVicuTopBarScroll
 import com.rendyhd.vicu.ui.components.task.SwipeableTaskItem
 import com.rendyhd.vicu.util.parseHexColor
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.anytime_empty
+import com.rendyhd.vicu.resources.anytime_empty_subtitle
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.resources.nav_anytime
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,7 +111,7 @@ fun AnytimeScreen(
                 )
             } else {
                 VicuTopAppBar(
-                    title = { Text("Anytime") },
+                    title = { Text(stringResource(Res.string.nav_anytime)) },
                     onOpenDrawer = onOpenDrawer,
                     scroll = topBarScroll,
                     onNavigateToSearch = onNavigateToSearch,
@@ -137,8 +143,8 @@ fun AnytimeScreen(
                     item {
                         EmptyState(
                             icon = Icons.Outlined.AllInclusive,
-                            title = "No open tasks",
-                            subtitle = "Open tasks from all your projects appear here",
+                            title = stringResource(Res.string.anytime_empty),
+                            subtitle = stringResource(Res.string.anytime_empty_subtitle),
                         )
                     }
                 } else {
@@ -195,11 +201,12 @@ fun AnytimeScreen(
         }
     }
 
+    val retryLabel = stringResource(Res.string.common_retry)
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
                 message = msg,
-                actionLabel = "Retry",
+                actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {

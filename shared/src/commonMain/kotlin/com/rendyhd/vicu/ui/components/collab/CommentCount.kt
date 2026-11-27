@@ -28,6 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.util.Collaboration
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.collab_open_comments
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The comment icon with the unread dot (cross-app semantics 9.4): a [dotSize] dot in `primary` with a
@@ -77,15 +80,16 @@ fun RowCommentCount(
 ) {
     val color = if (unread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     val label = Collaboration.commentCountLabel(count, unread)
+    val openLabel = stringResource(Res.string.collab_open_comments)
     Row(
         modifier = modifier
-            .clickable(onClickLabel = "Open comments", role = Role.Button, onClick = onOpen)
+            .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
             // A 48 dp target whose content starts where the meta line does (not centred in it).
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clearAndSetSemantics {
                 contentDescription = label
                 role = Role.Button
-                onClick(label = "Open comments") {
+                onClick(label = openLabel) {
                     onOpen()
                     true
                 }

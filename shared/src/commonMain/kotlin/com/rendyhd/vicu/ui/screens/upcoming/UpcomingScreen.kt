@@ -68,6 +68,12 @@ import com.rendyhd.vicu.ui.components.shared.VicuTopAppBar
 import com.rendyhd.vicu.ui.components.shared.rememberVicuTopBarScroll
 import com.rendyhd.vicu.ui.components.task.SwipeableTaskItem
 import com.rendyhd.vicu.ui.components.task.UpcomingRowView
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.resources.nav_upcoming
+import com.rendyhd.vicu.resources.upcoming_empty
+import com.rendyhd.vicu.resources.upcoming_empty_subtitle
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,7 +123,7 @@ fun UpcomingScreen(
                 )
             } else {
                 VicuTopAppBar(
-                    title = { Text("Upcoming") },
+                    title = { Text(stringResource(Res.string.nav_upcoming)) },
                     onOpenDrawer = onOpenDrawer,
                     scroll = topBarScroll,
                     onNavigateToSearch = onNavigateToSearch,
@@ -150,8 +156,8 @@ fun UpcomingScreen(
                     item {
                         EmptyState(
                             icon = Icons.Outlined.CalendarMonth,
-                            title = "Nothing upcoming",
-                            subtitle = "Tasks with future due dates appear here",
+                            title = stringResource(Res.string.upcoming_empty),
+                            subtitle = stringResource(Res.string.upcoming_empty_subtitle),
                         )
                     }
                 } else {
@@ -228,11 +234,12 @@ fun UpcomingScreen(
         onDismiss = { selectionAction = null },
     )
 
+    val retryLabel = stringResource(Res.string.common_retry)
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
                 message = msg,
-                actionLabel = "Retry",
+                actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {

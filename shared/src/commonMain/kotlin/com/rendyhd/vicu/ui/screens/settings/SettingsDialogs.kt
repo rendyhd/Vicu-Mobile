@@ -344,7 +344,7 @@ internal fun SettingsDialogHost(
         )
 
         SettingsDialog.NewCategory -> CategoryNameDialog(
-            title = CategoryLabels.NEW,
+            title = stringResource(CategoryLabels.NEW),
             confirmLabel = stringResource(Res.string.settings_dialog_create),
             onConfirm = { name ->
                 viewModel.createCategory(name)
@@ -355,7 +355,7 @@ internal fun SettingsDialogHost(
 
         is SettingsDialog.RenameCategory -> categories.category(dialog.categoryId)?.let { category ->
             CategoryNameDialog(
-                title = CategoryLabels.RENAME_TITLE,
+                title = stringResource(CategoryLabels.RENAME_TITLE),
                 confirmLabel = stringResource(Res.string.common_save),
                 initialName = category.name,
                 onConfirm = { name ->
@@ -382,7 +382,7 @@ internal fun SettingsDialogHost(
 
         is SettingsDialog.NewCategoryFor -> state.projects.find { it.id == dialog.projectId }?.let { project ->
             CategoryNameDialog(
-                title = CategoryLabels.NEW,
+                title = stringResource(CategoryLabels.NEW),
                 confirmLabel = stringResource(Res.string.settings_dialog_create),
                 onConfirm = { name ->
                     viewModel.createCategory(name, project)
@@ -393,7 +393,7 @@ internal fun SettingsDialogHost(
         }
 
         is SettingsDialog.AddCategoryAbove -> CategoryNameDialog(
-            title = CategoryLabels.NEW,
+            title = stringResource(CategoryLabels.NEW),
             confirmLabel = stringResource(Res.string.settings_dialog_create),
             onConfirm = { name ->
                 viewModel.addCategoryAbove(dialog.projectId, name)

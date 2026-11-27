@@ -1,5 +1,11 @@
 package com.rendyhd.vicu.data.remote
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.shared_sync_offline
+import com.rendyhd.vicu.resources.shared_sync_offline_pending
+import com.rendyhd.vicu.resources.shared_sync_unreachable
+import com.rendyhd.vicu.resources.shared_sync_unreachable_pending
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.auth.FakeNetworkMonitor
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
@@ -75,9 +81,9 @@ class ServerReachabilityTest {
     @Test
     fun `the banner says which of the two it is and what waits`() {
         assertNull(offlineBannerText(isOffline = false, serverUnreachable = false, pendingCount = 2))
-        assertEquals("Offline", offlineBannerText(isOffline = true, serverUnreachable = false, pendingCount = 0))
-        assertEquals("Offline — 2 changes pending", offlineBannerText(isOffline = true, serverUnreachable = true, pendingCount = 2))
-        assertEquals("Can't reach the server", offlineBannerText(isOffline = false, serverUnreachable = true, pendingCount = 0))
-        assertEquals("Can't reach the server — 1 change pending", offlineBannerText(isOffline = false, serverUnreachable = true, pendingCount = 1))
+        assertEquals(UiText.Res(Res.string.shared_sync_offline), offlineBannerText(isOffline = true, serverUnreachable = false, pendingCount = 0))
+        assertEquals(UiText.Plural(Res.plurals.shared_sync_offline_pending, 2), offlineBannerText(isOffline = true, serverUnreachable = true, pendingCount = 2))
+        assertEquals(UiText.Res(Res.string.shared_sync_unreachable), offlineBannerText(isOffline = false, serverUnreachable = true, pendingCount = 0))
+        assertEquals(UiText.Plural(Res.plurals.shared_sync_unreachable_pending, 1), offlineBannerText(isOffline = false, serverUnreachable = true, pendingCount = 1))
     }
 }

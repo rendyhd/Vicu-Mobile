@@ -52,6 +52,18 @@ import com.rendyhd.vicu.ui.components.shared.EmptyState
 import com.rendyhd.vicu.ui.components.task.TaskItem
 import com.rendyhd.vicu.ui.components.task.RowView
 import com.rendyhd.vicu.ui.components.task.projectMetas
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_back
+import com.rendyhd.vicu.resources.common_clear
+import com.rendyhd.vicu.resources.search_completed
+import com.rendyhd.vicu.resources.search_dismiss
+import com.rendyhd.vicu.resources.search_empty
+import com.rendyhd.vicu.resources.search_empty_subtitle
+import com.rendyhd.vicu.resources.search_no_results
+import com.rendyhd.vicu.resources.search_no_results_filters
+import com.rendyhd.vicu.resources.search_no_results_term
+import com.rendyhd.vicu.resources.search_placeholder
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A search result with the small word of its mode when the mode in effect would have left it out
@@ -106,19 +118,19 @@ fun SearchScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester),
-            placeholder = { Text("Search tasks...") },
+            placeholder = { Text(stringResource(Res.string.search_placeholder)) },
             leadingIcon = {
                 IconButton(onClick = onNavigateBack) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(Res.string.common_back),
                     )
                 }
             },
             trailingIcon = {
                 if (state.query.isNotEmpty()) {
                     IconButton(onClick = { viewModel.onQueryChanged("") }) {
-                        Icon(Icons.Default.Close, contentDescription = "Clear")
+                        Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.common_clear))
                     }
                 }
             },
@@ -154,8 +166,8 @@ fun SearchScreen(
                 item {
                     EmptyState(
                         icon = Icons.Outlined.Search,
-                        title = "Search tasks",
-                        subtitle = "Type to search titles and notes",
+                        title = stringResource(Res.string.search_empty),
+                        subtitle = stringResource(Res.string.search_empty_subtitle),
                     )
                 }
             } else if (state.results.isEmpty() && state.completedResults.isEmpty()) {
@@ -164,8 +176,8 @@ fun SearchScreen(
                 if (state.resultsReady && !state.isRefreshing) item {
                     EmptyState(
                         icon = Icons.Outlined.SearchOff,
-                        title = "No results",
-                        subtitle = if (state.filters.isActive) "Try fewer filters" else "Try a different search term",
+                        title = stringResource(Res.string.search_no_results),
+                        subtitle = stringResource(if (state.filters.isActive) Res.string.search_no_results_filters else Res.string.search_no_results_term),
                     )
                 }
             } else {
@@ -189,7 +201,7 @@ fun SearchScreen(
                 }
                 if (state.completedResults.isNotEmpty()) {
                     item(key = "completed_header", contentType = "header") {
-                        SectionHeader(title = "Completed")
+                        SectionHeader(title = stringResource(Res.string.search_completed))
                     }
                     items(state.completedResults, key = { it.id }, contentType = { "task" }) { task ->
                         WorkMarked(task, work, Modifier.animateItem()) {
@@ -208,11 +220,12 @@ fun SearchScreen(
         }
     }
 
+    val dismissLabel = stringResource(Res.string.search_dismiss)
     LaunchedEffect(state.error) {
         val error = state.error ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
             message = error,
-            actionLabel = "Dismiss",
+            actionLabel = dismissLabel,
             duration = SnackbarDuration.Short,
         )
         if (result == SnackbarResult.ActionPerformed || result == SnackbarResult.Dismissed) {

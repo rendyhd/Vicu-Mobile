@@ -200,8 +200,8 @@ internal fun projectMenuItems(
     add(RowMenuItem(UiText.Res(Res.string.common_edit), onClick = onEdit))
     workProject?.let { add(RowMenuItem(UiText.Raw(it.label), checked = it.isWork, onClick = it.onToggle)) }
     add(RowMenuItem(UiText.Res(Res.string.settings_projects_add_subproject), onClick = onAddSubproject))
-    onMoveToCategory?.let { add(RowMenuItem(UiText.Raw(CategoryLabels.MOVE_TO), onClick = it)) }
-    onAddCategoryAbove?.let { add(RowMenuItem(UiText.Raw(CategoryLabels.ADD_ABOVE), onClick = it)) }
+    onMoveToCategory?.let { add(RowMenuItem(UiText.Res(CategoryLabels.MOVE_TO), onClick = it)) }
+    onAddCategoryAbove?.let { add(RowMenuItem(UiText.Res(CategoryLabels.ADD_ABOVE), onClick = it)) }
     if (!isInbox) {
         add(RowMenuItem(UiText.Res(Res.string.settings_projects_set_inbox), onClick = onSetInbox))
         add(RowMenuItem(UiText.Res(Res.string.settings_projects_archive), onClick = onArchive))
@@ -342,7 +342,7 @@ private fun LazyListScope.projectsSection(
         ) {
             Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text(CategoryLabels.NEW)
+            Text(stringResource(CategoryLabels.NEW))
         }
     }
 }

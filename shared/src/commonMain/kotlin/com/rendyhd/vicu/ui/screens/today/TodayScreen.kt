@@ -63,6 +63,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import com.rendyhd.vicu.ui.components.section.ProjectMeta
 import com.rendyhd.vicu.ui.components.section.SectionHeader
 import com.rendyhd.vicu.ui.components.section.SectionLevel
+import com.rendyhd.vicu.ui.components.section.sectionStateDescription
 import com.rendyhd.vicu.ui.components.section.SectionTone
 import com.rendyhd.vicu.ui.components.section.openCount
 import com.rendyhd.vicu.ui.components.section.showsGroupHeader
@@ -89,6 +90,16 @@ import com.rendyhd.vicu.util.TodayRoutines
 import com.rendyhd.vicu.util.parseHexColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.nav_today
+import com.rendyhd.vicu.resources.today_overdue
+import com.rendyhd.vicu.resources.today_promises_due
+import com.rendyhd.vicu.resources.today_routines_header
+import com.rendyhd.vicu.resources.today_routines_manage
+import com.rendyhd.vicu.resources.today_routines_show_less
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.resources.common_retry
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -196,7 +207,7 @@ fun TodayScreen(
                 VicuTopAppBar(
                     title = {
                         Column {
-                            Text("Today")
+                            Text(stringResource(Res.string.nav_today))
                             // The date is a small line under the title in the bar.
                             Text(
                                 text = DateDisplay.formatDay(DateContext.HEADER_FULL, LocalToday.current, LocalToday.current, LocalDateFormat.current),
@@ -256,6 +267,7 @@ fun TodayScreen(
                 if (routinePlan.rows.isNotEmpty()) {
                     item(key = "routine_header", contentType = "header") {
                         val folded = state.routinesFolded
+                        val foldedState = sectionStateDescription(!folded).text()
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -264,12 +276,12 @@ fun TodayScreen(
                                     role = Role.Button,
                                     onValueChange = { open -> viewModel.setRoutinesFolded(!open) },
                                 )
-                                .semantics { stateDescription = if (folded) "Collapsed" else "Expanded" }
+                                .semantics { stateDescription = foldedState }
                                 .padding(start = 20.dp, end = 8.dp, top = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "Routines · ${routineDay.completedCount}/${routineDay.scheduledCount}",
+                                stringResource(Res.string.today_routines_header, routineDay.completedCount, routineDay.scheduledCount),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Icon(
@@ -279,7 +291,7 @@ fun TodayScreen(
                                 modifier = Modifier.padding(start = 4.dp).size(20.dp),
                             )
                             Spacer(Modifier.weight(1f))
-                            TextButton(onClick = onOpenRoutines) { Text("Manage") }
+                            TextButton(onClick = onOpenRoutines) { Text(stringResource(Res.string.today_routines_manage)) }
                         }
                     }
                     items(shownRoutines, key = { "routine_${it.routineId}" }, contentType = { "occurrence" }) { row ->
@@ -297,7 +309,7 @@ fun TodayScreen(
                                 onClick = { routinesOpened = !routinesOpened },
                                 modifier = Modifier.padding(start = 12.dp).animateItem(),
                             ) {
-                                Text(if (routinesOpened) "Show less" else routineLine)
+                                Text(if (routinesOpened) stringResource(Res.string.today_routines_show_less) else routineLine)
                             }
                         }
                     }
@@ -306,7 +318,7 @@ fun TodayScreen(
                 // Pro: promises of theirs due a verdict come first (contract 21.6); none with Pro off.
                 if (state.promisesDue.isNotEmpty()) {
                     item(key = "promises_title", contentType = "title") {
-                        SectionHeader(title = "Promises due", count = state.promisesDue.size)
+                        SectionHeader(title = stringResource(Res.string.today_promises_due), count = state.promisesDue.size)
                     }
                     items(state.promisesDue, key = { "promise_${it.id}" }, contentType = { "task" }) { task ->
                         val displayTask = if (task.id in state.completedTaskIds) task.copy(done = true) else task
@@ -345,7 +357,7 @@ fun TodayScreen(
                     if (showSectionTitles) {
                         item(key = "overdue_title", contentType = "title") {
                             SectionHeader(
-                                title = "Overdue",
+                                title = stringResource(Res.string.today_overdue),
                                 count = state.overdueGroups.sumOf { openCount(it.tasks, state.completedTaskIds) },
                                 tone = SectionTone.OVERDUE,
                             )
@@ -366,7 +378,7 @@ fun TodayScreen(
                     if (showSectionTitles && state.projectGroups.isNotEmpty()) {
                         item(key = "today_title", contentType = "title") {
                             SectionHeader(
-                                title = "Today",
+                                title = stringResource(Res.string.nav_today),
                                 count = state.projectGroups.sumOf { openCount(it.tasks, state.completedTaskIds) },
                                 modifier = Modifier.fabDropTarget(LocalClockDay.current.let { FabDropTarget.day(it.date, it.zone) }),
                             )
@@ -397,11 +409,12 @@ fun TodayScreen(
     )
 
     // Error snackbar with retry
+    val retryLabel = stringResource(Res.string.common_retry)
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
                 message = msg,
-                actionLabel = "Retry",
+                actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {

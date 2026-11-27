@@ -71,7 +71,7 @@ import com.rendyhd.vicu.ui.screens.plan.PlanTimeline
 import com.rendyhd.vicu.ui.screens.plan.openingScroll
 import com.rendyhd.vicu.ui.screens.plan.TimelineRoutine
 import com.rendyhd.vicu.ui.screens.plan.planDayContent
-import com.rendyhd.vicu.ui.screens.plan.planTotalsText
+import com.rendyhd.vicu.ui.screens.plan.planTotalsLabel
 import com.rendyhd.vicu.ui.screens.plan.routinesOnTimeline
 import com.rendyhd.vicu.ui.screens.shared.CompletionHold
 import com.rendyhd.vicu.ui.screens.shared.CompletionToast
@@ -100,6 +100,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_open
+import com.rendyhd.vicu.resources.nav_plan
+import com.rendyhd.vicu.resources.today_chip_complete
+import com.rendyhd.vicu.resources.today_chip_mark_not_done
+import com.rendyhd.vicu.resources.today_view_day
+import com.rendyhd.vicu.resources.today_view_list
+import org.jetbrains.compose.resources.stringResource
 
 data class TodayDayUiState(
     val content: PlanDayContent? = null,
@@ -204,7 +212,7 @@ class TodayDayViewModel(
 @Composable
 internal fun TodayViewSwitch(dayView: Boolean, onChange: (Boolean) -> Unit) {
     SingleChoiceSegmentedButtonRow(modifier = Modifier.padding(end = 4.dp)) {
-        listOf(false to "List", true to "Day").forEachIndexed { index, (day, label) ->
+        listOf(false to stringResource(Res.string.today_view_list), true to stringResource(Res.string.today_view_day)).forEachIndexed { index, (day, label) ->
             SegmentedButton(
                 selected = dayView == day,
                 onClick = { onChange(day) },
@@ -248,14 +256,14 @@ internal fun TodayDayView(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = planTotalsText(content.plannedMinutes, content.freeMinutes),
+                text = planTotalsLabel(content.plannedMinutes, content.freeMinutes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
             AssistChip(
                 onClick = onOpenPlan,
-                label = { Text("Plan") },
+                label = { Text(stringResource(Res.string.nav_plan)) },
                 leadingIcon = {
                     Icon(
                         SmartListIdentity.PLAN.icon,
@@ -304,12 +312,13 @@ internal fun TodayDayView(
 @Composable
 private fun TodayChip(task: Task, done: Boolean, color: Color, onToggleDone: () -> Unit, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val tickLabel = stringResource(if (done) Res.string.today_chip_mark_not_done else Res.string.today_chip_complete, task.title)
     Row(
         modifier = Modifier
             .heightIn(min = 36.dp)
             .clip(MaterialTheme.shapes.small)
             .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.small)
-            .clickable(onClickLabel = "Open") { onClick() }
+            .clickable(onClickLabel = stringResource(Res.string.common_open)) { onClick() }
             .padding(end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -317,7 +326,7 @@ private fun TodayChip(task: Task, done: Boolean, color: Color, onToggleDone: () 
             modifier = Modifier
                 .size(32.dp)
                 .toggleable(value = done, role = Role.Checkbox, onValueChange = { onToggleDone() })
-                .semantics { contentDescription = if (done) "Mark ${task.title} not done" else "Complete ${task.title}" },
+                .semantics { contentDescription = tickLabel },
             contentAlignment = Alignment.Center,
         ) {
             Icon(

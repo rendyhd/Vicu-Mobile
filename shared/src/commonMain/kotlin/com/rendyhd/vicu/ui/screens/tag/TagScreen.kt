@@ -55,6 +55,11 @@ import com.rendyhd.vicu.ui.components.shared.VicuTopAppBar
 import com.rendyhd.vicu.ui.components.shared.rememberVicuTopBarScroll
 import com.rendyhd.vicu.ui.components.task.SwipeableTaskItem
 import com.rendyhd.vicu.ui.components.task.RowView
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.resources.tag_empty
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.resources.tag_title_fallback
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,7 +111,7 @@ fun TagScreen(
                 )
             } else {
                 VicuTopAppBar(
-                    title = { Text(state.label?.title ?: "Label") },
+                    title = { Text(state.label?.title ?: stringResource(Res.string.tag_title_fallback)) },
                     onOpenDrawer = onOpenDrawer,
                     scroll = topBarScroll,
                     onNavigateToSearch = onNavigateToSearch,
@@ -140,7 +145,7 @@ fun TagScreen(
                     item {
                         EmptyState(
                             icon = Icons.AutoMirrored.Outlined.Label,
-                            title = "No tasks with this label",
+                            title = stringResource(Res.string.tag_empty),
                         )
                     }
                 } else {
@@ -196,11 +201,12 @@ fun TagScreen(
         onDismiss = { selectionAction = null },
     )
 
+    val retryLabel = stringResource(Res.string.common_retry)
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
                 message = msg,
-                actionLabel = "Retry",
+                actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {

@@ -29,6 +29,9 @@ import com.rendyhd.vicu.ui.components.fab.FabController
 import com.rendyhd.vicu.ui.components.fab.fabGestures
 import com.rendyhd.vicu.ui.theme.VicuMotion
 import com.rendyhd.vicu.voice.TaskDefaults
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.fab_new_task
+import org.jetbrains.compose.resources.stringResource
 
 /** What a screen's + button says and does; [taskDefaults] is null when it adds something else than a task. */
 @Immutable
@@ -82,9 +85,10 @@ private val FAB_HEIGHT = 56.dp
 fun ScreenFab(
     onClick: () -> Unit,
     expanded: Boolean = true,
-    label: String = "New task",
+    label: String? = null,
     taskDefaults: TaskDefaults? = TaskDefaults(),
 ) {
+    val label = label ?: stringResource(Res.string.fab_new_task)
     val host = LocalAppFabHost.current
     val screen = (LocalLifecycleOwner.current as? NavBackStackEntry)?.id
     if (host == null || screen == null) {

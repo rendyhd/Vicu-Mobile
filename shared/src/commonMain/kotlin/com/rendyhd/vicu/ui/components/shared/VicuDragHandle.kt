@@ -14,6 +14,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.shared_drag_handle
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Minimal drag handle for [androidx.compose.material3.ModalBottomSheet].
@@ -23,12 +26,13 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun VicuDragHandle(modifier: Modifier = Modifier) {
+    val handleName = stringResource(Res.string.shared_drag_handle)
     Box(
         modifier = modifier
             .fillMaxWidth()
             // A target of at least 48 dp, named for a screen reader (the sheet makes it an action).
             .heightIn(min = 48.dp)
-            .semantics { contentDescription = "Sheet handle" },
+            .semantics { contentDescription = handleName },
         contentAlignment = Alignment.Center,
     ) {
         VicuDragHandleBar()

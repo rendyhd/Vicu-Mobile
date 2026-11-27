@@ -20,6 +20,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.domain.model.TaskOrder
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_close
+import com.rendyhd.vicu.resources.shared_order_default
+import com.rendyhd.vicu.resources.shared_order_due_date_first
+import com.rendyhd.vicu.resources.shared_order_due_date_priority
+import com.rendyhd.vicu.resources.shared_order_manual
+import com.rendyhd.vicu.resources.shared_order_newest
+import com.rendyhd.vicu.resources.shared_order_note
+import com.rendyhd.vicu.resources.shared_order_oldest
+import com.rendyhd.vicu.resources.shared_order_priority
+import com.rendyhd.vicu.resources.shared_order_title
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Picks a task order. With [inheritedOrder] set (a project's choice) the first row is "Default",
@@ -33,7 +45,7 @@ fun TaskOrderDialog(
     onSelect: (TaskOrder?) -> Unit,
     onDismiss: () -> Unit,
     inheritedOrder: TaskOrder? = null,
-    note: String? = "Tasks can be dragged in Manual, and undated ones in Due date, then manual.",
+    showNote: Boolean = true,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -42,21 +54,21 @@ fun TaskOrderDialog(
             Column(Modifier.selectableGroup()) {
                 if (inheritedOrder != null) {
                     OrderRow(
-                        label = "Default (${inheritedOrder.label})",
+                        label = stringResource(Res.string.shared_order_default, taskOrderLabel(inheritedOrder)),
                         selected = selected == null,
                         onClick = { onSelect(null) },
                     )
                 }
                 TaskOrder.entries.forEach { order ->
                     OrderRow(
-                        label = order.label,
+                        label = taskOrderLabel(order),
                         selected = selected == order,
                         onClick = { onSelect(order) },
                     )
                 }
-                if (note != null) {
+                if (showNote) {
                     Text(
-                        text = note,
+                        text = stringResource(Res.string.shared_order_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp),
@@ -66,10 +78,24 @@ fun TaskOrderDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_close)) }
         },
     )
 }
+
+/** The name of a task order in the catalog. */
+@Composable
+fun taskOrderLabel(order: TaskOrder): String = stringResource(
+    when (order) {
+        TaskOrder.DUE_DATE_FIRST -> Res.string.shared_order_due_date_first
+        TaskOrder.DUE_DATE_THEN_PRIORITY -> Res.string.shared_order_due_date_priority
+        TaskOrder.MANUAL -> Res.string.shared_order_manual
+        TaskOrder.PRIORITY -> Res.string.shared_order_priority
+        TaskOrder.TITLE -> Res.string.shared_order_title
+        TaskOrder.NEWEST -> Res.string.shared_order_newest
+        TaskOrder.OLDEST -> Res.string.shared_order_oldest
+    },
+)
 
 @Composable
 private fun OrderRow(label: String, selected: Boolean, onClick: () -> Unit) {

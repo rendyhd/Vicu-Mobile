@@ -78,7 +78,6 @@ import com.rendyhd.vicu.ui.components.shared.SmartListIdentity
 import com.rendyhd.vicu.ui.components.shared.dragClickGuardPresses
 import com.rendyhd.vicu.ui.components.task.moveCustomActions
 import com.rendyhd.vicu.ui.theme.LocalVicuColors
-import com.rendyhd.vicu.util.countOf
 import com.rendyhd.vicu.util.ProjectCategory
 import com.rendyhd.vicu.util.ProjectProgress
 import com.rendyhd.vicu.util.moveIdBy
@@ -100,6 +99,22 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.nav_ask
+import com.rendyhd.vicu.resources.nav_flagged
+import com.rendyhd.vicu.resources.nav_labels
+import com.rendyhd.vicu.resources.nav_lists
+import com.rendyhd.vicu.resources.nav_lists_new
+import com.rendyhd.vicu.resources.nav_open_tasks
+import com.rendyhd.vicu.resources.nav_people
+import com.rendyhd.vicu.resources.nav_projects
+import com.rendyhd.vicu.resources.nav_projects_new
+import com.rendyhd.vicu.resources.nav_settings
+import com.rendyhd.vicu.resources.nav_waiting_on
+import com.rendyhd.vicu.resources.section_collapse
+import com.rendyhd.vicu.resources.section_expand
+import org.jetbrains.compose.resources.pluralStringResource
 
 /** How far each level of the project tree is moved in. */
 private val ProjectIndent = 16.dp
@@ -236,11 +251,11 @@ fun DrawerContent(
                 fun projectsBlock() {
                     item(key = "header_projects", contentType = "header") {
                         SectionHeader(
-                            title = "Projects",
+                            title = stringResource(Res.string.nav_projects),
                             expanded = state.projectsExpanded,
                             onToggle = onToggleProjects,
                             onAdd = onCreateProject,
-                            addDescription = "New project",
+                            addDescription = stringResource(Res.string.nav_projects_new),
                         )
                     }
                     if (state.projectsExpanded) {
@@ -312,7 +327,7 @@ fun DrawerContent(
                 fun listsBlock() {
                     item(key = "header_lists", contentType = "header") {
                         SectionHeader(
-                            title = "Lists",
+                            title = stringResource(Res.string.nav_lists),
                             expanded = state.listsExpanded,
                             onToggle = onToggleLists,
                         )
@@ -360,7 +375,7 @@ fun DrawerContent(
                             NavigationDrawerItem(
                                 label = {
                                     Text(
-                                        "New List",
+                                        stringResource(Res.string.nav_lists_new),
                                         color = MaterialTheme.colorScheme.primary,
                                     )
                                 },
@@ -383,7 +398,7 @@ fun DrawerContent(
                 fun labelsBlock() {
                     item(key = "header_tags", contentType = "header") {
                         SectionHeader(
-                            title = "Labels",
+                            title = stringResource(Res.string.nav_labels),
                             expanded = state.tagsExpanded,
                             onToggle = onToggleTags,
                         )
@@ -477,7 +492,7 @@ fun DrawerContent(
                 }
                 item(key = "settings", contentType = "smart") {
                     NavigationDrawerItem(
-                        label = { Text("Settings") },
+                        label = { Text(stringResource(Res.string.nav_settings)) },
                         icon = {
                             Icon(
                                 Icons.Outlined.Settings,
@@ -502,8 +517,8 @@ fun DrawerContent(
 
     renaming?.let { category ->
         CategoryNameDialog(
-            title = CategoryLabels.RENAME_TITLE,
-            confirmLabel = "Save",
+            title = stringResource(CategoryLabels.RENAME_TITLE),
+            confirmLabel = stringResource(Res.string.common_save),
             initialName = category.name,
             onConfirm = { name ->
                 onRenameCategory(category.id, name)
@@ -534,7 +549,7 @@ internal fun LazyItemScope.LongPressReorderableRow(
     ReorderableItem(reorderState, key = key) { isDragging ->
         val elevation by animateDpAsState(
             if (isDragging) 4.dp else 0.dp,
-            label = "dragElevation",
+            label = "dragElevation", // i18n-ignore: an animation name
         )
         Surface(
             modifier = Modifier
@@ -587,6 +602,7 @@ private fun ProjectItem(
                     )
                 }
                 if (countColumn) {
+                    val openTasksSpoken = if (openCount != null) pluralStringResource(Res.plurals.nav_open_tasks, openCount, openCount) else null
                     Text(
                         text = openCount?.toString().orEmpty(),
                         style = MaterialTheme.typography.labelLarge,
@@ -596,14 +612,14 @@ private fun ProjectItem(
                         modifier = Modifier
                             .padding(start = 8.dp)
                             .widthIn(min = CountColumnWidth)
-                            .semantics { if (openCount != null) contentDescription = countOf(openCount, "open task") },
+                            .semantics { if (openTasksSpoken != null) contentDescription = openTasksSpoken },
                     )
                 }
                 if (row.hasChildren) {
                     IconButton(onClick = onToggleCollapsed) {
                         Icon(
                             imageVector = if (row.expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                            contentDescription = projectToggleDescription(project.title, row.expanded),
+                            contentDescription = projectToggleDescription(project.title, row.expanded).text(),
                         )
                     }
                 } else {
@@ -719,7 +735,7 @@ private fun DrawerViewItem(view: DrawerView, state: DrawerUiState, currentRoute:
             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
         )
         DrawerView.FLAGGED -> SmartListItem(
-            label = "Flagged",
+            label = stringResource(Res.string.nav_flagged),
             icon = ProIcons.FLAGGED,
             iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
             selected = currentRoute == "FlaggedRoute",
@@ -733,14 +749,14 @@ private fun DrawerViewItem(view: DrawerView, state: DrawerUiState, currentRoute:
             onClick = { onNavigate(FollowUpsRoute) },
         )
         DrawerView.WAITING_ON -> SmartListItem(
-            label = "Waiting on",
+            label = stringResource(Res.string.nav_waiting_on),
             icon = ProIcons.WAITING_ON,
             iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
             selected = currentRoute == "WaitingOnRoute",
             onClick = { onNavigate(WaitingOnRoute) },
         )
         DrawerView.PEOPLE -> SmartListItem(
-            label = "People",
+            label = stringResource(Res.string.nav_people),
             icon = ProIcons.PEOPLE,
             iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
             selected = currentRoute == "PeopleRoute",
@@ -748,7 +764,7 @@ private fun DrawerViewItem(view: DrawerView, state: DrawerUiState, currentRoute:
         )
         // With the smart lists: with many projects it got lost at the bottom.
         DrawerView.ASK -> NavigationDrawerItem(
-            label = { Text("Ask") },
+            label = { Text(stringResource(Res.string.nav_ask)) },
             icon = {
                 Icon(
                     Icons.Outlined.AutoAwesome,
@@ -794,18 +810,19 @@ private fun SectionHeader(
     onAdd: (() -> Unit)? = null,
     addDescription: String? = null,
 ) {
+    val stateText = sectionStateDescription(expanded).text()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(
-                onClickLabel = if (expanded) "Collapse" else "Expand",
+                onClickLabel = stringResource(if (expanded) Res.string.section_collapse else Res.string.section_expand),
                 role = Role.Button,
                 onClick = onToggle,
             )
             .semantics {
                 // The visible title is upper case, which a screen reader may spell out.
                 contentDescription = title
-                stateDescription = sectionStateDescription(expanded)
+                stateDescription = stateText
             }
             .heightIn(min = 48.dp)
             .padding(horizontal = 28.dp),

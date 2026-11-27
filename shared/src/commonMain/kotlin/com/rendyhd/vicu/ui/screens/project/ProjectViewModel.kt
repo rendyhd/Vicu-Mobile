@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.project
 
+import org.jetbrains.compose.resources.StringResource
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.WorkState
 import com.rendyhd.vicu.data.repository.parentTaskOf
@@ -62,6 +63,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_archive
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.project_menu_add_subproject
+import com.rendyhd.vicu.resources.project_menu_edit
+import com.rendyhd.vicu.resources.project_menu_mark_reviewed
+import com.rendyhd.vicu.resources.project_menu_set_inbox
+import com.rendyhd.vicu.resources.shared_sort_tasks
 
 data class ProjectUiState(
     val project: Project? = null,
@@ -148,15 +157,15 @@ internal fun projectMenuState(
 }
 
 /** An entry of the project screen's options menu. */
-enum class ProjectMenuEntry(val label: String, val destructive: Boolean = false) {
-    SORT("Sort tasks"),
-    EDIT("Edit project"),
-    ADD_SUBPROJECT("Add subproject"),
+enum class ProjectMenuEntry(val label: StringResource, val destructive: Boolean = false) {
+    SORT(Res.string.shared_sort_tasks),
+    EDIT(Res.string.project_menu_edit),
+    ADD_SUBPROJECT(Res.string.project_menu_add_subproject),
     MOVE_TO_CATEGORY(CategoryLabels.MOVE_TO),
-    SET_INBOX("Set as Inbox"),
-    MARK_REVIEWED("Mark reviewed"),
-    ARCHIVE("Archive"),
-    DELETE("Delete", destructive = true),
+    SET_INBOX(Res.string.project_menu_set_inbox),
+    MARK_REVIEWED(Res.string.project_menu_mark_reviewed),
+    ARCHIVE(Res.string.common_archive),
+    DELETE(Res.string.common_delete, destructive = true),
 }
 
 /**

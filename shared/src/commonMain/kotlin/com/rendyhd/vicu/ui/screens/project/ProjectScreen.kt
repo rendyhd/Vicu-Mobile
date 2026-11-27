@@ -110,6 +110,16 @@ import com.rendyhd.vicu.util.parseHexColor
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import com.rendyhd.vicu.resources.common_create
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.project_empty
+import com.rendyhd.vicu.resources.project_empty_subtitle
+import com.rendyhd.vicu.resources.project_options
+import com.rendyhd.vicu.resources.project_pro_status
+import com.rendyhd.vicu.resources.project_pro_type
+import com.rendyhd.vicu.resources.project_title_fallback
+import com.rendyhd.vicu.resources.shared_sort_tasks
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -140,8 +150,8 @@ fun ProjectScreen(
     val pro = LocalPro.current
     val proEntries = if (pro.world.availabilityOn) {
         listOf(
-            "Type" to { openDialog = ProjectDialog.PRO_TYPE.name },
-            "Status" to { openDialog = ProjectDialog.PRO_STATUS.name },
+            stringResource(Res.string.project_pro_type) to { openDialog = ProjectDialog.PRO_TYPE.name },
+            stringResource(Res.string.project_pro_status) to { openDialog = ProjectDialog.PRO_STATUS.name },
         )
     } else {
         emptyList()
@@ -203,7 +213,7 @@ fun ProjectScreen(
                 )
             } else {
                 VicuTopAppBar(
-                    title = { Text(state.project?.title ?: "Project") },
+                    title = { Text(state.project?.title ?: stringResource(Res.string.project_title_fallback)) },
                     onOpenDrawer = onOpenDrawer,
                     scroll = topBarScroll,
                     onNavigateToSearch = onNavigateToSearch,
@@ -284,8 +294,8 @@ fun ProjectScreen(
                     item {
                         EmptyState(
                             icon = Icons.Outlined.Folder,
-                            title = "No tasks",
-                            subtitle = "Add a task to get started",
+                            title = stringResource(Res.string.project_empty),
+                            subtitle = stringResource(Res.string.project_empty_subtitle),
                         )
                     }
                 } else {
@@ -386,6 +396,7 @@ fun ProjectScreen(
         }
     }
 
+    val retryLabel = stringResource(Res.string.common_retry)
     LaunchedEffect(state.error) {
         // Archiving or deleting from here makes the project "archived" or "not found" on its way
         // out; that is not an error to show.
@@ -393,7 +404,7 @@ fun ProjectScreen(
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
                 message = msg,
-                actionLabel = "Retry",
+                actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {
@@ -409,11 +420,12 @@ fun ProjectScreen(
     }
 
     // "Mark reviewed" offers Undo, the same snackbar as the review screen's.
+    val undoLabel = stringResource(Res.string.common_undo)
     LaunchedEffect(reviewUndo) {
         val previous = reviewUndo ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
             message = ProjectActions.markedReviewedMessage(previous),
-            actionLabel = "Undo",
+            actionLabel = undoLabel,
             duration = SnackbarDuration.Long,
         )
         if (result == SnackbarResult.ActionPerformed) viewModel.undoReview() else viewModel.dismissReviewUndo()
@@ -424,7 +436,7 @@ fun ProjectScreen(
     if (menuProject != null) {
         when (openDialog?.let { name -> ProjectDialog.entries.firstOrNull { it.name == name } }) {
             ProjectDialog.SORT -> TaskOrderDialog(
-                title = "Sort tasks",
+                title = stringResource(Res.string.shared_sort_tasks),
                 selected = menu.taskOrder,
                 inheritedOrder = menu.inheritedTaskOrder,
                 onSelect = { order ->
@@ -464,8 +476,8 @@ fun ProjectScreen(
                 onDismiss = dismissDialog,
             )
             ProjectDialog.NEW_CATEGORY -> CategoryNameDialog(
-                title = CategoryLabels.NEW,
-                confirmLabel = "Create",
+                title = stringResource(CategoryLabels.NEW),
+                confirmLabel = stringResource(Res.string.common_create),
                 onConfirm = { name ->
                     viewModel.moveToNewCategory(name)
                     dismissDialog()
@@ -531,14 +543,14 @@ private fun ProjectOptionsMenu(
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Outlined.MoreVert, contentDescription = "Project options")
+            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(Res.string.project_options))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             entries.forEach { entry ->
                 DropdownMenuItem(
                     text = {
                         Text(
-                            entry.label,
+                            stringResource(entry.label),
                             color = if (entry.destructive) MaterialTheme.colorScheme.error else Color.Unspecified,
                         )
                     },

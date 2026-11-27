@@ -55,6 +55,16 @@ import com.rendyhd.vicu.ui.components.task.ReorderableTaskRow
 import com.rendyhd.vicu.util.isManuallyOrdered
 import com.rendyhd.vicu.util.moveOptions
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.resources.inbox_empty
+import com.rendyhd.vicu.resources.inbox_empty_subtitle
+import com.rendyhd.vicu.resources.inbox_sort_guided
+import com.rendyhd.vicu.resources.inbox_unavailable
+import com.rendyhd.vicu.resources.nav_inbox
+import com.rendyhd.vicu.resources.shared_sort_tasks
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,7 +130,7 @@ fun InboxScreen(
                 )
             } else {
                 VicuTopAppBar(
-                    title = { Text("Inbox") },
+                    title = { Text(stringResource(Res.string.nav_inbox)) },
                     onOpenDrawer = onOpenDrawer,
                     scroll = topBarScroll,
                     onNavigateToSearch = onNavigateToSearch,
@@ -128,14 +138,14 @@ fun InboxScreen(
                         // The guided session over the Inbox (docs/cross-app-semantics-v1.md, section 14.3).
                         if (state.tasks.isNotEmpty() && state.notice == null) {
                             IconButton(onClick = onSortInbox) {
-                                Icon(Icons.AutoMirrored.Outlined.FactCheck, contentDescription = "Sort the Inbox, one task at a time")
+                                Icon(Icons.AutoMirrored.Outlined.FactCheck, contentDescription = stringResource(Res.string.inbox_sort_guided))
                             }
                         }
                     },
                     trailingActions = {
                         if (state.inboxProjectId != null && state.notice == null) {
                             IconButton(onClick = { showSortDialog = true }) {
-                                Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = "Sort tasks")
+                                Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = stringResource(Res.string.shared_sort_tasks))
                             }
                         }
                     },
@@ -170,8 +180,8 @@ fun InboxScreen(
                     item {
                         EmptyState(
                             icon = Icons.Outlined.Inbox,
-                            title = if (state.notice != null) "Inbox unavailable" else "Inbox is empty",
-                            subtitle = state.notice ?: "Tasks without a project appear here",
+                            title = stringResource(if (state.notice != null) Res.string.inbox_unavailable else Res.string.inbox_empty),
+                            subtitle = state.notice?.text() ?: stringResource(Res.string.inbox_empty_subtitle),
                         )
                     }
                 } else {
@@ -224,7 +234,7 @@ fun InboxScreen(
 
     if (showSortDialog) {
         TaskOrderDialog(
-            title = "Sort tasks",
+            title = stringResource(Res.string.shared_sort_tasks),
             selected = state.ownTaskOrder,
             inheritedOrder = state.inheritedTaskOrder,
             onSelect = { order ->
@@ -242,11 +252,12 @@ fun InboxScreen(
         onDismiss = { selectionAction = null },
     )
 
+    val retryLabel = stringResource(Res.string.common_retry)
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
                 message = msg,
-                actionLabel = "Retry",
+                actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {

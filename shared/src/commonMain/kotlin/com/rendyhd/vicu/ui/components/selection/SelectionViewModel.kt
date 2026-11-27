@@ -23,6 +23,7 @@ import com.rendyhd.vicu.util.descendantsDepthFirst
 import com.rendyhd.vicu.util.RelationKind
 import com.rendyhd.vicu.util.unfinishedDescendants
 import kotlinx.coroutines.CancellationException
+import org.jetbrains.compose.resources.PluralStringResource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -39,6 +40,20 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.selection_duplicated_many
+import com.rendyhd.vicu.resources.selection_duplicated_one
+import com.rendyhd.vicu.resources.selection_duplicated_partial
+import com.rendyhd.vicu.resources.selection_failed_complete
+import com.rendyhd.vicu.resources.selection_failed_duplicate
+import com.rendyhd.vicu.resources.selection_failed_label
+import com.rendyhd.vicu.resources.selection_failed_move
+import com.rendyhd.vicu.resources.selection_failed_priority
+import com.rendyhd.vicu.resources.selection_failed_remove
+import com.rendyhd.vicu.resources.selection_failed_schedule
+import com.rendyhd.vicu.resources.selection_label_failed
 
 /**
  * Per-screen multi-select state + bulk actions. Scoped to the screen's NavBackStackEntry via
@@ -166,7 +181,7 @@ class SelectionViewModel(
         // screen (no list to keep it in) joins it now. Both end up in the one app-wide toast
         // ("3 completed"), whose Undo covers every task of the batch.
         val completedIds = outcomes.filter { !it.failed && it.id !in heldIds }.map { it.id }
-        finishBulk("complete", outcomes)
+        finishBulk(BulkVerb.COMPLETE, outcomes)
         completedIds.forEach(completionToast::collapsed)
     }
 
@@ -201,7 +216,7 @@ class SelectionViewModel(
         if (ids.isEmpty()) return
         appScope.launch {
             val outcomes = runBulk(ids.toList()) { taskRepository.moveToProject(it, projectId) }
-            finishBulk("move", outcomes)
+            finishBulk(BulkVerb.MOVE, outcomes)
         }
     }
 
@@ -211,20 +226,20 @@ class SelectionViewModel(
         appScope.launch {
             val day = dayClock.day.value
             val dueDate = DueDates.today(day.date, day.zone).toString()
-            updateSelected(ids, "schedule") { it.copy(dueDate = dueDate) }
+            updateSelected(ids, BulkVerb.SCHEDULE) { it.copy(dueDate = dueDate) }
         }
     }
 
     fun bulkSchedule(dueDate: String) {
         val ids = _selectedIds.value
         if (ids.isEmpty()) return
-        appScope.launch { updateSelected(ids, "schedule") { it.copy(dueDate = dueDate) } }
+        appScope.launch { updateSelected(ids, BulkVerb.SCHEDULE) { it.copy(dueDate = dueDate) } }
     }
 
     fun bulkSetPriority(priority: Int) {
         val ids = _selectedIds.value
         if (ids.isEmpty()) return
-        appScope.launch { updateSelected(ids, "change the priority of") { it.copy(priority = priority) } }
+        appScope.launch { updateSelected(ids, BulkVerb.PRIORITY) { it.copy(priority = priority) } }
     }
 
     fun bulkRemove() {
@@ -236,7 +251,7 @@ class SelectionViewModel(
                 return@launch
             }
             val outcomes = runBulk(ids.toList()) { taskRepository.delete(it) }
-            finishBulk("remove", outcomes)
+            finishBulk(BulkVerb.REMOVE, outcomes)
         }
     }
 
@@ -259,17 +274,17 @@ class SelectionViewModel(
                 val single = copies.singleOrNull()
                 appMessages.post(
                     when {
-                        copies.any { !it.complete } -> "Duplicated, but some labels, people or subtasks could not be copied"
-                        single != null -> "Duplicated “${single.copy.title}”"
-                        else -> "${copies.size} tasks duplicated"
+                        copies.any { !it.complete } -> UiText.Res(Res.string.selection_duplicated_partial)
+                        single != null -> UiText.Res(Res.string.selection_duplicated_one, single.copy.title)
+                        else -> UiText.Plural(Res.plurals.selection_duplicated_many, copies.size)
                     },
-                    "Undo",
+                    UiText.Res(Res.string.common_undo),
                     openTaskId = single?.copy?.id,
                 ) {
                     appScope.launch { appMessages.postIfRefused(duplicator.remove(copies), "undo the duplicate") }
                 }
             }
-            finishBulk("duplicate", outcomes)
+            finishBulk(BulkVerb.DUPLICATE, outcomes)
         }
     }
 
@@ -297,7 +312,7 @@ class SelectionViewModel(
         appScope.launch {
             when (val created = labelRepository.create(Label(id = 0, title = name.trim(), hexColor = hexColor))) {
                 is NetworkResult.Success -> applyLabel(ids, created.data.id)
-                is NetworkResult.Error -> appMessages.post("Could not create the label: ${created.message}")
+                is NetworkResult.Error -> appMessages.post(UiText.Res(Res.string.selection_label_failed, created.message))
                 is NetworkResult.Loading -> Unit
             }
         }
@@ -305,15 +320,26 @@ class SelectionViewModel(
 
     private suspend fun applyLabel(ids: Set<Long>, labelId: Long) {
         val outcomes = runBulk(ids.toList()) { labelRepository.addToTask(it, labelId) }
-        finishBulk("label", outcomes)
+        finishBulk(BulkVerb.LABEL, outcomes)
     }
 
-    private suspend fun updateSelected(ids: Set<Long>, verb: String, change: (Task) -> Task) {
+    private suspend fun updateSelected(ids: Set<Long>, verb: BulkVerb, change: (Task) -> Task) {
         val byId = taskRepository.getByIds(ids).associateBy { it.id }
         // A selected task that is gone from the cache counts as a failure, not as done.
         val missing = ids.filter { it !in byId }.map { BulkOutcome(it, NetworkResult.Error("Task is no longer available")) }
         val outcomes = runBulk(byId.keys.toList()) { taskRepository.update(change(byId.getValue(it))) }
         finishBulk(verb, outcomes + missing)
+    }
+
+    /** What a bulk action did, for the message that says some of it failed. */
+    private enum class BulkVerb(val failed: PluralStringResource) {
+        COMPLETE(Res.plurals.selection_failed_complete),
+        MOVE(Res.plurals.selection_failed_move),
+        REMOVE(Res.plurals.selection_failed_remove),
+        DUPLICATE(Res.plurals.selection_failed_duplicate),
+        LABEL(Res.plurals.selection_failed_label),
+        SCHEDULE(Res.plurals.selection_failed_schedule),
+        PRIORITY(Res.plurals.selection_failed_priority),
     }
 
     private class BulkOutcome(val id: Long, val result: NetworkResult<*>) {
@@ -352,7 +378,7 @@ class SelectionViewModel(
     }
 
     /** Reports what failed and leaves exactly those tasks selected; clears the selection when none did. */
-    private fun finishBulk(verb: String, outcomes: List<BulkOutcome>) {
+    private fun finishBulk(verb: BulkVerb, outcomes: List<BulkOutcome>) {
         reportFailures(verb, outcomes)
         val failedIds = outcomes.filter { it.failed }.mapTo(LinkedHashSet()) { it.id }
         if (failedIds.isEmpty()) {
@@ -366,12 +392,11 @@ class SelectionViewModel(
         }
     }
 
-    private fun reportFailures(verb: String, outcomes: List<BulkOutcome>) {
+    private fun reportFailures(verb: BulkVerb, outcomes: List<BulkOutcome>) {
         val failures = outcomes.filter { it.failed }
         if (failures.isEmpty()) return
         val reason = (failures.first().result as NetworkResult.Error).message
-        val noun = if (outcomes.size == 1) "task" else "tasks"
-        appMessages.post("Could not $verb ${failures.size} of ${outcomes.size} $noun: $reason")
+        appMessages.post(UiText.Plural(verb.failed, outcomes.size, listOf(failures.size, outcomes.size, reason)))
     }
 
     private companion object {

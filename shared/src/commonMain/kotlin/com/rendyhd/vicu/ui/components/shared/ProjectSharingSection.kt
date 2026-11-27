@@ -54,25 +54,39 @@ import com.rendyhd.vicu.util.Permission
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_remove_named
+import com.rendyhd.vicu.resources.common_share
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.shared_share_already
+import com.rendyhd.vicu.resources.shared_share_heading
+import com.rendyhd.vicu.resources.shared_share_inbox_note
+import com.rendyhd.vicu.resources.shared_share_intro
+import com.rendyhd.vicu.resources.shared_share_load_error
+import com.rendyhd.vicu.resources.shared_share_loading
+import com.rendyhd.vicu.resources.shared_share_match
+import com.rendyhd.vicu.resources.shared_share_no_match
+import com.rendyhd.vicu.resources.shared_share_owner
+import com.rendyhd.vicu.resources.shared_share_permission_admin
+import com.rendyhd.vicu.resources.shared_share_permission_edit
+import com.rendyhd.vicu.resources.shared_share_permission_new
+import com.rendyhd.vicu.resources.shared_share_permission_of
+import com.rendyhd.vicu.resources.shared_share_permission_value
+import com.rendyhd.vicu.resources.shared_share_permission_view
+import com.rendyhd.vicu.resources.shared_share_person_you
+import com.rendyhd.vicu.resources.shared_share_team
+import com.rendyhd.vicu.resources.shared_share_username
+import org.jetbrains.compose.resources.stringResource
 
-/** The copy above the share list, the same on both apps (cross-app semantics 9.7). */
-internal const val SHARE_INTRO =
-    "People you add see every task in this project. Assignees and comments appear on its tasks once it is shared. " +
-        "Your other projects stay private."
-
-/** Shown under the intro for the Inbox (review S-5); the same sentence as the desktop dialog. */
-internal const val SHARE_INBOX_NOTE =
-    "This is your Inbox, which also holds Vicu’s own synced settings and lists: " +
-        "the people you share it with can read and change them."
-
-internal const val SHARE_NO_MATCH =
-    "No one with that username. Names and emails only match people who made themselves findable."
-
-internal fun permissionLabel(permission: Int): String = when {
-    permission >= Permission.ADMIN -> "Admin"
-    permission >= Permission.WRITE -> "Can edit"
-    else -> "Can view"
-}
+/** Can view, Can edit or Admin, in the catalog. */
+@Composable
+internal fun permissionLabel(permission: Int): String = stringResource(
+    when {
+        permission >= Permission.ADMIN -> Res.string.shared_share_permission_admin
+        permission >= Permission.WRITE -> Res.string.shared_share_permission_edit
+        else -> Res.string.shared_share_permission_view
+    },
+)
 
 /** What typing a username found. */
 private sealed interface Lookup {
@@ -166,20 +180,20 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = "Shared with",
+            text = stringResource(Res.string.shared_share_heading),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            text = SHARE_INTRO,
+            text = stringResource(Res.string.shared_share_intro),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp, bottom = if (isInbox) 4.dp else 8.dp),
         )
         if (isInbox) {
             Text(
-                text = SHARE_INBOX_NOTE,
+                text = stringResource(Res.string.shared_share_inbox_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp),
@@ -189,19 +203,19 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
         val current = shares
         when {
             current == null && loadError != null -> Text(
-                text = "Could not read who the project is shared with: $loadError",
+                text = stringResource(Res.string.shared_share_load_error, loadError.orEmpty()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
             current == null -> Text(
-                text = "Loading…",
+                text = stringResource(Res.string.shared_share_loading),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             else -> {
                 current.owner?.let { owner ->
                     MemberRow(person = owner, me = me) {
-                        Text("Owner", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(Res.string.shared_share_owner), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 current.users.forEach { share ->
@@ -210,7 +224,7 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
                         PermissionMenu(
                             permission = share.permission,
                             enabled = !busy,
-                            description = "Permission of $name",
+                            description = stringResource(Res.string.shared_share_permission_of, name),
                             onPick = { picked ->
                                 if (picked != share.permission) run({ actions.updateShare(project, share.user, picked) })
                             },
@@ -224,7 +238,7 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
                             },
                             enabled = !busy,
                         ) {
-                            Icon(Icons.Default.Close, contentDescription = "Remove $name")
+                            Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.common_remove_named, name))
                         }
                     }
                 }
@@ -236,7 +250,7 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(team.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("Team", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(Res.string.shared_share_team), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(
                             permissionLabel(team.permission),
@@ -267,7 +281,7 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
                         },
                         enabled = !busy,
                     ) {
-                        Text("Undo")
+                        Text(stringResource(Res.string.common_undo))
                     }
                 }
             }
@@ -281,7 +295,7 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
             OutlinedTextField(
                 value = username,
                 onValueChange = { username = it },
-                label = { Text("Username") },
+                label = { Text(stringResource(Res.string.shared_share_username)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.None,
@@ -294,15 +308,19 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
             PermissionMenu(
                 permission = permission,
                 enabled = true,
-                description = "Permission for the person you add",
+                description = stringResource(Res.string.shared_share_permission_new),
                 onPick = { permission = it },
             )
         }
         val status = when (val found = lookup) {
             Lookup.Idle, Lookup.Searching -> ""
-            Lookup.NoMatch -> SHARE_NO_MATCH
-            Lookup.AlreadyMember -> "Already has access."
-            is Lookup.Match -> "${Collaboration.displayName(found.user.toCollabUser())} · @${found.user.username}"
+            Lookup.NoMatch -> stringResource(Res.string.shared_share_no_match)
+            Lookup.AlreadyMember -> stringResource(Res.string.shared_share_already)
+            is Lookup.Match -> stringResource(
+                Res.string.shared_share_match,
+                Collaboration.displayName(found.user.toCollabUser()),
+                found.user.username,
+            )
             is Lookup.Failed -> found.message
         }
         Row(
@@ -328,7 +346,7 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
                 },
                 enabled = match != null && !busy,
             ) {
-                Text("Share")
+                Text(stringResource(Res.string.common_share))
             }
         }
     }
@@ -345,13 +363,15 @@ private fun MemberRow(person: User, me: Long?, trailing: @Composable () -> Unit)
         PersonAvatar(person, 40.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = Collaboration.displayName(person.toCollabUser()) + if (person.id == me) " (you)" else "",
+                text = Collaboration.displayName(person.toCollabUser()).let {
+                    if (person.id == me) stringResource(Res.string.shared_share_person_you, it) else it
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "@${person.username}",
+                text = "@${person.username}", // i18n-ignore: a handle
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -366,11 +386,12 @@ private fun MemberRow(person: User, me: Long?, trailing: @Composable () -> Unit)
 @Composable
 private fun PermissionMenu(permission: Int, enabled: Boolean, description: String, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    val described = stringResource(Res.string.shared_share_permission_value, description, permissionLabel(permission))
     Box {
         TextButton(
             onClick = { open = true },
             enabled = enabled,
-            modifier = Modifier.semantics { this.contentDescription = "$description: ${permissionLabel(permission)}" },
+            modifier = Modifier.semantics { this.contentDescription = described },
         ) {
             Text(permissionLabel(permission))
             Icon(Icons.Default.ArrowDropDown, contentDescription = null)

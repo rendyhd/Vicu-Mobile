@@ -30,6 +30,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.inbox_archived
+import com.rendyhd.vicu.resources.inbox_none_selected
 
 data class InboxUiState(
     val tasks: List<Task> = emptyList(),
@@ -44,7 +48,7 @@ data class InboxUiState(
      * A standing reason there is no usable Inbox (none chosen, or the chosen one archived). It
      * stays until the Inbox is usable again; it replaces the list and hides the add button.
      */
-    val notice: String? = null,
+    val notice: UiText? = null,
     val completedTaskIds: Set<Long> = emptySet(),
     val inboxProjectId: Long? = null,
     /** The order [tasks] are in: the Inbox project's own, its parent's, or the global one. */
@@ -69,10 +73,8 @@ class InboxViewModel(
 
     companion object {
         private const val TAG = "InboxViewModel"
-        private const val ARCHIVED_MESSAGE =
-            "Your Inbox project is archived. Select an active Inbox project in Settings."
-        private const val NO_INBOX_MESSAGE =
-            "No Inbox project is selected. Choose one in Settings."
+        private val ARCHIVED_MESSAGE = UiText.Res(Res.string.inbox_archived)
+        private val NO_INBOX_MESSAGE = UiText.Res(Res.string.inbox_none_selected)
     }
 
     private val _uiState = MutableStateFlow(InboxUiState())

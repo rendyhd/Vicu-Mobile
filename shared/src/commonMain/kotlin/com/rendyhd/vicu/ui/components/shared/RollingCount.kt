@@ -59,8 +59,8 @@ fun RollingCount(
                 fadeOut(tween(VicuMotion.fadeBaseMs))
             (enter togetherWith leave).using(SizeTransform(clip = false) { _, _ -> snap() })
         },
-        label = "rollingCount",
+        label = "rollingCount", // i18n-ignore: an animation name
     ) { count ->
-        Text(text = "$count", style = style, color = color, maxLines = 1)
+        Text(text = "$count", style = style, color = color, maxLines = 1) // i18n-ignore: a number
     }
 }
