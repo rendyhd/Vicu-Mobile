@@ -107,12 +107,12 @@ private fun priorityMarkDrawable(priority: Int): Int? = when (priority) {
     else -> null
 }
 
-private fun priorityMarkDescription(priority: Int): String? = when (priority) {
-    1 -> "Low priority"
-    2 -> "Medium priority"
-    3 -> "High priority"
-    4 -> "Urgent priority"
-    5 -> "Do now priority"
+private fun priorityMarkDescription(context: Context, priority: Int): String? = when (priority) {
+    1 -> context.getString(R.string.widget_priority_low)
+    2 -> context.getString(R.string.widget_priority_medium)
+    3 -> context.getString(R.string.widget_priority_high)
+    4 -> context.getString(R.string.widget_priority_urgent)
+    5 -> context.getString(R.string.widget_priority_do_now)
     else -> null
 }
 
@@ -268,7 +268,7 @@ private fun ScrollableWidget(state: TaskWidgetState) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = if (state.lastUpdated.isEmpty()) "Loading..." else "No tasks",
+                    text = LocalContext.current.getString(if (state.lastUpdated.isEmpty()) R.string.widget_loading else R.string.widget_no_tasks),
                     style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp),
                 )
             }
@@ -321,7 +321,7 @@ private fun VoiceButton() {
     ) {
         Image(
             provider = ImageProvider(R.drawable.ic_widget_mic),
-            contentDescription = "Add a task by voice",
+            contentDescription = LocalContext.current.getString(R.string.widget_add_by_voice),
             modifier = GlanceModifier.size(36.dp),
             colorFilter = ColorFilter.tint(GlanceTheme.colors.onSecondaryContainer),
         )
@@ -349,7 +349,7 @@ private fun AddButton(state: TaskWidgetState) {
     ) {
         Image(
             provider = ImageProvider(R.drawable.ic_widget_add),
-            contentDescription = "Add task",
+            contentDescription = LocalContext.current.getString(R.string.widget_add_task),
             modifier = GlanceModifier.size(36.dp),
             colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
         )
@@ -385,7 +385,7 @@ private fun WidgetTaskRow(task: WidgetTaskItem) {
                     if (task.done) R.drawable.ic_widget_circle_checked
                     else R.drawable.ic_widget_circle_unchecked
                 ),
-                contentDescription = if (task.done) "Completed" else "Mark complete",
+                contentDescription = LocalContext.current.getString(if (task.done) R.string.widget_completed else R.string.widget_mark_complete),
                 modifier = GlanceModifier.size(22.dp),
                 colorFilter = if (task.done) null else ColorFilter.tint(GlanceTheme.colors.outline),
             )
@@ -423,7 +423,7 @@ private fun WidgetTaskRow(task: WidgetTaskItem) {
         priorityMarkDrawable(task.priority)?.let { drawable ->
             Image(
                 provider = ImageProvider(drawable),
-                contentDescription = priorityMarkDescription(task.priority),
+                contentDescription = priorityMarkDescription(LocalContext.current, task.priority),
                 modifier = GlanceModifier.size(14.dp),
                 colorFilter = ColorFilter.tint(priorityColor(task.priority)),
             )

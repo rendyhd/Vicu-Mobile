@@ -62,8 +62,8 @@ internal object TaskReminderNotification {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(tapPending)
-            .addAction(0, "Mark Complete", completePending)
-            .addAction(0, "Snooze 15min", snoozePending)
+            .addAction(0, context.getString(R.string.notification_action_mark_complete), completePending)
+            .addAction(0, context.getString(R.string.notification_action_snooze), snoozePending)
             .apply {
                 if (!sound) {
                     setSilent(true)

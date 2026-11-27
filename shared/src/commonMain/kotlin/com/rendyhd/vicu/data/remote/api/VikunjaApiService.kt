@@ -134,7 +134,7 @@ class VikunjaApiService(
         }.bodyOrThrow()
 
     suspend fun createTask(projectId: Long, task: CreateTaskDto): TaskDto = serialWrite {
-        client.post("projects/$projectId/tasks") {
+        client.post("projects/$projectId/tasks") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(task)
         }.bodyOrThrow(HttpStatusCode.Created)
@@ -197,7 +197,7 @@ class VikunjaApiService(
         client.get("projects/$id").bodyOrThrow()
 
     suspend fun createProject(project: CreateProjectDto): ProjectDto = serialWrite {
-        client.post("projects") {
+        client.post("projects") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(project)
         }.bodyOrThrow(HttpStatusCode.Created)
@@ -223,7 +223,7 @@ class VikunjaApiService(
         client.get("labels/$id").bodyOrThrow()
 
     suspend fun createLabel(label: CreateLabelDto): LabelDto = serialWrite {
-        client.post("labels") {
+        client.post("labels") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(label)
         }.bodyOrThrow(HttpStatusCode.Created)
@@ -246,7 +246,7 @@ class VikunjaApiService(
         }
 
     suspend fun addLabelToTask(taskId: Long, body: LabelTaskDto) = serialWrite {
-        client.post("tasks/$taskId/labels") {
+        client.post("tasks/$taskId/labels") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(body)
         }.requireStatus(HttpStatusCode.Created)
@@ -273,7 +273,7 @@ class VikunjaApiService(
      * is an empty result rather than a failure (which would send the file again).
      */
     suspend fun uploadAttachment(taskId: Long, fileName: String, size: Long?, content: () -> ByteReadChannel): AttachmentUploadResultDto {
-        val response = client.post("tasks/$taskId/attachments") {
+        val response = client.post("tasks/$taskId/attachments") { // i18n-ignore: HTTP route
             // Time by the file's size, as on the desktop, instead of the engine's cutoff for a quiet socket.
             timeout {
                 val millis = uploadTimeoutMillis(size)
@@ -325,7 +325,7 @@ class VikunjaApiService(
     }
 
     suspend fun createRelation(taskId: Long, body: CreateRelationDto) = serialWrite {
-        client.post("tasks/$taskId/relations") {
+        client.post("tasks/$taskId/relations") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(body)
         }.requireStatus(HttpStatusCode.Created)
@@ -369,7 +369,7 @@ class VikunjaApiService(
     }
 
     suspend fun login(body: LoginRequestDto): KtorResponse<TokenResponseDto> =
-        client.post("login") {
+        client.post("login") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(body)
         }.toKtorResponse()
@@ -401,13 +401,13 @@ class VikunjaApiService(
         providerKey: String,
         body: OidcCallbackDto,
     ): KtorResponse<TokenResponseDto> =
-        client.post("auth/openid/$providerKey/callback") {
+        client.post("auth/openid/$providerKey/callback") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(body)
         }.toKtorResponse()
 
     suspend fun createApiToken(body: ApiTokenRequestDto): ApiTokenResponseDto =
-        client.post("tokens") {
+        client.post("tokens") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(body)
         }.bodyOrThrow(HttpStatusCode.Created)
@@ -431,12 +431,12 @@ class VikunjaApiService(
         client.get("routes").bodyOrThrow()
 
     suspend fun refreshToken(cookie: String): KtorResponse<TokenResponseDto> =
-        client.post("user/token/refresh") {
+        client.post("user/token/refresh") { // i18n-ignore: HTTP route
             header(HttpHeaders.Cookie, cookie)
         }.toKtorResponse()
 
     suspend fun serverLogout() {
-        client.post("logout").requireStatus(HttpStatusCode.OK)
+        client.post("logout").requireStatus(HttpStatusCode.OK) // i18n-ignore: HTTP route
     }
 
     // --- Collaboration (docs/cross-app-semantics-v1.md section 9) ----------------------------
@@ -470,7 +470,7 @@ class VikunjaApiService(
     }
 
     suspend fun shareProject(projectId: Long, username: String, permission: Int) = serialWrite {
-        client.post("projects/$projectId/users") {
+        client.post("projects/$projectId/users") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(ShareUserDto(username, permission))
         }.requireSuccess()
@@ -489,7 +489,7 @@ class VikunjaApiService(
 
     /** Assign someone; already assigned (400, code 4021) counts as done. */
     suspend fun addAssignee(taskId: Long, userId: Long) = serialWrite {
-        val response = client.post("tasks/$taskId/assignees") {
+        val response = client.post("tasks/$taskId/assignees") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(AssigneeDto(userId))
         }
@@ -515,7 +515,7 @@ class VikunjaApiService(
         }.bodyOrThrow()
 
     suspend fun createComment(taskId: Long, html: String): TaskCommentDto = serialWrite {
-        client.post("tasks/$taskId/comments") {
+        client.post("tasks/$taskId/comments") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(CommentBodyDto(html))
         }.bodyOrThrow()
@@ -559,7 +559,7 @@ class VikunjaApiService(
      * token may follow a task (cross-app semantics 9.7), and the refusal says so.
      */
     suspend fun setSubscribed(taskId: Long, subscribed: Boolean) {
-        val response = if (subscribed) client.post("subscriptions/task/$taskId") else client.delete("subscriptions/task/$taskId")
+        val response = if (subscribed) client.post("subscriptions/task/$taskId") else client.delete("subscriptions/task/$taskId") // i18n-ignore: HTTP route
         if (response.status.value !in 200..299) {
             val error = response.toApiException()
             if (subscribed && error.problem?.code == ERROR_ALREADY_SUBSCRIBED) return

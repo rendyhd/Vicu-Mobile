@@ -1,5 +1,83 @@
 package com.rendyhd.vicu.ui.screens.notes
 
+import com.rendyhd.vicu.resources.notes_add_files
+import com.rendyhd.vicu.resources.notes_add_text
+import com.rendyhd.vicu.resources.notes_add_this_text
+import com.rendyhd.vicu.resources.notes_change_date
+import com.rendyhd.vicu.resources.notes_close
+import com.rendyhd.vicu.resources.notes_consent_agree
+import com.rendyhd.vicu.resources.notes_consent_cancel
+import com.rendyhd.vicu.resources.notes_consent_text
+import com.rendyhd.vicu.resources.notes_consent_title
+import com.rendyhd.vicu.resources.notes_date
+import com.rendyhd.vicu.resources.notes_date_help
+import com.rendyhd.vicu.resources.notes_discard
+import com.rendyhd.vicu.resources.notes_discard_text
+import com.rendyhd.vicu.resources.notes_discard_title
+import com.rendyhd.vicu.resources.notes_empty
+import com.rendyhd.vicu.resources.notes_failed
+import com.rendyhd.vicu.resources.notes_intro
+import com.rendyhd.vicu.resources.notes_keep
+import com.rendyhd.vicu.resources.notes_kind_image
+import com.rendyhd.vicu.resources.notes_kind_pdf
+import com.rendyhd.vicu.resources.notes_kind_pdf_image
+import com.rendyhd.vicu.resources.notes_kind_text
+import com.rendyhd.vicu.resources.notes_move_down
+import com.rendyhd.vicu.resources.notes_move_up
+import com.rendyhd.vicu.resources.notes_no_reader
+import com.rendyhd.vicu.resources.notes_notes_title
+import com.rendyhd.vicu.resources.notes_notes_title_placeholder
+import com.rendyhd.vicu.resources.notes_organize
+import com.rendyhd.vicu.resources.notes_organize_failed
+import com.rendyhd.vicu.resources.notes_organizing
+import com.rendyhd.vicu.resources.notes_page
+import com.rendyhd.vicu.resources.notes_page_text
+import com.rendyhd.vicu.resources.notes_pages
+import com.rendyhd.vicu.resources.notes_plan_add
+import com.rendyhd.vicu.resources.notes_plan_adding
+import com.rendyhd.vicu.resources.notes_plan_agreed
+import com.rendyhd.vicu.resources.notes_plan_agreed_help
+import com.rendyhd.vicu.resources.notes_plan_assign
+import com.rendyhd.vicu.resources.notes_plan_back_to_pages
+import com.rendyhd.vicu.resources.notes_plan_change
+import com.rendyhd.vicu.resources.notes_plan_confirm
+import com.rendyhd.vicu.resources.notes_plan_copied
+import com.rendyhd.vicu.resources.notes_plan_copy
+import com.rendyhd.vicu.resources.notes_plan_decisions
+import com.rendyhd.vicu.resources.notes_plan_filter_all
+import com.rendyhd.vicu.resources.notes_plan_filter_known
+import com.rendyhd.vicu.resources.notes_plan_filter_mine
+import com.rendyhd.vicu.resources.notes_plan_from
+import com.rendyhd.vicu.resources.notes_plan_include
+import com.rendyhd.vicu.resources.notes_plan_mine
+import com.rendyhd.vicu.resources.notes_plan_named
+import com.rendyhd.vicu.resources.notes_plan_over_limit
+import com.rendyhd.vicu.resources.notes_plan_owner
+import com.rendyhd.vicu.resources.notes_plan_promise
+import com.rendyhd.vicu.resources.notes_plan_questions
+import com.rendyhd.vicu.resources.notes_plan_ready
+import com.rendyhd.vicu.resources.notes_plan_repeated
+import com.rendyhd.vicu.resources.notes_plan_ticked
+import com.rendyhd.vicu.resources.notes_plan_to_log
+import com.rendyhd.vicu.resources.notes_plan_update
+import com.rendyhd.vicu.resources.notes_plan_update_off
+import com.rendyhd.vicu.resources.notes_read
+import com.rendyhd.vicu.resources.notes_read_as_image
+import com.rendyhd.vicu.resources.notes_read_by
+import com.rendyhd.vicu.resources.notes_reading
+import com.rendyhd.vicu.resources.notes_reading_progress
+import com.rendyhd.vicu.resources.notes_remove_page
+import com.rendyhd.vicu.resources.notes_retry
+import com.rendyhd.vicu.resources.notes_review_so_far
+import com.rendyhd.vicu.resources.notes_scan
+import com.rendyhd.vicu.resources.notes_testing_reader
+import com.rendyhd.vicu.resources.notes_text_label
+import com.rendyhd.vicu.resources.notes_text_placeholder
+import com.rendyhd.vicu.resources.notes_title
+import com.rendyhd.vicu.resources.notes_typed_text
+import com.rendyhd.vicu.resources.notes_unread
+import com.rendyhd.vicu.resources.notes_use_text_layer
+import com.rendyhd.vicu.resources.settings_assistant_read_model
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -501,7 +579,7 @@ private fun PlanBody(ui: NotesUi, owners: NotesOwnerWorld, controller: NotesCont
                                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Text(newProjectPlace(project, plan.projects, ui.context), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(newProjectPlace(project, plan.projects, ui.context).text(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         }
                         IconButton(onClick = { controller.removeProject(project.ref) }, enabled = editable) {
                             Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.notes_discard))

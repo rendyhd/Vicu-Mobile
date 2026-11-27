@@ -3,6 +3,7 @@ package com.rendyhd.vicu.notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import com.rendyhd.vicu.R
 
 class NotificationChannelManager(
     private val context: Context,
@@ -20,44 +21,44 @@ class NotificationChannelManager(
 
         val taskReminders = NotificationChannel(
             CHANNEL_TASK_REMINDERS,
-            "Task Reminders",
+            context.getString(R.string.channel_task_reminders_name),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "Notifications for task reminders"
+            description = context.getString(R.string.channel_task_reminders_description)
         }
 
         val dailySummary = NotificationChannel(
             CHANNEL_DAILY_SUMMARY,
-            "Daily Summary",
+            context.getString(R.string.channel_daily_summary_name),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-            description = "Daily task summary digest"
+            description = context.getString(R.string.channel_daily_summary_description)
         }
 
         val routines = NotificationChannel(
             CHANNEL_ROUTINES,
-            "Routine Reminders",
+            context.getString(R.string.channel_routines_name),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "Reminders for your routines"
+            description = context.getString(R.string.channel_routines_description)
         }
 
         val planner = NotificationChannel(
             CHANNEL_PLANNER,
-            "Plan tomorrow",
+            context.getString(R.string.channel_planner_name),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-            description = "The evening nudge to plan tomorrow"
+            description = context.getString(R.string.channel_planner_description)
         }
 
         // The count on the app icon (TodayCountNotification): launchers take badges from
         // notifications, so this one is silent and does not peek, but shows its badge.
         val todayCount = NotificationChannel(
             CHANNEL_TODAY_COUNT,
-            "Today count",
+            context.getString(R.string.channel_today_count_name),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "The number of tasks due today on the app icon"
+            description = context.getString(R.string.channel_today_count_description)
             setShowBadge(true)
         }
 

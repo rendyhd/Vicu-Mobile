@@ -1,5 +1,11 @@
 package com.rendyhd.vicu.ui.screens.ask
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.ask_mic_denied
+import com.rendyhd.vicu.resources.ask_mic_stopped
+import com.rendyhd.vicu.resources.common_settings
+import com.rendyhd.vicu.resources.voice_speech_unavailable
+import com.rendyhd.vicu.i18n.UiText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.ai.AiContract
@@ -358,11 +364,11 @@ class AskViewModel(
                 return
             }
             SpeechAvailability.DENIED -> {
-                messages.post("Allow the microphone in Settings to talk to Vicu.", "Settings") { speech.openSettings() }
+                messages.post(UiText.Res(Res.string.ask_mic_denied), UiText.Res(Res.string.common_settings)) { speech.openSettings() }
                 return
             }
             SpeechAvailability.UNAVAILABLE -> {
-                messages.post("Speech recognition is not available on this device.")
+                messages.post(UiText.Res(Res.string.voice_speech_unavailable))
                 return
             }
         }
@@ -406,7 +412,7 @@ class AskViewModel(
         override fun onOff(error: SpeechError?) {
             mic = null
             talk.value = TalkMic()
-            if (error != null) messages.post("The microphone stopped. Tap it to talk again.")
+            if (error != null) messages.post(UiText.Res(Res.string.ask_mic_stopped))
         }
     }
 

@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.app_sign_in
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -188,7 +192,7 @@ private class OidcWebViewController(
 
     override fun viewDidLoad() {
         super.viewDidLoad()
-        title = "Sign in"
+        title = runBlocking { getString(Res.string.app_sign_in) }
         navigationItem.leftBarButtonItem = UIBarButtonItem(
             barButtonSystemItem = UIBarButtonSystemItem.UIBarButtonSystemItemCancel,
             target = this,

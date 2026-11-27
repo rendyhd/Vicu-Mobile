@@ -1,5 +1,11 @@
 package com.rendyhd.vicu.ui.screens.comments
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.comments_attach_failed
+import com.rendyhd.vicu.resources.comments_notifications_failed
+import com.rendyhd.vicu.resources.comments_remove_failed
+import com.rendyhd.vicu.resources.comments_task_not_synced
+import com.rendyhd.vicu.i18n.UiText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.auth.TokenStorage
@@ -204,7 +210,7 @@ class TaskCommentsViewModel(
     fun attach(uriString: String) {
         val id = taskId.value.takeIf { it != 0L } ?: return
         if (id < 0) {
-            appMessages.post("This task has not reached the server yet. You can attach files once it has.")
+            appMessages.post(UiText.Res(Res.string.comments_task_not_synced))
             return
         }
         val key = nextStagedKey++
@@ -219,7 +225,7 @@ class TaskCommentsViewModel(
                 }
                 is NetworkResult.Error -> {
                     updateStaged(id) { list -> list.filterNot { it.key == key } }
-                    appMessages.post("Could not attach \"$name\": ${result.message}")
+                    appMessages.post(UiText.Res(Res.string.comments_attach_failed, name, result.message))
                 }
                 NetworkResult.Loading -> Unit
             }
@@ -236,7 +242,7 @@ class TaskCommentsViewModel(
         val file = item.attachment ?: return
         viewModelScope.launch {
             val result = attachmentRepository.delete(id, file.id)
-            if (result is NetworkResult.Error) appMessages.post("Could not remove \"${item.name}\": ${result.message}")
+            if (result is NetworkResult.Error) appMessages.post(UiText.Res(Res.string.comments_remove_failed, item.name, result.message))
         }
     }
 
@@ -320,7 +326,7 @@ class TaskCommentsViewModel(
             val result = collaboration.setSubscribed(id, on)
             if (result is NetworkResult.Error) {
                 status.update { it.copy(subscribed = before) }
-                appMessages.post("Could not change notifications for the task: ${result.message}")
+                appMessages.post(UiText.Res(Res.string.comments_notifications_failed, result.message))
             }
         }
     }

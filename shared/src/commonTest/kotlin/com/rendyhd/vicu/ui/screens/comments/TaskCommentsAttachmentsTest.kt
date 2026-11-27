@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.screens.comments
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.comments_attach_failed
+import com.rendyhd.vicu.resources.comments_task_not_synced
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
 import com.rendyhd.vicu.domain.model.Attachment
 import com.rendyhd.vicu.domain.model.Task
@@ -154,7 +158,7 @@ class TaskCommentsAttachmentsTest {
         runCurrent()
 
         assertTrue(rig.viewModel.uiState.value.staged.isEmpty())
-        assertEquals("Could not attach \"shot.png\": too big", rig.messages.messages.first().text)
+        assertEquals(UiText.Res(Res.string.comments_attach_failed, "shot.png", "too big"), rig.messages.messages.first().content)
     }
 
     @Test
@@ -182,7 +186,7 @@ class TaskCommentsAttachmentsTest {
 
         assertTrue(rig.attachments.uploads.isEmpty())
         assertTrue(rig.viewModel.uiState.value.staged.isEmpty())
-        assertTrue(rig.messages.messages.first().text.contains("has not reached the server"))
+        assertEquals(UiText.Res(Res.string.comments_task_not_synced), rig.messages.messages.first().content)
     }
 
     @Test

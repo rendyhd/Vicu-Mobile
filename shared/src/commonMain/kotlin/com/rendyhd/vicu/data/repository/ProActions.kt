@@ -1,5 +1,12 @@
 package com.rendyhd.vicu.data.repository
 
+import com.rendyhd.vicu.resources.pro_verdict_toast_delivered
+import com.rendyhd.vicu.resources.pro_verdict_toast_dropped
+import com.rendyhd.vicu.resources.pro_verdict_toast_i_did_it
+import com.rendyhd.vicu.resources.pro_verdict_toast_late
+import com.rendyhd.vicu.resources.pro_verdict_toast_new_date
+import com.rendyhd.vicu.resources.pro_verdict_toast_not_yet
+import com.rendyhd.vicu.resources.common_undo
 import com.rendyhd.vicu.data.local.BehaviorPrefsStore
 import com.rendyhd.vicu.data.local.ProListView
 import com.rendyhd.vicu.data.local.VerdictSnooze
@@ -46,6 +53,17 @@ class ProActions(
 ) {
     private suspend fun current(task: Task): Task = taskRepository.getByIds(setOf(task.id)).firstOrNull() ?: task
 
+    /** "Delivered: Send the budget": the snackbar line after a verdict. */
+    private fun verdictMessage(kind: String, title: String): UiText = when (kind) {
+        "delivered" -> UiText.Res(Res.string.pro_verdict_toast_delivered, title)
+        "late" -> UiText.Res(Res.string.pro_verdict_toast_late, title)
+        "not_yet" -> UiText.Res(Res.string.pro_verdict_toast_not_yet, title)
+        "renegotiated" -> UiText.Res(Res.string.pro_verdict_toast_new_date, title)
+        "dropped" -> UiText.Res(Res.string.pro_verdict_toast_dropped, title)
+        "taken_over" -> UiText.Res(Res.string.pro_verdict_toast_i_did_it, title)
+        else -> UiText.Raw("$kind: $title")
+    }
+
     /**
      * A verdict on a promise (decision 10): kept in the ledger; a final one completes the task
      * (`done` only), a new date moves the due date. Undo marks the verdict undone and puts the
@@ -68,7 +86,7 @@ class ProActions(
                     "move the due date",
                 )
             }
-            appMessages.post("${ProScreens.verdictLabel(kind)}: ${task.title}", "Undo") {
+            appMessages.post(verdictMessage(kind, task.title), UiText.Res(Res.string.common_undo)) {
                 scope.launch {
                     proLedger.current().value("promises", task.id)?.let { now ->
                         proLedger.setRecord("promises", task.id.toString(), Promises.withVerdictUndone(now, verdictId))

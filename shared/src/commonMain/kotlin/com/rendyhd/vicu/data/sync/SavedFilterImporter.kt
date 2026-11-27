@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.data.sync
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.import_lists_imported
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.data.local.SavedFilterRef
 import com.rendyhd.vicu.data.local.SavedFilterStore
 import com.rendyhd.vicu.data.remote.api.ProjectViewDto
@@ -192,7 +196,7 @@ class SavedFilterImporter(
         val query = view.filter
         return preview(
             key = "view:${view.id}",
-            title = "${project.title.trim()}: ${view.title.trim()}",
+            title = "${project.title.trim()}: ${view.title.trim()}", // i18n-ignore: the name of a list made from a view: stored data
             rule = query?.filter?.ifBlank { query.s }.orEmpty(),
             result = SavedFilterImport.convertView(project, view, existing?.id ?: newId()),
             importedBefore = existing != null,
@@ -220,8 +224,7 @@ class SavedFilterImporter(
         val lists = previews.filter { it.existing == null }.mapNotNull { it.result.list }
         if (lists.isEmpty()) return 0
         customLists.importLists(lists, lists.mapNotNull { it.savedFilterId })
-        val text = if (lists.size == 1) "Imported 1 list" else "Imported ${lists.size} lists"
-        messages?.postOpeningList(text, lists.first().id)
+        messages?.postOpeningList(UiText.Plural(Res.plurals.import_lists_imported, lists.size), lists.first().id)
         return lists.size
     }
 
@@ -251,9 +254,9 @@ class SavedFilterImporter(
         val before = writes.map { it.first }
         val scope = appScope
         if (scope == null) {
-            messages?.post(text)
+            messages?.post(UiText.Raw(text))
         } else {
-            messages?.post(text, actionLabel = "Undo") {
+            messages?.post(UiText.Raw(text), UiText.Res(Res.string.common_undo)) {
                 scope.launch {
                     newLists.forEach { customLists.delete(it.id) }
                     if (before.isNotEmpty()) customLists.importLists(before, emptyList())

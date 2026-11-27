@@ -1,5 +1,60 @@
 package com.rendyhd.vicu.ui.screens.dictation
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_discard
+import com.rendyhd.vicu.resources.common_edit
+import com.rendyhd.vicu.resources.common_keep
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.resources.dictation_add_all
+import com.rendyhd.vicu.resources.dictation_add_as_one
+import com.rendyhd.vicu.resources.dictation_add_tasks
+import com.rendyhd.vicu.resources.dictation_brain_dump
+import com.rendyhd.vicu.resources.dictation_change_placeholder
+import com.rendyhd.vicu.resources.dictation_discard_body
+import com.rendyhd.vicu.resources.dictation_discard_title
+import com.rendyhd.vicu.resources.dictation_dump_placeholder
+import com.rendyhd.vicu.resources.dictation_hint_mic_off
+import com.rendyhd.vicu.resources.dictation_hint_talking
+import com.rendyhd.vicu.resources.dictation_kept_dump
+import com.rendyhd.vicu.resources.dictation_kept_said
+import com.rendyhd.vicu.resources.dictation_legend_cards
+import com.rendyhd.vicu.resources.dictation_legend_plan
+import com.rendyhd.vicu.resources.dictation_listening
+import com.rendyhd.vicu.resources.dictation_mic_off
+import com.rendyhd.vicu.resources.dictation_mic_on
+import com.rendyhd.vicu.resources.dictation_new_project_in
+import com.rendyhd.vicu.resources.dictation_new_project_name
+import com.rendyhd.vicu.resources.dictation_new_project_top
+import com.rendyhd.vicu.resources.dictation_no_answer
+import com.rendyhd.vicu.resources.dictation_no_tasks
+import com.rendyhd.vicu.resources.dictation_not_placed
+import com.rendyhd.vicu.resources.dictation_organize
+import com.rendyhd.vicu.resources.dictation_place_in
+import com.rendyhd.vicu.resources.dictation_place_top
+import com.rendyhd.vicu.resources.dictation_plan_one_project
+import com.rendyhd.vicu.resources.dictation_plan_projects
+import com.rendyhd.vicu.resources.dictation_plan_tasks
+import com.rendyhd.vicu.resources.dictation_remove_project
+import com.rendyhd.vicu.resources.dictation_switch_note_off
+import com.rendyhd.vicu.resources.dictation_switch_note_on
+import com.rendyhd.vicu.resources.dictation_thinking
+import com.rendyhd.vicu.resources.dictation_thinking_dump
+import com.rendyhd.vicu.resources.dictation_title_empty
+import com.rendyhd.vicu.resources.dictation_title_listening
+import com.rendyhd.vicu.resources.dictation_title_making
+import com.rendyhd.vicu.resources.dictation_title_not_made
+import com.rendyhd.vicu.resources.dictation_title_not_organized
+import com.rendyhd.vicu.resources.dictation_title_organizing
+import com.rendyhd.vicu.resources.dictation_title_review
+import com.rendyhd.vicu.resources.dictation_update
+import com.rendyhd.vicu.resources.dictation_what_you_said
+import com.rendyhd.vicu.resources.dictation_your_brain_dump
+import com.rendyhd.vicu.resources.nav_inbox
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.text
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -113,10 +168,10 @@ fun DictationSheet(
     if (confirmDiscard) {
         AlertDialog(
             onDismissRequest = { confirmDiscard = false },
-            title = { Text("Discard this brain dump?") },
-            text = { Text("What you said and the plan made from it are gone.") },
-            confirmButton = { TextButton(onClick = { confirmDiscard = false; controller.discard() }) { Text("Discard") } },
-            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Keep") } },
+            title = { Text(stringResource(Res.string.dictation_discard_title)) },
+            text = { Text(stringResource(Res.string.dictation_discard_body)) },
+            confirmButton = { TextButton(onClick = { confirmDiscard = false; controller.discard() }) { Text(stringResource(Res.string.common_discard)) } },
+            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(Res.string.common_keep)) } },
         )
     }
     val reduceMotion = rememberReduceMotion()
@@ -162,22 +217,28 @@ fun DictationSheet(
 @Composable
 private fun Header(ui: DictationUi, onClose: () -> Unit, onBrainDump: (Boolean) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val saidDescription = stringResource(Res.string.dictation_what_you_said, ui.transcript)
     Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(
                 when (ui.phase) {
-                    DictationPhase.LISTENING -> if (ui.brainDump) "Brain dump" else "Say your tasks"
-                    DictationPhase.THINKING -> if (ui.brainDump) "Organizing" else "Making tasks"
-                    DictationPhase.REVIEW -> if (ui.brainDump) planTitle(ui.projects, ui.drafts) else if (ui.drafts.size == 1) "1 task to check" else "${ui.drafts.size} tasks to check"
-                    DictationPhase.FAILED -> if (ui.brainDump) "Not organized" else "Not turned into tasks"
-                    DictationPhase.EMPTY -> "Nothing to add"
+                    DictationPhase.LISTENING -> stringResource(if (ui.brainDump) Res.string.dictation_brain_dump else Res.string.dictation_title_listening)
+                    DictationPhase.THINKING -> stringResource(if (ui.brainDump) Res.string.dictation_title_organizing else Res.string.dictation_title_making)
+                    DictationPhase.REVIEW ->
+                        if (ui.brainDump) {
+                            planTitle(ui.projects, ui.drafts).text()
+                        } else {
+                            pluralStringResource(Res.plurals.dictation_title_review, ui.drafts.size, ui.drafts.size)
+                        }
+                    DictationPhase.FAILED -> stringResource(if (ui.brainDump) Res.string.dictation_title_not_organized else Res.string.dictation_title_not_made)
+                    DictationPhase.EMPTY -> stringResource(Res.string.dictation_title_empty)
                 },
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(start = 12.dp).weight(1f),
             )
             IconButton(onClick = onClose, enabled = ui.phase != DictationPhase.THINKING) {
-                Icon(Icons.Outlined.Close, contentDescription = "Discard")
+                Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.common_discard))
             }
         }
         if (ui.phase == DictationPhase.LISTENING) BrainDumpSwitch(ui.brainDump, onBrainDump)
@@ -189,21 +250,22 @@ private fun Header(ui: DictationUi, onClose: () -> Unit, onBrainDump: (Boolean) 
             maxLines = if (expanded) Int.MAX_VALUE else 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(end = 12.dp, top = 4.dp, bottom = 8.dp).clickable { expanded = !expanded }
-                .semantics { contentDescription = "What you said: ${ui.transcript}" },
+                .semantics { contentDescription = saidDescription },
         )
     }
 }
 
 @Composable
 private fun Body(ui: DictationUi, micUi: DictationMicUi, controller: DictationController) {
+    val dumpDescription = stringResource(Res.string.dictation_your_brain_dump)
     when {
         ui.brainDump && ui.phase == DictationPhase.LISTENING -> OutlinedTextField(
             value = ui.transcript,
             onValueChange = controller::setDump,
-            placeholder = { Text("Talk, or type here. Everything you say is added to your brain dump.") },
+            placeholder = { Text(stringResource(Res.string.dictation_dump_placeholder)) },
             minLines = 3,
             modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp).padding(horizontal = 16.dp, vertical = 8.dp)
-                .semantics { contentDescription = "Your brain dump" },
+                .semantics { contentDescription = dumpDescription },
         )
         ui.brainDump && ui.phase == DictationPhase.REVIEW -> PlanList(ui, controller)
         else -> PhaseBody(ui, micUi, controller)
@@ -219,11 +281,7 @@ private fun PhaseBody(ui: DictationUi, micUi: DictationMicUi, controller: Dictat
         ) {
             Icon(Icons.Outlined.Mic, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(
-                if (micUi.on || micUi.starting) {
-                    "Keep talking. Pause, and your tasks appear as cards."
-                } else {
-                    "Turn on the microphone and say your tasks."
-                },
+                stringResource(if (micUi.on || micUi.starting) Res.string.dictation_hint_talking else Res.string.dictation_hint_mic_off),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 12.dp),
@@ -235,27 +293,23 @@ private fun PhaseBody(ui: DictationUi, micUi: DictationMicUi, controller: Dictat
         ) {
             CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
             Text(
-                if (ui.brainDump) "Sorting your brain dump into projects and tasks" else "Turning what you said into tasks",
+                stringResource(if (ui.brainDump) Res.string.dictation_thinking_dump else Res.string.dictation_thinking),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(start = 12.dp),
             )
         }
         DictationPhase.FAILED, DictationPhase.EMPTY -> Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text(
-                if (ui.phase == DictationPhase.EMPTY) "The model found no tasks in what you said." else ui.error ?: "The model did not answer.",
+                if (ui.phase == DictationPhase.EMPTY) stringResource(Res.string.dictation_no_tasks) else ui.error ?: stringResource(Res.string.dictation_no_answer),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                if (ui.brainDump) {
-                    "Your brain dump is kept: try again, or go back to it to change or add to it."
-                } else {
-                    "What you said is kept: try again, or add it as one task as quick add would read it."
-                },
+                stringResource(if (ui.brainDump) Res.string.dictation_kept_dump else Res.string.dictation_kept_said),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
             )
-            for (note in ui.unclear) Text("• $note", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+            for (note in ui.unclear) Text("• $note", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) // i18n-ignore: bullet and the model note
         }
         DictationPhase.REVIEW -> LazyColumn(
             Modifier.fillMaxSize(),
@@ -280,15 +334,15 @@ private fun PhaseBody(ui: DictationUi, micUi: DictationMicUi, controller: Dictat
                     Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
                         for (d in loose) Text(droppedText(d), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         if (ui.unclear.isNotEmpty()) {
-                            Text("Not placed:", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
-                            for (note in ui.unclear) Text("• $note", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(Res.string.dictation_not_placed), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+                            for (note in ui.unclear) Text("• $note", style = MaterialTheme.typography.bodySmall) // i18n-ignore: bullet and the model note
                         }
                     }
                 }
             }
             item(key = "legend") {
                 Text(
-                    "A dashed outline marks what Vicu guessed. Tap a chip to change it, or say what to change or what to add.",
+                    stringResource(Res.string.dictation_legend_cards),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
@@ -309,24 +363,24 @@ private fun Footer(ui: DictationUi, micUi: DictationMicUi, controller: Dictation
             when (ui.phase) {
                 DictationPhase.LISTENING -> {
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = controller::discard) { Text("Discard") }
+                    TextButton(onClick = controller::discard) { Text(stringResource(Res.string.common_discard)) }
                 }
                 DictationPhase.REVIEW -> {
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = controller::discard, enabled = !ui.adding) { Text("Discard") }
+                    TextButton(onClick = controller::discard, enabled = !ui.adding) { Text(stringResource(Res.string.common_discard)) }
                     Button(onClick = controller::add, enabled = ui.drafts.isNotEmpty() && !ui.adding && !ui.editing) {
-                        Text(if (ui.drafts.size == 1) "Add task" else "Add ${ui.drafts.size} tasks")
+                        Text(pluralStringResource(Res.plurals.dictation_add_tasks, ui.drafts.size, ui.drafts.size))
                     }
                 }
                 DictationPhase.FAILED, DictationPhase.EMPTY -> {
-                    TextButton(onClick = controller::discard) { Text("Discard") }
+                    TextButton(onClick = controller::discard) { Text(stringResource(Res.string.common_discard)) }
                     Spacer(Modifier.weight(1f))
-                    FilledTonalButton(onClick = { controller.addAsOneTask(format) }) { Text("Add as one task") }
-                    Button(onClick = controller::retry) { Text("Retry") }
+                    FilledTonalButton(onClick = { controller.addAsOneTask(format) }) { Text(stringResource(Res.string.dictation_add_as_one)) }
+                    Button(onClick = controller::retry) { Text(stringResource(Res.string.common_retry)) }
                 }
                 DictationPhase.THINKING -> {
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = controller::discard) { Text("Cancel") }
+                    TextButton(onClick = controller::discard) { Text(stringResource(Res.string.common_cancel)) }
                 }
             }
         }
@@ -338,7 +392,7 @@ private fun Footer(ui: DictationUi, micUi: DictationMicUi, controller: Dictation
 private fun LiveWords(micUi: DictationMicUi) {
     if (micUi.on || micUi.starting) {
         Text(
-            micUi.words.ifBlank { "Listening…" },
+            micUi.words.ifBlank { stringResource(Res.string.dictation_listening) },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
@@ -357,15 +411,11 @@ private fun BrainDumpSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = on, role = Role.Switch, onValueChange = onChange),
         ) {
-            Text("Brain dump", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            Text(stringResource(Res.string.dictation_brain_dump), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
             Switch(checked = on, onCheckedChange = null)
         }
         Text(
-            if (on) {
-                "Talk as long as you like. Nothing is sent until you tap Organize; then everything is sorted into projects, subprojects, tasks, subtasks and notes."
-            } else {
-                "Each pause turns what you said into task cards. Turn on Brain dump to talk as long as you like and have it all organized at the end."
-            },
+            stringResource(if (on) Res.string.dictation_switch_note_on else Res.string.dictation_switch_note_off),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
@@ -383,7 +433,7 @@ private fun BrainDumpFooter(ui: DictationUi, micUi: DictationMicUi, controller: 
                 OutlinedTextField(
                     value = ui.pending,
                     onValueChange = controller::setPending,
-                    placeholder = { Text("Say or type a change") },
+                    placeholder = { Text(stringResource(Res.string.dictation_change_placeholder)) },
                     maxLines = 4,
                     enabled = !ui.adding,
                     modifier = Modifier.weight(1f),
@@ -392,7 +442,7 @@ private fun BrainDumpFooter(ui: DictationUi, micUi: DictationMicUi, controller: 
                     onClick = { controller.update() },
                     enabled = ui.pending.isNotBlank() && !ui.editing && !ui.adding,
                     modifier = Modifier.padding(start = 8.dp),
-                ) { Text("Update") }
+                ) { Text(stringResource(Res.string.dictation_update)) }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -400,18 +450,18 @@ private fun BrainDumpFooter(ui: DictationUi, micUi: DictationMicUi, controller: 
             Spacer(Modifier.weight(1f))
             when (ui.phase) {
                 DictationPhase.LISTENING -> {
-                    TextButton(onClick = onDiscard) { Text("Discard") }
-                    Button(onClick = { controller.organize() }, enabled = ui.transcript.isNotBlank()) { Text("Organize") }
+                    TextButton(onClick = onDiscard) { Text(stringResource(Res.string.common_discard)) }
+                    Button(onClick = { controller.organize() }, enabled = ui.transcript.isNotBlank()) { Text(stringResource(Res.string.dictation_organize)) }
                 }
-                DictationPhase.THINKING -> TextButton(onClick = controller::backToDump) { Text("Cancel") }
+                DictationPhase.THINKING -> TextButton(onClick = controller::backToDump) { Text(stringResource(Res.string.common_cancel)) }
                 DictationPhase.REVIEW -> {
-                    TextButton(onClick = onDiscard, enabled = !ui.adding) { Text("Discard") }
-                    Button(onClick = controller::add, enabled = ui.hasPlan && !ui.adding && !ui.editing) { Text("Add all") }
+                    TextButton(onClick = onDiscard, enabled = !ui.adding) { Text(stringResource(Res.string.common_discard)) }
+                    Button(onClick = controller::add, enabled = ui.hasPlan && !ui.adding && !ui.editing) { Text(stringResource(Res.string.dictation_add_all)) }
                 }
                 DictationPhase.FAILED, DictationPhase.EMPTY -> {
-                    TextButton(onClick = onDiscard) { Text("Discard") }
-                    FilledTonalButton(onClick = controller::backToDump) { Text("Edit") }
-                    Button(onClick = controller::retry, enabled = ui.transcript.isNotBlank()) { Text("Retry") }
+                    TextButton(onClick = onDiscard) { Text(stringResource(Res.string.common_discard)) }
+                    FilledTonalButton(onClick = controller::backToDump) { Text(stringResource(Res.string.common_edit)) }
+                    Button(onClick = controller::retry, enabled = ui.transcript.isNotBlank()) { Text(stringResource(Res.string.common_retry)) }
                 }
             }
         }
@@ -455,15 +505,15 @@ private fun PlanList(ui: DictationUi, controller: DictationController) {
                 Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
                     for (d in loose) Text(droppedText(d, brainDump = true), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     if (ui.unclear.isNotEmpty()) {
-                        Text("Not placed:", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
-                        for (note in ui.unclear) Text("• $note", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(Res.string.dictation_not_placed), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+                        for (note in ui.unclear) Text("• $note", style = MaterialTheme.typography.bodySmall) // i18n-ignore: bullet and the model note
                     }
                 }
             }
         }
         item(key = "legend") {
             Text(
-                "A dashed outline marks what Vicu guessed. Tap a name or a chip to change it, or say or type a change below and tap Update.",
+                stringResource(Res.string.dictation_legend_plan),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
@@ -475,6 +525,7 @@ private fun PlanList(ui: DictationUi, controller: DictationController) {
 @Composable
 private fun PlanGroupHeader(group: PlanGroup, ui: DictationUi, editable: Boolean, controller: DictationController) {
     val project = group.newProject
+    val newNameDescription = stringResource(Res.string.dictation_new_project_name)
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -484,7 +535,7 @@ private fun PlanGroupHeader(group: PlanGroup, ui: DictationUi, editable: Boolean
             )
             if (project == null) {
                 Text(
-                    ui.context?.projects?.firstOrNull { it.id == group.projectId }?.path ?: "Inbox",
+                    ui.context?.projects?.firstOrNull { it.id == group.projectId }?.path ?: stringResource(Res.string.nav_inbox),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.padding(start = 12.dp).weight(1f),
                 )
@@ -503,17 +554,19 @@ private fun PlanGroupHeader(group: PlanGroup, ui: DictationUi, editable: Boolean
                             disabledContainerColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
                         ),
-                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "New project name" },
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = newNameDescription },
                     )
                     Text(
-                        "New project " + newProjectPlace(project, ui.projects, ui.context),
+                        newProjectParent(project, ui.projects, ui.context)
+                            ?.let { stringResource(Res.string.dictation_new_project_in, it) }
+                            ?: stringResource(Res.string.dictation_new_project_top),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 16.dp),
                     )
                 }
                 IconButton(onClick = { controller.removeProject(project.ref) }, enabled = editable) {
-                    Icon(Icons.Outlined.Close, contentDescription = "Remove the new project “${project.title}”; its tasks move to its parent")
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.dictation_remove_project, project.title))
                 }
             }
         }
@@ -534,13 +587,14 @@ private fun PlanGroupHeader(group: PlanGroup, ui: DictationUi, editable: Boolean
 @Composable
 private fun MicToggle(micUi: DictationMicUi, onToggle: () -> Unit) {
     val on = micUi.on || micUi.starting
+    val description = stringResource(if (on) Res.string.dictation_mic_on else Res.string.dictation_mic_off)
     Surface(
         onClick = onToggle,
         shape = RoundedCornerShape(50),
         color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         contentColor = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(48.dp).semantics {
-            contentDescription = if (on) "Microphone on. Tap to stop listening" else "Microphone off. Tap to keep talking"
+            contentDescription = description
         },
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -579,7 +633,12 @@ internal fun planGroups(projects: List<CheckedProject>, drafts: List<CheckedDraf
 }
 
 /** Where a new project goes: "in Home / Garden", or "at the top level". */
-internal fun newProjectPlace(project: CheckedProject, projects: List<CheckedProject>, context: DictationContext?): String {
+internal fun newProjectPlace(project: CheckedProject, projects: List<CheckedProject>, context: DictationContext?): UiText =
+    newProjectParent(project, projects, context)?.let { UiText.Res(Res.string.dictation_place_in, it) }
+        ?: UiText.Res(Res.string.dictation_place_top)
+
+/** The path of the project a new project goes into, or null at the top level. */
+internal fun newProjectParent(project: CheckedProject, projects: List<CheckedProject>, context: DictationContext?): String? {
     fun pathOf(p: CheckedProject, depth: Int): String {
         val parent = when {
             depth > projects.size -> null
@@ -594,15 +653,12 @@ internal fun newProjectPlace(project: CheckedProject, projects: List<CheckedProj
         project.parentId != null -> context?.projects?.firstOrNull { it.id == project.parentId }?.path
         else -> null
     }
-    return if (parent == null) "at the top level" else "in $parent"
+    return parent
 }
 
 /** "2 new projects, 14 tasks" for the plan's header. */
-internal fun planTitle(projects: List<CheckedProject>, drafts: List<CheckedDraft>): String {
-    val tasks = if (drafts.size == 1) "1 task" else "${drafts.size} tasks"
-    return when (projects.size) {
-        0 -> tasks
-        1 -> "1 new project, $tasks"
-        else -> "${projects.size} new projects, $tasks"
-    }
+internal fun planTitle(projects: List<CheckedProject>, drafts: List<CheckedDraft>): UiText = when (projects.size) {
+    0 -> UiText.Plural(Res.plurals.dictation_plan_tasks, drafts.size)
+    1 -> UiText.Plural(Res.plurals.dictation_plan_one_project, drafts.size)
+    else -> UiText.Plural(Res.plurals.dictation_plan_projects, drafts.size, listOf(projects.size, drafts.size))
 }

@@ -1,5 +1,16 @@
 package com.rendyhd.vicu.ui.screens.ask
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.ask_close
+import com.rendyhd.vicu.resources.ask_conversation_default
+import com.rendyhd.vicu.resources.ask_earlier_conversations
+import com.rendyhd.vicu.resources.ask_new_chat
+import com.rendyhd.vicu.resources.ask_off
+import com.rendyhd.vicu.resources.ask_sheet_about
+import com.rendyhd.vicu.resources.ask_sheet_prompt
+import com.rendyhd.vicu.resources.ask_title
+import com.rendyhd.vicu.resources.ask_title_talk
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -82,6 +93,7 @@ fun AskSheet(
         val state by viewModel.uiState.collectAsStateWithLifecycle()
         val guide by viewModel.guide.collectAsStateWithLifecycle()
         val session = state.session
+        val paneName = stringResource(Res.string.ask_title)
         // Grown once something was asked: the answers need the room, the list above stays in sight.
         val grown = session != null && (
             session.conversation.messages.any { it is ChatMessage.User } || session.busy || session.error != null
@@ -102,7 +114,7 @@ fun AskSheet(
                     .fillMaxWidth()
                     .then(if (grown) Modifier.fillMaxHeight(GROWN_HEIGHT) else Modifier)
                     .then(if (reduceMotion) Modifier else Modifier.animateContentSize(VicuMotion.defaultSpatialSpec()))
-                    .semantics { paneTitle = "Ask" },
+                    .semantics { paneTitle = paneName },
             ) {
                 Column(Modifier.navigationBarsPadding().imePadding()) {
                     Header(state, viewModel, onClose = close)
@@ -126,7 +138,7 @@ fun AskSheet(
                         InputBar(state, viewModel)
                     } else {
                         Text(
-                            "Ask is off. Turn it on in Settings, Assistant.",
+                            stringResource(Res.string.ask_off),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
                         )
@@ -141,12 +153,13 @@ fun AskSheet(
 private fun Header(state: AskUiState, viewModel: AskViewModel, onClose: () -> Unit) {
     var historyOpen by remember { mutableStateOf(false) }
     val about = viewModel.listTitle()
+    val conversationName = stringResource(Res.string.ask_conversation_default)
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(if (state.talkMode) "Talk" else "Ask", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(if (state.talkMode) Res.string.ask_title_talk else Res.string.ask_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                if (about.isNotBlank()) "About $about, or anything else" else "Ask about your tasks, or tap the microphone and talk",
+                if (about.isNotBlank()) stringResource(Res.string.ask_sheet_about, about) else stringResource(Res.string.ask_sheet_prompt),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -156,12 +169,12 @@ private fun Header(state: AskUiState, viewModel: AskViewModel, onClose: () -> Un
         if (state.history.isNotEmpty()) {
             Box {
                 IconButton(onClick = { historyOpen = true }) {
-                    Icon(Icons.Outlined.History, contentDescription = "Earlier conversations")
+                    Icon(Icons.Outlined.History, contentDescription = stringResource(Res.string.ask_earlier_conversations))
                 }
                 DropdownMenu(expanded = historyOpen, onDismissRequest = { historyOpen = false }) {
                     for (c in state.history) {
                         DropdownMenuItem(
-                            text = { Text(c.title.ifBlank { "Conversation" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            text = { Text(c.title.ifBlank { conversationName }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             onClick = {
                                 historyOpen = false
                                 viewModel.open(c)
@@ -171,8 +184,8 @@ private fun Header(state: AskUiState, viewModel: AskViewModel, onClose: () -> Un
                 }
             }
         }
-        IconButton(onClick = viewModel::newChat) { Icon(Icons.Outlined.AddComment, contentDescription = "New chat") }
-        IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "Close Ask") }
+        IconButton(onClick = viewModel::newChat) { Icon(Icons.Outlined.AddComment, contentDescription = stringResource(Res.string.ask_new_chat)) }
+        IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.ask_close)) }
     }
 }
 

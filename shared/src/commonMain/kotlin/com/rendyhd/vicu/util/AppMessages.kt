@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.util
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_open
 import com.rendyhd.vicu.i18n.UiText
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
@@ -89,7 +91,12 @@ class AppMessages {
 
     /** Posts [message] with Open, which opens the custom list [listId]. */
     fun postOpeningList(message: String, listId: String) {
-        if (message.isNotBlank()) channel.trySend(AppMessage(message, actionLabel = "Open", openCustomListId = listId))
+        if (message.isNotBlank()) postOpeningList(UiText.Raw(message), listId)
+    }
+
+    /** Posts a message from the catalog with Open, which opens the custom list [listId]. */
+    fun postOpeningList(message: UiText, listId: String) {
+        channel.trySend(AppMessage(message, UiText.Res(Res.string.common_open), openCustomListId = listId))
     }
 
     private companion object {
@@ -104,6 +111,6 @@ class AppMessages {
  */
 fun AppMessages.postIfRefused(result: NetworkResult<*>, doing: String): Boolean {
     if (result !is NetworkResult.Error) return false
-    post("Could not $doing: ${result.message}")
+    post("Could not $doing: ${result.message}") // i18n-ignore: `doing` is a phrase each of ~40 callers passes in English; moves with a UiText per caller
     return true
 }

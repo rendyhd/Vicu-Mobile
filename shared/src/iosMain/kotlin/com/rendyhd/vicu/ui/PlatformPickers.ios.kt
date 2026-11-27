@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_settings
+import com.rendyhd.vicu.resources.picker_camera_off
+import com.rendyhd.vicu.i18n.UiText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
@@ -98,7 +102,7 @@ private fun openCamera(delegate: CameraDelegate, messages: AppMessages) {
     val video = AVMediaTypeVideo ?: return
     when (AVCaptureDevice.authorizationStatusForMediaType(video)) {
         AVAuthorizationStatusDenied, AVAuthorizationStatusRestricted ->
-            messages.post("Camera access is off for Vicu.", actionLabel = "Settings") {
+            messages.post(UiText.Res(Res.string.picker_camera_off), UiText.Res(Res.string.common_settings)) {
                 NSURL.URLWithString(UIApplicationOpenSettingsURLString)?.let { url ->
                     UIApplication.sharedApplication.openURL(url, options = emptyMap<Any?, Any?>(), completionHandler = null)
                 }

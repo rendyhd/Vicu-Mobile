@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.picker_no_camera_app
+import com.rendyhd.vicu.i18n.UiText
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -86,7 +89,7 @@ actual fun rememberCameraCapture(onCaptured: (String) -> Unit): (() -> Unit)? {
             launcher.launch(uri)
         } catch (_: ActivityNotFoundException) {
             target = null
-            messages.post("No camera app found")
+            messages.post(UiText.Res(Res.string.picker_no_camera_app))
         }
     }
 }

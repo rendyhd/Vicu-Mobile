@@ -1,5 +1,11 @@
 package com.rendyhd.vicu.ai.dictation
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.dictation_place_in
+import com.rendyhd.vicu.resources.dictation_place_top
+import com.rendyhd.vicu.resources.dictation_plan_projects
+import com.rendyhd.vicu.resources.dictation_plan_tasks
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.ai.AiContract
 import com.rendyhd.vicu.ai.JsonSchema
 import com.rendyhd.vicu.data.local.NotificationPrefsStore
@@ -114,11 +120,11 @@ class BrainDumpTest {
     @Test
     fun aNewProjectSaysWhereItGoes() {
         val projects = listOf(garden, patch, side)
-        assertEquals("in Home", newProjectPlace(garden, projects, context))
-        assertEquals("in Home / Garden", newProjectPlace(patch, projects, context))
-        assertEquals("at the top level", newProjectPlace(side, projects, context))
-        assertEquals("2 new projects, 1 task", planTitle(listOf(garden, side), listOf(draft("d1"))))
-        assertEquals("3 tasks", planTitle(emptyList(), listOf(draft("d1"), draft("d2"), draft("d3"))))
+        assertEquals(UiText.Res(Res.string.dictation_place_in, "Home"), newProjectPlace(garden, projects, context))
+        assertEquals(UiText.Res(Res.string.dictation_place_in, "Home / Garden"), newProjectPlace(patch, projects, context))
+        assertEquals(UiText.Res(Res.string.dictation_place_top), newProjectPlace(side, projects, context))
+        assertEquals(UiText.Plural(Res.plurals.dictation_plan_projects, 1, listOf(2, 1)), planTitle(listOf(garden, side), listOf(draft("d1"))))
+        assertEquals(UiText.Plural(Res.plurals.dictation_plan_tasks, 3), planTitle(emptyList(), listOf(draft("d1"), draft("d2"), draft("d3"))))
         assertEquals("Added 2 projects and 14 tasks", DictationController.addedText(2, 14))
         assertEquals("Added 1 project", DictationController.addedText(1, 0))
         assertEquals("Added 1 task", DictationController.addedText(0, 1))

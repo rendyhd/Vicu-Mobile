@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ai.dictation
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.dictation_name_projects
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.ai.AiContract
 import com.rendyhd.vicu.ai.provider.LlmException
 import com.rendyhd.vicu.util.AppMessages
@@ -361,7 +364,7 @@ class DictationController(
     private fun addPlan(current: DictationUi) {
         if (!current.hasPlan || current.adding || current.editing) return
         if (current.projects.any { it.title.isBlank() }) {
-            messages.post("Give every new project a name first.")
+            messages.post(UiText.Res(Res.string.dictation_name_projects))
             return
         }
         _state.value = current.copy(adding = true)

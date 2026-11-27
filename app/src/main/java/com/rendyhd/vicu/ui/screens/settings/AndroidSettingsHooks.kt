@@ -62,8 +62,8 @@ class AndroidSettingsHooks(
             NotificationChannelManager.CHANNEL_TASK_REMINDERS,
         )
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Test Notification")
-            .setContentText("Task reminders are working!")
+            .setContentTitle(context.getString(R.string.notification_test_title))
+            .setContentText(context.getString(R.string.notification_test_text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(tapPending)

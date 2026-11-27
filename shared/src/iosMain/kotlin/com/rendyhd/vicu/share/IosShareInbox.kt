@@ -1,5 +1,11 @@
 package com.rendyhd.vicu.share
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.share_add_failed
+import com.rendyhd.vicu.resources.share_added_many
+import com.rendyhd.vicu.resources.share_added_one
+import com.rendyhd.vicu.resources.share_added_without_files
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.auth.TokenStorage
 import com.rendyhd.vicu.domain.model.Task
@@ -89,8 +95,8 @@ class IosShareInbox(
         }
         when (added.size) {
             0 -> {}
-            1 -> appMessages.post("Added to Inbox")
-            else -> appMessages.post("Added ${added.size} shared tasks to the Inbox")
+            1 -> appMessages.post(UiText.Res(Res.string.share_added_one))
+            else -> appMessages.post(UiText.Plural(Res.plurals.share_added_many, added.size))
         }
         if (changed) syncRequester().request()
         added.size
@@ -136,7 +142,7 @@ class IosShareInbox(
                 is NetworkResult.Error -> {
                     if (result.offline) return Outcome.Waiting
                     // Refused: trying again would only be refused again.
-                    appMessages.post("Could not add “$title”: ${result.message}")
+                    appMessages.post(UiText.Res(Res.string.share_add_failed, title, result.message))
                     delete(dir)
                     return Outcome.Waiting
                 }
@@ -160,7 +166,7 @@ class IosShareInbox(
         } else if (files.isNotEmpty()) {
             // The connection went between the check and the create, so the task waits in the
             // queue under a temporary id and the files cannot follow it.
-            appMessages.post("“$title” was added without its files: there was no connection")
+            appMessages.post(UiText.Res(Res.string.share_added_without_files, title))
         }
         delete(dir)
         return if (added) Outcome.Added(title) else Outcome.Progressed

@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.share
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.share_added_one
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
 import com.rendyhd.vicu.domain.model.Attachment
 import com.rendyhd.vicu.ui.FakeAttachmentRepository
@@ -98,7 +101,7 @@ class IosShareInboxTest {
         assertEquals(3L, created.projectId)
         assertFalse(exists("$folder/a"))
         assertEquals(1, syncs)
-        assertEquals("Added to Inbox", messages.messages.first().text)
+        assertEquals(UiText.Res(Res.string.share_added_one), messages.messages.first().content)
     }
 
     @Test

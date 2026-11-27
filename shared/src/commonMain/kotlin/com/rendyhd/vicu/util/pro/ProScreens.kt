@@ -294,7 +294,7 @@ object ProScreens {
         }
         // The topics come after the promises, without the private ones (contract 21.21).
         val shown = topics.filter { it.id !in hiddenTopics }.map { it.title.trim() }
-        val title = "1:1 with ${name.trim()}"
+        val title = "1:1 with ${name.trim()}" // i18n-ignore: text for other people (contract 21.21), not the app's language
         val topicLines = if (shown.isEmpty()) emptyList() else listOf("", "Topics") + shown.map { "- $it" }
         val text = (listOf(title, "") + items.map { "- $it" } + topicLines).joinToString("\n")
         return Agenda(items, text)
