@@ -21,7 +21,16 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rendyhd.vicu.data.repository.ProjectShowDonePreferences
+import com.rendyhd.vicu.resources.settings_show_done_description
+import com.rendyhd.vicu.resources.settings_show_done_title
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.data.local.SubprojectDisplayMode
@@ -226,9 +235,30 @@ internal fun LazyListScope.displaySection(
         )
     }
 
+    item(key = "show_done") {
+        ShowDoneSetting()
+    }
+
     item(key = "display_divider") {
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
     }
+}
+
+/**
+ * "Show completed tasks" (contract 12.6), a synced setting: while it is on, every project's list and
+ * the Inbox end with a folded Completed row.
+ */
+@Composable
+private fun ShowDoneSetting() {
+    val preferences = koinInject<ProjectShowDonePreferences>()
+    val scope = rememberCoroutineScope()
+    val showDone by preferences.showDone.collectAsStateWithLifecycle(false)
+    SwitchRow(
+        label = stringResource(Res.string.settings_show_done_title),
+        description = stringResource(Res.string.settings_show_done_description),
+        checked = showDone,
+        onCheckedChange = { on -> scope.launch { preferences.set(on) } },
+    )
 }
 
 /** How many of the user's projects (archived ones too) have an order of their own. */

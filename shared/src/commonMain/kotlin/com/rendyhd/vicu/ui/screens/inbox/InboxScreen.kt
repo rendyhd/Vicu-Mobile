@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.inbox
 
+import com.rendyhd.vicu.ui.screens.shared.projectCompletedItems
 import com.rendyhd.vicu.ui.components.shared.listScrollbar
 import com.rendyhd.vicu.ui.components.shared.VicuSnackbarHost
 import com.rendyhd.vicu.voice.TaskDefaults
@@ -78,6 +79,7 @@ fun InboxScreen(
     viewModel: InboxViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val completed by viewModel.completed.collectAsStateWithLifecycle()
     // A screen navigated to fades in once this is true (ScreenReveal).
     ScreenReady(!state.isLoading)
 
@@ -228,6 +230,18 @@ fun InboxScreen(
                                 ?.let { { viewModel.moveTaskBy(task.id, 1); Unit } },
                         )
                     }
+                }
+                // The Inbox project's own completed tasks, after everything else (contract 12.6).
+                if (state.notice == null) {
+                    projectCompletedItems(
+                        state = completed,
+                        projectId = state.inboxProjectId,
+                        onToggle = viewModel::toggleCompleted,
+                        onShowMore = viewModel::showMoreCompleted,
+                        onToggleDone = viewModel::toggleDone,
+                        onTaskClick = onTaskClick,
+                        enabled = !selectionActive,
+                    )
                 }
             }
         }

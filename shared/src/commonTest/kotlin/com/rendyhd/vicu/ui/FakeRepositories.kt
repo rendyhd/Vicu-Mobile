@@ -19,6 +19,7 @@ import com.rendyhd.vicu.domain.model.WaitingUpload
 import com.rendyhd.vicu.domain.repository.CollaborationRepository
 import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.repository.LogbookPage
+import com.rendyhd.vicu.domain.repository.ProjectDonePage
 import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.domain.repository.QuickDue
 import com.rendyhd.vicu.domain.repository.TaskRepository
@@ -309,6 +310,20 @@ class FakeTaskRepository : TaskRepository {
     override suspend fun loadLogbookPage(page: Int): NetworkResult<LogbookPage> {
         logbookPages += page
         return logbookResult(page)
+    }
+
+    override fun getProjectDoneTasks(projectId: Long): Flow<List<Task>> =
+        all.map { tasks -> tasks.filter { it.done && it.projectId == projectId } }
+
+    /** (project id, page) of every [loadProjectDonePage] call; [projectDoneResult] decides the outcome. */
+    val projectDonePages = mutableListOf<Pair<Long, Int>>()
+    var projectDoneResult: (Long, Int) -> NetworkResult<ProjectDonePage> = { _, page ->
+        NetworkResult.Success(ProjectDonePage(page, total = 0, hasMore = false))
+    }
+
+    override suspend fun loadProjectDonePage(projectId: Long, page: Int, pageSize: Int): NetworkResult<ProjectDonePage> {
+        projectDonePages += projectId to page
+        return projectDoneResult(projectId, page)
     }
 }
 

@@ -42,6 +42,8 @@ class ProjectProgressSourceImpl(
         return (total - hidden).coerceAtLeast(0)
     }
 
+    override suspend fun hiddenDoneCount(projectId: Long): Int = hiddenDone()[projectId] ?: 0
+
     /** The hidden done tasks this app knows of, per project; a task known twice counts once. */
     private suspend fun hiddenDone(): Map<Long, Int> {
         val projectOfTask = HashMap<Long, Long>()

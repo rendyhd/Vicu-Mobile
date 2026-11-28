@@ -29,7 +29,9 @@ import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.ui.navigation.NavigationTicker
+import com.rendyhd.vicu.ui.screens.shared.CompletedRowState
 import com.rendyhd.vicu.ui.screens.shared.CompletionHold
+import com.rendyhd.vicu.ui.screens.shared.ProjectCompletedRows
 import com.rendyhd.vicu.ui.screens.shared.CompletionToast
 import com.rendyhd.vicu.ui.screens.shared.NoCompletionToast
 import com.rendyhd.vicu.ui.screens.shared.ProjectActionResult
@@ -221,6 +223,8 @@ class ProjectViewModel(
     private val proActions: ProActions? = null,
     /** Work and Personal (contract 22); none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** The Completed row at the end of the list (contract 12.6); none in tests, where it is not shown. */
+    completedRows: ProjectCompletedRows? = null,
 ) : ViewModel() {
 
     private val projectId: Long = savedStateHandle["projectId"]!!
@@ -230,6 +234,20 @@ class ProjectViewModel(
 
     /** Rows completed on this screen, kept in place for a moment (see [CompletionHold]). */
     val completions = CompletionHold(viewModelScope, navigationTicker = navigationTicker, toast = completionToast)
+
+    /** The project's own done tasks behind the Completed row (contract 12.6); open or not lasts while this screen does. */
+    private val completedRow = completedRows?.create(viewModelScope, flowOf(projectId), completions.heldIds)
+
+    /** What the Completed row draws; hidden while "Show completed tasks" is off. */
+    val completed: StateFlow<CompletedRowState> = completedRow?.state ?: MutableStateFlow(CompletedRowState.HIDDEN)
+
+    fun toggleCompleted() {
+        completedRow?.toggle()
+    }
+
+    fun showMoreCompleted() {
+        completedRow?.showMore()
+    }
 
     /** The "not found" or "archived" message of the last project state, told apart from action errors. */
     private var projectError: UiText? = null
@@ -589,6 +607,7 @@ class ProjectViewModel(
             // leaves the app stale, so the next screen tries again.
             _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(showSpinner) ?: it.error) }
             if (showSpinner) {
+                completedRow?.refresh()
                 // Another device may have reordered these lists.
                 shownLists(_uiState.value)
                     .filter { (_, tasks) -> tasks.isNotEmpty() }

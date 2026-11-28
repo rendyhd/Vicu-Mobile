@@ -482,7 +482,9 @@ fun TaskItem(
                 val block = remember(task.startDate, task.endDate, clockDay.zone) { TimeBlocks.blockOf(task, clockDay.zone) }
                 // A date-only due date on the block's own day would repeat its day phrase (contract 16.4).
                 val dueRepeatsBlock = block != null && TimeBlocks.dueRepeatsBlockDay(task.dueDate, block, clockDay.date, clockDay.zone)
-                if (!DateUtils.isNullDate(task.dueDate) && task.dueDate.isNotBlank() && !dueRepeatsBlock) {
+                if (view.showsCompletionDay && task.done && !DateUtils.isNullDate(task.doneAt) && task.doneAt.isNotBlank()) {
+                    TaskCompletedDayBadge(doneAt = task.doneAt)
+                } else if (!DateUtils.isNullDate(task.dueDate) && task.dueDate.isNotBlank() && !dueRepeatsBlock) {
                     TaskDueBadge(dueDate = task.dueDate, context = view.dateContext)
                 }
                 if (block != null) TaskBlockBadge(block)
@@ -833,6 +835,25 @@ fun TaskDueBadge(
             .background(bgColor, RoundedCornerShape(4.dp))
             .padding(horizontal = 4.dp, vertical = 1.dp),
         color = textColor,
+        fontSize = 11.sp,
+        maxLines = 1,
+    )
+}
+
+/** The day a task was completed, as the Logbook groups it (`logbook.group`): "Today", "Mon 5 Oct", "September 2026". */
+@Composable
+fun TaskCompletedDayBadge(doneAt: String, modifier: Modifier = Modifier) {
+    // Reading LocalClockDay makes the badge recompose when the day or the time zone changes.
+    val day = LocalClockDay.current
+    val dateFormat = LocalDateFormat.current
+    val label = remember(doneAt, day, dateFormat) {
+        DateDisplay.formatDue(DateContext.LOGBOOK_GROUP, doneAt, day.date, day.zone, dateFormat)
+    }
+    if (label.isEmpty()) return
+    Text(
+        text = label,
+        modifier = modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 11.sp,
         maxLines = 1,
     )

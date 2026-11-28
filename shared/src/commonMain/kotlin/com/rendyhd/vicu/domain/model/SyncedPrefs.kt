@@ -72,6 +72,9 @@ object SyncedPrefKeys {
 
     /** The When pickers' Move by steps (section 23.3). */
     const val WHEN_MOVE_BY = "when.move_by"
+
+    /** `true`: every project ends with its Completed row (section 12.6); no entry is off. */
+    const val PROJECTS_SHOW_DONE = "projects.show_done"
     private const val TASK_ORDER_PROJECT_PREFIX = "task_order.project."
 
     fun taskOrderOf(projectId: Long): String = "$TASK_ORDER_PROJECT_PREFIX$projectId"

@@ -153,6 +153,20 @@ interface TaskRepository {
      * Logbook retention window. Page 1 also drops cached completed tasks that are gone on the server.
      */
     suspend fun loadLogbookPage(page: Int): NetworkResult<LogbookPage>
+
+    /**
+     * The cached completed tasks of [projectId] itself (not its subprojects'), hidden tasks left
+     * out, each one a row: the project's Completed row (contract section 12.6) orders and cuts them.
+     */
+    fun getProjectDoneTasks(projectId: Long): Flow<List<Task>> = flowOf(emptyList())
+
+    /**
+     * Fetches one page (1-based) of [projectId]'s own completed tasks, newest completion first, into
+     * the cache, narrowed by the Work and Personal mode as the Logbook is (contract 22.9). Nothing
+     * cached is removed: the page is not every completed task. The answer carries the listing's total.
+     */
+    suspend fun loadProjectDonePage(projectId: Long, page: Int, pageSize: Int): NetworkResult<ProjectDonePage> =
+        NetworkResult.Success(ProjectDonePage(page, total = 0, hasMore = false))
 }
 
 /** The days offered as quick due-date picks. */
@@ -160,3 +174,9 @@ enum class QuickDue { TODAY, TOMORROW }
 
 /** What a [TaskRepository.loadLogbookPage] call found: whether a later page exists. */
 data class LogbookPage(val page: Int, val hasMore: Boolean)
+
+/**
+ * What a [TaskRepository.loadProjectDonePage] call found: the server's count of the project's
+ * completed tasks under the mode's clause (hidden tasks included), and whether a later page exists.
+ */
+data class ProjectDonePage(val page: Int, val total: Int, val hasMore: Boolean)

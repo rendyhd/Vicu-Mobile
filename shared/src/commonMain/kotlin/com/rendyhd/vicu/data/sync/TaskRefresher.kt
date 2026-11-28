@@ -49,8 +49,13 @@ fun remindersAffected(old: TaskEntity?, new: TaskEntity): Boolean {
         old.endDate != new.endDate
 }
 
-/** One page of completed tasks fetched for the Logbook. */
-data class CompletedPage(val loaded: Int, val hasMore: Boolean)
+/** One page of completed tasks fetched for the Logbook, or for a project's Completed row. */
+data class CompletedPage(
+    val loaded: Int,
+    val hasMore: Boolean,
+    /** How many completed tasks the listing has in all, as the server's envelope says (`total`). */
+    val total: Long = 0,
+)
 
 /**
  * The one place that pulls tasks from the server into the cache; the repository (screens) and
@@ -444,7 +449,7 @@ class TaskRefresher(
         // A narrowed page does not hold every completed task, so it cannot say which cached ones are gone.
         if (page == 1 && extraClause.isNullOrBlank()) reconcileCompletedHead(dtos, hasMore, completedSince, acc)
         finish(acc)
-        CompletedPage(loaded = dtos.size, hasMore = hasMore)
+        CompletedPage(loaded = dtos.size, hasMore = hasMore, total = response.total)
     }
 
     private suspend fun reconcileCompletedHead(

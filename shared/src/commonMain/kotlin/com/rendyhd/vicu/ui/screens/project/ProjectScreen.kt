@@ -89,6 +89,7 @@ import com.rendyhd.vicu.ui.components.task.AddTaskButton
 import com.rendyhd.vicu.ui.components.task.ReorderableTaskRow
 import com.rendyhd.vicu.ui.components.task.SwipeableTaskItem
 import com.rendyhd.vicu.ui.screens.shared.ProjectActions
+import com.rendyhd.vicu.ui.screens.shared.projectCompletedItems
 import com.rendyhd.vicu.domain.model.TaskOrder
 
 import com.rendyhd.vicu.resources.Res
@@ -140,6 +141,7 @@ fun ProjectScreen(
     // A screen navigated to fades in once this is true (ScreenReveal).
     ScreenReady(!state.isLoading)
     val menu by viewModel.menu.collectAsStateWithLifecycle()
+    val completed by viewModel.completed.collectAsStateWithLifecycle()
     val sharedRoutines = rememberSharedRoutineLookup()
     val exit by viewModel.exit.collectAsStateWithLifecycle()
     val reviewUndo by viewModel.reviewUndo.collectAsStateWithLifecycle()
@@ -392,6 +394,18 @@ fun ProjectScreen(
                 labelHiddenItem(state.labelHidden, viewModel::clearLabels)
                 proHiddenItem(state.proView, state.proHidden) { viewModel.setProView(AvailabilityView.REMAINING) }
                 workHiddenItem(state.workHidden, viewModel::setShowWorkHidden)
+                // The project's own completed tasks, after everything else (contract 12.6).
+                if (state.project != null && state.project?.isArchived != true) {
+                    projectCompletedItems(
+                        state = completed,
+                        projectId = projectId,
+                        onToggle = viewModel::toggleCompleted,
+                        onShowMore = viewModel::showMoreCompleted,
+                        onToggleDone = viewModel::toggleDone,
+                        onTaskClick = onTaskClick,
+                        enabled = !selectionActive,
+                    )
+                }
             }
         }
         }

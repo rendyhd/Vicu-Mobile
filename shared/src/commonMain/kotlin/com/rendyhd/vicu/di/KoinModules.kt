@@ -25,6 +25,7 @@ import com.rendyhd.vicu.ui.navigation.NavigationTicker
 import com.rendyhd.vicu.ui.screens.shared.CompletionToast
 import com.rendyhd.vicu.ui.screens.shared.CompletionToastCenter
 import com.rendyhd.vicu.ui.screens.shared.ProjectActions
+import com.rendyhd.vicu.ui.screens.shared.ProjectCompletedRows
 import com.rendyhd.vicu.ui.screens.guided.GuidedProgress
 import com.rendyhd.vicu.ui.screens.guided.GuidedWorldSource
 import com.rendyhd.vicu.ui.screens.guided.GuidedWriter
@@ -261,6 +262,16 @@ val repositoryModule = module {
     // The app start makes DayClock follow it (VicuApplication, IosApp), so every ClockDay carries it.
     single { WeekStartPreferences(synced = get<SyncedPreferences>()) }
     single { PlannerPreferences(synced = get<SyncedPreferences>()) }
+    // "Show completed tasks" (contract 12.6) and the Completed row the Project and Inbox screens share.
+    single { ProjectShowDonePreferences(synced = get<SyncedPreferences>()) }
+    single {
+        ProjectCompletedRows(
+            tasks = get(),
+            preferences = get(),
+            workMode = get(),
+            progress = get(),
+        )
+    }
     // Work and Personal (contract 22): the device's mode, what work is, and the rule lists apply.
     single {
         WorkModeSource(

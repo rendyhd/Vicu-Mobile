@@ -27,6 +27,11 @@ data class RowView(
      * passes `projectMeta` to the row.
      */
     val projects: Map<Long, ProjectMeta> = emptyMap(),
+    /**
+     * A list of completed tasks (a project's Completed row, contract 12.6): a done row shows the day
+     * it was completed, as the Logbook groups it (`logbook.group`), in place of its due date.
+     */
+    val showsCompletionDay: Boolean = false,
 )
 
 /** Today lists overdue and due-today tasks: a task due today shows its time only, never the word "Today". */

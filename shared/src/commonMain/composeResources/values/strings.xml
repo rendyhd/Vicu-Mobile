@@ -1431,6 +1431,10 @@
     <string name="settings_display_count">Show task count</string>
     <!-- Settings, Projects: Display: under that switch. -->
     <string name="settings_display_count_description">How many open tasks each project has, next to it in the drawer</string>
+    <!-- Settings, Projects: Display: a switch; while on, a project's list and the Inbox end with a row that lists its completed tasks. -->
+    <string name="settings_show_done_title">Show completed tasks</string>
+    <!-- Settings, Projects: Display: under that switch. -->
+    <string name="settings_show_done_description">Each project ends with a Completed row you can open.</string>
     <!-- Settings, Projects: Review: the heading. -->
     <string name="settings_review_title">Review</string>
     <!-- Settings, Projects: Review: a switch. -->
@@ -3467,6 +3471,17 @@
     <string name="project_empty">No tasks</string>
     <!-- Project screen: text under the empty state title. -->
     <string name="project_empty_subtitle">Add a task to get started</string>
+    <!-- Project screen and Inbox: the folded row at the end of the list that opens the project's completed tasks; its count follows it. -->
+    <string name="project_completed_title">Completed</string>
+    <!-- Project screen and Inbox: what a screen reader says for the Completed row, with how many completed tasks the project has. -->
+    <plurals name="project_completed_description">
+        <item quantity="one">Completed, %1$d task</item>
+        <item quantity="other">Completed, %1$d tasks</item>
+    </plurals>
+    <!-- Project screen and Inbox: under the opened Completed row when the project has no completed tasks. -->
+    <string name="project_completed_empty">No completed tasks yet</string>
+    <!-- Project screen and Inbox: the button under the listed completed tasks that lists the next older ones. -->
+    <string name="project_completed_show_more">Show more</string>
     <!-- Screen reader label of the button that opens the project options menu. -->
     <string name="project_options">Project options</string>
     <!-- Custom list screen: title of the note on a list that was imported from Vikunja. -->

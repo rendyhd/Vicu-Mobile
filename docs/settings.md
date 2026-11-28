@@ -132,6 +132,18 @@ section 9.1. Pro only adds: with it off (the default) nothing below is read, wri
   and by discarding unsynced work, excluded from Android backup, counted as unsynced work at sign-out
   while Pro is on. Turning Pro off keeps the copy as it is.
 
+## Changes with completed tasks in a project
+
+Contract section 12.6, and 11.3 for the key.
+
+- **Show completed tasks** (Settings, Projects, Display) is a synced preference of the account:
+  `projects.show_done`, `true` while it is on and `null` when it is turned off (the default), written
+  through `ProjectShowDonePreferences`. Any other value reads as off and is kept until the switch is
+  used. While it is on, every project's list and the Inbox end with a folded Completed row, on every
+  device of the account. The desktop has the same switch under Settings, Projects.
+- Whether a Completed row is open, and how many of its rows are listed, is not stored: it lasts while
+  the screen's view model does (`ProjectCompletedRow`) and is forgotten when the project is left.
+
 ## Summary
 
 | Where | What | Reaches the desktop and other devices | Survives sign-out | In a backup |

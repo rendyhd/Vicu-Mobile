@@ -18,6 +18,8 @@ import com.rendyhd.vicu.data.sync.TaskRefresher
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.model.TaskOrder
 import com.rendyhd.vicu.domain.repository.LogbookPage
+import com.rendyhd.vicu.domain.repository.ProjectDonePage
+import com.rendyhd.vicu.util.WorkModeClause
 import com.rendyhd.vicu.domain.repository.QuickDue
 import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.domain.repository.PlatformRepositoryHooks
@@ -129,6 +131,18 @@ class TaskRepositoryImpl(
 
         /** Shown when a change is refused because the task was deleted on the server. */
         private const val TASK_DELETED_ELSEWHERE = "This task was deleted on another device"
+
+        /**
+         * The clause after `done = true` that narrows a completed listing to [projectId]'s own tasks
+         * (contract 12.6), with the Work and Personal clause when the mode narrows (22.9); null when
+         * the mode shows nothing of it, and nothing is asked.
+         */
+        internal fun projectDoneClause(projectId: Long, work: WorkModeClause?): String? {
+            if (work?.empty == true) return null
+            val own = "project = $projectId"
+            val narrowed = work?.clause?.takeIf { it.isNotBlank() } ?: return own
+            return "$own && $narrowed"
+        }
     }
 
     private val missing = MissingResourceCheck(api)
@@ -471,6 +485,11 @@ class TaskRepositoryImpl(
     override fun getByProjectId(projectId: Long): Flow<List<Task>> =
         taskDao.getByProjectId(projectId).distinctUntilChanged().map { entities ->
             entities.toTopLevelTasks()
+        }.flowOn(mappingDispatcher)
+
+    override fun getProjectDoneTasks(projectId: Long): Flow<List<Task>> =
+        taskDao.getByProjectId(projectId).distinctUntilChanged().map { entities ->
+            entities.filter { it.done }.toTasks()
         }.flowOn(mappingDispatcher)
 
     override fun getById(id: Long): Flow<Task?> =
@@ -1459,6 +1478,21 @@ class TaskRepositoryImpl(
             throw e
         } catch (e: Exception) {
             Logger.e(TAG, "loadLogbookPage($page) FAILED: ${e.message}", e)
+            refreshFailure(e, "Failed to load completed tasks")
+        }
+    }
+
+    override suspend fun loadProjectDonePage(projectId: Long, page: Int, pageSize: Int): NetworkResult<ProjectDonePage> {
+        return try {
+            val clause = projectDoneClause(projectId, workMode?.currentState()?.takeIf { it.filtering }?.clause)
+                ?: return NetworkResult.Success(ProjectDonePage(page, total = 0, hasMore = false))
+            // A narrowed listing: the refresher reconciles nothing cached from it.
+            val loaded = refresher.loadCompletedPage(page, pageSize, completedSince = null, extraClause = clause)
+            NetworkResult.Success(ProjectDonePage(page, total = loaded.total.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), hasMore = loaded.hasMore))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.e(TAG, "loadProjectDonePage($projectId, $page) FAILED: ${e.message}", e)
             refreshFailure(e, "Failed to load completed tasks")
         }
     }
