@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.share
 
 import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.share_add_failed
 import com.rendyhd.vicu.resources.share_added_one
 import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
@@ -190,6 +191,6 @@ class IosShareInboxTest {
 
         assertEquals(0, inbox().import())
         assertFalse(exists("$folder/g"))
-        assertEquals("Could not add “Nope”: Forbidden", messages.messages.first().text)
+        assertEquals(UiText.Res(Res.string.share_add_failed, "Nope", "Forbidden"), messages.messages.first().content)
     }
 }
