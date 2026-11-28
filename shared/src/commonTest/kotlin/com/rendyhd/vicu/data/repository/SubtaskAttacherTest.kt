@@ -60,7 +60,7 @@ class SubtaskAttacherTest {
     }
 
     @Test
-    fun `a new parent is added first, then the old one goes, then the task moves, and Undo goes back`() = runTest {
+    fun `a new parent is added first then the old one goes then the task moves and Undo goes back`() = runTest {
         val (tasks, messages, attacher) = setUp()
 
         attacher.attach(listOf(5), parentId = 1)

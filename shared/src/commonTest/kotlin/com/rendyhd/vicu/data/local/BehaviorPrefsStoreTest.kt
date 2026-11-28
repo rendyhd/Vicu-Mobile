@@ -133,14 +133,14 @@ class BehaviorPrefsStoreTest {
     private val chipsPinnedKey = stringPreferencesKey("entry_chips_pinned")
 
     @Test
-    fun `quick add starts with the Standard chips, compact`() = runTest {
+    fun `quick add starts with the Standard chips and compact`() = runTest {
         val chips = BehaviorPrefsStore(InMemoryPreferencesDataStore()).getPrefs().first().entryChips
         assertEquals(EntryChipLayout(), chips)
         assertEquals(EntryChipPreset.STANDARD, chips.preset)
     }
 
     @Test
-    fun `the quick-add chips, their order and full height are kept`() = runTest {
+    fun `the quick-add chips with their order and full height are kept`() = runTest {
         val data = InMemoryPreferencesDataStore()
         val store = BehaviorPrefsStore(data)
 

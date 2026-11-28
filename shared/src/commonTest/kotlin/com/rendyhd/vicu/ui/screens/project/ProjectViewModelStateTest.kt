@@ -91,7 +91,7 @@ class ProjectViewModelStateTest {
     }
 
     @Test
-    fun `picked labels narrow the page and its sections, and Show all brings everything back`() = runTest {
+    fun `picked labels narrow the page and its sections and Show all brings everything back`() = runTest {
         val rig = Rig(listOf(Project(id = 1, title = "Trip"), Project(id = 2, title = "Bookings", parentProjectId = 1)))
         val booking = Label(id = 30, title = "Booking")
         val errand = Label(id = 31, title = "Errand")

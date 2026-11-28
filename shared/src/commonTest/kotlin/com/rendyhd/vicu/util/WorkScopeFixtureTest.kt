@@ -127,7 +127,7 @@ class WorkScopeFixtureTest {
     }
 
     @Test
-    fun `switch options are Personal, Work and optionally All`() {
+    fun `switch options are Personal and Work and optionally All`() {
         for (v in vectors("options")) {
             val showAll = v.getValue("showAll").jsonPrimitive.boolean
             val expected = v.getValue("expect").jsonArray.map { it.jsonPrimitive.content }
