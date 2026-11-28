@@ -1180,14 +1180,20 @@ class TaskRepositoryImpl(
 
     /**
      * Pro's "after" (a `blocked` relation, contract 21.2) goes through the offline queue (decision
-     * 24) while Pro is on. With Pro off every relation is sent as before.
+     * 24) while Pro is on, and a `subtask` relation always does (making a task a subtask and taking
+     * it out again, contract 24.5). With Pro off every other relation is sent as before.
      */
     private suspend fun queuesRelation(kind: String): Boolean =
-        kind == RelationKind.BLOCKED && behaviorPrefsStore.getPrefs().first().isProEnabled()
+        kind == RelationKind.SUBTASK ||
+            (kind == RelationKind.BLOCKED && behaviorPrefsStore.getPrefs().first().isProEnabled())
 
     /** Shows the relation on the local rows at once: [taskId]'s side, and the server's inverse on the other's. */
     private suspend fun setRelationLocally(taskId: Long, otherTaskId: Long, kind: String, add: Boolean) {
-        val inverse = if (kind == RelationKind.BLOCKED) RelationKind.BLOCKING else null
+        val inverse = when (kind) {
+            RelationKind.BLOCKED -> RelationKind.BLOCKING
+            RelationKind.SUBTASK -> RelationKind.PARENTTASK
+            else -> null
+        }
         val base = taskDao.getByIdSync(taskId)
         val other = taskDao.getByIdSync(otherTaskId)
         with(taskMapper) {

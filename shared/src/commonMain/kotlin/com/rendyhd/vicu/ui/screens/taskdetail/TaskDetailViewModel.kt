@@ -27,6 +27,7 @@ import com.rendyhd.vicu.data.local.BehaviorPrefsStore
 import com.rendyhd.vicu.data.local.NlpPrefsStore
 import com.rendyhd.vicu.data.local.TempIdGenerator
 import com.rendyhd.vicu.data.repository.Duplicated
+import com.rendyhd.vicu.data.repository.SubtaskAttacher
 import com.rendyhd.vicu.data.repository.TaskDuplicator
 import com.rendyhd.vicu.data.repository.SubtaskOrderPreferences
 import com.rendyhd.vicu.data.repository.TaskTemplateStore
@@ -144,6 +145,8 @@ class TaskDetailViewModel(
     private val proCaptureSource: ProCaptureSource? = null,
     /** Work and Personal (contract 22.6): a new task gets the work label in Work mode when it would not be work; none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** "Make subtask of..." and "Remove from parent" (cross-app semantics 24); none in tests. */
+    private val subtaskAttacher: SubtaskAttacher? = null,
 ) : ViewModel() {
 
     companion object {
@@ -706,6 +709,21 @@ class TaskDetailViewModel(
                 else -> {}
             }
         }
+    }
+
+    /** Whether the editor offers "Make subtask of..." and "Remove from parent". */
+    val canAttachSubtask: Boolean get() = subtaskAttacher != null
+
+    /** Puts the open task under [parentId] (cross-app semantics 24.1); the snackbar says so, with Undo. */
+    fun attachTo(parentId: Long) {
+        val task = _uiState.value.task ?: return
+        subtaskAttacher?.attachInBackground(listOf(task.id), parentId)
+    }
+
+    /** "Remove from parent" (24.4): the open task leaves [parentId] and stays where it is. */
+    fun removeFromParent(parentId: Long) {
+        val task = _uiState.value.task ?: return
+        subtaskAttacher?.detachInBackground(task.id, parentId)
     }
 
     fun setRelationSearchQuery(q: String) {
