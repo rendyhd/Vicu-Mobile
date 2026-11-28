@@ -82,6 +82,9 @@ import com.rendyhd.vicu.resources.custom_list_assigned_me
 import com.rendyhd.vicu.resources.custom_list_assigned_nobody
 import com.rendyhd.vicu.resources.custom_list_assigned_others
 import com.rendyhd.vicu.resources.custom_list_changed
+import com.rendyhd.vicu.resources.custom_list_reminder
+import com.rendyhd.vicu.resources.custom_list_reminder_has
+import com.rendyhd.vicu.resources.custom_list_reminder_none
 import com.rendyhd.vicu.resources.custom_list_changed_any
 import com.rendyhd.vicu.resources.custom_list_changed_days
 import com.rendyhd.vicu.resources.custom_list_changed_today
@@ -147,6 +150,7 @@ import com.rendyhd.vicu.resources.custom_list_sort_end_date
 import com.rendyhd.vicu.resources.custom_list_sort_id
 import com.rendyhd.vicu.resources.custom_list_sort_percent_done
 import com.rendyhd.vicu.resources.custom_list_sort_position
+import com.rendyhd.vicu.resources.custom_list_sort_reminder
 import com.rendyhd.vicu.resources.custom_list_sort_priority
 import com.rendyhd.vicu.resources.custom_list_sort_start_date
 import com.rendyhd.vicu.resources.custom_list_sort_title
@@ -194,12 +198,13 @@ internal val SORT_BY_CHOICES: List<Pair<String, UiText>> = listOf(
     "done" to UiText.Res(Res.string.custom_list_sort_done),
     "id" to UiText.Res(Res.string.custom_list_sort_id),
     "position" to UiText.Res(Res.string.custom_list_sort_position),
+    "reminder" to UiText.Res(Res.string.custom_list_sort_reminder),
 )
 
 /** The two orders of [sortBy], named for the field ("Soonest first", "A to Z"), in the catalog. */
 internal fun orderChoices(sortBy: String): List<Pair<String, UiText>> {
     val (asc, desc) = when (sortBy) {
-        "due_date", "start_date", "end_date" ->
+        "due_date", "start_date", "end_date", "reminder" ->
             UiText.Res(Res.string.custom_list_order_soonest) to UiText.Res(Res.string.custom_list_order_latest)
         "created", "updated", "done_at", "id" ->
             UiText.Res(Res.string.custom_list_order_oldest) to UiText.Res(Res.string.custom_list_order_newest)
@@ -219,7 +224,7 @@ internal fun orderChoices(sortBy: String): List<Pair<String, UiText>> {
  */
 internal fun orderPhrases(sortBy: String): List<Pair<String, UiText>> {
     val (asc, desc) = when (sortBy) {
-        "due_date", "start_date", "end_date" -> Res.string.custom_list_phrase_soonest to Res.string.custom_list_phrase_latest
+        "due_date", "start_date", "end_date", "reminder" -> Res.string.custom_list_phrase_soonest to Res.string.custom_list_phrase_latest
         "created", "updated", "done_at", "id" -> Res.string.custom_list_phrase_oldest to Res.string.custom_list_phrase_newest
         "priority" -> Res.string.custom_list_phrase_lowest to Res.string.custom_list_phrase_highest
         "percent_done" -> Res.string.custom_list_phrase_least_done to Res.string.custom_list_phrase_most_done
@@ -265,6 +270,13 @@ internal val COMMENTS_OPTIONS = listOf(
     "" to UiText.Res(Res.string.custom_list_assigned_any),
     "unread" to UiText.Res(Res.string.custom_list_comments_unread),
     "any" to UiText.Res(Res.string.custom_list_comments_any),
+)
+
+/** The reminder condition (cross-app semantics 3.2): a time or place reminder, or none. */
+internal val REMINDER_OPTIONS = listOf(
+    "" to UiText.Res(Res.string.custom_list_assigned_any),
+    "any" to UiText.Res(Res.string.custom_list_reminder_has),
+    "none" to UiText.Res(Res.string.custom_list_reminder_none),
 )
 
 /** [options] plus [value] when this version does not offer it (from a newer app), so saving keeps it. */
@@ -336,6 +348,7 @@ fun CustomListDialog(
     var changedWithinDays by remember { mutableStateOf(customList?.filter?.changedDays ?: 0) }
     var assigned by remember { mutableStateOf(customList?.filter?.assigned.orEmpty()) }
     var comments by remember { mutableStateOf(customList?.filter?.comments.orEmpty()) }
+    var reminder by remember { mutableStateOf(customList?.filter?.reminder.orEmpty()) }
     var sharedOnly by remember { mutableStateOf(customList?.filter?.sharedOnly ?: false) }
     // The collaboration conditions only mean something once a project is shared; a list that
     // already has one (synced from another device) shows them so they can be changed.
@@ -490,6 +503,15 @@ fun CustomListDialog(
                     options = changedOptions(changedWithinDays),
                     selected = changedWithinDays.toString(),
                     onSelect = { changedWithinDays = it.toIntOrNull() ?: 0 },
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                DropdownSelector(
+                    label = stringResource(Res.string.custom_list_reminder),
+                    options = withKeptValue(REMINDER_OPTIONS, reminder),
+                    selected = reminder,
+                    onSelect = { reminder = it },
                 )
 
                 if (anyShared || hadCollaboration) {
@@ -788,6 +810,7 @@ fun CustomListDialog(
                                     comments = comments.ifEmpty { null },
                                     sharedOnly = sharedOnly,
                                     changedWithinDays = changedWithinDays.takeIf { it >= 1 },
+                                    reminder = reminder.ifEmpty { null },
                                     rule = (savedRule as? RuleEditing.Saved.Rule)?.text,
                                     ruleIncludeNulls = ruleIncludeNulls && rule.text.isNotBlank(),
                                     thenBy = if (thenBy.isEmpty()) emptyList()

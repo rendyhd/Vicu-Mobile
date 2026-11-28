@@ -469,7 +469,9 @@ val commonModule = module {
             time = get(),
             collaborationContext = {
                 val collaboration: CollaborationRepository = get()
-                CustomListContext.of(collaboration.state.first(), collaboration.signals.first())
+                // A location reminder counts for a list's reminder condition (semantics 3.2).
+                val located = get<LocationRepository>().allReminders().mapTo(HashSet()) { it.taskId }
+                CustomListContext.of(collaboration.state.first(), collaboration.signals.first()).copy(locatedTaskIds = located)
             },
             taskOrders = get(),
             weekStart = { get<WeekStartPreferences>().current() },

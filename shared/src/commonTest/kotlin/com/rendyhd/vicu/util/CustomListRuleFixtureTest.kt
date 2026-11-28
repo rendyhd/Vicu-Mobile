@@ -72,7 +72,15 @@ class CustomListRuleFixtureTest {
     data class RuleBlock(val tasks: List<RuleTask>, val vectors: List<RuleVector>, val invalid: List<String>)
 
     @Serializable
-    data class SortTask(val id: Long, val title: String, val done: Boolean, val priority: Int, val due: String? = null, val position: Double)
+    data class SortTask(
+        val id: Long,
+        val title: String,
+        val done: Boolean,
+        val priority: Int,
+        val due: String? = null,
+        val position: Double,
+        val reminders: List<CrossAppFixture.ReminderEntry> = emptyList(),
+    )
 
     @Serializable
     data class SortVector(val name: String, val filter: CustomListWireFilter, val expect: List<Long>)
@@ -225,6 +233,13 @@ class CustomListRuleFixtureTest {
                 priority = it.priority,
                 position = it.position,
                 dueDate = it.due?.let { due -> local(due, zone).toString() } ?: Constants.NULL_DATE_STRING,
+                reminders = it.reminders.map { entry ->
+                    TaskReminder(
+                        reminder = entry.reminder?.let { at -> local(at, zone).toString() }.orEmpty(),
+                        relativePeriod = entry.relativePeriod,
+                        relativeTo = entry.relativeTo.orEmpty(),
+                    )
+                },
             )
         }
         for (vector in blocks.customListSort.vectors) {

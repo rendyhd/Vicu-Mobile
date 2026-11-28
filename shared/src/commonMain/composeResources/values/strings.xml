@@ -763,6 +763,10 @@
     <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
     <string name="settings_filter_with_comments">with comments</string>
     <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
+    <string name="settings_filter_with_reminder">with a reminder</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
+    <string name="settings_filter_without_reminder">without a reminder</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
     <string name="settings_filter_shared_only">shared only</string>
     <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
     <string name="settings_filter_changed_today">changed today</string>
@@ -2891,6 +2895,8 @@
     <string name="custom_list_sort_done">Done</string>
     <string name="custom_list_sort_id">Order created</string>
     <string name="custom_list_sort_position">Position</string>
+    <!-- List editor: a sort choice, by each task's earliest reminder time. -->
+    <string name="custom_list_sort_reminder">Reminder</string>
     <!-- List editor, Order: the two directions of a date field. -->
     <string name="custom_list_order_soonest">Soonest first</string>
     <string name="custom_list_order_latest">Latest first</string>
@@ -2927,6 +2933,10 @@
     <string name="custom_list_assigned_nobody">To nobody</string>
     <string name="custom_list_comments_unread">Unread comments</string>
     <string name="custom_list_comments_any">Has comments</string>
+    <!-- List editor: a choice of the reminder condition (tasks with a time or place reminder). -->
+    <string name="custom_list_reminder_has">Has a reminder</string>
+    <!-- List editor: a choice of the reminder condition (tasks without any reminder). -->
+    <string name="custom_list_reminder_none">No reminder</string>
     <!-- Title of the list editor for an existing custom list. -->
     <string name="custom_list_edit_title">Edit List</string>
     <!-- Title of the list editor for a new custom list. -->
@@ -2959,6 +2969,8 @@
     <string name="custom_list_include_overdue">Include overdue tasks</string>
     <!-- List editor: label of the changed-within choice. -->
     <string name="custom_list_changed">Changed</string>
+    <!-- List editor: label of the reminder choice. -->
+    <string name="custom_list_reminder">Reminder</string>
     <!-- List editor: heading of the section about shared projects. -->
     <string name="custom_list_shared_heading">Shared projects</string>
     <!-- List editor: label of the assigned choice. -->
