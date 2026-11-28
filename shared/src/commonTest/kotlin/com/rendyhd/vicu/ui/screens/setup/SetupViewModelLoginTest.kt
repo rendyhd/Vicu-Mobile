@@ -12,6 +12,9 @@ import com.rendyhd.vicu.auth.PasswordLoginHandler
 import com.rendyhd.vicu.auth.authTestJsonHeaders
 import com.rendyhd.vicu.data.local.WiperFixture
 import com.rendyhd.vicu.data.local.queuedAction
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.setup_error_invalid_token
 import com.rendyhd.vicu.worker.awaitUntil
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -121,7 +124,8 @@ class SetupViewModelLoginTest {
         vm.enterToken("mistyped")
         vm.awaitOutcome()
 
-        assertTrue(assertNotNull(vm.uiState.value.error).startsWith("Invalid API token"))
+        val error = assertNotNull(vm.uiState.value.error)
+        assertTrue(error is UiText.Res && error.id == Res.string.setup_error_invalid_token, "the message names the token")
         assertEquals(false, vm.uiState.value.isLoading)
         assertEquals(ORIGINAL_TOKEN, h.storage.getApiToken())
         assertEquals(AuthState.Authenticated, h.authManager.authState.value)

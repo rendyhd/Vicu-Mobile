@@ -1,9 +1,13 @@
 package com.rendyhd.vicu.util.parser
 
+import com.rendyhd.vicu.util.TimeOfDay
+import com.rendyhd.vicu.util.WhenChoices
 import com.rendyhd.vicu.location.SavedPlace
+import com.rendyhd.vicu.util.WeekStart
 import com.rendyhd.vicu.util.readRepoFile
 import com.rendyhd.vicu.util.CrossAppFixture
 import com.rendyhd.vicu.util.DueDates
+import com.rendyhd.vicu.util.pro.Person
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
@@ -17,7 +21,8 @@ import kotlin.test.assertTrue
  * The shared quick-add corpus (`test-fixtures/nlp-corpus-v1.json`, identical in the desktop repo;
  * docs/cross-app-semantics-v1.md section 5). Reference time is Tue 2026-10-06 10:00 local, in
  * every zone the contract vectors run in, and a case passes only when all of title, due date,
- * priority, labels, project, recurrence and place match. Every case is parsed with the corpus's
+ * priority, labels, project, recurrence and place match (and, with Pro, the person, who it was
+ * promised to, the check date, the start date, the estimate, the flag and the request). Every case is parsed with the corpus's
  * saved places (section 5.3).
  */
 object NlpCorpusFixture {
@@ -32,11 +37,22 @@ object NlpCorpusFixture {
     data class PlaceRead(val id: String, val trigger: String)
 
     @Serializable
+    data class PersonRead(val id: Long?, val mine: Boolean, val name: String? = null)
+
+    @Serializable
+    data class RequesterRead(val id: Long?, val name: String? = null)
+
+    @Serializable
+    data class CorpusPerson(val id: Long, val title: String, val aliases: List<String> = emptyList())
+
+    @Serializable
     data class Case(
         val input: String,
         val mode: String = "todoist",
         val locale: String = "en-US",
         val parserEnabled: Boolean = true,
+        /** The week start the case is parsed with (section 2.1). */
+        val weekStart: String = "monday",
         val title: String,
         val due: String? = null,
         /** The time block `for 30m` makes (section 5.4). */
@@ -47,10 +63,32 @@ object NlpCorpusFixture {
         val project: String? = null,
         val recurrence: Recurrence? = null,
         val place: PlaceRead? = null,
+        /** Parsed with Pro on and the corpus's people (section 5.5). */
+        val pro: Boolean = false,
+        val person: PersonRead? = null,
+        /** Who it was promised to (`$Jan ... for $Priya`). */
+        val requester: RequesterRead? = null,
+        /** `check on 3 dec`, a local day. */
+        val checkOn: String? = null,
+        val proStart: String? = null,
+        val estimate: Int? = null,
+        val flag: Boolean = false,
+        val request: Boolean = false,
+        /** The times of day the case is parsed with (section 5.6); the default ones when absent. */
+        val times: List<CorpusTime>? = null,
     )
 
     @Serializable
-    data class Corpus(val contractVersion: Int, val reference: String, val places: List<Place>, val cases: List<Case>)
+    data class CorpusTime(val name: String, val time: String)
+
+    @Serializable
+    data class Corpus(
+        val contractVersion: Int,
+        val reference: String,
+        val places: List<Place>,
+        val people: List<CorpusPerson> = emptyList(),
+        val cases: List<Case>,
+    )
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -69,14 +107,17 @@ class NlpCorpusTest {
 
     private val reference = LocalDateTime.parse(NlpCorpusFixture.corpus.reference)
     private val places = NlpCorpusFixture.corpus.places.map { SavedPlace(it.id, it.name) }
+    private val people = NlpCorpusFixture.corpus.people.map { Person(it.id, it.title, it.aliases) }
 
     private fun problemsFor(case: NlpCorpusFixture.Case, zone: TimeZone): List<String> {
         val config = ParserConfig(
             enabled = case.parserEnabled,
             syntaxMode = if (case.mode == "vikunja") SyntaxMode.VIKUNJA else SyntaxMode.TODOIST,
             locale = case.locale,
+            pro = case.pro,
         )
-        val result = TaskParser.parse(case.input, config, reference, zone, places)
+        val times = case.times?.map { TimeOfDay(it.name, WhenChoices.parseTime(it.time)!!) } ?: WhenChoices.DEFAULT_TIMES
+        val result = TaskParser.parse(case.input, config, reference, zone, places, people, WeekStart.fromKey(case.weekStart), times)
         val problems = mutableListOf<String>()
 
         if (result.title != case.title) problems += "title '${result.title}', expected '${case.title}'"
@@ -101,13 +142,24 @@ class NlpCorpusTest {
         if (recurrence != case.recurrence) problems += "recurrence $recurrence, expected ${case.recurrence}"
         val place = result.place?.let { NlpCorpusFixture.PlaceRead(it.place.id, it.trigger.name.lowercase()) }
         if (place != case.place) problems += "place $place, expected ${case.place}"
+        val person = result.person?.let { NlpCorpusFixture.PersonRead(it.id, it.mine, it.name) }
+        if (person != case.person) problems += "person $person, expected ${case.person}"
+        val requester = result.requester?.let { NlpCorpusFixture.RequesterRead(it.id, it.name) }
+        if (requester != case.requester) problems += "requester $requester, expected ${case.requester}"
+        val checkOn = result.checkOn?.toString()
+        if (checkOn != case.checkOn) problems += "check on $checkOn, expected ${case.checkOn}"
+        val proStart = result.start?.let(::wallOf)
+        if (proStart != case.proStart) problems += "start date $proStart, expected ${case.proStart}"
+        if (result.estimate != case.estimate) problems += "estimate ${result.estimate}, expected ${case.estimate}"
+        if (result.flag != case.flag) problems += "flag ${result.flag}, expected ${case.flag}"
+        if (result.request != case.request) problems += "request ${result.request}, expected ${case.request}"
         return problems
     }
 
     private fun runCorpus(zone: TimeZone) {
         val failures = NlpCorpusFixture.corpus.cases.mapNotNull { case ->
             val problems = problemsFor(case, zone)
-            if (problems.isEmpty()) null else "'${case.input}' (${case.mode}, ${case.locale}): ${problems.joinToString("; ")}"
+            if (problems.isEmpty()) null else "'${case.input}' (${case.mode}, ${case.locale}, ${case.weekStart}): ${problems.joinToString("; ")}"
         }
         assertTrue(failures.isEmpty(), "${failures.size} corpus cases failed in $zone:\n${failures.joinToString("\n")}")
     }
@@ -115,7 +167,7 @@ class NlpCorpusTest {
     @Test
     fun `the corpus is the contract version this parser implements`() {
         assertEquals(1, NlpCorpusFixture.corpus.contractVersion)
-        assertTrue(NlpCorpusFixture.corpus.cases.size >= 113, "the corpus was cut down")
+        assertEquals(241, NlpCorpusFixture.corpus.cases.size, "the corpus changed size")
     }
 
     @Test

@@ -1,5 +1,17 @@
 package com.rendyhd.vicu.ui.screens.project
 
+import org.jetbrains.compose.resources.StringResource
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.WorkState
+import com.rendyhd.vicu.data.repository.parentTaskOf
+import com.rendyhd.vicu.data.repository.stateOrOff
+import com.rendyhd.vicu.ui.components.WorkHidden
+import com.rendyhd.vicu.data.repository.ProActions
+import com.rendyhd.vicu.data.repository.ProListState
+import com.rendyhd.vicu.data.repository.ProWorldSource
+import com.rendyhd.vicu.ui.screens.pro.toListView
+import com.rendyhd.vicu.util.pro.AvailabilityView
+import com.rendyhd.vicu.util.pro.ProListKeys
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,7 +29,9 @@ import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.ui.navigation.NavigationTicker
+import com.rendyhd.vicu.ui.screens.shared.CompletedRowState
 import com.rendyhd.vicu.ui.screens.shared.CompletionHold
+import com.rendyhd.vicu.ui.screens.shared.ProjectCompletedRows
 import com.rendyhd.vicu.ui.screens.shared.CompletionToast
 import com.rendyhd.vicu.ui.screens.shared.NoCompletionToast
 import com.rendyhd.vicu.ui.screens.shared.ProjectActionResult
@@ -31,10 +45,13 @@ import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.ReviewMetadata
 import com.rendyhd.vicu.util.ReviewState
 import com.rendyhd.vicu.util.moveTaskInList
+import com.rendyhd.vicu.util.LabelChoice
+import com.rendyhd.vicu.util.ProjectLabelFilter
+import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.util.neighbourForMove
 import com.rendyhd.vicu.util.sortProjectTasks
 import com.rendyhd.vicu.data.sync.ScreenRefresher
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,6 +65,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_archive
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.project_menu_add_subproject
+import com.rendyhd.vicu.resources.project_menu_edit
+import com.rendyhd.vicu.resources.project_menu_mark_reviewed
+import com.rendyhd.vicu.resources.project_menu_set_inbox
+import com.rendyhd.vicu.resources.shared_sort_tasks
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.project_screen_archived
+import com.rendyhd.vicu.resources.project_screen_not_found
 
 data class ProjectUiState(
     val project: Project? = null,
@@ -56,10 +84,22 @@ data class ProjectUiState(
     val unsectionedTasks: List<Task> = emptyList(),
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val completedTaskIds: Set<Long> = emptySet(),
     /** The order of [unsectionedTasks] (each section carries its own). */
     val taskOrder: TaskOrder = TaskOrder.DEFAULT,
+    /** Available, Remaining or All while Pro's availability layer is on (contract 21.2); null otherwise. */
+    val proView: AvailabilityView? = null,
+    /** Open tasks the view leaves out, sections included. */
+    val proHidden: Int = 0,
+    /** Tasks the Work or Personal mode leaves out, with a way to show them until the screen is left (contract 22.4). */
+    val workHidden: WorkHidden = WorkHidden.NONE,
+    /** The labels the filter bar offers, with their counts (contract 17.2); empty: no filter button. */
+    val labelChoices: List<LabelChoice> = emptyList(),
+    /** The labels picked in the bar; lasts until this screen is left. */
+    val pickedLabels: Set<Long> = emptySet(),
+    /** Tasks the picked labels leave out, sections included. */
+    val labelHidden: Int = 0,
 )
 
 /** What the project screen's options menu offers, and what its dialogs need. */
@@ -78,6 +118,8 @@ data class ProjectMenuState(
     val inheritedTaskOrder: TaskOrder = TaskOrder.DEFAULT,
     /** A top-level project of the project list, which can be in a category (section 13.2). */
     val canHaveCategory: Boolean = false,
+    /** "Work project" is offered while Work and Personal is on (not for the Inbox); whether it is ticked. Null: not offered. */
+    val workProject: Boolean? = null,
     /** The user's categories in display order, and the one this project is in. */
     val categories: List<ProjectCategory> = emptyList(),
     val category: ProjectCategory? = null,
@@ -96,6 +138,8 @@ internal fun projectMenuState(
     confirmBeforeDelete: Boolean,
     taskOrders: TaskOrderSettings = TaskOrderSettings(),
     categories: ProjectCategoryState = ProjectCategoryState.EMPTY,
+    /** Work and Personal (contract 22.7): whether the project is work while the feature is on, else null. */
+    workProject: Boolean? = null,
 ): ProjectMenuState {
     if (project == null || project.isArchived) return ProjectMenuState(confirmBeforeDelete = confirmBeforeDelete)
     val isInbox = inboxProjectId != null && project.id == inboxProjectId
@@ -113,19 +157,20 @@ internal fun projectMenuState(
         canHaveCategory = ProjectCategories.isTopLevel(project, allProjects, inboxProjectId),
         categories = categories.categories,
         category = categories.categoryOf(project.id),
+        workProject = workProject.takeUnless { isInbox },
     )
 }
 
 /** An entry of the project screen's options menu. */
-enum class ProjectMenuEntry(val label: String, val destructive: Boolean = false) {
-    SORT("Sort tasks"),
-    EDIT("Edit project"),
-    ADD_SUBPROJECT("Add subproject"),
+enum class ProjectMenuEntry(val label: StringResource, val destructive: Boolean = false) {
+    SORT(Res.string.shared_sort_tasks),
+    EDIT(Res.string.project_menu_edit),
+    ADD_SUBPROJECT(Res.string.project_menu_add_subproject),
     MOVE_TO_CATEGORY(CategoryLabels.MOVE_TO),
-    SET_INBOX("Set as Inbox"),
-    MARK_REVIEWED("Mark reviewed"),
-    ARCHIVE("Archive"),
-    DELETE("Delete", destructive = true),
+    SET_INBOX(Res.string.project_menu_set_inbox),
+    MARK_REVIEWED(Res.string.project_menu_mark_reviewed),
+    ARCHIVE(Res.string.common_archive),
+    DELETE(Res.string.common_delete, destructive = true),
 }
 
 /**
@@ -173,6 +218,13 @@ class ProjectViewModel(
     private val appMessages: AppMessages,
     navigationTicker: NavigationTicker = NavigationTicker(),
     completionToast: CompletionToast = NoCompletionToast,
+    /** Pro's Available / Remaining / All (contract 21.2); none in tests. */
+    private val proWorld: ProWorldSource? = null,
+    private val proActions: ProActions? = null,
+    /** Work and Personal (contract 22); none in tests. */
+    private val workMode: WorkModeSource? = null,
+    /** The Completed row at the end of the list (contract 12.6); none in tests, where it is not shown. */
+    completedRows: ProjectCompletedRows? = null,
 ) : ViewModel() {
 
     private val projectId: Long = savedStateHandle["projectId"]!!
@@ -183,8 +235,22 @@ class ProjectViewModel(
     /** Rows completed on this screen, kept in place for a moment (see [CompletionHold]). */
     val completions = CompletionHold(viewModelScope, navigationTicker = navigationTicker, toast = completionToast)
 
+    /** The project's own done tasks behind the Completed row (contract 12.6); open or not lasts while this screen does. */
+    private val completedRow = completedRows?.create(viewModelScope, flowOf(projectId), completions.heldIds)
+
+    /** What the Completed row draws; hidden while "Show completed tasks" is off. */
+    val completed: StateFlow<CompletedRowState> = completedRow?.state ?: MutableStateFlow(CompletedRowState.HIDDEN)
+
+    fun toggleCompleted() {
+        completedRow?.toggle()
+    }
+
+    fun showMoreCompleted() {
+        completedRow?.showMore()
+    }
+
     /** The "not found" or "archived" message of the last project state, told apart from action errors. */
-    private var projectError: String? = null
+    private var projectError: UiText? = null
 
     /** Lists whose positions have been read on this screen, and tasks asked about (see [readPositionsOfNewLists]). */
     private val listsRead = HashSet<Long>()
@@ -192,6 +258,24 @@ class ProjectViewModel(
 
     /** Bumped to draw the lists again from what is stored (see [onTaskDropped]). */
     private val redraw = MutableStateFlow(0)
+
+    /** The tasks of the other mode are shown for now; lasts until this screen is left. */
+    private val showWorkHidden = MutableStateFlow(false)
+
+    fun setShowWorkHidden(show: Boolean) {
+        showWorkHidden.value = show
+    }
+
+    /** The labels picked in the filter bar (contract 17.2), with the labels themselves, so one no task carries keeps its name. */
+    private val pickedLabels = MutableStateFlow<Map<Long, Label>>(emptyMap())
+
+    fun toggleLabel(label: Label) {
+        pickedLabels.update { picked -> if (label.id in picked) picked - label.id else picked + (label.id to label) }
+    }
+
+    fun clearLabels() {
+        pickedLabels.value = emptyMap()
+    }
 
     init {
         viewModelScope.launch {
@@ -225,9 +309,9 @@ class ProjectViewModel(
                             project = project,
                             isLoading = false,
                             error = if (project?.isArchived == true) {
-                                "This project is archived. Restore it from Settings to view its tasks."
+                                UiText.Res(Res.string.project_screen_archived)
                             } else {
-                                "Project not found"
+                                UiText.Res(Res.string.project_screen_not_found)
                             },
                         ),
                     )
@@ -290,7 +374,15 @@ class ProjectViewModel(
             }.let { upstream ->
                 // Merge the held rows back in whenever they change, not only when the stored
                 // lists do.
-                combine(upstream, completions.state) { state, _ -> withHeldRows(state) }
+                combine(
+                    upstream,
+                    completions.state,
+                    proWorld?.listState(ProListKeys.project(projectId)) ?: flowOf(ProListState.OFF),
+                    workMode.stateOrOff(),
+                    combine(showWorkHidden, pickedLabels) { showing, labels -> showing to labels },
+                ) { state, _, pro, work, (showing, labels) ->
+                    withHeldRows(withLabels(withProView(withWorkMode(state, work, showing), pro), labels))
+                }
             }.collect { newState ->
                 val previousProjectError = projectError
                 projectError = newState.error
@@ -310,6 +402,72 @@ class ProjectViewModel(
             }
         }
         if (refresher.isStale()) refresh()
+    }
+
+    /**
+     * [state] with the mode applied (contract 22.4), sections included: a subtask under a shown task
+     * stays with it. Unchanged in All and while the feature is off.
+     */
+    private fun withWorkMode(state: ProjectUiState, work: WorkState, showing: Boolean): ProjectUiState {
+        if (!work.filtering || state.project == null || state.project.isArchived) return state
+        var hidden = 0
+        fun shown(tasks: List<Task>): List<Task> =
+            work.split(tasks, showing, ::parentTaskOf).also { hidden += it.hidden }.tasks
+        fun sections(list: List<ProjectSection>): List<ProjectSection> =
+            list.map { it.copy(tasks = shown(it.tasks), children = sections(it.children)) }
+        val unsectioned = shown(state.unsectionedTasks)
+        val filteredSections = sections(state.sections)
+        return state.copy(
+            unsectionedTasks = unsectioned,
+            sections = filteredSections,
+            workHidden = WorkHidden(hidden, work.otherMode, showing),
+        )
+    }
+
+    /** [state] as Pro's view shows it, sections included; unchanged while the layer is off (O1). */
+    private fun withProView(state: ProjectUiState, pro: ProListState): ProjectUiState {
+        if (pro.view == null || state.project == null || state.project.isArchived) return state
+        var hidden = 0
+        fun shown(tasks: List<Task>): List<Task> = pro.filter(tasks).also { hidden += it.hidden }.tasks
+        fun sections(list: List<ProjectSection>): List<ProjectSection> =
+            list.map { it.copy(tasks = shown(it.tasks), children = sections(it.children)) }
+        val unsectioned = shown(state.unsectionedTasks)
+        val filteredSections = sections(state.sections)
+        return state.copy(unsectionedTasks = unsectioned, sections = filteredSections, proView = pro.view, proHidden = hidden)
+    }
+
+    /**
+     * [state] with the label filter applied (contract 17.2): the choices are counted over what the
+     * page lists, then a task shows when it carries a picked label or sits under a shown row. A
+     * section left without tasks, in itself or its own sections, is not drawn while labels are picked.
+     */
+    private fun withLabels(state: ProjectUiState, picked: Map<Long, Label>): ProjectUiState {
+        if (state.project == null || state.project.isArchived) return state
+        fun all(list: List<ProjectSection>): List<Task> = list.flatMap { it.tasks + all(it.children) }
+        val choices = ProjectLabelFilter.choices(state.unsectionedTasks + all(state.sections), picked.keys, picked.values.toList())
+        if (picked.isEmpty()) return state.copy(labelChoices = choices, pickedLabels = emptySet(), labelHidden = 0)
+        var hidden = 0
+        fun shown(tasks: List<Task>): List<Task> =
+            ProjectLabelFilter.shown(tasks, picked.keys, ::parentTaskOf).also { hidden += tasks.size - it.size }
+        fun sections(list: List<ProjectSection>): List<ProjectSection> = list.mapNotNull { section ->
+            val tasks = shown(section.tasks)
+            val children = sections(section.children)
+            if (tasks.isEmpty() && children.isEmpty()) null else section.copy(tasks = tasks, children = children)
+        }
+        val unsectioned = shown(state.unsectionedTasks)
+        val filteredSections = sections(state.sections)
+        return state.copy(
+            unsectionedTasks = unsectioned,
+            sections = filteredSections,
+            labelChoices = choices,
+            pickedLabels = picked.keys,
+            labelHidden = hidden,
+        )
+    }
+
+    /** What the project shows while Pro's availability layer is on; per device and project. */
+    fun setProView(view: AvailabilityView) {
+        proActions?.setListView(ProListKeys.project(projectId), view.toListView())
     }
 
     /** [state] with the held rows back in the lists they were completed from. */
@@ -389,7 +547,7 @@ class ProjectViewModel(
         viewModelScope.launch {
             val result = taskRepository.dropInListView(groupProjectId, tasks, taskId, order)
             if (result is NetworkResult.Error) {
-                _uiState.update { it.copy(error = result.message) }
+                _uiState.update { it.copy(error = result.shown) }
                 redraw.update { it + 1 }
             }
         }
@@ -447,8 +605,9 @@ class ProjectViewModel(
             val result = refresher.refresh(manual = showSpinner)
             // A failed refresh is shown (an offline one only when the user asked for it) and
             // leaves the app stale, so the next screen tries again.
-            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorToShow(showSpinner) ?: it.error) }
+            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(showSpinner) ?: it.error) }
             if (showSpinner) {
+                completedRow?.refresh()
                 // Another device may have reordered these lists.
                 shownLists(_uiState.value)
                     .filter { (_, tasks) -> tasks.isNotEmpty() }
@@ -466,7 +625,7 @@ class ProjectViewModel(
                     // Hard failure: put the row back to normal along with surfacing the error,
                     // otherwise it stays struck through.
                     completions.release(task.id)
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -480,7 +639,7 @@ class ProjectViewModel(
             completions.undoing(task.id)
             val result = taskRepository.setDone(task.id, false)
             completions.release(task.id)
-            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.message) }
+            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
         }
     }
 
@@ -496,10 +655,30 @@ class ProjectViewModel(
         projectRepository.getAll(),
         projectActions.inboxProjectId,
         reviewPrefsStore.getPrefs(),
-        combine(behaviorPrefsStore.getPrefs(), taskOrderPreferences.settings, projectActions.categories, ::Triple),
-    ) { project, all, inboxId, reviewPrefs, (behaviorPrefs, taskOrders, categories) ->
-        projectMenuState(project, all, inboxId, reviewPrefs, behaviorPrefs.confirmBeforeDelete, taskOrders, categories)
+        combine(
+            behaviorPrefsStore.getPrefs(),
+            taskOrderPreferences.settings,
+            projectActions.categories,
+            workMode?.scope ?: flowOf(com.rendyhd.vicu.util.WorkScope.NONE),
+        ) { behavior, orders, categories, work -> MenuInputs(behavior, orders, categories, work) },
+    ) { project, all, inboxId, reviewPrefs, (behaviorPrefs, taskOrders, categories, work) ->
+        projectMenuState(
+            project, all, inboxId, reviewPrefs, behaviorPrefs.confirmBeforeDelete, taskOrders, categories,
+            workProject = if (behaviorPrefs.workModeEnabled) project?.id in work.projects else null,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProjectMenuState())
+
+    private data class MenuInputs(
+        val behavior: com.rendyhd.vicu.data.local.BehaviorPrefs,
+        val orders: TaskOrderSettings,
+        val categories: ProjectCategoryState,
+        val work: com.rendyhd.vicu.util.WorkScope,
+    )
+
+    /** Marks this project as work or not (contract 22.7): writes only its own entry. */
+    fun setWorkProject(want: Boolean) {
+        viewModelScope.launch { workMode?.setProjectWork(projectId, want, projectRepository.getAll().first()) }
+    }
 
     private val _exit = MutableStateFlow(ProjectExit.NONE)
     val exit: StateFlow<ProjectExit> = _exit.asStateFlow()

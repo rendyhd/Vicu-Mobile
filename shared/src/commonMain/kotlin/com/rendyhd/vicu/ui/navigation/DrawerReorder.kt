@@ -1,5 +1,10 @@
 package com.rendyhd.vicu.ui.navigation
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.nav_project_collapse
+import com.rendyhd.vicu.resources.nav_project_expand
+
 /** The groups of rows in the drawer that can be dragged into a new order. */
 internal enum class DrawerGroup(val prefix: String) {
     PROJECT("project"),
@@ -56,5 +61,5 @@ internal const val MAX_INDENT_LEVELS = 5
 internal fun projectIndentLevel(depth: Int): Int = depth.coerceIn(0, MAX_INDENT_LEVELS)
 
 /** What a screen reader says for the button that opens or closes the projects below [title]. */
-internal fun projectToggleDescription(title: String, expanded: Boolean): String =
-    if (expanded) "Collapse $title" else "Expand $title"
+internal fun projectToggleDescription(title: String, expanded: Boolean): UiText =
+    UiText.Res(if (expanded) Res.string.nav_project_collapse else Res.string.nav_project_expand, title)

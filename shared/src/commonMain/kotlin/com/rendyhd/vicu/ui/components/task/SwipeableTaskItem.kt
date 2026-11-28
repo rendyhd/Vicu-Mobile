@@ -1,5 +1,13 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.task_complete_confirm_all
+import com.rendyhd.vicu.resources.task_complete_confirm_body
+import com.rendyhd.vicu.resources.task_complete_confirm_title
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -301,19 +309,15 @@ private fun CompletionConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Complete task and subtasks?") },
+        title = { Text(stringResource(Res.string.task_complete_confirm_title)) },
         text = {
-            Text(
-                "${if (unfinishedSubtaskCount == 1) "One subtask is" else "$unfinishedSubtaskCount subtasks are"} " +
-                    "still open. Completing this task will complete " +
-                    "${if (unfinishedSubtaskCount == 1) "it" else "them"} too.",
-            )
+            Text(pluralStringResource(Res.plurals.task_complete_confirm_body, unfinishedSubtaskCount, unfinishedSubtaskCount))
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text("Complete all") }
+            TextButton(onClick = onConfirm) { Text(stringResource(Res.string.task_complete_confirm_all)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         },
     )
 }
@@ -359,7 +363,7 @@ private fun SwipeBackground(
     val visible by animateFloatAsState(
         targetValue = if (dismissDirection == SwipeToDismissBoxValue.Settled) 0f else 1f,
         animationSpec = tween(VicuMotion.fadeFastMs),
-        label = "swipeVisible",
+        label = "swipeVisible", // i18n-ignore: animation name
     )
     if (direction == SwipeToDismissBoxValue.Settled || visible <= 0f) return
 
@@ -367,7 +371,7 @@ private fun SwipeBackground(
     val action = if (fromStart) startAction else endAction
     val role = SwipeActions.role(action)
     val armed = fraction >= SwipeTint.COMMIT
-    val label = SwipeActions.word(action)
+    val label = SwipeActions.word(action).text()
     val icon = SwipeActions.icon(action)
 
     // The icon springs up to size each time the swipe arms.
@@ -385,12 +389,12 @@ private fun SwipeBackground(
     val strip by animateColorAsState(
         targetValue = if (armed) role.color else Color.Transparent,
         animationSpec = VicuMotion.fastEffectsSpec(),
-        label = "swipeStrip",
+        label = "swipeStrip", // i18n-ignore: animation name
     )
     val labelColor by animateColorAsState(
         targetValue = SwipeTint.labelColor(role, surface, onSurface, fraction),
         animationSpec = VicuMotion.fastEffectsSpec(),
-        label = "swipeLabel",
+        label = "swipeLabel", // i18n-ignore: animation name
     )
     val stripWidth = with(LocalDensity.current) { abs(offsetPx).toDp() }
 

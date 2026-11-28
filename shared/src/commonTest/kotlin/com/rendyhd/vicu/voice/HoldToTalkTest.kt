@@ -1,5 +1,11 @@
 package com.rendyhd.vicu.voice
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_settings
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.voice_mic_allowed
+import com.rendyhd.vicu.resources.voice_needs_connection
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.util.AppMessage
 import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.util.DateDisplayFormat
@@ -102,7 +108,7 @@ class HoldToTalkTest {
         assertEquals(listOf("call mom tomorrow 3pm"), added)
         val message = nextMessage()!!
         assertEquals("Added “call mom tomorrow 3pm”", message.text)
-        assertEquals("Undo", message.actionLabel)
+        assertEquals(UiText.Res(Res.string.common_undo), message.action)
         message.onAction!!()
         advanceUntilIdle()
         assertEquals(1, undone)
@@ -221,7 +227,7 @@ class HoldToTalkTest {
         speech.error(SpeechError.NO_MATCH)
         advanceUntilIdle()
         assertTrue(added.isEmpty())
-        assertEquals(HoldToTalk.NOTHING_HEARD, nextMessage()?.text)
+        assertEquals(HoldToTalk.NOTHING_HEARD, nextMessage()?.content)
     }
 
     @Test
@@ -245,7 +251,7 @@ class HoldToTalkTest {
         assertNull(voice.state.value)
         assertEquals(0, speech.starts)
         speech.permissionCallback!!(true)
-        assertEquals("Microphone allowed. Hold + and say the task.", nextMessage()?.text)
+        assertEquals(UiText.Res(Res.string.voice_mic_allowed), nextMessage()?.content)
     }
 
     @Test
@@ -273,7 +279,7 @@ class HoldToTalkTest {
         assertEquals(VoiceBegin.UNAVAILABLE, session().begin(format))
         speech.available = SpeechAvailability.DENIED
         assertEquals(VoiceBegin.DENIED, session().begin(format))
-        assertEquals("Settings", nextMessage()?.actionLabel)
+        assertEquals(UiText.Res(Res.string.common_settings), nextMessage()?.action)
     }
 
     @Test
@@ -318,7 +324,7 @@ class HoldToTalkTest {
         voice.begin(format)
         speech.error(SpeechError.NETWORK)
         assertNull(voice.state.value)
-        assertTrue(nextMessage()!!.text.contains("connection"))
+        assertEquals(UiText.Res(Res.string.voice_needs_connection), nextMessage()?.content)
     }
 
     @Test

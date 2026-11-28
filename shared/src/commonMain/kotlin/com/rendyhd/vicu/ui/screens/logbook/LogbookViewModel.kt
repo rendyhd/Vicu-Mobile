@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.logbook
 
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.inWorkMode
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.domain.model.Task
@@ -7,7 +9,7 @@ import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.data.sync.ScreenRefresher
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.ui.navigation.NavigationTicker
 import com.rendyhd.vicu.ui.screens.shared.CompletionHold
 import com.rendyhd.vicu.util.NetworkResult
@@ -17,12 +19,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
 
 data class LogbookUiState(
     val tasks: List<Task> = emptyList(),
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val uncompletedTaskIds: Set<Long> = emptySet(),
     /** Whether the server has older completed tasks than the pages loaded so far. */
     val hasMore: Boolean = false,
@@ -37,6 +40,8 @@ class LogbookViewModel(
     private val labelRepository: LabelRepository,
     private val refresher: ScreenRefresher,
     navigationTicker: NavigationTicker = NavigationTicker(),
+    /** Work and Personal (contract 22); none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LogbookUiState())
@@ -54,7 +59,7 @@ class LogbookViewModel(
         }
         viewModelScope.launch {
             combine(
-                taskRepository.getLogbookTasks(),
+                taskRepository.getLogbookTasks().inWorkMode(workMode),
                 projectRepository.getAll(),
                 completions.state,
             ) { tasks, projects, _ ->
@@ -71,7 +76,7 @@ class LogbookViewModel(
         } else {
             viewModelScope.launch {
                 val result = loadFirstPage()
-                _uiState.update { it.copy(error = result.refreshErrorToShow(manual = false) ?: it.error) }
+                _uiState.update { it.copy(error = result.refreshErrorShown(manual = false) ?: it.error) }
             }
         }
     }
@@ -97,7 +102,7 @@ class LogbookViewModel(
                 }
                 is NetworkResult.Error -> _uiState.update {
                     // The user scrolled to the end and asked for this, so say why it did not work.
-                    it.copy(isLoadingMore = false, error = result.message)
+                    it.copy(isLoadingMore = false, error = result.shown)
                 }
                 else -> _uiState.update { it.copy(isLoadingMore = false) }
             }
@@ -112,7 +117,7 @@ class LogbookViewModel(
                 is NetworkResult.Error -> {
                     // Hard failure: put the row back to normal along with surfacing the error.
                     completions.release(task.id)
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -125,7 +130,7 @@ class LogbookViewModel(
             completions.undoing(task.id)
             val result = taskRepository.setDone(task.id, true)
             completions.release(task.id)
-            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.message) }
+            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
         }
     }
 
@@ -140,7 +145,7 @@ class LogbookViewModel(
             _uiState.update {
                 it.copy(
                     isRefreshing = false,
-                    error = failure?.refreshErrorToShow(showSpinner) ?: it.error,
+                    error = failure?.refreshErrorShown(showSpinner) ?: it.error,
                 )
             }
         }

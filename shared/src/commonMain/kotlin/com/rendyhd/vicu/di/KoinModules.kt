@@ -25,6 +25,7 @@ import com.rendyhd.vicu.ui.navigation.NavigationTicker
 import com.rendyhd.vicu.ui.screens.shared.CompletionToast
 import com.rendyhd.vicu.ui.screens.shared.CompletionToastCenter
 import com.rendyhd.vicu.ui.screens.shared.ProjectActions
+import com.rendyhd.vicu.ui.screens.shared.ProjectCompletedRows
 import com.rendyhd.vicu.ui.screens.guided.GuidedProgress
 import com.rendyhd.vicu.ui.screens.guided.GuidedWorldSource
 import com.rendyhd.vicu.ui.screens.guided.GuidedWriter
@@ -36,6 +37,7 @@ import com.rendyhd.vicu.util.DayClock
 import com.rendyhd.vicu.util.NetworkMonitor
 import com.rendyhd.vicu.util.NotificationActions
 import com.rendyhd.vicu.util.RoutineReminderCheck
+import com.rendyhd.vicu.data.sync.AccountEpoch
 import com.rendyhd.vicu.data.sync.CarrierFinder
 import com.rendyhd.vicu.data.sync.LabelRefresher
 import com.rendyhd.vicu.data.sync.ProjectRefresher
@@ -55,6 +57,7 @@ import com.rendyhd.vicu.ai.dictation.DictationMic
 import com.rendyhd.vicu.ai.dictation.DictationService
 import com.rendyhd.vicu.voice.VoiceAddResult
 import com.rendyhd.vicu.util.TimeSource
+import com.rendyhd.vicu.widget.AppIconCount
 import com.rendyhd.vicu.widget.TaskWidgetStates
 import kotlinx.coroutines.flow.first
 import com.rendyhd.vicu.util.CustomListContext
@@ -63,6 +66,10 @@ import com.rendyhd.vicu.worker.CollaborationSync
 import com.rendyhd.vicu.worker.AttachmentUploadSync
 import com.rendyhd.vicu.data.local.OfflineAttachmentFiles
 import com.rendyhd.vicu.util.PlatformFiles
+import com.rendyhd.vicu.calendar.CalendarPrefsStore
+import com.rendyhd.vicu.calendar.PlanCalendars
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.refused_undo_task
 
 val databaseModule = module {
     single {
@@ -94,6 +101,7 @@ val databaseModule = module {
     single { SnoozeStore(createDataStore(get(), "snooze_prefs"), get()) }
     single { SyncCursorStore(createDataStore(get(), "sync_cursor")) }
     single { SyncedPrefsStore(createDataStore(get(), "synced_prefs")) }
+    single { ProLedgerStore(createDataStore(get(), "pro_ledger")) }
     single { TempIdGenerator(createDataStore(get(), "temp_ids")) }
     single { ThemePrefsStore(createDataStore(get(), "theme_prefs")) }
     single { SavedPlacesStore(createDataStore(get(), "saved_places"), get()) }
@@ -101,6 +109,7 @@ val databaseModule = module {
     single { LocationRepository(synced = get<SyncedPreferences>(), positions = get(), local = get()) }
     single { WidgetPrefsStore(createDataStore(get(), "widget_prefs")) }
     single { FabHintStore(createDataStore(get(), "fab_hint")) }
+    single { CalendarPrefsStore(createDataStore(get(), "calendar_prefs")) }
 }
 
 val networkModule = module {
@@ -129,7 +138,7 @@ val repositoryModule = module {
     single { ProjectMapper() }
     single { AttachmentMapper() }
 
-    single { TaskRefresher(taskDao = get(), pendingActionDao = get(), api = get(), taskMapper = get(), platformHooks = get(), cursorStore = get(), time = get(), currentUser = get<AuthManager>(), routineDeviceId = get<RoutinePrefsStore>()::getOrCreateDeviceId, collaborationDao = get()) }
+    single { TaskRefresher(taskDao = get(), pendingActionDao = get(), api = get(), taskMapper = get(), platformHooks = get(), cursorStore = get(), time = get(), currentUser = get<AuthManager>(), routineDeviceId = get<RoutinePrefsStore>()::getOrCreateDeviceId, collaborationDao = get(), accountEpoch = get()) }
     single {
         LabelRefresher(
             labelDao = get(),
@@ -138,10 +147,11 @@ val repositoryModule = module {
             api = get(),
             labelMapper = get(),
             taskMapper = get(),
+            accountEpoch = get(),
         )
     }
-    single { ProjectRefresher(projectDao = get(), pendingActionDao = get(), api = get(), projectMapper = get(), savedFilters = get()) }
-    single { SavedFilterImporter(api = get(), store = get(), customLists = get(), messages = get()) }
+    single { ProjectRefresher(projectDao = get(), pendingActionDao = get(), api = get(), projectMapper = get(), savedFilters = get(), accountEpoch = get()) }
+    single { SavedFilterImporter(api = get(), store = get(), customLists = get(), messages = get(), appScope = get()) }
 
     single {
         val taskDao = get<TaskDao>()
@@ -168,6 +178,8 @@ val repositoryModule = module {
             refresher = get(),
             positioner = get(),
             writeGate = get(),
+            messages = get(),
+            workMode = get(),
         )
     }
     single<ProjectRepository> {
@@ -179,6 +191,7 @@ val repositoryModule = module {
             pendingActionDao = get(),
             platformHooks = get(),
             projectIcons = get(),
+            writeGate = get(),
         )
     }
     single<LabelRepository> {
@@ -246,7 +259,76 @@ val repositoryModule = module {
     single { ProjectIconPreferences(synced = get<SyncedPreferences>()) }
     single { SubtaskOrderPreferences(synced = get<SyncedPreferences>()) }
     single { WeeklyReviewPreferences(synced = get<SyncedPreferences>()) }
+    // The app start makes DayClock follow it (VicuApplication, IosApp), so every ClockDay carries it.
+    single { WeekStartPreferences(synced = get<SyncedPreferences>()) }
     single { PlannerPreferences(synced = get<SyncedPreferences>()) }
+    // "Show completed tasks" (contract 12.6) and the Completed row the Project and Inbox screens share.
+    single { ProjectShowDonePreferences(synced = get<SyncedPreferences>()) }
+    single {
+        ProjectCompletedRows(
+            tasks = get(),
+            preferences = get(),
+            workMode = get(),
+            progress = get(),
+        )
+    }
+    // Work and Personal (contract 22): the device's mode, what work is, and the rule lists apply.
+    single {
+        WorkModeSource(
+            synced = get<SyncedPreferences>(),
+            behaviorPrefs = get(),
+            projectRepository = get(),
+            labelRepository = get(),
+            authManager = get(),
+            hooks = get(),
+            messages = get(),
+        )
+    }
+    single { WhenChoicesPreferences(synced = get<SyncedPreferences>()) }
+    // Pro (contract 21): its synced keys, and the ledger, which syncs only while Pro is on.
+    single { ProPreferences(synced = get<SyncedPreferences>()) }
+    single { ProCaptureSource(behaviorPrefs = get(), proPreferences = get(), labelRepository = get(), proLedger = get()) }
+    single {
+        ProLedgerRepository(
+            store = get(),
+            api = get(),
+            carrierFinder = get(),
+            authManager = get(),
+            behaviorPrefs = get(),
+            platformHooks = get(),
+            time = get(),
+        )
+    }
+    // What the Pro screens and rows read, and what they change; nothing is read while Pro is off.
+    single {
+        ProWorldSource(
+            behaviorPrefs = get(),
+            taskRepository = get(),
+            projectRepository = get(),
+            labelRepository = get(),
+            synced = get<SyncedPreferences>(),
+            proLedger = get(),
+            dayClock = get(),
+            time = get(),
+            scope = get(),
+            dispatchers = get(),
+        )
+    }
+    single {
+        ProActions(
+            taskRepository = get(),
+            labelRepository = get(),
+            proLedger = get(),
+            proPreferences = get(),
+            behaviorPrefs = get(),
+            appMessages = get(),
+            dayClock = get(),
+            time = get(),
+            scope = get(),
+        )
+    }
+    // Your own Events (synced) and the phone's calendars (read only, choices on the device): contract 20.
+    single { PlanCalendars(synced = get<SyncedPreferences>(), device = get(), prefs = get(), time = get()) }
     single<CollaborationRepository> {
         CollaborationRepositoryImpl(
             collaborationDao = get(),
@@ -274,6 +356,7 @@ val repositoryModule = module {
         )
     }
     single { TaskDuplicator(tasks = get(), labels = get(), collaboration = get()) }
+    single { SubtaskAttacher(tasks = get(), projects = get(), appMessages = get(), appScope = get()) }
     single {
         TaskTemplateStore(
             synced = get<SyncedPreferences>(),
@@ -283,6 +366,7 @@ val repositoryModule = module {
             notificationPrefs = get(),
             dayClock = get(),
             time = get(),
+            workMode = get(),
         )
     }
     single {
@@ -290,7 +374,7 @@ val repositoryModule = module {
             api = get(),
             json = get(),
             currentUser = get<AuthManager>(),
-            readRoutines = RoutineArchiveStore.cachedRoutines(taskDao = get(), json = get()),
+            readRoutines = RoutineArchiveStore.cachedRoutines(taskDao = get(), json = get(), currentUser = get<AuthManager>()),
         )
     }
     single<RoutineRepository> {
@@ -325,6 +409,9 @@ val commonModule = module {
             time = get(),
             locations = get(),
             locationPermission = get(),
+            proCapture = get(),
+            proLedger = get(),
+            workMode = get(),
         )
     }
     single { FabHint(store = get(), scope = get()) }
@@ -355,8 +442,8 @@ val commonModule = module {
             scope = get(),
             addTask = { text, format, defaults ->
                 when (val result = creator.create(text, format, defaults.projectId, defaults.dueDate)) {
-                    is TextTaskCreator.Result.Created -> VoiceAddResult(result.confirmation, result.task.id) {
-                        messages.postIfRefused(tasks.delete(result.task.id), "undo the task")
+                    is TextTaskCreator.Result.Created -> VoiceAddResult(result.notice, result.task.id) {
+                        messages.postIfRefused(tasks.delete(result.task.id), Res.string.refused_undo_task)
                     }
                     is TextTaskCreator.Result.Failed -> VoiceAddResult(result.message)
                 }
@@ -385,8 +472,11 @@ val commonModule = module {
                 CustomListContext.of(collaboration.state.first(), collaboration.signals.first())
             },
             taskOrders = get(),
+            weekStart = { get<WeekStartPreferences>().current() },
+            workMode = get(),
         )
     }
+    single { AppIconCount(states = get(), notificationPrefs = get(), dayClock = get()) }
     single {
         ProjectTaskCounts(
             api = get(),
@@ -406,6 +496,7 @@ val commonModule = module {
         )
     }
     single { SyncStaleness() }
+    single { AccountEpoch() }
     single {
         ScreenRefresher(
             taskRepository = get(),
@@ -413,6 +504,7 @@ val commonModule = module {
             labelRepository = get(),
             staleness = get(),
             collaboration = get(),
+            accountEpoch = get(),
         )
     }
     single { AppMessages() }
@@ -439,8 +531,11 @@ val commonModule = module {
             locationReminders = get(),
             assistantConversations = get(),
             keptTranscript = get(),
+            notesSession = get(),
             savedFilters = get(),
             offlineAttachments = get(),
+            proLedger = get(),
+            accountEpoch = get(),
         )
     }
     single {
@@ -467,9 +562,10 @@ val commonModule = module {
             taskOrder = get(),
             collabState = get<CollaborationRepository>().state,
             dayClock = get(),
+            workMode = get(),
         )
     }
-    single { GuidedWriter(tasks = get(), proposals = get(), dayClock = get()) }
+    single { GuidedWriter(tasks = get(), proposals = get(), dayClock = get(), workMode = get()) }
     single { GuidedProgress() }
     single {
         ProjectActions(
@@ -483,6 +579,7 @@ val commonModule = module {
             appMessages = get(),
             appScope = get(),
             iconPreferences = get(),
+            workMode = get(),
         )
     }
     single {
@@ -499,6 +596,7 @@ val commonModule = module {
             tokenStorage = get(),
             apiService = get(),
             wiper = get(),
+            authManager = get(),
         )
     }
     single { SessionCleanup(authManager = get(), wiper = get()) }
@@ -541,6 +639,8 @@ val commonModule = module {
             locations = get(),
             savedFilters = get(),
             attachmentSync = get(),
+            proLedger = get(),
+            messages = get(),
         )
     }
 }

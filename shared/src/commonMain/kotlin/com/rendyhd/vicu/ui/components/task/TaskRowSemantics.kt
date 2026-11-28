@@ -1,7 +1,22 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_complete
+import com.rendyhd.vicu.resources.common_move_down
+import com.rendyhd.vicu.resources.common_move_up
+import com.rendyhd.vicu.resources.editor_quick_due_today
+import com.rendyhd.vicu.resources.editor_quick_due_tomorrow
+import com.rendyhd.vicu.resources.task_action_reopen
+import com.rendyhd.vicu.resources.task_priority_description_do_now
+import com.rendyhd.vicu.resources.task_priority_description_high
+import com.rendyhd.vicu.resources.task_priority_description_low
+import com.rendyhd.vicu.resources.task_priority_description_medium
+import com.rendyhd.vicu.resources.task_priority_description_urgent
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import org.jetbrains.compose.resources.StringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -40,13 +55,13 @@ interface TaskRowActions {
 val LocalTaskRowActions = staticCompositionLocalOf<TaskRowActions?> { null }
 
 /** The things a screen reader can do to a task row besides the row's own tap (open) and long press (select). */
-internal enum class TaskRowAction(val label: String) {
-    COMPLETE("Complete"),
-    REOPEN("Mark as not done"),
-    DUE_TODAY("Due today"),
-    DUE_TOMORROW("Due tomorrow"),
-    MOVE_UP("Move up"),
-    MOVE_DOWN("Move down"),
+internal enum class TaskRowAction(val label: StringResource) {
+    COMPLETE(Res.string.common_complete),
+    REOPEN(Res.string.task_action_reopen),
+    DUE_TODAY(Res.string.editor_quick_due_today),
+    DUE_TOMORROW(Res.string.editor_quick_due_tomorrow),
+    MOVE_UP(Res.string.common_move_up),
+    MOVE_DOWN(Res.string.common_move_down),
 }
 
 /** Complete or reopen always; scheduling only for an open task, and only when something can do it. */
@@ -70,6 +85,7 @@ internal fun taskRowActions(
  * TalkBack "Move up" / "Move down" for a row that can be dragged to reorder (a drawer entry, say).
  * A null callback means the move is not possible from there, and its action is not offered.
  */
+@Composable
 internal fun Modifier.moveCustomActions(onMoveUp: (() -> Unit)?, onMoveDown: (() -> Unit)?): Modifier =
     taskRowCustomActions(
         listOfNotNull(
@@ -79,27 +95,30 @@ internal fun Modifier.moveCustomActions(onMoveUp: (() -> Unit)?, onMoveDown: (()
     )
 
 /** TalkBack custom actions for the row: each entry of [actions] runs its lambda. */
-internal fun Modifier.taskRowCustomActions(actions: List<Pair<TaskRowAction, () -> Unit>>): Modifier =
-    if (actions.isEmpty()) {
+@Composable
+internal fun Modifier.taskRowCustomActions(actions: List<Pair<TaskRowAction, () -> Unit>>): Modifier {
+    val labels = actions.map { stringResource(it.first.label) }
+    return if (actions.isEmpty()) {
         this
     } else {
         semantics {
-            customActions = actions.map { (action, run) ->
-                CustomAccessibilityAction(action.label) {
+            customActions = actions.mapIndexed { index, (_, run) ->
+                CustomAccessibilityAction(labels[index]) {
                     run()
                     true
                 }
             }
         }
     }
+}
 
 /** The spoken form of a priority, or null when there is none. */
-internal fun priorityDescription(priority: Int): String? = when (priority) {
-    1 -> "Low priority"
-    2 -> "Medium priority"
-    3 -> "High priority"
-    4 -> "Urgent priority"
-    5 -> "Do now priority"
+internal fun priorityDescription(priority: Int): StringResource? = when (priority) {
+    1 -> Res.string.task_priority_description_low
+    2 -> Res.string.task_priority_description_medium
+    3 -> Res.string.task_priority_description_high
+    4 -> Res.string.task_priority_description_urgent
+    5 -> Res.string.task_priority_description_do_now
     else -> null
 }
 

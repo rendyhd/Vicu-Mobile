@@ -49,6 +49,22 @@ import com.rendyhd.vicu.util.WhenLogic
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toLocalDateTime
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_done
+import com.rendyhd.vicu.resources.guided_choose_project
+import com.rendyhd.vicu.resources.guided_no_date
+import com.rendyhd.vicu.resources.guided_pick_date
+import com.rendyhd.vicu.resources.guided_suggest_delete
+import com.rendyhd.vicu.resources.guided_suggest_delete_reason
+import com.rendyhd.vicu.resources.guided_suggest_done
+import com.rendyhd.vicu.resources.guided_suggest_done_reason
+import com.rendyhd.vicu.resources.guided_suggest_leave
+import com.rendyhd.vicu.resources.guided_suggest_waiting
+import com.rendyhd.vicu.resources.guided_suggestion
+import com.rendyhd.vicu.resources.guided_undo_all
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.ui.components.picker.labelText
 
 /** A small heading over a group of choices on a card. */
 @Composable
@@ -82,7 +98,7 @@ internal fun WhenChoices(
     var picking by remember { mutableStateOf(false) }
     val outline = MaterialTheme.colorScheme.primary
     val chosen = due as? DueChoice.On
-    val quick = WhenLogic.quickChoices(day.date)
+    val quick = WhenLogic.quickChoices(day.date, day.weekStart)
     val chosenIsQuick = chosen != null && !chosen.hasTime && quick.any { it.date == chosen.local.date }
     val hasDue = DateUtils.parseIsoDate(currentDue) != null
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -91,7 +107,7 @@ internal fun WhenChoices(
             FilterChip(
                 selected = selected,
                 onClick = { onChoose(if (selected && toggle) null else DueChoice.On(choice.date.atTime(DueDates.DATE_ONLY_TIME), false)) },
-                label = { Text(choice.label) },
+                label = { Text(choice.labelText().text()) },
                 modifier = Modifier.dashedOutline(outline, suggested && selected),
             )
         }
@@ -107,7 +123,7 @@ internal fun WhenChoices(
         FilterChip(
             selected = false,
             onClick = { picking = true },
-            label = { Text("Pick a date") },
+            label = { Text(stringResource(Res.string.guided_pick_date)) },
             leadingIcon = { Icon(Icons.Outlined.Event, contentDescription = null, modifier = Modifier.size(18.dp)) },
         )
         if (hasDue) {
@@ -115,7 +131,7 @@ internal fun WhenChoices(
             FilterChip(
                 selected = clearing,
                 onClick = { onChoose(if (clearing && toggle) null else DueChoice.Clear) },
-                label = { Text("No date") },
+                label = { Text(stringResource(Res.string.guided_no_date)) },
                 modifier = Modifier.dashedOutline(outline, suggested && clearing),
             )
         }
@@ -153,7 +169,7 @@ internal fun ProjectChoice(
     FilterChip(
         selected = changed,
         onClick = { picking = true },
-        label = { Text(path.ifBlank { "Choose a project" }) },
+        label = { Text(path.ifBlank { stringResource(Res.string.guided_choose_project) }) },
         leadingIcon = { Icon(Icons.Outlined.Folder, contentDescription = null, modifier = Modifier.size(18.dp)) },
         modifier = Modifier.dashedOutline(MaterialTheme.colorScheme.primary, suggested),
     )
@@ -176,11 +192,21 @@ internal fun ProjectChoice(
 internal fun SuggestionLine(suggestion: Suggestion?, waiting: Boolean) {
     val text = when {
         suggestion != null -> when (suggestion.close) {
-            "done" -> "Looks done already" + suggestion.reason.let { if (it.isBlank()) "" else ": $it" }
-            "delete" -> "Looks like it can go" + suggestion.reason.let { if (it.isBlank()) "" else ": $it" }
-            else -> if (suggestion.leavesIt) "Fine as it is: ${suggestion.reason}" else suggestion.reason
+            "done" ->
+                if (suggestion.reason.isBlank()) {
+                    stringResource(Res.string.guided_suggest_done)
+                } else {
+                    stringResource(Res.string.guided_suggest_done_reason, suggestion.reason)
+                }
+            "delete" ->
+                if (suggestion.reason.isBlank()) {
+                    stringResource(Res.string.guided_suggest_delete)
+                } else {
+                    stringResource(Res.string.guided_suggest_delete_reason, suggestion.reason)
+                }
+            else -> if (suggestion.leavesIt) stringResource(Res.string.guided_suggest_leave, suggestion.reason) else suggestion.reason
         }
-        waiting -> "Getting a suggestion"
+        waiting -> stringResource(Res.string.guided_suggest_waiting)
         else -> return
     }
     Row(
@@ -190,7 +216,7 @@ internal fun SuggestionLine(suggestion: Suggestion?, waiting: Boolean) {
         if (suggestion == null) {
             CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
         } else {
-            Icon(Icons.Outlined.AutoAwesome, contentDescription = "Suggestion", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+            Icon(Icons.Outlined.AutoAwesome, contentDescription = stringResource(Res.string.guided_suggestion), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
         }
         Text(
             text,
@@ -219,8 +245,8 @@ internal fun FinishedPane(title: String, summary: String, canUndo: Boolean, busy
             modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 24.dp)) {
-            if (canUndo) OutlinedButton(onClick = onUndo, enabled = !busy) { Text("Undo all") }
-            Button(onClick = onDone) { Text("Done") }
+            if (canUndo) OutlinedButton(onClick = onUndo, enabled = !busy) { Text(stringResource(Res.string.guided_undo_all)) }
+            Button(onClick = onDone) { Text(stringResource(Res.string.common_done)) }
         }
         Spacer(Modifier.fillMaxWidth())
     }

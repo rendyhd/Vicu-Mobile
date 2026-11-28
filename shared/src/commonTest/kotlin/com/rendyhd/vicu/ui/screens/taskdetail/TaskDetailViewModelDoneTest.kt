@@ -169,7 +169,7 @@ class TaskDetailViewModelDoneTest {
         runCurrent()
 
         assertFalse(vm.uiState.value.task!!.done)
-        assertEquals("Server said no", vm.uiState.value.error)
+        assertEquals("Server said no", vm.uiState.value.error?.name)
         rig.close()
     }
 

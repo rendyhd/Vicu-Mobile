@@ -1,5 +1,15 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_remove
+import com.rendyhd.vicu.resources.editor_preserved
+import com.rendyhd.vicu.resources.editor_preserved_keep
+import com.rendyhd.vicu.resources.editor_preserved_remove_block
+import com.rendyhd.vicu.resources.editor_preserved_remove_button
+import com.rendyhd.vicu.resources.editor_preserved_remove_tag
+import com.rendyhd.vicu.resources.editor_preserved_remove_title
+import com.rendyhd.vicu.resources.editor_preserved_tag
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,22 +31,58 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.rendyhd.vicu.ui.SentenceCapitalizationInput
 import io.github.linreal.cascade.editor.core.Block
 import io.github.linreal.cascade.editor.core.BlockContent
 import io.github.linreal.cascade.editor.core.BlockType
 import io.github.linreal.cascade.editor.registry.BlockCallbacks
 import io.github.linreal.cascade.editor.registry.BlockRenderScope
 import io.github.linreal.cascade.editor.registry.BlockRegistry
+import io.github.linreal.cascade.editor.registry.BlockRenderer
 import io.github.linreal.cascade.editor.registry.ScopedBlockRenderer
 import io.github.linreal.cascade.editor.ui.createEditorRegistry
 
 internal fun createVikunjaDescriptionEditorRegistry(): BlockRegistry =
     createEditorRegistry().apply {
+        withSentenceCapitalization()
         registerRenderer(
             VikunjaDescriptionHtmlProfile.PRESERVED_HTML_TYPE_ID,
             PreservedHtmlBlockRenderer,
         )
     }
+
+@Suppress("UNCHECKED_CAST")
+private fun BlockRegistry.withSentenceCapitalization() {
+    getAllDescriptors().map { it.typeId }.distinct().forEach { typeId ->
+        val renderer = getRenderer(typeId) as? BlockRenderer<BlockType> ?: return@forEach
+        registerRenderer(typeId, SentenceCapitalizationBlockRenderer(renderer))
+    }
+}
+
+private class SentenceCapitalizationBlockRenderer(
+    private val delegate: BlockRenderer<BlockType>,
+) : ScopedBlockRenderer<BlockType> {
+    override val handlesSelectionVisual: Boolean get() = delegate.handlesSelectionVisual
+    override val supportsDragPreview: Boolean get() = delegate.supportsDragPreview
+
+    @Composable
+    override fun Render(
+        block: Block,
+        isSelected: Boolean,
+        isFocused: Boolean,
+        modifier: Modifier,
+        callbacks: BlockCallbacks,
+        scope: BlockRenderScope,
+    ) {
+        SentenceCapitalizationInput(enabled = block.type.supportsText && block.type !is BlockType.Code) {
+            if (delegate is ScopedBlockRenderer<BlockType>) {
+                delegate.Render(block, isSelected, isFocused, modifier, callbacks, scope)
+            } else {
+                delegate.Render(block, isSelected, isFocused, modifier, callbacks)
+            }
+        }
+    }
+}
 
 internal object PreservedHtmlBlockRenderer : ScopedBlockRenderer<BlockType> {
     @Composable
@@ -56,12 +102,14 @@ internal object PreservedHtmlBlockRenderer : ScopedBlockRenderer<BlockType> {
             // content for good, so it takes a second step.
             AlertDialog(
                 onDismissRequest = { confirmingRemoval = false },
-                title = { Text("Remove this content?") },
+                title = { Text(stringResource(Res.string.editor_preserved_remove_title)) },
                 text = {
                     Text(
-                        "The description has ${tagName?.let { "a <$it> block" } ?: "a block"} that this " +
-                            "editor cannot show. It is kept as it is until you remove it, and removing " +
-                            "it deletes it from the description.",
+                        if (tagName != null) {
+                            stringResource(Res.string.editor_preserved_remove_tag, tagName)
+                        } else {
+                            stringResource(Res.string.editor_preserved_remove_block)
+                        },
                     )
                 },
                 confirmButton = {
@@ -70,10 +118,10 @@ internal object PreservedHtmlBlockRenderer : ScopedBlockRenderer<BlockType> {
                             confirmingRemoval = false
                             scope.deleteBlock(block.id)
                         },
-                    ) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                    ) { Text(stringResource(Res.string.common_remove), color = MaterialTheme.colorScheme.error) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { confirmingRemoval = false }) { Text("Keep") }
+                    TextButton(onClick = { confirmingRemoval = false }) { Text(stringResource(Res.string.editor_preserved_keep)) }
                 },
             )
         }
@@ -92,8 +140,11 @@ internal object PreservedHtmlBlockRenderer : ScopedBlockRenderer<BlockType> {
                     contentDescription = null,
                 )
                 Text(
-                    text = tagName?.let { "Unsupported <$it> HTML preserved" }
-                        ?: "Unsupported HTML preserved",
+                    text = if (tagName != null) {
+                        stringResource(Res.string.editor_preserved_tag, tagName)
+                    } else {
+                        stringResource(Res.string.editor_preserved)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier
                         .weight(1f)
@@ -105,7 +156,7 @@ internal object PreservedHtmlBlockRenderer : ScopedBlockRenderer<BlockType> {
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteOutline,
-                        contentDescription = "Remove preserved HTML block",
+                        contentDescription = stringResource(Res.string.editor_preserved_remove_button),
                     )
                 }
             }

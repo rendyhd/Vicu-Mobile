@@ -1,10 +1,15 @@
 package com.rendyhd.vicu.ui.screens.review
 
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.inWorkMode
+import com.rendyhd.vicu.data.repository.stateOrOff
+import com.rendyhd.vicu.util.WorkProject
+import com.rendyhd.vicu.util.WorkScopeRules
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.data.local.ReviewPrefs
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.data.local.ReviewPrefsStore
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Task
@@ -29,6 +34,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import com.rendyhd.vicu.i18n.UiText
 
 enum class ReviewTab { DUE, ALL }
 
@@ -61,7 +67,7 @@ data class ReviewUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val undo: Project? = null, // previous project state for the last mark-reviewed
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 /** What the review lists are built from. */
@@ -79,6 +85,8 @@ class ReviewViewModel(
     private val reviewPrefsStore: ReviewPrefsStore,
     private val authManager: AuthManager,
     private val dayClock: DayClock,
+    /** Work and Personal (contract 22.4, 22.5): the projects reviewed and their tasks follow the mode; none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReviewUiState())
@@ -94,7 +102,19 @@ class ReviewViewModel(
         viewModelScope.launch { authManager.inboxProjectId.collect { inboxId.value = it } }
         viewModelScope.launch {
             combine(
-                projectRepository.getAll(),
+                combine(projectRepository.getAll(), workMode.stateOrOff(), inboxId) { all, work, inbox ->
+                    if (!work.filtering) {
+                        all
+                    } else {
+                        val shown = WorkScopeRules.projectsShownInMode(
+                            all.map { WorkProject(it.id, it.parentProjectId.takeIf { parent -> parent > 0 }) },
+                            work.scope.projects,
+                            work.mode,
+                            inbox,
+                        )
+                        all.filter { it.id in shown }
+                    }
+                },
                 reviewPrefsStore.getPrefs(),
                 inboxId,
                 reviewedThisSession,
@@ -195,13 +215,13 @@ class ReviewViewModel(
                 } else {
                     combine(
                         children.map { child ->
-                            taskRepository.getByProjectId(child.id)
+                            taskRepository.getByProjectId(child.id).inWorkMode(workMode)
                                 .map { tasks -> ReviewSubProject(child, tasks.filter { !it.done }) }
                         },
                     ) { it.toList() }
                 }
             }
-        return combine(taskRepository.getByProjectId(projectId), subProjects) { tasks, subs ->
+        return combine(taskRepository.getByProjectId(projectId).inWorkMode(workMode), subProjects) { tasks, subs ->
             ReviewProjectContent(tasks.filter { !it.done }, subs, isLoading = false)
         }
     }
@@ -211,7 +231,7 @@ class ReviewViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true, error = null) }
             val result = projectRepository.refreshAll()
-            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorToShow(manual) ?: it.error) }
+            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(manual) ?: it.error) }
         }
     }
 
@@ -228,7 +248,7 @@ class ReviewViewModel(
             if (result is NetworkResult.Error) {
                 // The review was not recorded: it must not look done, and there is nothing to undo.
                 reviewedThisSession.value = reviewedThisSession.value - project.id
-                _uiState.update { it.copy(undo = null, error = result.message) }
+                _uiState.update { it.copy(undo = null, error = result.shown) }
             }
         }
     }
@@ -258,13 +278,13 @@ class ReviewViewModel(
             if (result is NetworkResult.Error) {
                 // The undo did not happen: the project is still reviewed.
                 reviewedThisSession.value = reviewedThisSession.value + prev.id
-                _uiState.update { it.copy(error = result.message) }
+                _uiState.update { it.copy(error = result.shown) }
             }
         }
     }
 
     private fun reportFailure(result: NetworkResult<*>) {
-        if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.message) }
+        if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
     }
 
     fun dismissUndo() = _uiState.update { it.copy(undo = null) }

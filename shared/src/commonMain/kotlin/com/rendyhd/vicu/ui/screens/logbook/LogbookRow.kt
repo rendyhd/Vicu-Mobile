@@ -19,6 +19,9 @@ import com.rendyhd.vicu.ui.components.task.AnimatedCheckbox
 import com.rendyhd.vicu.ui.components.task.TaskRowAction
 import com.rendyhd.vicu.ui.components.task.taskRowActions
 import com.rendyhd.vicu.ui.components.task.taskRowCustomActions
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_open
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A completed task in the Logbook: the filled check, the title in the muted colour (no strike,
@@ -45,7 +48,7 @@ fun LogbookRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clickable(onClickLabel = "Open", onClick = onClick)
+                .clickable(onClickLabel = stringResource(Res.string.common_open), onClick = onClick)
                 .taskRowCustomActions(actions)
                 .padding(start = 4.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,

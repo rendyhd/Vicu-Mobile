@@ -49,6 +49,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.entry_place_arrive
+import com.rendyhd.vicu.resources.entry_place_leave
 
 /**
  * "When I get home" typed in the quick add: the phrase is highlighted, the place chip shows the
@@ -131,7 +135,7 @@ class TaskEntryPlaceTest {
 
         val state = rig.vm.uiState.value
         assertEquals("Call mom", rig.vm.effectiveTitle())
-        assertEquals("Arrive: Home", state.placeMatch?.let(::entryPlaceChipLabel))
+        assertEquals(UiText.Res(Res.string.entry_place_arrive, "Home"), state.placeMatch?.let(::entryPlaceChipLabel))
         assertTrue(state.parseResult!!.tokens.any { it.type == TokenType.PLACE })
         rig.authScope.cancel()
     }
@@ -149,7 +153,7 @@ class TaskEntryPlaceTest {
         val reminder = rig.locations.reminderFor(500).first()!!
         assertEquals("Home", reminder.placeName)
         assertEquals(LocationTrigger.LEAVE, reminder.trigger)
-        assertEquals(listOf("Undo"), rig.messages.map { it.actionLabel }, "Always and a known position need no word beyond the confirmation")
+        assertEquals(listOf("common_undo"), rig.messages.map { it.actionLabel }, "Always and a known position need no word beyond the confirmation")
         rig.authScope.cancel()
     }
 
@@ -172,7 +176,7 @@ class TaskEntryPlaceTest {
         rig.vm.setTitle("Call mom when I get home")
 
         rig.vm.togglePlaceTrigger()
-        assertEquals("Leave: Home", rig.vm.uiState.value.placeMatch?.let(::entryPlaceChipLabel))
+        assertEquals(UiText.Res(Res.string.entry_place_leave, "Home"), rig.vm.uiState.value.placeMatch?.let(::entryPlaceChipLabel))
 
         rig.vm.save()
         runCurrent()
@@ -205,7 +209,7 @@ class TaskEntryPlaceTest {
         runCurrent()
 
         val message = rig.messages.single()
-        assertEquals(TaskEntryViewModel.NEEDS_ALWAYS, message.text)
+        assertEquals(TaskEntryViewModel.NEEDS_ALWAYS, message.content)
         message.onAction!!.invoke()
         assertEquals(1, rig.permission.settingsOpened)
         rig.authScope.cancel()

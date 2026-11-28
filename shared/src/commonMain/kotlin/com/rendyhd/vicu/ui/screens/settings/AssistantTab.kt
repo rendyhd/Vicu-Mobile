@@ -58,20 +58,173 @@ import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.ai.AiContract
 import com.rendyhd.vicu.ai.AiSettings
 import com.rendyhd.vicu.ai.dictation.DictationMic
+import com.rendyhd.vicu.ai.notes.NotesController
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.notes_title
+import com.rendyhd.vicu.resources.settings_assistant_consent_notes
+import com.rendyhd.vicu.resources.settings_assistant_notes_how
+import com.rendyhd.vicu.resources.settings_assistant_read_help
+import com.rendyhd.vicu.resources.settings_assistant_read_model
+import com.rendyhd.vicu.resources.settings_assistant_read_none
+import com.rendyhd.vicu.resources.settings_assistant_read_used
+import com.rendyhd.vicu.resources.settings_assistant_result_no_vision
+import com.rendyhd.vicu.resources.settings_assistant_result_vision
+import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.speech.ModelFileState
 import com.rendyhd.vicu.speech.SpeechModelSpec
 import com.rendyhd.vicu.util.formatByteSize
 import org.koin.compose.koinInject
+import com.rendyhd.vicu.i18n.load
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_close
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.common_edit
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.settings_assistant_address
+import com.rendyhd.vicu.resources.settings_assistant_address_add
+import com.rendyhd.vicu.resources.settings_assistant_address_insecure
+import com.rendyhd.vicu.resources.settings_assistant_address_new
+import com.rendyhd.vicu.resources.settings_assistant_address_remove
+import com.rendyhd.vicu.resources.settings_assistant_address_save
+import com.rendyhd.vicu.resources.settings_assistant_address_saved
+import com.rendyhd.vicu.resources.settings_assistant_address_saved_count
+import com.rendyhd.vicu.resources.settings_assistant_api_key
+import com.rendyhd.vicu.resources.settings_assistant_api_key_optional
+import com.rendyhd.vicu.resources.settings_assistant_ask
+import com.rendyhd.vicu.resources.settings_assistant_ask_description
+import com.rendyhd.vicu.resources.settings_assistant_ask_model
+import com.rendyhd.vicu.resources.settings_assistant_ask_separate
+import com.rendyhd.vicu.resources.settings_assistant_ask_separate_description
+import com.rendyhd.vicu.resources.settings_assistant_brain_dump
+import com.rendyhd.vicu.resources.settings_assistant_brain_dump_description
+import com.rendyhd.vicu.resources.settings_assistant_checking
+import com.rendyhd.vicu.resources.settings_assistant_choose_model
+import com.rendyhd.vicu.resources.settings_assistant_consent_agree
+import com.rendyhd.vicu.resources.settings_assistant_consent_ask
+import com.rendyhd.vicu.resources.settings_assistant_consent_dictation
+import com.rendyhd.vicu.resources.settings_assistant_consent_intro
+import com.rendyhd.vicu.resources.settings_assistant_consent_never
+import com.rendyhd.vicu.resources.settings_assistant_consent_provider
+import com.rendyhd.vicu.resources.settings_assistant_consent_terms
+import com.rendyhd.vicu.resources.settings_assistant_consent_title
+import com.rendyhd.vicu.resources.settings_assistant_delete_data
+import com.rendyhd.vicu.resources.settings_assistant_delete_text
+import com.rendyhd.vicu.resources.settings_assistant_delete_title
+import com.rendyhd.vicu.resources.settings_assistant_dictation
+import com.rendyhd.vicu.resources.settings_assistant_dictation_description
+import com.rendyhd.vicu.resources.settings_assistant_download
+import com.rendyhd.vicu.resources.settings_assistant_download_progress
+import com.rendyhd.vicu.resources.settings_assistant_features
+import com.rendyhd.vicu.resources.settings_assistant_hearing
+import com.rendyhd.vicu.resources.settings_assistant_hearing_local
+import com.rendyhd.vicu.resources.settings_assistant_hearing_system
+import com.rendyhd.vicu.resources.settings_assistant_intro
+import com.rendyhd.vicu.resources.settings_assistant_key_hide
+import com.rendyhd.vicu.resources.settings_assistant_key_remove
+import com.rendyhd.vicu.resources.settings_assistant_key_save
+import com.rendyhd.vicu.resources.settings_assistant_key_saved
+import com.rendyhd.vicu.resources.settings_assistant_key_show
+import com.rendyhd.vicu.resources.settings_assistant_load_models
+import com.rendyhd.vicu.resources.settings_assistant_mobile_data
+import com.rendyhd.vicu.resources.settings_assistant_mobile_data_description
+import com.rendyhd.vicu.resources.settings_assistant_model
+import com.rendyhd.vicu.resources.settings_assistant_model_european
+import com.rendyhd.vicu.resources.settings_assistant_model_european_suggested
+import com.rendyhd.vicu.resources.settings_assistant_model_heading
+import com.rendyhd.vicu.resources.settings_assistant_model_languages
+import com.rendyhd.vicu.resources.settings_assistant_model_languages_suggested
+import com.rendyhd.vicu.resources.settings_assistant_no_download
+import com.rendyhd.vicu.resources.settings_assistant_privacy
+import com.rendyhd.vicu.resources.settings_assistant_privacy_title
+import com.rendyhd.vicu.resources.settings_assistant_provider
+import com.rendyhd.vicu.resources.settings_assistant_provider_none
+import com.rendyhd.vicu.resources.settings_assistant_provider_title
+import com.rendyhd.vicu.resources.settings_assistant_result_ask_no
+import com.rendyhd.vicu.resources.settings_assistant_result_ask_ready
+import com.rendyhd.vicu.resources.settings_assistant_result_dictation_no
+import com.rendyhd.vicu.resources.settings_assistant_result_dictation_ready
+import com.rendyhd.vicu.resources.settings_assistant_result_fails
+import com.rendyhd.vicu.resources.settings_assistant_result_list
+import com.rendyhd.vicu.resources.settings_assistant_result_list_none
+import com.rendyhd.vicu.resources.settings_assistant_result_structured
+import com.rendyhd.vicu.resources.settings_assistant_result_structured_no
+import com.rendyhd.vicu.resources.settings_assistant_result_tools
+import com.rendyhd.vicu.resources.settings_assistant_result_tools_no
+import com.rendyhd.vicu.resources.settings_assistant_result_works
+import com.rendyhd.vicu.resources.settings_assistant_speak
+import com.rendyhd.vicu.resources.settings_assistant_speak_description
+import com.rendyhd.vicu.resources.settings_assistant_speech_auto
+import com.rendyhd.vicu.resources.settings_assistant_speech_language
+import com.rendyhd.vicu.resources.settings_assistant_speech_language_title
+import com.rendyhd.vicu.resources.settings_assistant_system_speech
+import com.rendyhd.vicu.resources.settings_assistant_talk
+import com.rendyhd.vicu.resources.settings_assistant_talk_description
+import com.rendyhd.vicu.resources.settings_assistant_test
+import com.rendyhd.vicu.resources.settings_assistant_thinking
+import com.rendyhd.vicu.resources.settings_assistant_thinking_intro
+import com.rendyhd.vicu.resources.settings_assistant_try_it
+import org.jetbrains.compose.resources.pluralStringResource
+import com.rendyhd.vicu.resources.settings_speech_language_ar
+import com.rendyhd.vicu.resources.settings_speech_language_cs
+import com.rendyhd.vicu.resources.settings_speech_language_da
+import com.rendyhd.vicu.resources.settings_speech_language_de
+import com.rendyhd.vicu.resources.settings_speech_language_el
+import com.rendyhd.vicu.resources.settings_speech_language_en
+import com.rendyhd.vicu.resources.settings_speech_language_es
+import com.rendyhd.vicu.resources.settings_speech_language_fi
+import com.rendyhd.vicu.resources.settings_speech_language_fr
+import com.rendyhd.vicu.resources.settings_speech_language_hi
+import com.rendyhd.vicu.resources.settings_speech_language_hu
+import com.rendyhd.vicu.resources.settings_speech_language_id
+import com.rendyhd.vicu.resources.settings_speech_language_it
+import com.rendyhd.vicu.resources.settings_speech_language_ja
+import com.rendyhd.vicu.resources.settings_speech_language_ko
+import com.rendyhd.vicu.resources.settings_speech_language_nl
+import com.rendyhd.vicu.resources.settings_speech_language_no
+import com.rendyhd.vicu.resources.settings_speech_language_pl
+import com.rendyhd.vicu.resources.settings_speech_language_pt
+import com.rendyhd.vicu.resources.settings_speech_language_ro
+import com.rendyhd.vicu.resources.settings_speech_language_ru
+import com.rendyhd.vicu.resources.settings_speech_language_sv
+import com.rendyhd.vicu.resources.settings_speech_language_tr
+import com.rendyhd.vicu.resources.settings_speech_language_uk
+import com.rendyhd.vicu.resources.settings_speech_language_zh
+import org.jetbrains.compose.resources.StringResource
 
-/** The languages offered for local speech (Whisper's codes); `auto` detects per phrase. */
-internal val SPEECH_LANGUAGES: List<Pair<String, String>> = listOf(
-    "auto" to "Detect automatically",
-    "en" to "English", "nl" to "Dutch", "de" to "German", "fr" to "French", "es" to "Spanish",
-    "it" to "Italian", "pt" to "Portuguese", "pl" to "Polish", "sv" to "Swedish", "da" to "Danish",
-    "no" to "Norwegian", "fi" to "Finnish", "cs" to "Czech", "uk" to "Ukrainian", "ru" to "Russian",
-    "tr" to "Turkish", "el" to "Greek", "hu" to "Hungarian", "ro" to "Romanian", "ja" to "Japanese",
-    "zh" to "Chinese", "ko" to "Korean", "hi" to "Hindi", "ar" to "Arabic", "id" to "Indonesian",
+/** The languages offered for local speech (Whisper's codes) and their names; `auto` detects per phrase. */
+private val SPEECH_LANGUAGE_NAMES: List<Pair<String, StringResource>> = listOf(
+    "en" to Res.string.settings_speech_language_en,
+    "nl" to Res.string.settings_speech_language_nl,
+    "de" to Res.string.settings_speech_language_de,
+    "fr" to Res.string.settings_speech_language_fr,
+    "es" to Res.string.settings_speech_language_es,
+    "it" to Res.string.settings_speech_language_it,
+    "pt" to Res.string.settings_speech_language_pt,
+    "pl" to Res.string.settings_speech_language_pl,
+    "sv" to Res.string.settings_speech_language_sv,
+    "da" to Res.string.settings_speech_language_da,
+    "no" to Res.string.settings_speech_language_no,
+    "fi" to Res.string.settings_speech_language_fi,
+    "cs" to Res.string.settings_speech_language_cs,
+    "uk" to Res.string.settings_speech_language_uk,
+    "ru" to Res.string.settings_speech_language_ru,
+    "tr" to Res.string.settings_speech_language_tr,
+    "el" to Res.string.settings_speech_language_el,
+    "hu" to Res.string.settings_speech_language_hu,
+    "ro" to Res.string.settings_speech_language_ro,
+    "ja" to Res.string.settings_speech_language_ja,
+    "zh" to Res.string.settings_speech_language_zh,
+    "ko" to Res.string.settings_speech_language_ko,
+    "hi" to Res.string.settings_speech_language_hi,
+    "ar" to Res.string.settings_speech_language_ar,
+    "id" to Res.string.settings_speech_language_id,
 )
+
+@Composable
+internal fun speechLanguages(): List<Pair<String, String>> =
+    listOf("auto" to stringResource(Res.string.settings_assistant_speech_auto)) +
+        SPEECH_LANGUAGE_NAMES.map { (code, name) -> code to stringResource(name) }
 
 /**
  * Settings, Assistant: Thinking (the model provider the user brings and its model), the features with
@@ -85,6 +238,7 @@ internal fun AssistantTab(
     listState: LazyListState,
     onOpenAsk: (talk: Boolean) -> Unit = {},
     smartDictation: DictationMic = koinInject(),
+    notes: NotesController = koinInject(),
 ) {
     val settings = state.settings
     val preset = settings.providerId?.let { AiContract.provider(it) }
@@ -95,13 +249,12 @@ internal fun AssistantTab(
     var providerPicker by rememberSaveable { mutableStateOf(false) }
     var languagePicker by rememberSaveable { mutableStateOf(false) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
+    val languages = speechLanguages()
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         item(key = "intro") {
             Text(
-                "Bring your own model: a key for OpenAI, Anthropic, Gemini or OpenRouter, or a model running on your own " +
-                    "computer with Ollama or Open WebUI. Vicu calls it straight from this device; you pay your provider " +
-                    "for what you use. Nothing is sent until you set it up and agree.",
+                stringResource(Res.string.settings_assistant_intro),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -109,17 +262,17 @@ internal fun AssistantTab(
         }
 
         // --- Thinking: the provider and its model ---
-        item(key = "provider_header") { SectionHeader(Icons.Outlined.AutoAwesome, "Thinking") }
+        item(key = "provider_header") { SectionHeader(Icons.Outlined.AutoAwesome, stringResource(Res.string.settings_assistant_thinking)) }
         item(key = "thinking_intro") {
             Text(
-                "The model that turns what you say into tasks and answers your questions. It runs at your provider, with your key.",
+                stringResource(Res.string.settings_assistant_thinking_intro),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
         item(key = "provider") {
-            SettingsValueRow("Provider", preset?.name ?: "None", onClick = { providerPicker = true })
+            SettingsValueRow(stringResource(Res.string.settings_assistant_provider), preset?.name ?: stringResource(Res.string.settings_assistant_provider_none), onClick = { providerPicker = true })
         }
         if (preset != null) {
             item(key = "address") {
@@ -129,7 +282,7 @@ internal fun AssistantTab(
                     OutlinedTextField(
                         value = settings.address,
                         onValueChange = {},
-                        label = { Text("Address") },
+                        label = { Text(stringResource(Res.string.settings_assistant_address)) },
                         singleLine = true,
                         enabled = false,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -145,14 +298,14 @@ internal fun AssistantTab(
             }
 
             // --- Model ---
-            item(key = "models_header") { SubsectionHeading("Model") }
+            item(key = "models_header") { SubsectionHeading(stringResource(Res.string.settings_assistant_model_heading)) }
             item(key = "model_main") {
-                ModelField("Model", settings.dictationModel, state.models) { viewModel.setModel(it, askToo = !separateAsk) }
+                ModelField(stringResource(Res.string.settings_assistant_model), settings.dictationModel, state.models) { viewModel.setModel(it, askToo = !separateAsk) }
             }
             item(key = "model_separate") {
                 SwitchRow(
-                    label = "Use a different model for Ask",
-                    description = "For example a fast one for dictation and a larger one for questions.",
+                    label = stringResource(Res.string.settings_assistant_ask_separate),
+                    description = stringResource(Res.string.settings_assistant_ask_separate_description),
                     checked = separateAsk,
                     onCheckedChange = { on ->
                         ownAskModel = on
@@ -162,33 +315,32 @@ internal fun AssistantTab(
             }
             if (separateAsk) {
                 item(key = "model_ask") {
-                    ModelField("Ask model", settings.askModel, state.models, viewModel::setAskModel)
+                    ModelField(stringResource(Res.string.settings_assistant_ask_model), settings.askModel, state.models, viewModel::setAskModel)
                 }
             }
+            item(key = "model_read") { ReadModelField(settings, state.models, viewModel::setReadModel) }
             item(key = "model_actions") {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OutlinedButton(onClick = viewModel::loadModels, enabled = !state.loadingModels) { Text("Load models") }
-                    OutlinedButton(onClick = viewModel::test, enabled = !state.testing) { Text("Test connection") }
+                    OutlinedButton(onClick = viewModel::loadModels, enabled = !state.loadingModels) { Text(stringResource(Res.string.settings_assistant_load_models)) }
+                    OutlinedButton(onClick = viewModel::test, enabled = !state.testing) { Text(stringResource(Res.string.settings_assistant_test)) }
                     if (state.testing || state.loadingModels) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 }
                 state.modelsError?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp))
+                    Text(it.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp))
                 }
             }
             item(key = "test_result") { TestResult(state) }
 
             // --- Features ---
-            item(key = "features_header") { SubsectionHeading("Features") }
+            item(key = "features_header") { SubsectionHeading(stringResource(Res.string.settings_assistant_features)) }
             item(key = "dictation") {
                 SwitchRow(
-                    label = "Smart dictation",
-                    description = "Hold +, slide up to the sparkle and keep talking: your tasks appear as cards while you talk, " +
-                        "with dates, projects and labels, for you to check before adding. Holding + and letting go still " +
-                        "adds one task at once. Also Break into steps in a task's menu, and Make tasks when you share text to Vicu.",
+                    label = stringResource(Res.string.settings_assistant_dictation),
+                    description = stringResource(Res.string.settings_assistant_dictation_description),
                     checked = settings.dictationOn,
                     onCheckedChange = { viewModel.setFeature(AssistantFeature.DICTATION, it) },
                 )
@@ -197,21 +349,29 @@ internal fun AssistantTab(
             if (settings.dictationOn) {
                 item(key = "brain_dump") {
                     SwitchRow(
-                        label = "Brain dump",
-                        description = "Smart dictation starts as a brain dump: talk as long as you like and nothing is sent " +
-                            "until you tap Organize. Then everything you said is sorted into projects, subprojects, tasks, " +
-                            "subtasks and notes, for you to check before adding. The same switch is at the top of the dictation sheet.",
+                        label = stringResource(Res.string.settings_assistant_brain_dump),
+                        description = stringResource(Res.string.settings_assistant_brain_dump_description),
                         checked = settings.brainDump,
                         onCheckedChange = viewModel::setBrainDump,
                     )
                     TryIt(enabled = settings.dictationReady, onClick = { smartDictation.tryIt(brainDump = true) })
                 }
             }
+            item(key = "notes") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(stringResource(Res.string.notes_title), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(Res.string.settings_assistant_notes_how),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TryIt(enabled = settings.dictationReady, onClick = { notes.open() })
+            }
             item(key = "ask") {
                 SwitchRow(
-                    label = "Ask",
-                    description = "Tap the sparkle next to Search on any list, or Ask in the menu, and ask about your tasks. " +
-                        "Changes come as cards; nothing changes until you apply one.",
+                    label = stringResource(Res.string.settings_assistant_ask),
+                    description = stringResource(Res.string.settings_assistant_ask_description),
                     checked = settings.askOn,
                     onCheckedChange = { viewModel.setFeature(AssistantFeature.ASK, it) },
                 )
@@ -219,9 +379,8 @@ internal fun AssistantTab(
             }
             item(key = "talk") {
                 SwitchRow(
-                    label = "Talk",
-                    description = "Ask by voice: tap the microphone in Ask and just talk. A pause sends it, the answer is " +
-                        "read aloud, and it keeps listening; talk again to interrupt.",
+                    label = stringResource(Res.string.settings_assistant_talk),
+                    description = stringResource(Res.string.settings_assistant_talk_description),
                     checked = settings.talkOn,
                     onCheckedChange = { viewModel.setFeature(AssistantFeature.TALK, it) },
                 )
@@ -230,8 +389,8 @@ internal fun AssistantTab(
             if (settings.talkOn) {
                 item(key = "speak") {
                     SwitchRow(
-                        label = "Read answers aloud",
-                        description = "In Talk, the device voice reads each answer.",
+                        label = stringResource(Res.string.settings_assistant_speak),
+                        description = stringResource(Res.string.settings_assistant_speak_description),
                         checked = settings.speakAnswers,
                         onCheckedChange = viewModel::setSpeakAnswers,
                     )
@@ -240,15 +399,13 @@ internal fun AssistantTab(
         }
 
         // --- Hearing: speech to text on the device ---
-        item(key = "speech_header") { SectionHeader(Icons.Outlined.GraphicEq, "Hearing") }
+        item(key = "speech_header") { SectionHeader(Icons.Outlined.GraphicEq, stringResource(Res.string.settings_assistant_hearing)) }
         item(key = "speech_intro") {
             Text(
                 if (state.localSpeechAvailable) {
-                    "Turns your voice into text on this phone, before anything goes to the model; audio never leaves the " +
-                        "device. Download a speech model for better accuracy with your project and label names; without one, " +
-                        "the system's speech recognition is used."
+                    stringResource(Res.string.settings_assistant_hearing_local)
                 } else {
-                    "Local speech is not available on this device; the system's speech recognition is used."
+                    stringResource(Res.string.settings_assistant_hearing_system)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -258,8 +415,8 @@ internal fun AssistantTab(
         if (state.localSpeechAvailable) {
             item(key = "speech_device") {
                 SpeechChoiceRow(
-                    title = "System speech recognition",
-                    subtitle = "No download",
+                    title = stringResource(Res.string.settings_assistant_system_speech),
+                    subtitle = stringResource(Res.string.settings_assistant_no_download),
                     selected = settings.speechModelId == null,
                     onSelect = { viewModel.chooseSpeechModel(null) },
                 )
@@ -280,15 +437,15 @@ internal fun AssistantTab(
             }
             item(key = "speech_language") {
                 SettingsValueRow(
-                    "Language",
-                    SPEECH_LANGUAGES.firstOrNull { it.first == settings.speechLanguage }?.second ?: settings.speechLanguage,
+                    stringResource(Res.string.settings_assistant_speech_language),
+                    languages.firstOrNull { it.first == settings.speechLanguage }?.second ?: settings.speechLanguage,
                     onClick = { languagePicker = true },
                 )
             }
             item(key = "speech_mobile_data") {
                 SwitchRow(
-                    label = "Download on mobile data",
-                    description = "Speech models are large; without this they download on Wi-Fi only.",
+                    label = stringResource(Res.string.settings_assistant_mobile_data),
+                    description = stringResource(Res.string.settings_assistant_mobile_data_description),
                     checked = settings.allowMobileData,
                     onCheckedChange = viewModel::setAllowMobileData,
                 )
@@ -306,10 +463,10 @@ internal fun AssistantTab(
             }
         }
         // --- Privacy ---
-        item(key = "privacy_header") { SectionHeader(Icons.Outlined.Lock, "What is sent") }
+        item(key = "privacy_header") { SectionHeader(Icons.Outlined.Lock, stringResource(Res.string.settings_assistant_privacy_title)) }
         item(key = "privacy") {
             Text(
-                PRIVACY_TEXT,
+                stringResource(Res.string.settings_assistant_privacy),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -317,7 +474,7 @@ internal fun AssistantTab(
         }
         item(key = "clear") {
             TextButton(onClick = { confirmClear = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                Text("Delete assistant data", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(Res.string.settings_assistant_delete_data), color = MaterialTheme.colorScheme.error)
             }
             Spacer(Modifier.height(96.dp))
         }
@@ -335,8 +492,8 @@ internal fun AssistantTab(
     }
     if (languagePicker) {
         ChoiceDialog(
-            title = "Speech language",
-            options = SPEECH_LANGUAGES,
+            title = stringResource(Res.string.settings_assistant_speech_language_title),
+            options = languages,
             selected = settings.speechLanguage,
             onPick = {
                 languagePicker = false
@@ -348,41 +505,36 @@ internal fun AssistantTab(
     state.consentFor?.let { feature ->
         AlertDialog(
             onDismissRequest = { viewModel.answerConsent(false) },
-            title = { Text("Send to ${preset?.name ?: "your provider"}?") },
+            title = { Text(stringResource(Res.string.settings_assistant_consent_title, preset?.name ?: stringResource(Res.string.settings_assistant_consent_provider))) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("To use the assistant, Vicu sends this to ${settings.address}:")
-                    Text("Dictation: the text of what you said (never audio), and the names of your projects, labels and places, the list you are in, the date, time and time zone.")
-                    Text("Ask and Talk: your messages, counts and names of your projects, labels and lists, and the tasks the model looks up, including names of the people they are shared with.")
-                    Text("Never: your Vikunja password or token, your server's address, comments, attachments, or where your places are.")
-                    Text("Your provider's terms decide what happens to it there, and you pay them for what you use.")
+                    Text(stringResource(Res.string.settings_assistant_consent_intro, settings.address))
+                    Text(stringResource(Res.string.settings_assistant_consent_dictation))
+                    Text(stringResource(Res.string.settings_assistant_consent_ask))
+                    Text(stringResource(Res.string.settings_assistant_consent_notes))
+                    Text(stringResource(Res.string.settings_assistant_consent_never))
+                    Text(stringResource(Res.string.settings_assistant_consent_terms))
                 }
             },
-            confirmButton = { TextButton(onClick = { viewModel.answerConsent(true) }) { Text("Agree") } },
-            dismissButton = { TextButton(onClick = { viewModel.answerConsent(false) }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { viewModel.answerConsent(true) }) { Text(stringResource(Res.string.settings_assistant_consent_agree)) } },
+            dismissButton = { TextButton(onClick = { viewModel.answerConsent(false) }) { Text(stringResource(Res.string.common_cancel)) } },
         )
     }
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("Delete assistant data?") },
-            text = { Text("Removes the key, the assistant settings, your Ask conversations and a kept dictation from this device. Downloaded speech models stay until you delete them.") },
+            title = { Text(stringResource(Res.string.settings_assistant_delete_title)) },
+            text = { Text(stringResource(Res.string.settings_assistant_delete_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmClear = false
                     viewModel.clearAll()
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(Res.string.common_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(Res.string.common_cancel)) } },
         )
     }
 }
-
-private const val PRIVACY_TEXT =
-    "Dictation sends the text of what you said and the names of your projects, labels and places. Ask and Talk " +
-        "send your messages and the tasks the model looks up. Audio stays on this phone unless you choose your " +
-        "provider for speech. Hidden tasks, comments, attachments, your Vikunja token and your server address are " +
-        "never sent. The key is kept in this device's secure storage and never syncs."
 
 @Composable
 private fun KeyField(hasKey: Boolean, required: Boolean, onSave: (String) -> Unit) {
@@ -392,21 +544,21 @@ private fun KeyField(hasKey: Boolean, required: Boolean, onSave: (String) -> Uni
         OutlinedTextField(
             value = key,
             onValueChange = { key = it },
-            label = { Text(if (required) "API key" else "API key (optional)") },
-            placeholder = { if (hasKey) Text("Saved. Type a new key to replace it.") },
+            label = { Text(if (required) stringResource(Res.string.settings_assistant_api_key) else stringResource(Res.string.settings_assistant_api_key_optional)) },
+            placeholder = { if (hasKey) Text(stringResource(Res.string.settings_assistant_key_saved)) },
             singleLine = true,
             visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             trailingIcon = {
                 IconButton(onClick = { visible = !visible }) {
-                    Icon(if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = if (visible) "Hide key" else "Show key")
+                    Icon(if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = if (visible) stringResource(Res.string.settings_assistant_key_hide) else stringResource(Res.string.settings_assistant_key_show))
                 }
             },
             modifier = Modifier.fillMaxWidth(),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { onSave(key); key = "" }, enabled = key.isNotBlank()) { Text("Save key") }
-            if (hasKey) TextButton(onClick = { onSave("") }) { Text("Remove key") }
+            TextButton(onClick = { onSave(key); key = "" }, enabled = key.isNotBlank()) { Text(stringResource(Res.string.settings_assistant_key_save)) }
+            if (hasKey) TextButton(onClick = { onSave("") }) { Text(stringResource(Res.string.settings_assistant_key_remove)) }
         }
     }
 }
@@ -423,10 +575,10 @@ private fun ModelField(label: String, value: String, models: List<String>, onCha
             singleLine = true,
             trailingIcon = {
                 if (models.isNotEmpty()) {
-                    IconButton(onClick = { open = true }) { Icon(Icons.Outlined.ArrowDropDown, contentDescription = "Choose a model") }
+                    IconButton(onClick = { open = true }) { Icon(Icons.Outlined.ArrowDropDown, contentDescription = stringResource(Res.string.settings_assistant_choose_model)) }
                 }
             },
-            supportingText = if (text.trim() != value) ({ TextButton(onClick = { onChange(text) }) { Text("Save") } }) else null,
+            supportingText = if (text.trim() != value) ({ TextButton(onClick = { onChange(text) }) { Text(stringResource(Res.string.common_save)) } }) else null,
             modifier = Modifier.fillMaxWidth(),
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -449,18 +601,84 @@ private fun TestResult(state: AssistantUiState) {
         val ask = s.capabilities(s.askModel)
         if (dictation == null && ask == null) return
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-            if (dictation != null) ResultLine(dictation.structured != null, "Dictation model: " + if (dictation.structured != null) "ready" else "no structured answers")
-            if (ask != null) ResultLine(ask.tools && ask.structured != null, "Ask model: " + if (ask.tools) "ready" else "does not call tools")
+            if (dictation != null) {
+                ResultLine(
+                    dictation.structured != null,
+                    if (dictation.structured != null) stringResource(Res.string.settings_assistant_result_dictation_ready) else stringResource(Res.string.settings_assistant_result_dictation_no),
+                )
+            }
+            if (ask != null) {
+                ResultLine(
+                    ask.tools && ask.structured != null,
+                    if (ask.tools) stringResource(Res.string.settings_assistant_result_ask_ready) else stringResource(Res.string.settings_assistant_result_ask_no),
+                )
+            }
         }
         return
     }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        ResultLine(test.models != null, if (test.models != null) "Model list: ${test.models.size} models" else "Model list: not available (type the name)")
-        ResultLine(test.canDictate, if (test.canDictate) "Structured answers work (${test.structured?.wire})" else "No structured answers: dictation cannot use this model")
-        ResultLine(test.tools, if (test.tools) "Tool calls work: Ask and Talk can use this model" else "No tool calls: Ask and Talk cannot use this model")
+        ResultLine(
+            test.models != null,
+            if (test.models != null) {
+                pluralStringResource(Res.plurals.settings_assistant_result_list, test.models.size, test.models.size)
+            } else {
+                stringResource(Res.string.settings_assistant_result_list_none)
+            },
+        )
+        ResultLine(
+            test.canDictate,
+            if (test.canDictate) {
+                stringResource(Res.string.settings_assistant_result_structured, test.structured?.wire.orEmpty())
+            } else {
+                stringResource(Res.string.settings_assistant_result_structured_no)
+            },
+        )
+        ResultLine(
+            test.tools,
+            if (test.tools) stringResource(Res.string.settings_assistant_result_tools) else stringResource(Res.string.settings_assistant_result_tools_no),
+        )
+        test.vision?.let { reads ->
+            ResultLine(reads, stringResource(if (reads) Res.string.settings_assistant_result_vision else Res.string.settings_assistant_result_no_vision))
+        }
         for (problem in test.problems.take(4)) {
             Text(problem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/**
+ * The model that reads pictures of notes (section 4.9.1): the dictation or Ask model when one of
+ * them reads pictures, else one picked for it, offered once neither does.
+ */
+@Composable
+private fun ReadModelField(settings: AiSettings, models: List<String>, onChange: (String) -> Unit) {
+    val reading = settings.readingModel()
+    val own = settings.readModel.isNotBlank()
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    if (!own && reading.model != null) {
+        Text(
+            stringResource(Res.string.settings_assistant_read_used, reading.model),
+            style = MaterialTheme.typography.bodySmall,
+            color = muted,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        return
+    }
+    // Not known yet: the models in use are asked the first time a picture is read.
+    if (!own && reading.untested.isNotEmpty()) return
+    if (settings.modelsInUse().isEmpty()) return
+    Column {
+        ModelField(stringResource(Res.string.settings_assistant_read_model), settings.readModel, models, onChange)
+        Text(
+            when {
+                reading.model != null -> stringResource(Res.string.settings_assistant_read_used, reading.model)
+                own -> stringResource(Res.string.settings_assistant_read_none)
+                else -> stringResource(Res.string.settings_assistant_read_help)
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = muted,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
     }
 }
 
@@ -469,7 +687,7 @@ private fun ResultLine(ok: Boolean, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             if (ok) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
-            contentDescription = if (ok) "Works" else "Does not work",
+            contentDescription = if (ok) stringResource(Res.string.settings_assistant_result_works) else stringResource(Res.string.settings_assistant_result_fails),
             tint = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
             modifier = Modifier.size(18.dp),
         )
@@ -506,10 +724,12 @@ private fun SpeechModelRow(
     onDelete: () -> Unit,
 ) {
     val installed = fileState is ModelFileState.Installed
-    val languages = if (spec.languageCodes == null) "${spec.languageCount} languages" else "${spec.languageCount} European languages"
-    val subtitle = buildString {
-        append(formatByteSize(spec.size)).append(", ").append(languages)
-        if (suggested) append(", suggested for this phone")
+    val size = formatByteSize(spec.size)
+    val subtitle = when {
+        spec.languageCodes == null && suggested -> stringResource(Res.string.settings_assistant_model_languages_suggested, size, spec.languageCount)
+        spec.languageCodes == null -> stringResource(Res.string.settings_assistant_model_languages, size, spec.languageCount)
+        suggested -> stringResource(Res.string.settings_assistant_model_european_suggested, size, spec.languageCount)
+        else -> stringResource(Res.string.settings_assistant_model_european, size, spec.languageCount)
     }
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -526,20 +746,20 @@ private fun SpeechModelRow(
                     is ModelFileState.Downloading -> {
                         LinearProgressIndicator(progress = { fileState.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                         Text(
-                            "${formatByteSize(fileState.bytes)} of ${formatByteSize(fileState.total)}",
+                            stringResource(Res.string.settings_assistant_download_progress, formatByteSize(fileState.bytes), formatByteSize(fileState.total)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    ModelFileState.Checking -> Text("Checking the download", style = MaterialTheme.typography.bodySmall)
+                    ModelFileState.Checking -> Text(stringResource(Res.string.settings_assistant_checking), style = MaterialTheme.typography.bodySmall)
                     is ModelFileState.Failed -> Text(fileState.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     else -> Unit
                 }
             }
             when (fileState) {
-                is ModelFileState.Downloading, ModelFileState.Checking -> TextButton(onClick = onCancel) { Text("Cancel") }
-                ModelFileState.Installed -> TextButton(onClick = onDelete) { Text("Delete") }
-                else -> TextButton(onClick = onDownload) { Text("Download") }
+                is ModelFileState.Downloading, ModelFileState.Checking -> TextButton(onClick = onCancel) { Text(stringResource(Res.string.common_cancel)) }
+                ModelFileState.Installed -> TextButton(onClick = onDelete) { Text(stringResource(Res.string.common_delete)) }
+                else -> TextButton(onClick = onDownload) { Text(stringResource(Res.string.settings_assistant_download)) }
             }
         }
         HorizontalDivider(Modifier.padding(start = 56.dp))
@@ -568,13 +788,13 @@ private fun TypedAddress(
         if (editing == null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                    Text("Address", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(Res.string.settings_assistant_address), style = MaterialTheme.typography.bodyLarge)
                     Text(settings.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                TextButton(onClick = { mode = AddressEdit.EDIT }) { Text("Edit") }
+                TextButton(onClick = { mode = AddressEdit.EDIT }) { Text(stringResource(Res.string.common_edit)) }
             }
             TextButton(onClick = { if (saved.size > 1) picker = true else mode = AddressEdit.ADD }) {
-                Text(if (saved.size > 1) "Saved addresses (${saved.size})" else "Add address")
+                Text(if (saved.size > 1) stringResource(Res.string.settings_assistant_address_saved_count, saved.size) else stringResource(Res.string.settings_assistant_address_add))
             }
         } else {
             var typed by rememberSaveable(settings.providerId, editing) {
@@ -583,8 +803,8 @@ private fun TypedAddress(
             OutlinedTextField(
                 value = typed,
                 onValueChange = { typed = it },
-                label = { Text(if (editing == AddressEdit.ADD) "New address" else "Address") },
-                placeholder = { Text("http://192.168.1.10:1234/v1") },
+                label = { Text(if (editing == AddressEdit.ADD) stringResource(Res.string.settings_assistant_address_new) else stringResource(Res.string.settings_assistant_address)) },
+                placeholder = { Text("http://192.168.1.10:1234/v1") }, // i18n-ignore: an example address
                 supportingText = { Text(AiContract.message("addressHelp")) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -592,7 +812,7 @@ private fun TypedAddress(
             )
             if (AiSettings.isInsecureRemote(typed)) {
                 Text(
-                    "This address uses plain http outside your local network: your tasks would travel unencrypted.",
+                    stringResource(Res.string.settings_assistant_address_insecure),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -604,8 +824,8 @@ private fun TypedAddress(
                         mode = null
                     },
                     enabled = typed.isNotBlank(),
-                ) { Text("Save address") }
-                if (settings.address.isNotBlank()) TextButton(onClick = { mode = null }) { Text("Cancel") }
+                ) { Text(stringResource(Res.string.settings_assistant_address_save)) }
+                if (settings.address.isNotBlank()) TextButton(onClick = { mode = null }) { Text(stringResource(Res.string.common_cancel)) }
             }
         }
     }
@@ -613,7 +833,7 @@ private fun TypedAddress(
     if (picker) {
         AlertDialog(
             onDismissRequest = { picker = false },
-            title = { Text("Saved addresses") },
+            title = { Text(stringResource(Res.string.settings_assistant_address_saved)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     for (entry in saved) {
@@ -635,7 +855,7 @@ private fun TypedAddress(
                             }
                             if (!current) {
                                 IconButton(onClick = { onRemoveSaved(entry.address) }) {
-                                    Icon(Icons.Outlined.Close, contentDescription = "Remove ${entry.address}")
+                                    Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.settings_assistant_address_remove, entry.address))
                                 }
                             }
                         }
@@ -643,9 +863,9 @@ private fun TypedAddress(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { mode = AddressEdit.ADD; picker = false }) { Text("Add address") }
+                TextButton(onClick = { mode = AddressEdit.ADD; picker = false }) { Text(stringResource(Res.string.settings_assistant_address_add)) }
             },
-            dismissButton = { TextButton(onClick = { picker = false }) { Text("Close") } },
+            dismissButton = { TextButton(onClick = { picker = false }) { Text(stringResource(Res.string.common_close)) } },
         )
     }
 }
@@ -653,7 +873,7 @@ private fun TypedAddress(
 @Composable
 private fun ProviderDialog(selected: String?, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     ChoiceDialog(
-        title = "Model provider",
+        title = stringResource(Res.string.settings_assistant_provider_title),
         options = AiContract.providers.map { it.id to it.name },
         selected = selected,
         onPick = onPick,
@@ -687,7 +907,7 @@ internal fun ChoiceDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_close)) } },
     )
 }
 
@@ -696,7 +916,7 @@ internal fun ChoiceDialog(
 internal fun AssistantMessages(state: AssistantUiState, viewModel: AssistantSettingsViewModel, show: suspend (String) -> Unit) {
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
-        show(message)
+        show(message.load())
         viewModel.clearMessage()
     }
 }
@@ -708,5 +928,5 @@ private fun Modifier.clickableRow(onClick: () -> Unit) = clickable(onClick = onC
 @Composable
 private fun TryIt(enabled: Boolean, onClick: () -> Unit) {
     if (!enabled) return
-    TextButton(onClick = onClick, modifier = Modifier.padding(start = 8.dp)) { Text("Try it") }
+    TextButton(onClick = onClick, modifier = Modifier.padding(start = 8.dp)) { Text(stringResource(Res.string.settings_assistant_try_it)) }
 }

@@ -1,6 +1,10 @@
 package com.rendyhd.vicu.ui.components.shared
 
 import com.rendyhd.vicu.util.CustomListRule
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.custom_list_rule_no_label
+import com.rendyhd.vicu.resources.custom_list_rule_no_project
 
 /**
  * The list editor's side of a rule (cross-app semantics 3.5): the rule is saved with label and
@@ -39,14 +43,18 @@ object RuleEditing {
     /** What the editor saves, or why it cannot. */
     sealed interface Saved {
         data class Rule(val text: String?) : Saved
-        data class Problem(val message: String) : Saved
+        /**
+         * Why the rule cannot be saved. The parser's own reasons ([CustomListRule.RuleError]) are
+         * the desktop's English words and come as they are.
+         */
+        data class Problem(val message: UiText) : Saved
     }
 
     /** The editor's text as the rule to save: names become ids, then the rule is checked. */
     fun fromDisplay(text: String, labels: List<Named>, projects: List<Named>): Saved {
         if (text.isBlank()) return Saved.Rule(null)
         val parsed = CustomListRule.parse(text)
-        if (parsed is CustomListRule.Parsed.Error) return Saved.Problem(parsed.error.message)
+        if (parsed is CustomListRule.Parsed.Error) return Saved.Problem(UiText.Raw(parsed.error.message))
         val replacements = mutableListOf<Triple<Int, Int, String>>()
         for (term in CustomListRule.terms(text)) {
             if (term.field !in ID_FIELDS || term.op == CustomListRule.Op.LIKE) continue
@@ -58,13 +66,13 @@ object RuleEditing {
                     ?: known.firstOrNull { it.name == item }?.id
                     ?: known.firstOrNull { it.name.equals(item, ignoreCase = true) }?.id
                     ?: return Saved.Problem(
-                        if (term.field == "labels") "There is no label named \"$item\"." else "There is no project named \"$item\".",
+                        UiText.Res(if (term.field == "labels") Res.string.custom_list_rule_no_label else Res.string.custom_list_rule_no_project, item),
                     )
             }
             replacements += Triple(term.valueStart, term.valueEnd, ids.joinToString(", "))
         }
         val rule = rewrite(text, replacements).trim()
-        CustomListRule.validate(rule)?.let { return Saved.Problem(it.message) }
+        CustomListRule.validate(rule)?.let { return Saved.Problem(UiText.Raw(it.message)) }
         return Saved.Rule(rule)
     }
 

@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.editor_title_kept_shortcuts
+import com.rendyhd.vicu.resources.editor_title_kept_blank
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.auth.FakeNetworkMonitor
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
@@ -68,10 +72,14 @@ class TaskDetailViewModelAutosaveTest {
         val projects = FakeProjectRepository(listOf(Project(id = 1, title = "Inbox"), Project(id = 2, title = "Work")))
         val messages = AppMessages()
         val received = mutableListOf<String>()
+        val contents = mutableListOf<UiText>()
         private val authScope = CoroutineScope(SupervisorJob())
 
         init {
-            scope.backgroundScope.launch { messages.messages.collect { received += it.text } }
+            scope.backgroundScope.launch { messages.messages.collect {
+                    received += it.text
+                    contents += it.content
+                } }
         }
 
         fun close() = authScope.cancel()
@@ -225,7 +233,7 @@ class TaskDetailViewModelAutosaveTest {
         assertEquals(0, rig.tasks.updates.size)
         assertEquals("Buy milk", vm.uiState.value.task?.title, "the previous title is back in the editor")
         assertEquals(1, rig.received.size)
-        assertTrue(rig.received.single().contains("previous title was kept"))
+        assertEquals(UiText.Res(Res.string.editor_title_kept_shortcuts), rig.contents.single())
         rig.close()
     }
 
@@ -241,7 +249,7 @@ class TaskDetailViewModelAutosaveTest {
         val saved = rig.tasks.updates.single()
         assertEquals("Buy milk", saved.title)
         assertEquals(2, saved.priority)
-        assertTrue(rig.received.single().contains("needs a title"))
+        assertEquals(UiText.Res(Res.string.editor_title_kept_blank), rig.contents.single())
         rig.close()
     }
 
@@ -356,7 +364,7 @@ class TaskDetailViewModelAutosaveTest {
         runCurrent()
 
         assertEquals(1, rig.received.size)
-        assertTrue(rig.received.single().contains("server said no"))
+        assertEquals("server said no", (rig.contents.single() as UiText.Res).args.last())
         assertEquals("Buy oat milk", vm.uiState.value.task?.title, "the rollback must not eat the edit")
         assertEquals("Buy milk", vm.uiState.value.originalTask?.title)
         rig.close()
@@ -378,7 +386,7 @@ class TaskDetailViewModelAutosaveTest {
         gate.complete(Unit)
         runCurrent()
 
-        assertTrue(rig.received.single().contains("offline rejected"))
+        assertEquals("offline rejected", (rig.contents.single() as UiText.Res).args.last())
         assertEquals("Other task", vm.uiState.value.task?.title)
         rig.close()
     }

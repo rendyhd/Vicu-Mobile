@@ -31,7 +31,7 @@ object DictationRequests {
         put("now", minute(context.now))
         put("weekday", weekday(context.now))
         put("time_zone", context.zone.id)
-        put("week_starts", "monday")
+        put("week_starts", context.weekStart.key)
         put("list", context.list)
         put("default_project_id", context.defaultProjectId)
         putJsonArray("projects") {
@@ -87,7 +87,7 @@ object DictationRequests {
         putJsonArray("tasks") { drafts.forEach { add(draftJson(it, context, withProjectRef = false)) } }
     }.toString()
 
-    private fun draftJson(d: CheckedDraft, context: DictationContext, withProjectRef: Boolean): JsonObject =
+    internal fun draftJson(d: CheckedDraft, context: DictationContext, withProjectRef: Boolean): JsonObject =
         buildJsonObject {
             put("ref", d.ref)
             put("title", d.title)

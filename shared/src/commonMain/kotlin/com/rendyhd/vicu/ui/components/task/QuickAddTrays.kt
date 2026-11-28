@@ -1,5 +1,38 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.common_add
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_edit
+import com.rendyhd.vicu.resources.common_name
+import com.rendyhd.vicu.resources.common_none
+import com.rendyhd.vicu.resources.common_remove
+import com.rendyhd.vicu.resources.entry_tray_arrive
+import com.rendyhd.vicu.resources.entry_tray_edit_or_remove
+import com.rendyhd.vicu.resources.entry_tray_hide_calendar
+import com.rendyhd.vicu.resources.entry_tray_leave
+import com.rendyhd.vicu.resources.entry_tray_no_places
+import com.rendyhd.vicu.resources.entry_tray_no_time
+import com.rendyhd.vicu.resources.entry_tray_other_repeat
+import com.rendyhd.vicu.resources.entry_tray_other_time
+import com.rendyhd.vicu.resources.entry_tray_pick_date
+import com.rendyhd.vicu.resources.entry_tray_pick_time
+import com.rendyhd.vicu.resources.entry_tray_place
+import com.rendyhd.vicu.resources.entry_tray_remove_reminder
+import com.rendyhd.vicu.resources.entry_tray_set_date_first
+import com.rendyhd.vicu.resources.entry_tray_templates_hint
+import com.rendyhd.vicu.resources.entry_tray_time
+import com.rendyhd.vicu.resources.entry_tray_use_template
+import com.rendyhd.vicu.resources.picker_labels_new
+import com.rendyhd.vicu.resources.picker_priority_high
+import com.rendyhd.vicu.resources.picker_priority_low
+import com.rendyhd.vicu.resources.picker_priority_medium
+import com.rendyhd.vicu.resources.picker_priority_urgent
+import com.rendyhd.vicu.resources.picker_repeat_daily
+import com.rendyhd.vicu.resources.picker_repeat_monthly
+import com.rendyhd.vicu.resources.picker_repeat_weekly
+import com.rendyhd.vicu.resources.picker_repeat_yearly
+import com.rendyhd.vicu.resources.picker_when_choice_description
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,6 +55,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.AlertDialog
@@ -62,6 +96,9 @@ import com.rendyhd.vicu.location.LocationTrigger
 import com.rendyhd.vicu.location.SavedPlace
 import com.rendyhd.vicu.ui.components.picker.MonthCalendar
 import com.rendyhd.vicu.ui.components.picker.projectPickerRows
+import com.rendyhd.vicu.ui.components.picker.timeOfDayLabel
+import com.rendyhd.vicu.ui.components.shared.LocalClockDay
+import com.rendyhd.vicu.ui.components.shared.LocalWhenChoices
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
 import com.rendyhd.vicu.ui.screens.taskdetail.PresetChip
 import com.rendyhd.vicu.ui.screens.taskdetail.ReminderPreset
@@ -69,7 +106,6 @@ import com.rendyhd.vicu.ui.screens.taskentry.PlacePick
 import com.rendyhd.vicu.ui.screens.taskentry.WhenTile
 import com.rendyhd.vicu.ui.screens.taskentry.selectedTile
 import com.rendyhd.vicu.ui.screens.taskentry.whenTiles
-import com.rendyhd.vicu.ui.screens.taskentry.entryPriorityName
 import com.rendyhd.vicu.util.PRESET_COLORS
 import com.rendyhd.vicu.util.RecurrencePreset
 import com.rendyhd.vicu.util.RecurrenceValue
@@ -82,6 +118,9 @@ import com.rendyhd.vicu.util.parseHexArgb
 import com.rendyhd.vicu.util.recurrenceForPreset
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.when_choices_edit_choices
+import org.jetbrains.compose.resources.stringResource
 
 // The trays of the new-task sheet (design concept 3). In the compact sheet a chip opens its tray
 // where the keyboard was; in the full-height sheet the same content opens under its row. Every
@@ -98,7 +137,7 @@ internal enum class EntryTray { WHEN, REMIND, PRIORITY, TAGS, PROJECT, REPEAT, T
 @Composable
 internal fun TemplateTrayContent(
     templates: List<TaskTemplate>,
-    details: (TaskTemplate) -> String?,
+    details: @Composable (TaskTemplate) -> String?,
     onUse: (TaskTemplate) -> Unit,
     onEdit: (TaskTemplate) -> Unit,
     onRemove: (TaskTemplate) -> Unit,
@@ -113,8 +152,8 @@ internal fun TemplateTrayContent(
                         .heightIn(min = 52.dp)
                         .clip(MaterialTheme.shapes.small)
                         .combinedClickable(
-                            onClickLabel = "Make a task from this template",
-                            onLongClickLabel = "Edit or remove",
+                            onClickLabel = stringResource(Res.string.entry_tray_use_template),
+                            onLongClickLabel = stringResource(Res.string.entry_tray_edit_or_remove),
                             onLongClick = { menuOpen = true },
                             onClick = { onUse(template) },
                         )
@@ -138,11 +177,11 @@ internal fun TemplateTrayContent(
                     }
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(text = { Text("Edit") }, onClick = {
+                    DropdownMenuItem(text = { Text(stringResource(Res.string.common_edit)) }, onClick = {
                         menuOpen = false
                         onEdit(template)
                     })
-                    DropdownMenuItem(text = { Text("Remove") }, onClick = {
+                    DropdownMenuItem(text = { Text(stringResource(Res.string.common_remove)) }, onClick = {
                         menuOpen = false
                         onRemove(template)
                     })
@@ -150,7 +189,7 @@ internal fun TemplateTrayContent(
             }
         }
         Text(
-            "Hold a template to edit or remove it.",
+            stringResource(Res.string.entry_tray_templates_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
@@ -170,9 +209,9 @@ private fun TrayHeading(text: String) {
 }
 
 /**
- * When: the day tiles ([whenTiles]), the times of day, and a month calendar behind "Pick a date".
- * [onPick] gets the new value; null clears the date. [onCustomTime] asks for a time the chips do
- * not offer.
+ * When: the account's day choices ([whenTiles], contract section 23.2), its times of day (23.1),
+ * and a month calendar behind "Pick a date". [onPick] gets the new value; null clears the date.
+ * [onCustomTime] asks for a time the chips do not offer; [onEditChoices] opens the When choices.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -182,10 +221,12 @@ internal fun WhenTrayContent(
     now: LocalTime,
     onPick: (WhenValue?) -> Unit,
     onCustomTime: () -> Unit,
+    onEditChoices: () -> Unit,
 ) {
     val fmt = LocalDateFormat.current
-    val tiles = whenTiles(current, today, now, fmt)
-    val selected = selectedTile(tiles, current, today)
+    val choices = LocalWhenChoices.current
+    val tiles = whenTiles(current, today, now, fmt, LocalClockDay.current.weekStart, choices)
+    val selected = selectedTile(tiles, current)
     var calendarOpen by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (pair in tiles.chunked(2)) {
@@ -193,7 +234,7 @@ internal fun WhenTrayContent(
                 for (tile in pair) {
                     WhenTileButton(
                         tile = tile,
-                        selected = tile.id == selected,
+                        selected = tile == selected,
                         onClick = { onPick(tile.value) },
                         modifier = Modifier.weight(1f),
                     )
@@ -201,31 +242,34 @@ internal fun WhenTrayContent(
                 if (pair.size == 1) Box(Modifier.weight(1f))
             }
         }
-        TrayHeading("Time")
-        val timeIsPreset = current.time == null || current.time in WhenLogic.TIME_CHOICES
+        TrayHeading(stringResource(Res.string.entry_tray_time))
+        val timeIsPreset = current.time == null || choices.times.any { it.time == current.time }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PresetChip(label = "No time", selected = current.date != null && current.time == null, onClick = {
+            PresetChip(label = stringResource(Res.string.entry_tray_no_time), selected = current.date != null && current.time == null, onClick = {
                 onPick(WhenLogic.withTime(current, null, today).takeIf { it.date != null })
             })
-            for (time in WhenLogic.TIME_CHOICES) {
+            for (timeOfDay in choices.times) {
                 PresetChip(
-                    label = WhenLogic.timeLabel(time, fmt),
-                    selected = current.time == time,
-                    onClick = { onPick(WhenLogic.withTime(current, time, today)) },
+                    label = timeOfDayLabel(timeOfDay, fmt),
+                    selected = current.time == timeOfDay.time,
+                    onClick = { onPick(WhenLogic.withTime(current, timeOfDay.time, today)) },
                 )
             }
             PresetChip(
-                label = current.time?.takeIf { !timeIsPreset }?.let { WhenLogic.timeLabel(it, fmt) } ?: "Other time…",
+                label = current.time?.takeIf { !timeIsPreset }?.let { WhenLogic.timeLabel(it, fmt) } ?: stringResource(Res.string.entry_tray_other_time),
                 selected = !timeIsPreset,
                 onClick = onCustomTime,
             )
         }
-        PresetChip(
-            label = if (calendarOpen) "Hide calendar" else "Pick a date…",
-            icon = Icons.Outlined.CalendarMonth,
-            selected = calendarOpen,
-            onClick = { calendarOpen = !calendarOpen },
-        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PresetChip(
+                label = stringResource(if (calendarOpen) Res.string.entry_tray_hide_calendar else Res.string.entry_tray_pick_date),
+                icon = Icons.Outlined.CalendarMonth,
+                selected = calendarOpen,
+                onClick = { calendarOpen = !calendarOpen },
+            )
+            PresetChip(label = stringResource(Res.string.when_choices_edit_choices), icon = Icons.Outlined.Tune, onClick = onEditChoices)
+        }
         if (calendarOpen) {
             MonthCalendar(
                 selected = current.date,
@@ -239,12 +283,14 @@ internal fun WhenTrayContent(
 @Composable
 private fun WhenTileButton(tile: WhenTile, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val label = tile.label.text()
+    val described = if (tile.hint.isEmpty()) label else stringResource(Res.string.picker_when_choice_description, label, tile.hint)
     Surface(
         onClick = onClick,
         modifier = modifier
             .heightIn(min = 52.dp)
             .semantics(mergeDescendants = true) {
-                contentDescription = if (tile.hint.isEmpty()) tile.label else "${tile.label}, ${tile.hint}"
+                contentDescription = described
                 this.selected = selected
             },
         shape = MaterialTheme.shapes.medium,
@@ -256,7 +302,7 @@ private fun WhenTileButton(tile: WhenTile, selected: Boolean, onClick: () -> Uni
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                tile.label,
+                label,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
@@ -309,38 +355,38 @@ internal fun RemindTrayContent(
                         icon = Icons.Outlined.Notifications,
                         onClick = onPickTime,
                         onRemove = { onRemove(index) },
-                        removeDescription = "Remove reminder $text",
+                        removeDescription = stringResource(Res.string.entry_tray_remove_reminder, text),
                     )
                 }
             }
         }
         if (relativeOnly && presets.isEmpty()) {
             Text(
-                "Set a date to add a reminder.",
+                stringResource(Res.string.entry_tray_set_date_first),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
             return@Column
         }
-        TrayHeading("Time")
+        TrayHeading(stringResource(Res.string.entry_tray_time))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // A preset is a toggle: picked, a second tap takes it off again.
             presets.forEach { preset ->
                 val index = reminders.indexOf(preset.reminder)
                 PresetChip(
-                    label = preset.label,
+                    label = preset.label.text(),
                     selected = index >= 0,
                     onClick = { if (index >= 0) onRemove(index) else onAdd(preset.reminder) },
                 )
             }
-            if (!relativeOnly) PresetChip(label = "Pick a time…", icon = Icons.Outlined.Add, onClick = onPickTime)
+            if (!relativeOnly) PresetChip(label = stringResource(Res.string.entry_tray_pick_time), icon = Icons.Outlined.Add, onClick = onPickTime)
         }
         if (relativeOnly) return@Column
-        TrayHeading("Place")
+        TrayHeading(stringResource(Res.string.entry_tray_place))
         if (places.isEmpty()) {
             Text(
-                "Save places in Settings, Notifications, Places to be reminded when you arrive or leave.",
+                stringResource(Res.string.entry_tray_no_places),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 8.dp),
@@ -350,8 +396,8 @@ internal fun RemindTrayContent(
                 places.forEach { saved ->
                     for (trigger in LocationTrigger.entries) {
                         val label = when (trigger) {
-                            LocationTrigger.ARRIVE -> "Arrive at ${saved.name}"
-                            LocationTrigger.LEAVE -> "Leave ${saved.name}"
+                            LocationTrigger.ARRIVE -> stringResource(Res.string.entry_tray_arrive, saved.name)
+                            LocationTrigger.LEAVE -> stringResource(Res.string.entry_tray_leave, saved.name)
                         }
                         val picked = place?.place?.id == saved.id && place.trigger == trigger
                         PresetChip(
@@ -367,15 +413,26 @@ internal fun RemindTrayContent(
     }
 }
 
+/** The name of a priority level in the language in use; null for none. */
+@Composable
+internal fun priorityNameText(priority: Int): String? = when (priority) {
+    0 -> null
+    1 -> stringResource(Res.string.picker_priority_low)
+    2 -> stringResource(Res.string.picker_priority_medium)
+    3 -> stringResource(Res.string.picker_priority_high)
+    4 -> stringResource(Res.string.picker_priority_urgent)
+    else -> "P$priority"
+}
+
 /** Priority: None to Urgent, each with its mark. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PriorityTrayContent(current: Int, onPick: (Int) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PresetChip(label = "None", selected = current == 0, onClick = { onPick(0) })
+        PresetChip(label = stringResource(Res.string.common_none), selected = current == 0, onClick = { onPick(0) })
         for (level in 1..4) {
             ToggleChip(
-                label = entryPriorityName(level).orEmpty(),
+                label = priorityNameText(level).orEmpty(),
                 selected = current == level,
                 onClick = { onPick(level) },
                 leading = { PriorityMark(level) },
@@ -421,7 +478,7 @@ internal fun TagsTrayContent(
                 },
             )
         }
-        PresetChip(label = "New label", icon = Icons.Outlined.Add, onClick = { naming = true })
+        PresetChip(label = stringResource(Res.string.picker_labels_new), icon = Icons.Outlined.Add, onClick = { naming = true })
     }
     if (naming) {
         NewTagDialog(
@@ -439,14 +496,14 @@ private fun NewTagDialog(onCreate: (String) -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New label") },
+        title = { Text(stringResource(Res.string.picker_labels_new)) },
         text = {
-            OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("Name") })
+            OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(stringResource(Res.string.common_name)) })
         },
         confirmButton = {
-            TextButton(onClick = { onCreate(name.trim()) }, enabled = name.isNotBlank()) { Text("Add") }
+            TextButton(onClick = { onCreate(name.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(Res.string.common_add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) } },
     )
 }
 
@@ -486,15 +543,15 @@ internal fun RepeatTrayContent(current: RecurrenceValue, onPick: (RecurrenceValu
     val preset = detectRecurrencePreset(current)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
-            RecurrencePreset.NONE to "None",
-            RecurrencePreset.DAILY to "Daily",
-            RecurrencePreset.WEEKLY to "Weekly",
-            RecurrencePreset.MONTHLY to "Monthly",
-            RecurrencePreset.YEARLY to "Yearly",
+            RecurrencePreset.NONE to Res.string.common_none,
+            RecurrencePreset.DAILY to Res.string.picker_repeat_daily,
+            RecurrencePreset.WEEKLY to Res.string.picker_repeat_weekly,
+            RecurrencePreset.MONTHLY to Res.string.picker_repeat_monthly,
+            RecurrencePreset.YEARLY to Res.string.picker_repeat_yearly,
         ).forEach { (option, label) ->
-            PresetChip(label = label, selected = preset == option, onClick = { onPick(recurrenceForPreset(option)) })
+            PresetChip(label = stringResource(label), selected = preset == option, onClick = { onPick(recurrenceForPreset(option)) })
         }
-        PresetChip(label = "Other…", selected = preset == RecurrencePreset.CUSTOM, onClick = onOther)
+        PresetChip(label = stringResource(Res.string.entry_tray_other_repeat), selected = preset == RecurrencePreset.CUSTOM, onClick = onOther)
     }
 }
 

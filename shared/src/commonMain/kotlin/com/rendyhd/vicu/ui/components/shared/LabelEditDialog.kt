@@ -30,6 +30,15 @@ import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.util.PRESET_COLORS
 import com.rendyhd.vicu.util.parseHexColor
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_color
+import com.rendyhd.vicu.resources.common_create
+import com.rendyhd.vicu.resources.common_name
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.shared_label_create_title
+import com.rendyhd.vicu.resources.shared_label_edit_title
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -48,13 +57,13 @@ fun LabelEditDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isEdit) "Edit Label" else "Create Label") },
+        title = { Text(stringResource(if (isEdit) Res.string.shared_label_edit_title else Res.string.shared_label_create_title)) },
         text = {
             Column {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Name") },
+                    label = { Text(stringResource(Res.string.common_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -62,7 +71,7 @@ fun LabelEditDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Color",
+                    text = stringResource(Res.string.common_color),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -108,12 +117,12 @@ fun LabelEditDialog(
                 },
                 enabled = name.isNotBlank(),
             ) {
-                Text(if (isEdit) "Save" else "Create")
+                Text(stringResource(if (isEdit) Res.string.common_save else Res.string.common_create))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(Res.string.common_cancel))
             }
         },
     )

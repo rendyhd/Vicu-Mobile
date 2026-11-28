@@ -10,9 +10,11 @@ import com.rendyhd.vicu.data.local.entity.PendingActionEntity
 import com.rendyhd.vicu.data.mapper.AttachmentMapper
 import com.rendyhd.vicu.data.remote.api.VikunjaApiException
 import com.rendyhd.vicu.data.remote.api.VikunjaApiService
+import com.rendyhd.vicu.data.repository.uploadAndStore
 import com.rendyhd.vicu.util.DateUtils
 import com.rendyhd.vicu.util.ImageTokens
 import com.rendyhd.vicu.util.Logger
+import com.rendyhd.vicu.util.NotesMerge
 import com.rendyhd.vicu.util.formatByteSize
 import com.rendyhd.vicu.util.isRetriableNetworkError
 import kotlinx.coroutines.CancellationException
@@ -55,11 +57,9 @@ class AttachmentUploadSync(
                 if (!files.exists(upload.file)) {
                     throw IllegalStateException("the copy kept on this device is gone")
                 }
-                val before = api.getAttachments(taskId).map { it.id }.toSet()
-                api.uploadAttachment(taskId, upload.name, upload.size) { files.readChannel(upload.file) }
-                val after = api.getAttachments(taskId)
-                attachmentDao.replaceForTask(taskId, after.map { with(attachmentMapper) { it.toEntity(taskId) } })
-                val made = after.filter { it.id !in before }.maxByOrNull { it.id }?.id
+                val made = uploadAndStore(api, attachmentDao, attachmentMapper, taskId, upload.name, upload.size) {
+                    files.readChannel(upload.file)
+                }?.id
                 upload = upload.copy(uploaded = true, attachmentId = made, error = null)
                 pendingActionDao.updatePayload(action.id, AttachmentQueue.encode(upload))
                 files.delete(upload.file)
@@ -108,7 +108,9 @@ class AttachmentUploadSync(
                     entityType = "task",
                     entityId = taskId,
                     actionType = "update",
-                    payload = buildJsonObject { put("description", description) }.toString(),
+                    // With the notes it was added to as the base (description format, "Notes changed in
+                    // two places"); a notes edit waiting already keeps its own.
+                    payload = NotesMerge.withBase(buildJsonObject { put("description", description) }, row.description).toString(),
                     createdAt = now,
                     updatedAt = now,
                 ),

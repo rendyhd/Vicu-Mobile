@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.task_add_task
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -68,7 +71,7 @@ fun AddTaskButton(
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = "Add Task",
+            text = stringResource(Res.string.task_add_task),
             color = color,
             style = MaterialTheme.typography.bodyMedium,
         )

@@ -87,7 +87,7 @@ class MissingResourceCheck(private val api: VikunjaApiService) {
     private fun names(problem: VikunjaProblemDto?, code: Long, noun: String): Boolean {
         if (problem == null) return false
         if (problem.code == code) return true
-        val text = "${problem.detail} ${problem.title}".lowercase()
+        val text = "${problem.detail} ${problem.title}".lowercase() // i18n-ignore: matches the server's answer, never shown
         return "$noun does not exist" in text
     }
 

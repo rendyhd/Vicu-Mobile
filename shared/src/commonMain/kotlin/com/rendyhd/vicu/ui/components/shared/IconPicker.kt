@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The icons of [IconRegistry.PRESET_ICONS] as a grid, each a 48 dp radio target with the icon's name.
@@ -48,13 +49,14 @@ fun IconPicker(
 
 @Composable
 private fun IconTile(option: IconOption, selected: Boolean, selectedTint: Color, onClick: () -> Unit) {
+    val name = stringResource(option.label)
     val scheme = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.small
     Box(
         modifier = Modifier
             .size(48.dp)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = option.label },
+            .semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
         Box(

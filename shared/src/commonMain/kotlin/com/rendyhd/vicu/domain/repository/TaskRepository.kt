@@ -58,6 +58,14 @@ interface TaskRepository {
     suspend fun createQueued(task: Task): NetworkResult<Task> = create(task)
 
     suspend fun update(task: Task): NetworkResult<Task>
+
+    /**
+     * [update] for a change of the notes that knows the notes it started from: [notesBase] is the
+     * description as the server stored it when the edit began (null: not known). Before the change
+     * is sent, at once or from the queue, the task is read; notes changed on another device since are
+     * kept together with these (description format, "Notes changed in two places").
+     */
+    suspend fun updateWithNotesBase(task: Task, notesBase: String?): NetworkResult<Task> = update(task)
     /**
      * Sets the priority of a task (a swipe set to "Urgent"). The task is re-read from Room by id so
      * a caller holding an old copy cannot write stale fields back, and only the priority is patched.
@@ -145,6 +153,20 @@ interface TaskRepository {
      * Logbook retention window. Page 1 also drops cached completed tasks that are gone on the server.
      */
     suspend fun loadLogbookPage(page: Int): NetworkResult<LogbookPage>
+
+    /**
+     * The cached completed tasks of [projectId] itself (not its subprojects'), hidden tasks left
+     * out, each one a row: the project's Completed row (contract section 12.6) orders and cuts them.
+     */
+    fun getProjectDoneTasks(projectId: Long): Flow<List<Task>> = flowOf(emptyList())
+
+    /**
+     * Fetches one page (1-based) of [projectId]'s own completed tasks, newest completion first, into
+     * the cache, narrowed by the Work and Personal mode as the Logbook is (contract 22.9). Nothing
+     * cached is removed: the page is not every completed task. The answer carries the listing's total.
+     */
+    suspend fun loadProjectDonePage(projectId: Long, page: Int, pageSize: Int): NetworkResult<ProjectDonePage> =
+        NetworkResult.Success(ProjectDonePage(page, total = 0, hasMore = false))
 }
 
 /** The days offered as quick due-date picks. */
@@ -152,3 +174,9 @@ enum class QuickDue { TODAY, TOMORROW }
 
 /** What a [TaskRepository.loadLogbookPage] call found: whether a later page exists. */
 data class LogbookPage(val page: Int, val hasMore: Boolean)
+
+/**
+ * What a [TaskRepository.loadProjectDonePage] call found: the server's count of the project's
+ * completed tasks under the mode's clause (hidden tasks included), and whether a later page exists.
+ */
+data class ProjectDonePage(val page: Int, val total: Int, val hasMore: Boolean)

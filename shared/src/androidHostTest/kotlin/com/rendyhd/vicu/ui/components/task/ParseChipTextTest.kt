@@ -1,5 +1,10 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.entry_chip_remove_date
+import com.rendyhd.vicu.resources.entry_chip_remove_label
+import com.rendyhd.vicu.resources.entry_chip_remove_project
 import com.rendyhd.vicu.util.DateContext
 import com.rendyhd.vicu.util.DateDisplay
 import com.rendyhd.vicu.util.DateDisplayFormat
@@ -119,8 +124,8 @@ class ParseChipTextTest {
             chipDismissDescription(TokenType.RECURRENCE, "Every week"),
         )
         assertEquals(descriptions.size, descriptions.toSet().size, "no two buttons share a description")
-        assertEquals("Remove label errand", descriptions[2])
-        assertEquals("Remove project Work", descriptions[4])
-        assertEquals("Remove due date", descriptions[0])
+        assertEquals(UiText.Res(Res.string.entry_chip_remove_label, "errand"), descriptions[2])
+        assertEquals(UiText.Res(Res.string.entry_chip_remove_project, "Work"), descriptions[4])
+        assertEquals(UiText.Res(Res.string.entry_chip_remove_date), descriptions[0])
     }
 }

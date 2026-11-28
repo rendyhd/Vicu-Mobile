@@ -1,8 +1,17 @@
 package com.rendyhd.vicu.ui.screens.tag
 
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.stateOrOff
+import com.rendyhd.vicu.ui.components.WorkHidden
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rendyhd.vicu.data.repository.ProActions
+import com.rendyhd.vicu.data.repository.ProListState
+import com.rendyhd.vicu.data.repository.ProWorldSource
+import com.rendyhd.vicu.ui.screens.pro.toListView
+import com.rendyhd.vicu.util.pro.AvailabilityView
+import com.rendyhd.vicu.util.pro.ProListKeys
 import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.repository.LabelRepository
@@ -15,15 +24,17 @@ import com.rendyhd.vicu.ui.screens.shared.NoCompletionToast
 import com.rendyhd.vicu.ui.screens.shared.TaskProjectGroup
 import com.rendyhd.vicu.ui.screens.shared.buildTaskProjectGroups
 import com.rendyhd.vicu.data.sync.ScreenRefresher
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.withoutNestedSubtasks
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
 
 data class TagUiState(
     val label: Label? = null,
@@ -32,8 +43,14 @@ data class TagUiState(
     val groups: List<TaskProjectGroup> = emptyList(),
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val completedTaskIds: Set<Long> = emptySet(),
+    /** Available, Remaining or All while Pro's availability layer is on (contract 21.2); null otherwise. */
+    val proView: AvailabilityView? = null,
+    /** Open tasks the view leaves out. */
+    val proHidden: Int = 0,
+    /** Tasks the Work or Personal mode leaves out, with a way to show them until the screen is left (contract 22.4). */
+    val workHidden: WorkHidden = WorkHidden.NONE,
 )
 
 class TagViewModel(
@@ -44,6 +61,11 @@ class TagViewModel(
     private val refresher: ScreenRefresher,
     navigationTicker: NavigationTicker = NavigationTicker(),
     completionToast: CompletionToast = NoCompletionToast,
+    /** Pro's Available / Remaining / All (contract 21.2); none in tests. */
+    private val proWorld: ProWorldSource? = null,
+    private val proActions: ProActions? = null,
+    /** Work and Personal (contract 22); none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) : ViewModel() {
 
     private val labelId: Long = savedStateHandle["labelId"]!!
@@ -53,6 +75,13 @@ class TagViewModel(
 
     /** Rows completed on this screen, kept in place for a moment (see [CompletionHold]). */
     val completions = CompletionHold(viewModelScope, navigationTicker = navigationTicker, toast = completionToast)
+
+    /** The tasks of the other mode are shown for now; lasts until this screen is left. */
+    private val showWorkHidden = MutableStateFlow(false)
+
+    fun setShowWorkHidden(show: Boolean) {
+        showWorkHidden.value = show
+    }
 
     init {
         viewModelScope.launch {
@@ -67,17 +96,26 @@ class TagViewModel(
                 taskRepository.getAllOpenTasksFlat(),
                 projectRepository.getAll(),
                 completions.state,
-            ) { tasks, projects, _ ->
+                proWorld?.listState(ProListKeys.tag(labelId)) ?: flowOf(ProListState.OFF),
+                combine(workMode.stateOrOff(), showWorkHidden) { work, showing -> work to showing },
+            ) { tasks, projects, _, pro, (work, showing) ->
                 val activeIds = projects.mapTo(mutableSetOf()) { it.id }
                 // Filter first, then hide nested subtasks among the matches: a labeled subtask
                 // shows even when its parent does not carry the label (X-16).
-                val filtered = tasks
+                val labelled = tasks
                     .filter { task -> task.projectId in activeIds && task.labels.any { it.id == labelId } }
                     .withoutNestedSubtasks(hideChildrenOfCompletedParents = false)
-                val shown = completions.merge(filtered)
-                shown to buildTaskProjectGroups(shown, projects, inboxId = null)
-            }.collect { (shown, groups) ->
-                _uiState.update { it.copy(tasks = shown, groups = groups, isLoading = false) }
+                // The mode applies after the label, before Pro's view and the count (contract 22.4).
+                val split = work.split(labelled, showing)
+                val filtered = split.tasks
+                // With Pro off the filter keeps every task (contract 21.1, O1).
+                val viewed = pro.filter(filtered)
+                val shown = completions.merge(viewed.tasks)
+                TagLists(shown, buildTaskProjectGroups(shown, projects, inboxId = null), pro.view, viewed.hidden, WorkHidden(split.hidden, work.otherMode, showing))
+            }.collect { lists ->
+                _uiState.update {
+                    it.copy(tasks = lists.shown, groups = lists.groups, isLoading = false, proView = lists.view, proHidden = lists.hidden, workHidden = lists.workHidden)
+                }
             }
         }
         if (refresher.isStale()) refresh()
@@ -93,7 +131,7 @@ class TagViewModel(
                 it.copy(
                     label = label,
                     isRefreshing = false,
-                    error = result.refreshErrorToShow(showSpinner) ?: it.error,
+                    error = result.refreshErrorShown(showSpinner) ?: it.error,
                 )
             }
         }
@@ -108,7 +146,7 @@ class TagViewModel(
                     // Hard failure: put the row back to normal along with surfacing the error,
                     // otherwise it stays struck through.
                     completions.release(task.id)
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -122,11 +160,24 @@ class TagViewModel(
             completions.undoing(task.id)
             val result = taskRepository.setDone(task.id, false)
             completions.release(task.id)
-            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.message) }
+            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
         }
     }
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
+
+    /** What the list shows while Pro's availability layer is on; per device and list. */
+    fun setProView(view: AvailabilityView) {
+        proActions?.setListView(ProListKeys.tag(labelId), view.toListView())
+    }
 }
+
+private class TagLists(
+    val shown: List<Task>,
+    val groups: List<TaskProjectGroup>,
+    val view: AvailabilityView?,
+    val hidden: Int,
+    val workHidden: WorkHidden = WorkHidden.NONE,
+)

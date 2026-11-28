@@ -1,5 +1,10 @@
 package com.rendyhd.vicu.ui.screens.plan
 
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.inWorkMode
+import com.rendyhd.vicu.data.repository.stateOrOff
+import com.rendyhd.vicu.calendar.PlanCalendarDays
+import com.rendyhd.vicu.calendar.PlanCalendars
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.ai.organize.PlanDaySuggester
@@ -15,6 +20,14 @@ import com.rendyhd.vicu.domain.repository.CollaborationRepository
 import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.domain.repository.RoutineRepository
 import com.rendyhd.vicu.domain.repository.TaskRepository
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.plan_day_date_removed
+import com.rendyhd.vicu.resources.plan_day_done
+import com.rendyhd.vicu.resources.plan_day_moved_today
+import com.rendyhd.vicu.resources.plan_day_moved_tomorrow
+import com.rendyhd.vicu.resources.plan_day_no_suggestions
+import com.rendyhd.vicu.resources.plan_day_no_suggestions_silent
 import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.util.BlockChanges
 import com.rendyhd.vicu.util.DayClock
@@ -54,6 +67,16 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import com.rendyhd.vicu.resources.refused_change_length
+import com.rendyhd.vicu.resources.refused_change_reminder
+import com.rendyhd.vicu.resources.refused_complete_task
+import com.rendyhd.vicu.resources.refused_move_block
+import com.rendyhd.vicu.resources.refused_move_task
+import com.rendyhd.vicu.resources.refused_plan_task
+import com.rendyhd.vicu.resources.refused_put_task_back
+import com.rendyhd.vicu.resources.refused_remove_time
+import com.rendyhd.vicu.resources.refused_reopen_task
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * One Plan my day session (docs/cross-app-semantics-v1.md section 14.10): the choices, the writes and
@@ -81,7 +104,10 @@ class PlanMyDayViewModel(
     private val suggester: PlanDaySuggester,
     private val dayClock: DayClock,
     private val appMessages: AppMessages,
+    planCalendars: PlanCalendars,
     private val time: TimeSource = SystemTimeSource,
+    /** Work and Personal (contract 22): the lists follow the mode, blocks of the other mode stay as busy time; none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) : ViewModel() {
 
     private val choices = MutableStateFlow(PlanChoices())
@@ -101,14 +127,17 @@ class PlanMyDayViewModel(
     /** A project's open tasks in its order, each a row of its own only when it is not nested. */
     private fun projectList(id: Long?): Flow<List<Task>> {
         if (id == null) return flowOf(emptyList())
-        return combine(taskRepository.getByProjectId(id), taskOrders, projects) { tasks, orders, all ->
+        return combine(taskRepository.getByProjectId(id).inWorkMode(workMode), taskOrders, projects) { tasks, orders, all ->
             sortProjectTasks(tasks.filter { !it.done }, orders.orderFor(id, all))
                 .withoutNestedSubtasks(hideChildrenOfCompletedParents = false)
         }
     }
 
     private val dayList: Flow<Pair<LocalDate, List<Task>>> = day.flatMapLatest { d ->
-        taskRepository.getPlanTasks(d, d).map { d to it }
+        // The mode leaves out the tasks of the other mode, but its time blocks stay: they are busy time (contract 22.4).
+        combine(taskRepository.getPlanTasks(d, d), workMode.stateOrOff(), dayClock.day) { tasks, work, clock ->
+            d to (if (!work.filtering) tasks else tasks.filter { work.passes(it) || TimeBlocks.blockOf(it, clock.zone) != null })
+        }
     }
     private val inboxList = authManager.inboxProjectId.distinctUntilChanged().flatMapLatest { id ->
         projectList(id).map { id to it }
@@ -151,12 +180,21 @@ class PlanMyDayViewModel(
         val picked: List<Task>,
     )
 
-    private val lists = combine(dayList, taskRepository.getAllOpenTasksFlat(), inboxList, pickedList) { d, open, inbox, picked ->
+    private val lists = combine(dayList, taskRepository.getAllOpenTasksFlat().inWorkMode(workMode), inboxList, pickedList) { d, open, inbox, picked ->
         Lists(d, open, inbox, picked)
     }
 
     /** What is stored now. A new collector reads Room again, which is how the request sees a fresh read. */
-    private val session: Flow<PlanSessionData> = combine(lists, routines, settings, sharing) { l, routineList, s, share ->
+    /**
+     * The day's events (contract 20): busy time for the meter, the draft and the assistant's free
+     * ranges, with the day they were read for, so a request never goes out with another day's.
+     */
+    private val calendar: Flow<Pair<LocalDate, PlanCalendarDays>> = combine(day, dayClock.day) { d, clock -> d to clock.zone }
+        .distinctUntilChanged()
+        .flatMapLatest { (d, zone) -> planCalendars.observe(d, d, zone).map { d to it } }
+
+    private val session: Flow<PlanSessionData> = combine(lists, combine(routines, workMode.stateOrOff()) { r, w -> r to w }, settings, sharing, calendar) { l, (routineList, work), s, share, read ->
+        val events = read.second.takeIf { read.first == l.day.first } ?: PlanCalendarDays()
         PlanSessionData(
             day = l.day.first,
             today = share.third.date,
@@ -172,6 +210,11 @@ class PlanMyDayViewModel(
             hours = s.hours,
             defaultLength = s.length,
             nudge = s.nudge,
+            events = events.events,
+            countingCalendars = events.counting,
+            eventColors = (events.events.map { it.calendarId }.toSet()).associateWith(events::colorOf),
+            eventsRead = read.first == l.day.first,
+            work = work,
         )
     }
 
@@ -238,7 +281,7 @@ class PlanMyDayViewModel(
     private suspend fun send(day: LocalDate) {
         askedFor = day
         try {
-            val data = session.first { it.day == day }
+            val data = session.first { it.day == day && it.eventsRead }
             answers.update { it.copy(loading = true, answered = null, failed = null) }
             val result = suggester.suggest(planDayRequest(data, time.now()))
             answers.update { it.copy(loading = false, answered = day to result) }
@@ -246,7 +289,12 @@ class PlanMyDayViewModel(
             throw e
         } catch (e: Exception) {
             // Said once; the session goes on with first free slots and the default length (10.4).
-            val message = "No suggestions: " + (e.message ?: "the model did not answer.")
+            val detail = e.message
+            val message = if (detail != null) {
+                UiText.Res(Res.string.plan_day_no_suggestions, detail)
+            } else {
+                UiText.Res(Res.string.plan_day_no_suggestions_silent)
+            }
             answers.update { it.copy(loading = false, failed = day to message) }
             appMessages.post(message)
         }
@@ -290,7 +338,7 @@ class PlanMyDayViewModel(
             if (action == LeftoverAction.DONE) {
                 complete(task.id)
             } else {
-                writeNow(task.id, "move the task") { current ->
+                writeNow(task.id, Res.string.refused_move_task) { current ->
                     PlanDay.leftoverChanges(current, action, time.now(), dayClock.day.value.zone)
                 }
             }
@@ -329,7 +377,7 @@ class PlanMyDayViewModel(
         val day = state.day ?: return
         choices.update { it.copy(picked = state.ticked - task.id) }
         viewModelScope.launch {
-            writeNow(task.id, "move the task") { current -> PlanDay.canWaitChanges(current, day, state.zone) }
+            writeNow(task.id, Res.string.refused_move_task) { current -> PlanDay.canWaitChanges(current, day, state.zone) }
         }
     }
 
@@ -365,7 +413,7 @@ class PlanMyDayViewModel(
             pin(task.id, startMinute, startMinute + (draft.end - draft.start))
             return
         }
-        changeSavedBlock(task, "move the block") { current, block ->
+        changeSavedBlock(task, Res.string.refused_move_block) { current, block ->
             TimeBlocks.placeBlock(current.dueDate, TimeBlocks.atClock(block.day, startMinute, state.zone), block.minutes, state.zone)
         }
     }
@@ -377,7 +425,7 @@ class PlanMyDayViewModel(
             pin(task.id, draft.start, endMinute)
             return
         }
-        changeSavedBlock(task, "change the length") { _, block ->
+        changeSavedBlock(task, Res.string.refused_change_length) { _, block ->
             TimeBlocks.resizeEnd(block, TimeBlocks.atClock(block.day, endMinute, state.zone), state.zone)
         }
     }
@@ -391,7 +439,7 @@ class PlanMyDayViewModel(
             pin(task.id, start, start + length)
             return
         }
-        changeSavedBlock(task, "move the block") { current, block ->
+        changeSavedBlock(task, Res.string.refused_move_block) { current, block ->
             val start = (TimeBlocks.minutesOfDay(block.start, state.zone) + step)
                 .coerceIn(0, PlannerTimeline.DAY_MINUTES - block.minutes)
             TimeBlocks.placeBlock(current.dueDate, TimeBlocks.atClock(block.day, start, state.zone), block.minutes, state.zone)
@@ -406,7 +454,7 @@ class PlanMyDayViewModel(
             pin(task.id, range.start, range.end)
             return
         }
-        changeSavedBlock(task, "change the length") { _, block ->
+        changeSavedBlock(task, Res.string.refused_change_length) { _, block ->
             TimeBlocks.resizeEnd(block, block.start + minutes.minutes, state.zone)
         }
     }
@@ -417,10 +465,10 @@ class PlanMyDayViewModel(
             toggleKeep(task.id)
             return
         }
-        viewModelScope.launch { writeNow(task.id, "remove the time") { TimeBlocks.removeTime(it.reminders) } }
+        viewModelScope.launch { writeNow(task.id, Res.string.refused_remove_time) { TimeBlocks.removeTime(it.reminders) } }
     }
 
-    private fun changeSavedBlock(task: Task, doing: String, change: (Task, com.rendyhd.vicu.util.TimeBlock) -> BlockChanges?) {
+    private fun changeSavedBlock(task: Task, doing: StringResource, change: (Task, com.rendyhd.vicu.util.TimeBlock) -> BlockChanges?) {
         val zone = uiState.value.zone
         viewModelScope.launch {
             writeNow(task.id, doing) { current -> TimeBlocks.blockOf(current, zone)?.let { change(current, it) } }
@@ -438,7 +486,7 @@ class PlanMyDayViewModel(
         viewModelScope.launch {
             withContext(NonCancellable) {
                 for (id in tasks) {
-                    writeNow(id, "plan the task") { current -> PlanDay.acceptChanges(current, day, drafts[id], state.zone) }
+                    writeNow(id, Res.string.refused_plan_task) { current -> PlanDay.acceptChanges(current, day, drafts[id], state.zone) }
                 }
             }
             choices.update { it.copy(accepting = false, step = STEP_READY) }
@@ -467,10 +515,10 @@ class PlanMyDayViewModel(
                 writing.withLock {
                     for (entry in entries) {
                         if (entry.completed) {
-                            appMessages.postIfRefused(taskRepository.setDone(entry.before.id, false), "reopen the task")
+                            appMessages.postIfRefused(taskRepository.setDone(entry.before.id, false), Res.string.refused_reopen_task)
                         }
                         val current = taskRepository.getById(entry.before.id).first() ?: continue
-                        appMessages.postIfRefused(taskRepository.update(entry.undoneOn(current)), "put the task back")
+                        appMessages.postIfRefused(taskRepository.update(entry.undoneOn(current)), Res.string.refused_put_task_back)
                     }
                 }
             }
@@ -484,7 +532,7 @@ class PlanMyDayViewModel(
         val blocks = state.withTime.filter(state::canChange).map { it.id }
         viewModelScope.launch {
             for (id in blocks) {
-                writeNow(id, "change the reminder") { current ->
+                writeNow(id, Res.string.refused_change_reminder) { current ->
                     val next = if (on) {
                         PlanDay.withStartReminder(current.reminders, current.startDate)
                     } else {
@@ -507,7 +555,7 @@ class PlanMyDayViewModel(
     // --- Writing ---------------------------------------------------------------------------------
 
     /** On the task as it is stored now, so a row composed earlier cannot write old values. */
-    private suspend fun writeNow(taskId: Long, doing: String, change: (Task) -> BlockChanges?) = writing.withLock {
+    private suspend fun writeNow(taskId: Long, doing: StringResource, change: (Task) -> BlockChanges?) = writing.withLock {
         val current = taskRepository.getById(taskId).first() ?: return@withLock
         val changes = change(current) ?: return@withLock
         log.changed(current, changes)
@@ -517,13 +565,13 @@ class PlanMyDayViewModel(
     private suspend fun complete(taskId: Long) = writing.withLock {
         val current = taskRepository.getById(taskId).first() ?: return@withLock
         log.completed(current)
-        appMessages.postIfRefused(taskRepository.setDone(taskId, true), "complete the task")
+        appMessages.postIfRefused(taskRepository.setDone(taskId, true), Res.string.refused_complete_task)
     }
 
-    private fun handledLabel(action: LeftoverAction): String = when (action) {
-        LeftoverAction.TODAY -> "Moved to today"
-        LeftoverAction.TOMORROW -> "Moved to tomorrow"
-        LeftoverAction.NO_DATE -> "Date removed"
-        LeftoverAction.DONE -> "Done"
+    private fun handledLabel(action: LeftoverAction): UiText = when (action) {
+        LeftoverAction.TODAY -> UiText.Res(Res.string.plan_day_moved_today)
+        LeftoverAction.TOMORROW -> UiText.Res(Res.string.plan_day_moved_tomorrow)
+        LeftoverAction.NO_DATE -> UiText.Res(Res.string.plan_day_date_removed)
+        LeftoverAction.DONE -> UiText.Res(Res.string.plan_day_done)
     }
 }

@@ -64,6 +64,43 @@ import com.rendyhd.vicu.util.Guided
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_add
+import com.rendyhd.vicu.resources.common_archive
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_close
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.common_keep
+import com.rendyhd.vicu.resources.guided_complete_named
+import com.rendyhd.vicu.resources.guided_delete_named
+import com.rendyhd.vicu.resources.guided_delete_text
+import com.rendyhd.vicu.resources.guided_delete_title
+import com.rendyhd.vicu.resources.guided_everything_back
+import com.rendyhd.vicu.resources.guided_give_date
+import com.rendyhd.vicu.resources.guided_new_task_hint
+import com.rendyhd.vicu.resources.guided_next_step
+import com.rendyhd.vicu.resources.guided_no_date
+import com.rendyhd.vicu.resources.guided_no_open_task
+import com.rendyhd.vicu.resources.guided_progress
+import com.rendyhd.vicu.resources.guided_review_done_title
+import com.rendyhd.vicu.resources.guided_review_mark
+import com.rendyhd.vicu.resources.guided_review_none_summary
+import com.rendyhd.vicu.resources.guided_review_none_title
+import com.rendyhd.vicu.resources.guided_review_title
+import com.rendyhd.vicu.resources.guided_still_working
+import com.rendyhd.vicu.resources.guided_suggested
+import com.rendyhd.vicu.resources.guided_summary_added
+import com.rendyhd.vicu.resources.guided_summary_archived
+import com.rendyhd.vicu.resources.guided_summary_no_projects
+import com.rendyhd.vicu.resources.guided_summary_projects
+import com.rendyhd.vicu.resources.guided_summary_reviewed
+import com.rendyhd.vicu.resources.guided_summary_tasks
+import com.rendyhd.vicu.resources.guided_task_fallback
+import com.rendyhd.vicu.resources.guided_untouched_days
+import com.rendyhd.vicu.resources.guided_untouched_heading
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The project review session (docs/cross-app-semantics-v1.md, section 14.4), one project per page:
@@ -87,17 +124,17 @@ fun GuidedReviewScreen(
                 TopAppBar(
                     title = {
                         Column {
-                            Text("Review projects")
+                            Text(stringResource(Res.string.guided_review_title))
                             if (!state.finished && state.total > 0) {
                                 Text(
-                                    "${state.index + 1} of ${state.total}",
+                                    stringResource(Res.string.guided_progress, state.index + 1, state.total),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
                     },
-                    navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "Close") } },
+                    navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.common_close)) } },
                 )
                 if (!state.finished && state.total > 0) {
                     LinearProgressIndicator(
@@ -115,7 +152,7 @@ fun GuidedReviewScreen(
                     onBack = viewModel::back,
                     onSkip = viewModel::skip,
                     onNext = viewModel::markReviewed,
-                    nextLabel = "Mark reviewed",
+                    nextLabel = stringResource(Res.string.guided_review_mark),
                 )
             }
         },
@@ -124,8 +161,8 @@ fun GuidedReviewScreen(
             when {
                 state.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 state.finished -> FinishedPane(
-                    title = if (state.total == 0) "Nothing to review" else "Review done",
-                    summary = if (state.total == 0) "No project is due for review." else listOf(state.summary, state.taskSummary).filter { it.isNotBlank() }.joinToString("\n"),
+                    title = stringResource(if (state.total == 0) Res.string.guided_review_none_title else Res.string.guided_review_done_title),
+                    summary = reviewSummary(state),
                     canUndo = state.canUndo,
                     busy = state.busy,
                     onUndo = viewModel::undoAll,
@@ -144,17 +181,36 @@ fun GuidedReviewScreen(
     confirmDelete?.let { task ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text("Delete \"${task.title}\"?") },
-            text = { Text("Deleting cannot be undone.") },
+            title = { Text(stringResource(Res.string.guided_delete_title, task.title)) },
+            text = { Text(stringResource(Res.string.guided_delete_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = null
                     viewModel.delete(task)
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(Res.string.common_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(Res.string.common_cancel)) } },
         )
     }
+}
+
+/** The end of a review: the projects it reviewed and archived, the tasks it changed, or that Undo all put it back. */
+@Composable
+private fun reviewSummary(state: GuidedReviewUiState): String {
+    if (state.total == 0) return stringResource(Res.string.guided_review_none_summary)
+    if (state.undone) return stringResource(Res.string.guided_everything_back)
+    val parts = listOfNotNull(
+        if (state.reviewedCount > 0) stringResource(Res.string.guided_summary_reviewed, state.reviewedCount) else null,
+        if (state.archivedCount > 0) stringResource(Res.string.guided_summary_archived, state.archivedCount) else null,
+        if (state.addedCount > 0) pluralStringResource(Res.plurals.guided_summary_added, state.addedCount, state.addedCount) else null,
+    )
+    val projects = if (parts.isEmpty()) {
+        stringResource(Res.string.guided_summary_no_projects)
+    } else {
+        stringResource(Res.string.guided_summary_projects, parts.joinToString(", "))
+    }
+    val tasks = state.taskSummary?.let { stringResource(Res.string.guided_summary_tasks, it.text()) }
+    return listOfNotNull(projects, tasks).joinToString("\n")
 }
 
 @Composable
@@ -169,29 +225,29 @@ private fun ReviewPage(
         Column(Modifier.widthIn(max = 640.dp).align(Alignment.CenterHorizontally)) {
             Text(state.path, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             Text(
-                listOfNotNull(state.lastReviewed, state.health?.line).joinToString(" · "),
+                listOfNotNull(state.lastReviewed?.text(), state.health?.line).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
             )
             if (state.suggesting) SuggestionLine(null, waiting = true)
 
-            ChoiceHeading("Still working on it?")
+            ChoiceHeading(stringResource(Res.string.guided_still_working))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = true, onClick = {}, label = { Text("Keep") })
+                FilterChip(selected = true, onClick = {}, label = { Text(stringResource(Res.string.common_keep)) })
                 if (state.canArchive) {
                     FilterChip(
                         selected = false,
                         onClick = viewModel::archive,
                         enabled = !state.busy,
-                        label = { Text("Archive") },
+                        label = { Text(stringResource(Res.string.common_archive)) },
                         leadingIcon = { Icon(Icons.Outlined.Archive, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     )
                 }
             }
 
             if (state.untouched.isNotEmpty()) {
-                ChoiceHeading("Untouched for ${Guided.REVIEW_UNTOUCHED_DAYS}+ days")
+                ChoiceHeading(stringResource(Res.string.guided_untouched_heading, Guided.REVIEW_UNTOUCHED_DAYS))
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     state.untouched.forEachIndexed { i, row ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -200,14 +256,14 @@ private fun ReviewPage(
                 }
             }
 
-            ChoiceHeading("Next step")
+            ChoiceHeading(stringResource(Res.string.guided_next_step))
             val next = state.nextTask
             if (next != null) {
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { onTaskClick(next.id) }) {
                             if (state.nextSuggested) {
-                                Icon(Icons.Outlined.AutoAwesome, contentDescription = "Suggested", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp).padding(end = 4.dp))
+                                Icon(Icons.Outlined.AutoAwesome, contentDescription = stringResource(Res.string.guided_suggested), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp).padding(end = 4.dp))
                             }
                             Text(next.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                             DueText(next)
@@ -224,7 +280,7 @@ private fun ReviewPage(
                     }
                 }
             } else {
-                Text("No open task yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.guided_no_open_task), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             NewStepField(suggestedTitle = state.newStepTitle, projectTitle = project.title, busy = state.busy, onAdd = viewModel::addStep)
         }
@@ -242,30 +298,30 @@ private fun UntouchedTaskRow(row: UntouchedRow, busy: Boolean, viewModel: Guided
     Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).clickable(enabled = task.title.isNotEmpty(), onClick = onOpen)) {
-                Text(task.title.ifEmpty { "A task" }, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val detail = note ?: row.untouchedDays?.let { "Untouched for ${it} days" }
+                Text(task.title.ifEmpty { stringResource(Res.string.guided_task_fallback) }, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val detail = note?.text() ?: row.untouchedDays?.let { pluralStringResource(Res.plurals.guided_untouched_days, it, it) }
                 if (detail != null) {
                     Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (note == null) {
                 val close = row.suggestion?.close
-                IconButton(onClick = { picking = true }, enabled = !busy) { Icon(Icons.Outlined.Event, contentDescription = "Give ${task.title} a date") }
+                IconButton(onClick = { picking = true }, enabled = !busy) { Icon(Icons.Outlined.Event, contentDescription = stringResource(Res.string.guided_give_date, task.title)) }
                 if (close == "done") {
                     FilledTonalIconButton(onClick = { viewModel.complete(task) }, enabled = !busy) {
-                        Icon(Icons.Outlined.CheckCircle, contentDescription = "Complete ${task.title}")
+                        Icon(Icons.Outlined.CheckCircle, contentDescription = stringResource(Res.string.guided_complete_named, task.title))
                     }
                 } else {
-                    IconButton(onClick = { viewModel.complete(task) }, enabled = !busy) { Icon(Icons.Outlined.CheckCircle, contentDescription = "Complete ${task.title}") }
+                    IconButton(onClick = { viewModel.complete(task) }, enabled = !busy) { Icon(Icons.Outlined.CheckCircle, contentDescription = stringResource(Res.string.guided_complete_named, task.title)) }
                 }
                 if (close == "delete") {
                     FilledTonalIconButton(
                         onClick = onDelete,
                         enabled = !busy,
                         colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                    ) { Icon(Icons.Outlined.Delete, contentDescription = "Delete ${task.title}") }
+                    ) { Icon(Icons.Outlined.Delete, contentDescription = stringResource(Res.string.guided_delete_named, task.title)) }
                 } else {
-                    IconButton(onClick = onDelete, enabled = !busy) { Icon(Icons.Outlined.Delete, contentDescription = "Delete ${task.title}") }
+                    IconButton(onClick = onDelete, enabled = !busy) { Icon(Icons.Outlined.Delete, contentDescription = stringResource(Res.string.guided_delete_named, task.title)) }
                 }
             }
         }
@@ -274,7 +330,7 @@ private fun UntouchedTaskRow(row: UntouchedRow, busy: Boolean, viewModel: Guided
             SuggestionLine(suggestion, waiting = false)
             val due = suggestion.due
             if (due != null || suggestion.clearDue) {
-                val label = if (due != null) DateDisplay.format(DateContext.CHIP, due, day.date, !suggestion.dueHasTime, format) else "No date"
+                val label = if (due != null) DateDisplay.format(DateContext.CHIP, due, day.date, !suggestion.dueHasTime, format) else stringResource(Res.string.guided_no_date)
                 FilterChip(
                     selected = false,
                     onClick = { viewModel.schedule(task, if (due != null) DueChoice.On(due, suggestion.dueHasTime) else DueChoice.Clear) },
@@ -323,7 +379,7 @@ private fun NewStepField(suggestedTitle: String?, projectTitle: String, busy: Bo
         OutlinedTextField(
             value = shown,
             onValueChange = { typed = it },
-            placeholder = { Text("Or name a new task") },
+            placeholder = { Text(stringResource(Res.string.guided_new_task_hint)) },
             singleLine = true,
             modifier = Modifier.weight(1f).dashedOutline(MaterialTheme.colorScheme.primary, typed == null && suggestedTitle != null),
         )
@@ -333,6 +389,6 @@ private fun NewStepField(suggestedTitle: String?, projectTitle: String, busy: Bo
                 typed = ""
             },
             enabled = shown.isNotBlank() && !busy,
-        ) { Text("Add") }
+        ) { Text(stringResource(Res.string.common_add)) }
     }
 }

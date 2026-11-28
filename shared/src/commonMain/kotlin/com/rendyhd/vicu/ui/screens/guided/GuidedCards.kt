@@ -7,6 +7,17 @@ import com.rendyhd.vicu.util.DateUtils
 import com.rendyhd.vicu.util.DueDates
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.guided_counts_completed
+import com.rendyhd.vicu.resources.guided_counts_deleted
+import com.rendyhd.vicu.resources.guided_counts_list
+import com.rendyhd.vicu.resources.guided_counts_moved
+import com.rendyhd.vicu.resources.guided_counts_nothing
+import com.rendyhd.vicu.resources.guided_counts_renamed
+import com.rendyhd.vicu.resources.guided_counts_scheduled
+import com.rendyhd.vicu.resources.guided_counts_sorted
+import com.rendyhd.vicu.resources.guided_counts_unscheduled
 
 /** A card's choice of due date: a new one, or none. */
 sealed interface DueChoice {
@@ -79,19 +90,23 @@ data class GuidedCounts(
     val completed: Int = 0,
     val deleted: Int = 0,
 ) {
+    /** What happened, a part per kind: "5 scheduled", "4 moved" (the desktop's words). */
+    val parts: List<UiText>
+        get() = listOfNotNull(
+            UiText.Plural(Res.plurals.guided_counts_scheduled, scheduled).takeIf { scheduled > 0 },
+            UiText.Plural(Res.plurals.guided_counts_unscheduled, unscheduled).takeIf { unscheduled > 0 },
+            UiText.Plural(Res.plurals.guided_counts_moved, moved).takeIf { moved > 0 },
+            UiText.Plural(Res.plurals.guided_counts_renamed, renamed).takeIf { renamed > 0 },
+            UiText.Plural(Res.plurals.guided_counts_completed, completed).takeIf { completed > 0 },
+            UiText.Plural(Res.plurals.guided_counts_deleted, deleted).takeIf { deleted > 0 },
+        )
+
     /** "Sorted 12: 5 scheduled, 4 moved, 2 completed, 1 deleted", or "Nothing changed". */
-    val text: String
+    val summary: UiText
         get() {
-            if (sorted == 0) return "Nothing changed"
-            val parts = listOfNotNull(
-                "$scheduled scheduled".takeIf { scheduled > 0 },
-                "$unscheduled without a date now".takeIf { unscheduled > 0 },
-                "$moved moved".takeIf { moved > 0 },
-                "$renamed renamed".takeIf { renamed > 0 },
-                "$completed completed".takeIf { completed > 0 },
-                "$deleted deleted".takeIf { deleted > 0 },
-            )
-            return "Sorted $sorted: ${parts.joinToString(", ")}"
+            if (sorted == 0) return UiText.Res(Res.string.guided_counts_nothing)
+            val list = parts.reduce { listed, next -> UiText.Res(Res.string.guided_counts_list, listed, next) }
+            return UiText.Plural(Res.plurals.guided_counts_sorted, sorted, listOf(sorted, list))
         }
 }
 
@@ -121,7 +136,9 @@ class GuidedLog {
     }
 
     fun completed(task: Task) {
-        entries[task.id] = Entry(entries[task.id]?.before ?: task, task.copy(done = true), completed = true)
+        // What the session changed before completing it stays in [Entry.after], for Undo all.
+        val earlier = entries[task.id]
+        entries[task.id] = Entry(earlier?.before ?: task, (earlier?.after ?: task).copy(done = true), completed = true)
     }
 
     fun deleted(task: Task) {

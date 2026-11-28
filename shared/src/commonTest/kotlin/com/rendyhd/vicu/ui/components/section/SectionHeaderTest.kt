@@ -1,5 +1,10 @@
 package com.rendyhd.vicu.ui.components.section
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.section_collapsed
+import com.rendyhd.vicu.resources.section_description
+import com.rendyhd.vicu.resources.section_expanded
 import com.rendyhd.vicu.domain.model.Task
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,20 +18,20 @@ class SectionHeaderTest {
 
     @Test
     fun `a header is announced by its name and the open tasks it holds`() {
-        assertEquals("Work, 4 tasks", sectionDescription("Work", 4))
-        assertEquals("Work, 1 task", sectionDescription("Work", 1))
+        assertEquals(UiText.Plural(Res.plurals.section_description, 4, listOf("Work", 4)), sectionDescription("Work", 4))
+        assertEquals(UiText.Plural(Res.plurals.section_description, 1, listOf("Work", 1)), sectionDescription("Work", 1))
     }
 
     @Test
     fun `an empty or uncounted header is announced by its name alone`() {
-        assertEquals("Work", sectionDescription("Work", 0))
-        assertEquals("Completed", sectionDescription("Completed", null))
+        assertEquals(UiText.Raw("Work"), sectionDescription("Work", 0))
+        assertEquals(UiText.Raw("Completed"), sectionDescription("Completed", null))
     }
 
     @Test
     fun `the state is expanded or collapsed`() {
-        assertEquals("Expanded", sectionStateDescription(true))
-        assertEquals("Collapsed", sectionStateDescription(false))
+        assertEquals(UiText.Res(Res.string.section_expanded), sectionStateDescription(true))
+        assertEquals(UiText.Res(Res.string.section_collapsed), sectionStateDescription(false))
     }
 
     @Test

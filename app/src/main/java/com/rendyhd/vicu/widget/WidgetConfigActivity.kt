@@ -40,10 +40,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.lifecycle.lifecycleScope
+import com.rendyhd.vicu.R
 import com.rendyhd.vicu.data.local.CustomListStore
 import com.rendyhd.vicu.data.local.dao.ProjectDao
 import com.rendyhd.vicu.data.local.entity.ProjectEntity
@@ -120,6 +122,10 @@ private fun ConfigScreen(
     onSelect: (WidgetConfig) -> Unit,
 ) {
     val context = LocalContext.current
+    val todayName = stringResource(R.string.widget_view_today)
+    val inboxName = stringResource(R.string.widget_view_inbox)
+    val upcomingName = stringResource(R.string.widget_view_upcoming)
+    val anytimeName = stringResource(R.string.widget_view_anytime)
     val identity = LocalVicuColors.current.identity
     var projects by remember { mutableStateOf<List<ProjectEntity>>(emptyList()) }
     var customLists by remember { mutableStateOf<List<CustomList>>(emptyList()) }
@@ -135,7 +141,7 @@ private fun ConfigScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Configure Widget") })
+            TopAppBar(title = { Text(stringResource(R.string.widget_config_title)) })
         },
         bottomBar = {
             Button(
@@ -143,7 +149,7 @@ private fun ConfigScreen(
                 enabled = configLoaded,
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
             ) {
-                Text("Save widget")
+                Text(stringResource(R.string.widget_config_save))
             }
         },
     ) { padding ->
@@ -153,7 +159,7 @@ private fun ConfigScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            SectionLabel("Appearance")
+            SectionLabel(stringResource(R.string.widget_config_appearance))
             Row(
                 modifier = Modifier.fillMaxWidth()
                     .clickable {
@@ -164,7 +170,7 @@ private fun ConfigScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Transparent background", modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.widget_config_transparent), modifier = Modifier.weight(1f))
                 Switch(
                     checked = selectedConfig.transparentBackground,
                     onCheckedChange = {
@@ -173,47 +179,47 @@ private fun ConfigScreen(
                 )
             }
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            SectionLabel("Smart Lists")
+            SectionLabel(stringResource(R.string.widget_config_smart_lists))
             ConfigOption(
                 icon = SmartListIdentity.TODAY.icon,
                 iconTint = SmartListIdentity.TODAY.color(identity),
-                label = "Today",
+                label = todayName,
                 selected = selectedConfig.viewType == WidgetViewType.TODAY,
                 onClick = {
-                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.TODAY, viewId = "", viewName = "Today")
+                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.TODAY, viewId = "", viewName = todayName)
                 },
             )
             ConfigOption(
                 icon = SmartListIdentity.INBOX.icon,
                 iconTint = SmartListIdentity.INBOX.color(identity),
-                label = "Inbox",
+                label = inboxName,
                 selected = selectedConfig.viewType == WidgetViewType.INBOX,
                 onClick = {
-                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.INBOX, viewId = "", viewName = "Inbox")
+                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.INBOX, viewId = "", viewName = inboxName)
                 },
             )
             ConfigOption(
                 icon = SmartListIdentity.UPCOMING.icon,
                 iconTint = SmartListIdentity.UPCOMING.color(identity),
-                label = "Upcoming",
+                label = upcomingName,
                 selected = selectedConfig.viewType == WidgetViewType.UPCOMING,
                 onClick = {
-                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.UPCOMING, viewId = "", viewName = "Upcoming")
+                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.UPCOMING, viewId = "", viewName = upcomingName)
                 },
             )
             ConfigOption(
                 icon = SmartListIdentity.ANYTIME.icon,
                 iconTint = SmartListIdentity.ANYTIME.color(identity),
-                label = "Anytime",
+                label = anytimeName,
                 selected = selectedConfig.viewType == WidgetViewType.ANYTIME,
                 onClick = {
-                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.ANYTIME, viewId = "", viewName = "Anytime")
+                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.ANYTIME, viewId = "", viewName = anytimeName)
                 },
             )
 
             if (projects.isNotEmpty()) {
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                SectionLabel("Projects")
+                SectionLabel(stringResource(R.string.widget_config_projects))
                 projects.forEach { project ->
                     ConfigOption(
                         icon = Icons.Outlined.Folder,
@@ -233,7 +239,7 @@ private fun ConfigScreen(
 
             if (customLists.isNotEmpty()) {
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                SectionLabel("Custom Lists")
+                SectionLabel(stringResource(R.string.widget_config_custom_lists))
                 customLists.forEach { list ->
                     ConfigOption(
                         icon = Icons.AutoMirrored.Outlined.List,

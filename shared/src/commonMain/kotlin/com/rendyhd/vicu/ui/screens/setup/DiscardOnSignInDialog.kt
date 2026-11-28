@@ -5,6 +5,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.setup_discard_back
+import com.rendyhd.vicu.resources.setup_discard_confirm
+import com.rendyhd.vicu.resources.setup_discard_text
+import com.rendyhd.vicu.resources.setup_discard_title
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Shown when the credentials just verified belong to a different account than the one on this
@@ -19,24 +26,17 @@ internal fun DiscardOnSignInDialog(
 ) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("Discard unsynced changes?") },
+        title = { Text(stringResource(Res.string.setup_discard_title)) },
         text = {
-            Text(
-                "You are signing in to a different account than the one used on this device. " +
-                    "${changesLabel(prompt.unsyncedChanges)} made there never reached the server " +
-                    "and will be discarded.",
-            )
+            Text(pluralStringResource(Res.plurals.setup_discard_text, prompt.unsyncedChanges, prompt.unsyncedChanges))
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Discard and sign in", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(Res.string.setup_discard_confirm), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancel) { Text("Go back") }
+            TextButton(onClick = onCancel) { Text(stringResource(Res.string.setup_discard_back)) }
         },
     )
 }
-
-private fun changesLabel(count: Int): String =
-    if (count == 1) "One change" else "$count changes"

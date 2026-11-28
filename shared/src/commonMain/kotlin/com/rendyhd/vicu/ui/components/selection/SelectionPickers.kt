@@ -18,6 +18,21 @@ import com.rendyhd.vicu.ui.components.picker.LabelPickerDialog
 import com.rendyhd.vicu.ui.components.picker.PriorityPickerDialog
 import com.rendyhd.vicu.ui.components.picker.ProjectPickerDialog
 import com.rendyhd.vicu.ui.components.picker.WhenSheet
+import com.rendyhd.vicu.ui.components.picker.SubtaskParentPicker
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_close
+import com.rendyhd.vicu.resources.common_remove
+import com.rendyhd.vicu.resources.selection_complete_all
+import com.rendyhd.vicu.resources.selection_complete_message
+import com.rendyhd.vicu.resources.selection_complete_title
+import com.rendyhd.vicu.resources.selection_remove_many
+import com.rendyhd.vicu.resources.selection_remove_one
+import com.rendyhd.vicu.resources.selection_remove_parent_message
+import com.rendyhd.vicu.resources.selection_remove_parent_title
+import com.rendyhd.vicu.resources.selection_remove_title
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Dialog-based actions available from the multi-select overflow menu. */
 enum class SelectionAction {
@@ -27,6 +42,8 @@ enum class SelectionAction {
     APPLY_LABEL,
     REMOVE,
     ASSIGN,
+    /** "Make subtask of..." (cross-app semantics 24). */
+    MAKE_SUBTASK,
 }
 
 @Composable
@@ -47,15 +64,15 @@ fun SelectionPickers(
         val count = pendingCompletionCount ?: 0
         AlertDialog(
             onDismissRequest = selectionVm::dismissBulkComplete,
-            title = { Text("Complete tasks and subtasks?") },
+            title = { Text(stringResource(Res.string.selection_complete_title)) },
             text = {
-                Text("This will also complete $count unfinished ${if (count == 1) "subtask" else "subtasks"}.")
+                Text(pluralStringResource(Res.plurals.selection_complete_message, count, count))
             },
             confirmButton = {
-                TextButton(onClick = { confirm(); selectionVm.confirmBulkComplete() }) { Text("Complete all") }
+                TextButton(onClick = { confirm(); selectionVm.confirmBulkComplete() }) { Text(stringResource(Res.string.selection_complete_all)) }
             },
             dismissButton = {
-                TextButton(onClick = selectionVm::dismissBulkComplete) { Text("Cancel") }
+                TextButton(onClick = selectionVm::dismissBulkComplete) { Text(stringResource(Res.string.common_cancel)) }
             },
         )
         return
@@ -80,6 +97,21 @@ fun SelectionPickers(
                     },
                 )
             }
+        }
+
+        SelectionAction.MAKE_SUBTASK -> {
+            val ids by selectionVm.selectedIds.collectAsStateWithLifecycle()
+            // Kept while the picker is open: the selection ends once the tasks have gone.
+            val attaching = remember { ids.toList() }
+            SubtaskParentPicker(
+                attaching = attaching,
+                onPick = { parentId ->
+                    confirm()
+                    selectionVm.attachTo(attaching, parentId)
+                    onDismiss()
+                },
+                onDismiss = onDismiss,
+            )
         }
 
         SelectionAction.SCHEDULE -> WhenSheet(
@@ -127,18 +159,20 @@ fun SelectionPickers(
         SelectionAction.REMOVE -> AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                Text(if (selectedDescendantCount > 0) "Open parent task to remove" else "Remove selected tasks?")
+                Text(
+                    stringResource(
+                        if (selectedDescendantCount > 0) Res.string.selection_remove_parent_title else Res.string.selection_remove_title,
+                    ),
+                )
             },
             text = {
                 Text(
                     if (selectedDescendantCount > 0) {
-                        "The selection includes a parent task with $selectedDescendantCount nested " +
-                            "${if (selectedDescendantCount == 1) "subtask" else "subtasks"}. " +
-                            "Open the parent to choose whether to delete or keep them."
+                        pluralStringResource(Res.plurals.selection_remove_parent_message, selectedDescendantCount, selectedDescendantCount)
                     } else if (selectedCount == 1) {
-                        "This task will be permanently removed."
+                        stringResource(Res.string.selection_remove_one)
                     } else {
-                        "$selectedCount tasks will be permanently removed."
+                        pluralStringResource(Res.plurals.selection_remove_many, selectedCount, selectedCount)
                     },
                 )
             },
@@ -152,11 +186,11 @@ fun SelectionPickers(
                         onDismiss()
                     },
                 ) {
-                    Text(if (selectedDescendantCount > 0) "Close" else "Remove")
+                    Text(stringResource(if (selectedDescendantCount > 0) Res.string.common_close else Res.string.common_remove))
                 }
             },
             dismissButton = if (selectedDescendantCount == 0) {
-                { TextButton(onClick = onDismiss) { Text("Cancel") } }
+                { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) } }
             } else {
                 null
             },

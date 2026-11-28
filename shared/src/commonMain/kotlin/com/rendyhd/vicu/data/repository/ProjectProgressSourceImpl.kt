@@ -42,6 +42,8 @@ class ProjectProgressSourceImpl(
         return (total - hidden).coerceAtLeast(0)
     }
 
+    override suspend fun hiddenDoneCount(projectId: Long): Int = hiddenDone()[projectId] ?: 0
+
     /** The hidden done tasks this app knows of, per project; a task known twice counts once. */
     private suspend fun hiddenDone(): Map<Long, Int> {
         val projectOfTask = HashMap<Long, Long>()
@@ -51,6 +53,11 @@ class ProjectProgressSourceImpl(
         // A cold start has read no carrier yet: read the remembered ones once.
         for (spec in listOf(CarrierSpec.CUSTOM_LISTS, CarrierSpec.PREFS)) {
             authManager.knownId()?.let { carrierFinder.ensureKnown(spec, server, it) }
+            carrierFinder.knownProjects(spec, server).forEach { (id, project) -> projectOfTask[id] = project }
+        }
+        // Pro's carriers count once a Pro sync has read them here; nothing is read for this, so a
+        // device with Pro off asks for none of them.
+        for (spec in listOf(CarrierSpec.PRO, CarrierSpec.PRO_ARCHIVE)) {
             carrierFinder.knownProjects(spec, server).forEach { (id, project) -> projectOfTask[id] = project }
         }
 

@@ -1,5 +1,37 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_complete
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.nav_today
+import com.rendyhd.vicu.resources.task_delete_all
+import com.rendyhd.vicu.resources.task_delete_body
+import com.rendyhd.vicu.resources.task_delete_keep_subtasks
+import com.rendyhd.vicu.resources.task_delete_subtasks_body
+import com.rendyhd.vicu.resources.task_delete_title
+import com.rendyhd.vicu.resources.task_delete_title_subtasks
+import com.rendyhd.vicu.resources.task_swipe_description_choose_when
+import com.rendyhd.vicu.resources.task_swipe_description_complete
+import com.rendyhd.vicu.resources.task_swipe_description_delete
+import com.rendyhd.vicu.resources.task_swipe_description_due_today
+import com.rendyhd.vicu.resources.task_swipe_description_due_tomorrow
+import com.rendyhd.vicu.resources.task_swipe_description_move
+import com.rendyhd.vicu.resources.task_swipe_description_none
+import com.rendyhd.vicu.resources.task_swipe_description_urgent
+import com.rendyhd.vicu.resources.task_swipe_name_choose_when
+import com.rendyhd.vicu.resources.task_swipe_name_due_today
+import com.rendyhd.vicu.resources.task_swipe_name_due_tomorrow
+import com.rendyhd.vicu.resources.task_swipe_name_move
+import com.rendyhd.vicu.resources.task_swipe_name_none
+import com.rendyhd.vicu.resources.task_swipe_name_urgent
+import com.rendyhd.vicu.resources.task_swipe_word_move
+import com.rendyhd.vicu.resources.task_swipe_word_schedule
+import com.rendyhd.vicu.resources.task_swipe_word_tomorrow
+import com.rendyhd.vicu.resources.task_swipe_word_urgent
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Block
@@ -23,41 +55,42 @@ import com.rendyhd.vicu.ui.theme.VicuColorRole
 /** How a swipe action is named and drawn: in Settings, Gestures and behind a row being swiped. */
 internal object SwipeActions {
     /** The choice in Settings. */
-    fun name(action: SwipeAction): String = when (action) {
-        SwipeAction.COMPLETE -> "Complete"
-        SwipeAction.CHOOSE_WHEN -> "Choose when"
-        SwipeAction.DUE_TODAY -> "Due today"
-        SwipeAction.DUE_TOMORROW -> "Due tomorrow"
-        SwipeAction.URGENT -> "Mark urgent"
-        SwipeAction.MOVE -> "Move to project"
-        SwipeAction.DELETE -> "Delete"
-        SwipeAction.NONE -> "Nothing"
+    fun name(action: SwipeAction): UiText = when (action) {
+        SwipeAction.COMPLETE -> UiText.Res(Res.string.common_complete)
+        SwipeAction.CHOOSE_WHEN -> UiText.Res(Res.string.task_swipe_name_choose_when)
+        SwipeAction.DUE_TODAY -> UiText.Res(Res.string.task_swipe_name_due_today)
+        SwipeAction.DUE_TOMORROW -> UiText.Res(Res.string.task_swipe_name_due_tomorrow)
+        SwipeAction.URGENT -> UiText.Res(Res.string.task_swipe_name_urgent)
+        SwipeAction.MOVE -> UiText.Res(Res.string.task_swipe_name_move)
+        SwipeAction.DELETE -> UiText.Res(Res.string.common_delete)
+        SwipeAction.NONE -> UiText.Res(Res.string.task_swipe_name_none)
     }
 
     /** The word beside the icon behind the row. */
-    fun word(action: SwipeAction): String = when (action) {
-        SwipeAction.COMPLETE -> "Complete"
-        SwipeAction.CHOOSE_WHEN -> "Schedule"
-        SwipeAction.DUE_TODAY -> "Today"
-        SwipeAction.DUE_TOMORROW -> "Tomorrow"
-        SwipeAction.URGENT -> "Urgent"
-        SwipeAction.MOVE -> "Move"
-        SwipeAction.DELETE -> "Delete"
-        SwipeAction.NONE -> ""
+    fun word(action: SwipeAction): UiText = when (action) {
+        SwipeAction.COMPLETE -> UiText.Res(Res.string.common_complete)
+        SwipeAction.CHOOSE_WHEN -> UiText.Res(Res.string.task_swipe_word_schedule)
+        SwipeAction.DUE_TODAY -> UiText.Res(Res.string.nav_today)
+        SwipeAction.DUE_TOMORROW -> UiText.Res(Res.string.task_swipe_word_tomorrow)
+        SwipeAction.URGENT -> UiText.Res(Res.string.task_swipe_word_urgent)
+        SwipeAction.MOVE -> UiText.Res(Res.string.task_swipe_word_move)
+        SwipeAction.DELETE -> UiText.Res(Res.string.common_delete)
+        SwipeAction.NONE -> UiText.Raw("")
     }
 
     /** What the swipe does, as the Gestures tab says it. */
-    fun description(action: SwipeAction): String = when (action) {
-        SwipeAction.COMPLETE -> "Complete the task"
-        SwipeAction.CHOOSE_WHEN -> "Open the When sheet to choose a day and time"
-        SwipeAction.DUE_TODAY -> "Make the task due today"
-        SwipeAction.DUE_TOMORROW -> "Make the task due tomorrow"
-        SwipeAction.URGENT -> "Mark the task urgent (priority 4)"
-        SwipeAction.MOVE -> "Choose a project to move the task to"
-        SwipeAction.DELETE ->
-            "Delete the task. Asks first while Confirm before deleting is on, and always for a task with subtasks"
-        SwipeAction.NONE -> "Nothing: the row stays put"
-    }
+    fun description(action: SwipeAction): UiText = UiText.Res(
+        when (action) {
+            SwipeAction.COMPLETE -> Res.string.task_swipe_description_complete
+            SwipeAction.CHOOSE_WHEN -> Res.string.task_swipe_description_choose_when
+            SwipeAction.DUE_TODAY -> Res.string.task_swipe_description_due_today
+            SwipeAction.DUE_TOMORROW -> Res.string.task_swipe_description_due_tomorrow
+            SwipeAction.URGENT -> Res.string.task_swipe_description_urgent
+            SwipeAction.MOVE -> Res.string.task_swipe_description_move
+            SwipeAction.DELETE -> Res.string.task_swipe_description_delete
+            SwipeAction.NONE -> Res.string.task_swipe_description_none
+        },
+    )
 
     fun icon(action: SwipeAction): ImageVector = when (action) {
         SwipeAction.COMPLETE -> Icons.Outlined.Check
@@ -104,14 +137,13 @@ fun DeleteTaskDialog(
     val hasDescendants = descendantCount > 0
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (hasDescendants) "Delete task and subtasks?" else "Delete task?") },
+        title = { Text(stringResource(if (hasDescendants) Res.string.task_delete_title_subtasks else Res.string.task_delete_title)) },
         text = {
             Text(
                 if (hasDescendants) {
-                    "This task has $descendantCount ${if (descendantCount == 1) "subtask" else "subtasks"}. " +
-                        "Delete them too, or keep them as standalone tasks."
+                    pluralStringResource(Res.plurals.task_delete_subtasks_body, descendantCount, descendantCount)
                 } else {
-                    "This action cannot be undone."
+                    stringResource(Res.string.task_delete_body)
                 },
             )
         },
@@ -119,17 +151,17 @@ fun DeleteTaskDialog(
             Row {
                 if (hasDescendants) {
                     TextButton(onClick = { onDelete(false) }) {
-                        Text("Keep subtasks")
+                        Text(stringResource(Res.string.task_delete_keep_subtasks))
                     }
                 }
                 TextButton(onClick = { onDelete(true) }) {
-                    Text(if (hasDescendants) "Delete all" else "Delete", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(if (hasDescendants) Res.string.task_delete_all else Res.string.common_delete), color = MaterialTheme.colorScheme.error)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(Res.string.common_cancel))
             }
         },
     )

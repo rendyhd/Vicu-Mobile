@@ -50,6 +50,21 @@ import com.rendyhd.vicu.ui.screens.shared.ProjectActions
 import com.rendyhd.vicu.util.PRESET_COLORS
 import com.rendyhd.vicu.util.parseHexColor
 import org.koin.compose.koinInject
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_color
+import com.rendyhd.vicu.resources.common_create
+import com.rendyhd.vicu.resources.common_name
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.shared_project_create_title
+import com.rendyhd.vicu.resources.shared_project_edit_title
+import com.rendyhd.vicu.resources.shared_project_icon
+import com.rendyhd.vicu.resources.shared_project_icon_folder
+import com.rendyhd.vicu.resources.shared_project_icon_help
+import com.rendyhd.vicu.resources.shared_project_icon_none
+import com.rendyhd.vicu.resources.shared_project_parent
+import com.rendyhd.vicu.resources.shared_project_top_level
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Collects all descendant project ids of [rootId] with a visited guard, so pre-existing
@@ -110,22 +125,23 @@ fun ProjectEditDialog(
         }
     }
 
+    val topLevelLabel = stringResource(Res.string.shared_project_top_level)
     val parentLabel = if (parentId == 0L) {
-        "None (top-level)"
+        topLevelLabel
     } else {
-        availableParents.find { it.id == parentId }?.title ?: "None (top-level)"
+        availableParents.find { it.id == parentId }?.title ?: topLevelLabel
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isEdit) "Edit Project" else "Create Project") },
+        title = { Text(stringResource(if (isEdit) Res.string.shared_project_edit_title else Res.string.shared_project_create_title)) },
         text = {
             // The sharing section can make the dialog taller than the screen.
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Name") },
+                    label = { Text(stringResource(Res.string.common_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -140,7 +156,7 @@ fun ProjectEditDialog(
                         value = parentLabel,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Parent Project") },
+                        label = { Text(stringResource(Res.string.shared_project_parent)) },
                         trailingIcon = {
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = parentDropdownExpanded)
                         },
@@ -154,7 +170,7 @@ fun ProjectEditDialog(
                         onDismissRequest = { parentDropdownExpanded = false },
                     ) {
                         DropdownMenuItem(
-                            text = { Text("None (top-level)") },
+                            text = { Text(topLevelLabel) },
                             onClick = {
                                 parentId = 0L
                                 parentDropdownExpanded = false
@@ -175,7 +191,7 @@ fun ProjectEditDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Color",
+                    text = stringResource(Res.string.common_color),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -231,7 +247,7 @@ fun ProjectEditDialog(
                 if (project != null) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Icon",
+                        text = stringResource(Res.string.shared_project_icon),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -240,19 +256,19 @@ fun ProjectEditDialog(
                         FilterChip(
                             selected = showIcon,
                             onClick = { showIcon = true },
-                            label = { Text("Folder") },
+                            label = { Text(stringResource(Res.string.shared_project_icon_folder)) },
                             leadingIcon = { Icon(Icons.Outlined.Folder, contentDescription = null, modifier = Modifier.size(18.dp)) },
                             modifier = Modifier.semantics { role = Role.RadioButton },
                         )
                         FilterChip(
                             selected = !showIcon,
                             onClick = { showIcon = false },
-                            label = { Text("None") },
+                            label = { Text(stringResource(Res.string.shared_project_icon_none)) },
                             modifier = Modifier.semantics { role = Role.RadioButton },
                         )
                     }
                     Text(
-                        text = "With None the name starts where the icon would be, for a name that begins with an emoji.",
+                        text = stringResource(Res.string.shared_project_icon_help),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),
@@ -275,12 +291,12 @@ fun ProjectEditDialog(
                 },
                 enabled = name.isNotBlank(),
             ) {
-                Text(if (isEdit) "Save" else "Create")
+                Text(stringResource(if (isEdit) Res.string.common_save else Res.string.common_create))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(Res.string.common_cancel))
             }
         },
     )

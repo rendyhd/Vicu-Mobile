@@ -27,13 +27,21 @@ import com.rendyhd.vicu.util.AppDispatchers
 import org.koin.compose.koinInject
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_clear
+import com.rendyhd.vicu.resources.common_close
+import com.rendyhd.vicu.resources.common_copy
+import com.rendyhd.vicu.resources.settings_auth_log_copy_label
+import com.rendyhd.vicu.resources.settings_auth_log_title
+import com.rendyhd.vicu.resources.settings_background_activity
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AuthDebugLogDialog(onDismiss: () -> Unit) {
     val dispatchers: AppDispatchers = koinInject()
     LogTextDialog(
-        title = "Auth Debug Log",
-        copyLabel = "Auth debug log",
+        title = stringResource(Res.string.settings_auth_log_title),
+        copyLabel = stringResource(Res.string.settings_auth_log_copy_label),
         // The log is a file: read it off the main thread.
         read = { withContext(dispatchers.io) { AuthDebugLog.readLog() } },
         newestLast = true,
@@ -47,8 +55,8 @@ internal fun AuthDebugLogDialog(onDismiss: () -> Unit) {
 internal fun BackgroundActivityDialog(onDismiss: () -> Unit) {
     val hooks: PlatformSettingsHooks = koinInject()
     LogTextDialog(
-        title = "Background activity",
-        copyLabel = "Background activity",
+        title = stringResource(Res.string.settings_background_activity),
+        copyLabel = stringResource(Res.string.settings_background_activity),
         read = { hooks.readBackgroundActivityLog() },
         newestLast = false,
         onClear = null,
@@ -104,7 +112,7 @@ private fun LogTextDialog(
                     scope.launch { clipboard.copyPlainText(copyLabel, logText.orEmpty()) }
                 },
             ) {
-                Text("Copy")
+                Text(stringResource(Res.string.common_copy))
             }
         },
         dismissButton = {
@@ -114,11 +122,11 @@ private fun LogTextDialog(
                         onClear()
                         onDismiss()
                     }) {
-                        Text("Clear")
+                        Text(stringResource(Res.string.common_clear))
                     }
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("Close")
+                    Text(stringResource(Res.string.common_close))
                 }
             }
         },

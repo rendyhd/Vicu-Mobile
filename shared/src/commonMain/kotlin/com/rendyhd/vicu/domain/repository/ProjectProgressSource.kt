@@ -22,4 +22,10 @@ interface ProjectProgressSource {
      * sent changes to the server). A caller that remembers what it asked asks again when it moves.
      */
     fun invalidations(): Flow<Int> = flowOf(0)
+
+    /**
+     * How many done tasks of [projectId] are hidden tasks this app knows of (carriers, archive
+     * parts): in the server's count of the project's done tasks, but never rows of it.
+     */
+    suspend fun hiddenDoneCount(projectId: Long): Int = 0
 }

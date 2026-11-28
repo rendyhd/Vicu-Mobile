@@ -1,5 +1,24 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_edit
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.editor_attached
+import com.rendyhd.vicu.resources.editor_attachment_delete_failed
+import com.rendyhd.vicu.resources.editor_duplicate_failed
+import com.rendyhd.vicu.resources.editor_duplicated
+import com.rendyhd.vicu.resources.editor_duplicated_partial
+import com.rendyhd.vicu.resources.editor_label_add_failed
+import com.rendyhd.vicu.resources.editor_label_create_failed
+import com.rendyhd.vicu.resources.editor_save_failed
+import com.rendyhd.vicu.resources.editor_template_saved
+import com.rendyhd.vicu.resources.editor_template_too_long
+import com.rendyhd.vicu.resources.editor_title_kept_blank
+import com.rendyhd.vicu.resources.editor_title_kept_shortcuts
+import com.rendyhd.vicu.resources.editor_waiting_gone
+import com.rendyhd.vicu.resources.editor_waiting_removed
+import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.util.Logger
 import com.rendyhd.vicu.util.PlatformFiles
 import androidx.lifecycle.ViewModel
@@ -8,10 +27,14 @@ import com.rendyhd.vicu.data.local.BehaviorPrefsStore
 import com.rendyhd.vicu.data.local.NlpPrefsStore
 import com.rendyhd.vicu.data.local.TempIdGenerator
 import com.rendyhd.vicu.data.repository.Duplicated
+import com.rendyhd.vicu.data.repository.SubtaskAttacher
 import com.rendyhd.vicu.data.repository.TaskDuplicator
 import com.rendyhd.vicu.data.repository.SubtaskOrderPreferences
 import com.rendyhd.vicu.data.repository.TaskTemplateStore
+import com.rendyhd.vicu.data.repository.ProCapture
+import com.rendyhd.vicu.data.repository.ProCaptureSource
 import com.rendyhd.vicu.domain.model.Attachment
+import com.rendyhd.vicu.domain.model.UploadingFile
 import com.rendyhd.vicu.domain.model.WaitingUpload
 import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Project
@@ -55,10 +78,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.rendyhd.vicu.resources.refused_undo_duplicate
+import com.rendyhd.vicu.resources.refused_undo_move
+import com.rendyhd.vicu.resources.attachment_download_failed
 
 data class TaskDetailUiState(
     val requestedTaskId: Long = 0L,
@@ -68,8 +95,7 @@ data class TaskDetailUiState(
     val originalTask: Task? = null,
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
-    val error: String? = null,
-    val descriptionConflict: DescriptionConflict? = null,
+    val error: UiText? = null,
     val allProjects: List<Project> = emptyList(),
     val allLabels: List<Label> = emptyList(),
     val subtasks: List<Task> = emptyList(),
@@ -84,7 +110,10 @@ data class TaskDetailUiState(
     val isDeleted: Boolean = false,
     val inboxProjectId: Long = 0L,
     val isUploadingImage: Boolean = false,
-    val isUploadingAttachment: Boolean = false,
+    /** Files being sent to the server now, after the attachments, until the attachment they made is listed. */
+    val uploadingFiles: List<UploadingFile> = emptyList(),
+    /** "plan.pdf attached", for a screen reader, for a few seconds after an upload lands. */
+    val uploadNotice: UiText? = null,
     /** Attachments being deleted: hidden until the server answers, back again if it refuses. */
     val deletingAttachmentIds: Set<Long> = emptySet(),
     /** Attachments being downloaded to open or share. */
@@ -93,6 +122,8 @@ data class TaskDetailUiState(
     val parserConfig: ParserConfig = ParserConfig(),
     val suppressedTypes: Set<TokenType> = emptySet(),
     val manuallyEditedTypes: Set<TokenType> = emptySet(),
+    /** Pro's phrases and people (contract 5.5); off unless Pro is on here. */
+    val proCapture: ProCapture = ProCapture.OFF,
 )
 
 class TaskDetailViewModel(
@@ -110,6 +141,12 @@ class TaskDetailViewModel(
     private val taskDuplicator: TaskDuplicator? = null,
     private val templateStore: TaskTemplateStore? = null,
     private val subtaskOrders: SubtaskOrderPreferences? = null,
+    /** Pro's phrases while Pro is on; none in tests. */
+    private val proCaptureSource: ProCaptureSource? = null,
+    /** Work and Personal (contract 22.6): a new task gets the work label in Work mode when it would not be work; none in tests. */
+    private val workMode: WorkModeSource? = null,
+    /** "Make subtask of..." and "Remove from parent" (cross-app semantics 24); none in tests. */
+    private val subtaskAttacher: SubtaskAttacher? = null,
 ) : ViewModel() {
 
     companion object {
@@ -117,6 +154,9 @@ class TaskDetailViewModel(
 
         /** How long the editor must be idle before its changes are saved on their own. */
         internal const val AUTOSAVE_DELAY_MS = 1_000L
+
+        /** How long "plan.pdf attached" is there for a screen reader. */
+        internal const val UPLOAD_NOTICE_MS = 5_000L
     }
 
     private val _uiState = MutableStateFlow(TaskDetailUiState())
@@ -126,9 +166,22 @@ class TaskDetailViewModel(
      *  previously opened task's Room emissions can't overwrite the current task's state. */
     private val loadJobs = mutableListOf<Job>()
 
+    /** Uploads under way from this editor, of any task it showed (each knows its task). */
+    private val uploadsInFlight = MutableStateFlow<List<UploadingFile>>(emptyList())
+    private var uploadKeys = 0L
+
     /** Preserved link HTML stripped from description for display, re-appended on save. */
     private var preservedLinkHtml = ""
     private var preservedRoutineHtml = ""
+
+    /**
+     * The notes the editor's draft started from, as the server stored them (description format,
+     * "Notes changed in two places"). It follows the stored notes while the draft has no unsaved notes
+     * of its own, stays put while it has, and after a save is what the server answered with. A save
+     * hands it to the repository, which reads the task first and keeps both versions when the notes
+     * were changed on another device meanwhile.
+     */
+    private var notesBase: String? = null
 
     /** Raw token text retained when a parse-preview chip is dismissed. */
     private var suppressedRawTexts: Map<TokenType, List<String>> = emptyMap()
@@ -180,14 +233,31 @@ class TaskDetailViewModel(
                         parserConfig = newConfig,
                         parseResult = state.parseResult?.let {
                             state.task?.title?.takeIf(String::isNotBlank)?.let { title ->
-                                TaskParser.parse(title, newConfig)
+                                parseTitle(title, newConfig, state.proCapture)
                             }
                         },
                     )
                 }
             }
         }
+        proCaptureSource?.let { source ->
+            viewModelScope.launch {
+                source.capture.collect { pro ->
+                    _uiState.update { state ->
+                        state.copy(
+                            proCapture = pro,
+                            parseResult = state.parseResult?.let {
+                                state.task?.title?.takeIf(String::isNotBlank)?.let { title -> parseTitle(title, state.parserConfig, pro) }
+                            },
+                        )
+                    }
+                }
+            }
+        }
     }
+
+    private fun parseTitle(title: String, config: ParserConfig, pro: ProCapture): ParseResult =
+        TaskParser.parse(title, pro.config(config), people = pro.parserPeople, weekStart = dayClock.day.value.weekStart)
 
     fun loadTask(taskId: Long) {
         // Edits of the task being replaced are saved first. The request is captured now, before
@@ -208,6 +278,7 @@ class TaskDetailViewModel(
         // Reset state for the new task so stale data from the previous task doesn't persist
         preservedLinkHtml = ""
         preservedRoutineHtml = ""
+        notesBase = null
         suppressedRawTexts = emptyMap()
         _uiState.update {
             it.copy(
@@ -219,7 +290,6 @@ class TaskDetailViewModel(
                 isDeleted = false,
                 error = null,
                 showCompleteConfirmation = false,
-                descriptionConflict = null,
                 parseResult = null,
                 suppressedTypes = emptySet(),
                 manuallyEditedTypes = emptySet(),
@@ -275,13 +345,21 @@ class TaskDetailViewModel(
                         // server value, even when the visible description has a local draft.
                         preservedLinkHtml = split.linkHtml
                         preservedRoutineHtml = split.routineHtml
-                        val descriptionConflict = if (state.task == null || state.originalTask == null || ownSaveRunning) {
-                            null
-                        } else {
-                            detectDescriptionConflict(state.task, state.originalTask, incoming)
-                        }
                         val draft = draftToApply?.takeIf { state.task == null }
                         draftToApply = null
+                        // Notes changed on another device while the draft has unsaved notes are not
+                        // asked about: the draft keeps the notes it started from as its base, and the
+                        // save keeps both versions.
+                        val unsavedNotes = state.task != null && state.originalTask != null &&
+                            state.task.description != state.originalTask.description
+                        when {
+                            draft != null && draft.edited.description != draft.base.description ->
+                                notesBase = storedDescription(draft.base.description)
+                            state.task == null || state.originalTask == null -> notesBase = task.description
+                            // The save in flight sets it from the server's answer.
+                            ownSaveRunning -> Unit
+                            !unsavedNotes -> notesBase = task.description
+                        }
                         val merged = if (state.task == null || state.originalTask == null) {
                             draft?.let { applyDraft(it, incoming) } ?: incoming
                         } else {
@@ -294,9 +372,8 @@ class TaskDetailViewModel(
                             subtasks = if (subtaskDragging) state.subtasks else subtasks,
                             relations = relations,
                             isLoading = false,
-                            descriptionConflict = descriptionConflict ?: state.descriptionConflict,
                             parseResult = if (draft != null) {
-                                merged.title.takeIf(String::isNotBlank)?.let { TaskParser.parse(it, state.parserConfig) }
+                                merged.title.takeIf(String::isNotBlank)?.let { parseTitle(it, state.parserConfig, state.proCapture) }
                             } else {
                                 state.parseResult
                             },
@@ -316,8 +393,14 @@ class TaskDetailViewModel(
 
     private fun collectAttachments(taskId: Long) {
         loadJobs += viewModelScope.launch {
-            attachmentRepository.getByTaskId(taskId).collect { attachments ->
-                _uiState.update { it.copy(attachments = attachments) }
+            combine(attachmentRepository.getByTaskId(taskId), uploadsInFlight) { attachments, flights ->
+                attachments to flights.filter { it.taskId == taskId }
+            }.collect { (attachments, flights) ->
+                // An upload's row goes once its attachment is listed, so the file stays in one place.
+                val shown = flights.filter { it.attachmentId == null && !it.landedIn(attachments) }
+                _uiState.update { it.copy(attachments = attachments, uploadingFiles = shown) }
+                val done = flights.filter { it.attachmentId != null && it.landedIn(attachments) }.map { it.key }.toSet()
+                if (done.isNotEmpty()) uploadsInFlight.update { list -> list.filterNot { it.key in done } }
             }
         }
         loadJobs += viewModelScope.launch {
@@ -366,7 +449,7 @@ class TaskDetailViewModel(
             val config = state.parserConfig.copy(suppressTypes = activeSuppressed)
             state.copy(
                 task = state.task?.copy(title = title),
-                parseResult = title.takeIf(String::isNotBlank)?.let { TaskParser.parse(it, config) },
+                parseResult = title.takeIf(String::isNotBlank)?.let { parseTitle(it, config, state.proCapture) },
                 suppressedTypes = activeSuppressed,
                 parserConfig = config,
             )
@@ -384,7 +467,7 @@ class TaskDetailViewModel(
             val config = state.parserConfig.copy(suppressTypes = newSuppressed)
             state.copy(
                 parseResult = state.task?.title?.takeIf(String::isNotBlank)?.let {
-                    TaskParser.parse(it, config)
+                    parseTitle(it, config, state.proCapture)
                 },
                 suppressedTypes = newSuppressed,
                 parserConfig = config,
@@ -395,29 +478,6 @@ class TaskDetailViewModel(
     fun updateDescription(description: String) {
         _uiState.update { it.copy(task = it.task?.copy(description = description)) }
         scheduleAutosave()
-    }
-
-    fun keepLocalDescription() {
-        _uiState.update { it.copy(descriptionConflict = null, error = null) }
-        scheduleAutosave()
-    }
-
-    fun useRemoteDescription() {
-        _uiState.update { state ->
-            val conflict = state.descriptionConflict ?: return@update state
-            state.copy(
-                task = state.task?.copy(description = conflict.remoteDescription),
-                descriptionConflict = null,
-                error = null,
-            )
-        }
-        scheduleAutosave()
-    }
-
-    fun requireDescriptionConflictResolution() {
-        _uiState.update {
-            it.copy(error = "Choose which description to keep before closing this task.")
-        }
     }
 
     fun setDueDate(dueDate: String) {
@@ -438,7 +498,7 @@ class TaskDetailViewModel(
     fun moveDue(choice: WhenQuickChoice) {
         val task = _uiState.value.task ?: return
         setDueDate(movedDue(task.dueDate, choice.date, dayClock.day.value.zone))
-        appMessages.post(quickMoveMessage(choice), "Undo") { restoreDue(task) }
+        appMessages.post(quickMoveMessage(choice), UiText.Res(Res.string.common_undo)) { restoreDue(task) }
     }
 
     /** Back to [before]: its due date and the block, which followed the due date (contract 16.3). */
@@ -458,7 +518,7 @@ class TaskDetailViewModel(
         }
         viewModelScope.launch {
             val stored = taskRepository.getById(before.id).first() ?: return@launch
-            appMessages.postIfRefused(taskRepository.update(stored.restored()), "undo the move")
+            appMessages.postIfRefused(taskRepository.update(stored.restored()), Res.string.refused_undo_move)
         }
     }
 
@@ -479,6 +539,29 @@ class TaskDetailViewModel(
                 manuallyEditedTypes = it.manuallyEditedTypes + TokenType.PRIORITY,
             )
         }
+        scheduleAutosave()
+    }
+
+    /**
+     * Pro's start date (contract 21.3): that day's local midnight, or none. Only offered while the
+     * task has no time block, which holds the start itself.
+     */
+    fun setStartDate(day: kotlinx.datetime.LocalDate?) {
+        val zone = dayClock.day.value.zone
+        _uiState.update { state ->
+            state.copy(
+                task = state.task?.copy(
+                    startDate = day?.let { com.rendyhd.vicu.util.pro.StartDates.dateOnlyStart(it, zone).toString() }
+                        ?: Constants.NULL_DATE_STRING,
+                ),
+            )
+        }
+        scheduleAutosave()
+    }
+
+    /** Pro's flag (contract 21.4): `is_favorite`, written as its own change of the task. */
+    fun setFlag(flagged: Boolean) {
+        _uiState.update { it.copy(task = it.task?.copy(isFavorite = flagged)) }
         scheduleAutosave()
     }
 
@@ -522,10 +605,10 @@ class TaskDetailViewModel(
             when (val result = labelRepository.addToTask(current.id, labelId)) {
                 is NetworkResult.Error -> _uiState.update { st ->
                     // Roll back the optimistic add and surface the failure.
-                    val t = st.task ?: return@update st.copy(error = result.message)
+                    val t = st.task ?: return@update st.copy(error = result.shown)
                     st.copy(
                         task = t.copy(labels = t.labels.filterNot { it.id == labelId }),
-                        error = result.message,
+                        error = result.shown,
                     )
                 }
                 else -> {}
@@ -545,9 +628,9 @@ class TaskDetailViewModel(
             when (val result = labelRepository.removeFromTask(current.id, labelId)) {
                 is NetworkResult.Error -> _uiState.update { st ->
                     // Roll back the optimistic remove and surface the failure.
-                    val t = st.task ?: return@update st.copy(error = result.message)
+                    val t = st.task ?: return@update st.copy(error = result.shown)
                     val restored = if (t.labels.none { it.id == labelId }) t.labels + removed else t.labels
-                    st.copy(task = t.copy(labels = restored), error = result.message)
+                    st.copy(task = t.copy(labels = restored), error = result.shown)
                 }
                 else -> {}
             }
@@ -562,7 +645,7 @@ class TaskDetailViewModel(
                 is NetworkResult.Success -> {
                     labelRepository.addToTask(task.id, result.data.id)
                 }
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> {}
             }
         }
@@ -600,9 +683,9 @@ class TaskDetailViewModel(
                 id = 0,
                 title = title,
                 projectId = task.projectId,
-            )
+            ).let { workMode?.forNewTask(it) ?: it }
             when (val result = taskRepository.createSubtask(task.id, subtask)) {
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> {}
             }
         }
@@ -612,7 +695,7 @@ class TaskDetailViewModel(
         val task = _uiState.value.task ?: return
         viewModelScope.launch {
             when (val result = taskRepository.createRelation(task.id, otherTaskId, relationKind)) {
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> {}
             }
         }
@@ -622,10 +705,25 @@ class TaskDetailViewModel(
         val task = _uiState.value.task ?: return
         viewModelScope.launch {
             when (val result = taskRepository.deleteRelation(task.id, relationKind, otherTaskId)) {
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> {}
             }
         }
+    }
+
+    /** Whether the editor offers "Make subtask of..." and "Remove from parent". */
+    val canAttachSubtask: Boolean get() = subtaskAttacher != null
+
+    /** Puts the open task under [parentId] (cross-app semantics 24.1); the snackbar says so, with Undo. */
+    fun attachTo(parentId: Long) {
+        val task = _uiState.value.task ?: return
+        subtaskAttacher?.attachInBackground(listOf(task.id), parentId)
+    }
+
+    /** "Remove from parent" (24.4): the open task leaves [parentId] and stays where it is. */
+    fun removeFromParent(parentId: Long) {
+        val task = _uiState.value.task ?: return
+        subtaskAttacher?.detachInBackground(task.id, parentId)
     }
 
     fun setRelationSearchQuery(q: String) {
@@ -673,7 +771,7 @@ class TaskDetailViewModel(
             val result = taskRepository.setDone(task.id, target)
             if (result is NetworkResult.Error) {
                 if (generation == loadGeneration) setEditorDone(!target)
-                _uiState.update { it.copy(error = result.message) }
+                _uiState.update { it.copy(error = result.shown) }
             }
         }
     }
@@ -720,7 +818,7 @@ class TaskDetailViewModel(
         }
         viewModelScope.launch {
             when (val result = taskRepository.toggleSubtaskDone(parentId, subtask)) {
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> {}
             }
         }
@@ -728,16 +826,41 @@ class TaskDetailViewModel(
 
     fun uploadAttachment(uriString: String) {
         val task = _uiState.value.task ?: return
+        val key = ++uploadKeys
         viewModelScope.launch {
-            _uiState.update { it.copy(isUploadingAttachment = true) }
-            val result = attachmentRepository.attachPicked(task.id, uriString)
-            _uiState.update { it.copy(isUploadingAttachment = false) }
+            val result = try {
+                attachmentRepository.attachPicked(task.id, uriString) { fileName, size ->
+                    val known = _uiState.value.attachments.mapTo(HashSet()) { it.id }
+                    uploadsInFlight.update { it + UploadingFile(key, task.id, fileName, size, uriString, known) }
+                }.also { if (it is AttachResult.Uploaded) landed(key, it.attachment.id) }
+            } finally {
+                // A finished upload stays (hidden) until its attachment is listed; anything else goes now.
+                uploadsInFlight.update { list -> list.filterNot { it.key == key && it.attachmentId == null } }
+            }
             // Posted to the app-wide snackbar: the editor may have been closed by now.
             when (result) {
                 is AttachResult.Refused -> appMessages.post(result.message)
                 is AttachResult.Queued -> appMessages.post(WaitingUploadText.queued(result.fileName))
-                is AttachResult.Uploaded -> Unit
+                is AttachResult.Uploaded -> announceAttached(result.attachment.fileName)
             }
+        }
+    }
+
+    /**
+     * Notes the attachment an upload made; the collector keeps the upload's row out of sight from
+     * now on and lets it go once the attachment is listed.
+     */
+    private fun landed(key: Long, attachmentId: Long) {
+        uploadsInFlight.update { list -> list.map { if (it.key == key) it.copy(attachmentId = attachmentId) else it } }
+    }
+
+    /** Tells a screen reader that [fileName] is attached, for a few seconds. */
+    private fun announceAttached(fileName: String) {
+        val notice = UiText.Res(Res.string.editor_attached, fileName)
+        _uiState.update { it.copy(uploadNotice = notice) }
+        viewModelScope.launch {
+            delay(UPLOAD_NOTICE_MS)
+            _uiState.update { if (it.uploadNotice == notice) it.copy(uploadNotice = null) else it }
         }
     }
 
@@ -745,10 +868,10 @@ class TaskDetailViewModel(
     fun removeWaitingUpload(id: Long) {
         viewModelScope.launch {
             val removed = attachmentRepository.removeWaiting(id) ?: return@launch
-            appMessages.post("Removed ${removed.fileName}", "Undo") {
+            appMessages.post(UiText.Res(Res.string.editor_waiting_removed, removed.fileName), UiText.Res(Res.string.common_undo)) {
                 viewModelScope.launch {
                     if (!attachmentRepository.restoreWaiting(removed)) {
-                        appMessages.post("Could not bring back ${removed.fileName}: its copy is gone")
+                        appMessages.post(UiText.Res(Res.string.editor_waiting_gone, removed.fileName))
                     }
                 }
             }
@@ -805,7 +928,7 @@ class TaskDetailViewModel(
             val result = attachmentRepository.delete(task.id, attachmentId)
             _uiState.update { it.copy(deletingAttachmentIds = it.deletingAttachmentIds - attachmentId) }
             if (result is NetworkResult.Error) {
-                appMessages.post("Could not delete the attachment: ${result.message}")
+                appMessages.post(UiText.Res(Res.string.editor_attachment_delete_failed, result.message))
             }
         }
     }
@@ -816,19 +939,19 @@ class TaskDetailViewModel(
     }
 
     /** Downloads the attachment to the app cache and offers it to other apps. */
-    fun shareAttachment(attachment: Attachment, report: ((String) -> Unit)? = null) {
+    fun shareAttachment(attachment: Attachment, report: ((UiText) -> Unit)? = null) {
         withCachedAttachment(attachment, report) { path -> platformFiles.shareFile(path, attachment.mimeType) }
     }
 
     /** Downloads the attachment and saves a copy where the user keeps files (Downloads; Files on iOS). */
-    fun saveAttachment(attachment: Attachment, report: ((String) -> Unit)? = null) {
+    fun saveAttachment(attachment: Attachment, report: ((UiText) -> Unit)? = null) {
         withCachedAttachment(attachment, report) { path -> platformFiles.saveFile(path, attachment.fileName, attachment.mimeType) }
     }
 
     /** What there is to say goes to [report] when given (the image viewer covers the snackbar). */
     private fun withCachedAttachment(
         attachment: Attachment,
-        report: ((String) -> Unit)? = null,
+        report: ((UiText) -> Unit)? = null,
         present: suspend (String) -> String?,
     ) {
         if (attachment.id in _uiState.value.downloadingAttachmentIds) return
@@ -837,8 +960,8 @@ class TaskDetailViewModel(
             val result = attachmentRepository.downloadToCache(attachment)
             _uiState.update { it.copy(downloadingAttachmentIds = it.downloadingAttachmentIds - attachment.id) }
             val message = when (result) {
-                is NetworkResult.Success -> present(result.data)
-                is NetworkResult.Error -> "Could not download \"${attachment.fileName}\": ${result.message}"
+                is NetworkResult.Success -> present(result.data)?.let(UiText::Raw)
+                is NetworkResult.Error -> UiText.Res(Res.string.attachment_download_failed, attachment.fileName, result.shown)
                 else -> null
             } ?: return@launch
             if (report != null) report(message) else appMessages.post(message)
@@ -881,11 +1004,11 @@ class TaskDetailViewModel(
                     val copy = result.data
                     loadTask(copy.copy.id)
                     appMessages.post(
-                        if (copy.complete) "Duplicated. This is the copy." else "Duplicated, but some labels, people or subtasks could not be copied",
-                        "Undo",
+                        UiText.Res(if (copy.complete) Res.string.editor_duplicated else Res.string.editor_duplicated_partial),
+                        UiText.Res(Res.string.common_undo),
                     ) { undoDuplicate(copy, source.id) }
                 }
-                is NetworkResult.Error -> appMessages.post("Could not duplicate the task: ${result.message}")
+                is NetworkResult.Error -> appMessages.post(UiText.Res(Res.string.editor_duplicate_failed, result.message))
                 is NetworkResult.Loading -> Unit
             }
         }
@@ -898,7 +1021,7 @@ class TaskDetailViewModel(
     private fun undoDuplicate(copy: Duplicated, originalId: Long) {
         val duplicator = taskDuplicator ?: return
         if (_uiState.value.task?.id == copy.copy.id) loadTask(originalId)
-        viewModelScope.launch { appMessages.postIfRefused(duplicator.remove(listOf(copy)), "undo the duplicate") }
+        viewModelScope.launch { appMessages.postIfRefused(duplicator.remove(listOf(copy)), Res.string.refused_undo_duplicate) }
     }
 
     /**
@@ -914,9 +1037,9 @@ class TaskDetailViewModel(
             val source = taskRepository.getByIds(setOf(id)).firstOrNull() ?: _uiState.value.task ?: return@launch
             val template = store.saveFrom(source)
             if (template == null) {
-                appMessages.post("This task is too long to save as a template")
+                appMessages.post(UiText.Res(Res.string.editor_template_too_long))
             } else {
-                appMessages.post("Saved as a template", actionLabel = "Edit") { onEdit(template.id) }
+                appMessages.post(UiText.Res(Res.string.editor_template_saved), UiText.Res(Res.string.common_edit)) { onEdit(template.id) }
             }
         }
     }
@@ -993,7 +1116,7 @@ class TaskDetailViewModel(
                 is NetworkResult.Success -> _uiState.update { it.copy(isDeleted = true) }
                 is NetworkResult.Error -> {
                     discardEdits = false
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -1031,6 +1154,8 @@ class TaskDetailViewModel(
         val parsedLabelNames: List<String>,
         val allLabels: List<Label>,
         val movedProject: Boolean,
+        /** The notes the draft started from, as stored; see [notesBase]. */
+        val notesBase: String?,
     )
 
     private class ShortcutOutcome(val result: TaskEditShortcutResult, val hasTokens: Boolean)
@@ -1047,6 +1172,7 @@ class TaskDetailViewModel(
                 projects = state.allProjects,
                 zone = dayClock.day.value.zone,
                 manuallyEditedTypes = state.manuallyEditedTypes,
+                pro = state.proCapture,
             ),
             hasTokens = state.parseResult.tokens.isNotEmpty(),
         )
@@ -1078,12 +1204,6 @@ class TaskDetailViewModel(
         if (discardEdits) return null
         val state = _uiState.value
         if (state.isDeleted) return null
-        if (state.descriptionConflict != null) {
-            // The draft stays in the editor (and in the saved instance state) until the user
-            // picks a version; only a closing screen says so.
-            if (final) requireDescriptionConflictResolution()
-            return null
-        }
         val edited = state.task ?: return null
         val original = state.originalTask ?: return null
 
@@ -1091,7 +1211,7 @@ class TaskDetailViewModel(
 
         var task = shortcuts.result.task
         var labelNames = shortcuts.result.labelNames
-        var keptTitleMessage: String? = null
+        var keptTitleMessage: UiText? = null
         if (shortcuts.hasTokens && !final) {
             // The title is probably still being typed: a half-typed "#proj" or "@lab" must not
             // create anything. Everything else is saved now, the title and its shortcuts wait
@@ -1105,9 +1225,9 @@ class TaskDetailViewModel(
             labelNames = emptyList()
             if (final) {
                 keptTitleMessage = if (edited.title.isBlank()) {
-                    "A task needs a title, so the previous title was kept."
+                    UiText.Res(Res.string.editor_title_kept_blank)
                 } else {
-                    "A title cannot be only a date, priority, project or label, so the previous title was kept."
+                    UiText.Res(Res.string.editor_title_kept_shortcuts)
                 }
             }
         }
@@ -1125,14 +1245,7 @@ class TaskDetailViewModel(
         // Re-append preserved link HTML before saving. task.description already
         // contains the rich-text HTML body + [[image:N]] tokens; link metadata
         // is stored separately and stitched back here.
-        val (bodyHtml, imageRefs) = ImageTokens.parseValue(task.description)
-        val fullDescription = DescriptionHtml.merge(
-            bodyHtml,
-            imageRefs,
-            preservedLinkHtml,
-            preservedRoutineHtml,
-        )
-        val toSave = task.copy(description = fullDescription)
+        val toSave = task.copy(description = storedDescription(task.description))
         // The same content is already on its way (a stop save right after an autosave, or
         // leaving the screen while one runs): do not send it twice.
         if ((savesInFlight[toSave.id] ?: 0) > 0 && inFlightPayload[toSave.id] == toSave && parsedLabelNames.isEmpty()) {
@@ -1147,7 +1260,14 @@ class TaskDetailViewModel(
             parsedLabelNames = parsedLabelNames,
             allLabels = state.allLabels,
             movedProject = task.projectId != original.projectId,
+            notesBase = notesBase,
         )
+    }
+
+    /** The editor's notes ([display]: the body and its image tokens) as stored, with the link and routine HTML put back. */
+    private fun storedDescription(display: String): String {
+        val (bodyHtml, imageRefs) = ImageTokens.parseValue(display)
+        return DescriptionHtml.merge(bodyHtml, imageRefs, preservedLinkHtml, preservedRoutineHtml)
     }
 
     private fun launchSave(request: SaveRequest) {
@@ -1177,7 +1297,7 @@ class TaskDetailViewModel(
         val taskToSave = request.toSave
         // Send the COMPLETE edited task: the repository diffs it against the cached row and sends
         // only what changed.
-        when (val result = taskRepository.update(taskToSave)) {
+        when (val result = taskRepository.updateWithNotesBase(taskToSave, request.notesBase)) {
             is NetworkResult.Success -> {
                 if (request.movedProject) {
                     // Vikunja does not move subtasks with their parent: move the whole subtree.
@@ -1191,6 +1311,8 @@ class TaskDetailViewModel(
                 val displayed = result.data.copy(description = displayDesc)
                 // Only touch the editor if it still shows the task this save was for.
                 if (request.generation == loadGeneration) {
+                    // After a send the base is what the server answered with.
+                    notesBase = result.data.description
                     preservedLinkHtml = split.linkHtml
                     preservedRoutineHtml = split.routineHtml
                     val editedSince = _uiState.value.task?.let {
@@ -1212,7 +1334,7 @@ class TaskDetailViewModel(
                             is NetworkResult.Success -> createResult.data.id
                             is NetworkResult.Error -> {
                                 Logger.w(TAG, "Auto-create label '$labelName' failed: ${createResult.message}")
-                                appMessages.post("Could not create label \"$labelName\": ${createResult.message}")
+                                appMessages.post(UiText.Res(Res.string.editor_label_create_failed, labelName, createResult.message))
                                 null
                             }
                             is NetworkResult.Loading -> null
@@ -1221,7 +1343,7 @@ class TaskDetailViewModel(
                     if (labelId != null) {
                         when (val addResult = labelRepository.addToTask(displayed.id, labelId)) {
                             is NetworkResult.Error ->
-                                appMessages.post("Could not add label \"$labelName\": ${addResult.message}")
+                                appMessages.post(UiText.Res(Res.string.editor_label_add_failed, labelName, addResult.message))
                             else -> {}
                         }
                     }
@@ -1231,7 +1353,7 @@ class TaskDetailViewModel(
                 // The editor may be closed by now, so this goes to the app-level message channel.
                 // The editor still holds the edits (the baseline did not move while the save ran), so
                 // the next edit, the stop save or the closing save tries again.
-                appMessages.post("Could not save \"${request.base.title}\": ${result.message}")
+                appMessages.post(UiText.Res(Res.string.editor_save_failed, request.base.title, result.message))
             }
             else -> {}
         }
@@ -1254,7 +1376,7 @@ class TaskDetailViewModel(
             reconcileTaskEditor(current, request.snapshot, displayed)
         }
         return if (editedSince) {
-            state.copy(task = merged, originalTask = displayed, descriptionConflict = null)
+            state.copy(task = merged, originalTask = displayed)
         } else {
             state.copy(
                 task = merged,
@@ -1262,7 +1384,6 @@ class TaskDetailViewModel(
                 parseResult = null,
                 suppressedTypes = emptySet(),
                 manuallyEditedTypes = emptySet(),
-                descriptionConflict = null,
                 parserConfig = state.parserConfig.copy(suppressTypes = emptySet()),
             )
         }

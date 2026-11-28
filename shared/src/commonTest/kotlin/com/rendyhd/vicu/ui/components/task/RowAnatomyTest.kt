@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.task_row_progress
 import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.ui.components.section.ProjectMeta
 import com.rendyhd.vicu.util.DateContext
@@ -61,7 +64,7 @@ class RowAnatomyTest {
 
     @Test
     fun `the subtask count reads as one of three`() {
-        assertEquals("1 of 3", subtaskProgressLabel(1, 3))
+        assertEquals(UiText.Res(Res.string.task_row_progress, 1, 3), subtaskProgressLabel(1, 3))
     }
 
     @Test

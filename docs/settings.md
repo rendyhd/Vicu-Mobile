@@ -47,6 +47,15 @@ Branch `feat/shared-routines` (design `docs/shared-routines.md`, contract sectio
 
 Contract section 13; design-system section 5 for the header.
 
+- **Week starts on** (`week_start`, contract section 2.1, `WeekStartPreferences`; Settings, General,
+  Preferences) is a synced preference of the account: Monday (the default, written as null), Sunday
+  or Saturday. The desktop has the same setting under Settings, Preferences.
+- **When choices** (contract section 22, `WhenChoicesPreferences`; Settings, Input, When choices, and
+  Edit choices in the quick-add When tray) are three synced preferences of the account: the times of
+  day (`when.times`, up to five named times; the quick-add parser reads their names, section 5.6),
+  the day choices in their order (`when.days`, up to six) and the Move by steps (`when.move_by`, up
+  to four). `null` is the default on every device; Reset to defaults writes `null` to all three. The
+  desktop has the same under Settings, General, When choices.
 - **Task templates** (`template.<id>`, contract section 18, `TaskTemplateStore`) and **the order of a
   task's subtasks** (`subtask_order.<taskId>`, section 19, `SubtaskOrderPreferences`) are synced
   preferences of the account: on every device of that person, never shared with others.
@@ -85,12 +94,55 @@ Contract section 16, and 11.3 for the two synced keys. Plan my day is section 14
   timeline (`planner_show_routines`, on), whether Today opens on Day (`planner_today_day_view`, off)
   and the drawer's last list (`planner_source`). The last list can name a project; it stays through a
   sign-out, and a project the account does not have reads as the first list.
+- **Events and calendars** (contract section 20, `docs/planner.md`): your own Events are synced
+  preferences of the account (`event.<id>`, written through `PlanCalendars`); an imported calendar
+  file (20.10, the gear's Import calendar file) only adds such Events, in one change, and keeps
+  nothing of the file. The phone's calendars are per device: the permission (Android READ_CALENDAR,
+  iOS EventKit full access; asked when Calendars is opened in the Plan gear) and each calendar's
+  choices (shown, colour, counts as busy, Busy only) in `CalendarPrefsStore` (`calendar_prefs`), keyed
+  by the provider's or EventKit's calendar id, which differs per device. No event is stored: they are
+  read from the calendar provider or EventKit while Plan is shown.
 - **The evening nudge** is per device too: `planner_nudge` in `BehaviorPrefsStore`, the time as `HH:mm`,
   null while it is off. It is set in Settings, General, Plan, in the gear on Plan and on the last step of
   Plan my day, and it keeps quiet while the planner is off. Plan my day has no setting of its own: its
   suggestions use Ask's provider, model and agreement, and its choices last while the session is open.
 - A time block itself is the task's own `start_date` and `end_date`: it shows on every device,
   whether the planner is on there or not.
+
+## Changes with Pro
+
+Contract section 21; plan `docs/superpowers/plans/2026-11-11-vicu-pro.md` in the desktop repo,
+section 9.1. Pro only adds: with it off (the default) nothing below is read, written or shown.
+
+- **Per device**, in `BehaviorPrefsStore`, never synced, kept through a sign-out (the desktop's
+  `config.json` keys of the same names): the switch `pro_enabled` (off; turning it off writes nothing
+  else), `pro_layers` (JSON, a layer not stored is on; layers a newer version stored are kept),
+  `pro_list_views` (Available, Remaining or All per list key), `pro_focus` (categories and projects),
+  `pro_assistant`, `pro_verdict_snooze` ("Ask me tomorrow" per promise), `pro_onboarding_seen` and
+  `pro_followup_dismissed` ("Dismiss for today" per follow-up line: the line's key and the day it
+  shows again; pruned on every write).
+  `BehaviorPrefs.isProEnabled(layer)` is the one check; this app has no standalone mode.
+- **Synced preferences** of the account (contract 11.3), written only from Pro screens through
+  `ProPreferences`: `pro.area`, `project_mode.<id>`, `project_status.<id>`, `label_status.<id>`,
+  `label_kind.<id>` and `repeat_rule.<taskId>`. `SyncedPrefKeys.isWritableProValue` refuses values
+  the registry does not allow; null resets a key on every device. Every version keeps them.
+- **The Pro ledger** (contract 21.7): a hidden carrier `vicu-pro:v1` per account with archive parts
+  `vicu-pro-archive:v1` per quarter, synced by `ProLedgerRepository` only while Pro is on. Its local
+  copy is a new account-specific store, `ProLedgerStore` (`pro_ledger`): cleared by `wipeEverything`
+  and by discarding unsynced work, excluded from Android backup, counted as unsynced work at sign-out
+  while Pro is on. Turning Pro off keeps the copy as it is.
+
+## Changes with completed tasks in a project
+
+Contract section 12.6, and 11.3 for the key.
+
+- **Show completed tasks** (Settings, Projects, Display) is a synced preference of the account:
+  `projects.show_done`, `true` while it is on and `null` when it is turned off (the default), written
+  through `ProjectShowDonePreferences`. Any other value reads as off and is kept until the switch is
+  used. While it is on, every project's list and the Inbox end with a folded Completed row, on every
+  device of the account. The desktop has the same switch under Settings, Projects.
+- Whether a Completed row is open, and how many of its rows are listed, is not stored: it lasts while
+  the screen's view model does (`ProjectCompletedRow`) and is forgotten when the project is left.
 
 ## Summary
 
@@ -102,10 +154,12 @@ Contract section 16, and 11.3 for the two synced keys. Plan my day is section 14
 | Widget configuration and state (section 4) | Which view each widget shows, the rows it last drew | No | Android: cleared; iOS: kept, but a project or custom list of the old account is no longer shown | No |
 | Saved UI state (section 5) | Open dialogs, drafts, the screen and tab | No | Not applicable | No |
 
-Neither app reads or writes Vikunja's own user settings (`settings` in `GET user`,
+Neither app writes Vikunja's own user settings (`settings` in `GET user`,
 `PUT user/settings/general`, `frontend_settings`, `default_project_id`, `week_start`,
-`timezone`). Weeks start on Monday (contract section 2), and the time zone, language and 12 or
-24 hour clock come from the device.
+`timezone`), and they read only two of them, as suggestions: `default_project_id` for the Inbox at
+setup, and `week_start` for the "Use Sunday" line under Week starts on. Weeks start on Monday
+unless the account chose another week start in Vicu (contract section 2.1), and the time zone,
+language and 12 or 24 hour clock come from the device.
 
 There is no export or import of settings. The only export is the Routines screen's "Copy history
 as CSV" (`RoutineRepositoryImpl.exportCsv`).
@@ -165,25 +219,28 @@ cloud backup and device transfer (section 8). The desktop column names the deskt
 | Store (file) | What it holds, and where it is set | Sign-out | Android backup | Desktop counterpart |
 |---|---|---|---|---|
 | `ThemePrefsStore` (`theme_prefs`) | `theme_mode` system, light or dark; `pure_black` (black surfaces in the dark theme, for OLED screens); `use_device_colors` (Android 12 and later). General, Appearance | Kept | Included | `theme` (none for `pure_black`) |
-| `BehaviorPrefsStore` (`behavior_prefs`) | Completion sound on and the chosen sound; confirm before delete; "Move dated tasks out of Inbox"; what a swipe right and a swipe left do (`swipe_right`, `swipe_left`, Gestures; `swipe_left` replaces the older `schedule_action`, read until it is written); keep the entry sheet open; left-handed + button; subtask display; task row density (`row_density`); subproject display; progress rings and open task counts in the drawer; the views hidden from the drawer (`hidden_drawer_views`); the planner on or off (`planner_enabled`), routines on its timeline (`planner_show_routines`), whether Today opens on Day (`planner_today_day_view`), the evening nudge (`planner_nudge`), the Plan drawer's last list (`planner_source`). General, Gestures, Plan, and Projects, Display | Kept | Included | `task_completion_sound_enabled` / `_path`, `confirm_before_delete`, `subtask_display`, `row_density`, `show_project_progress`, `sidebar_hidden_lists`, `planner_enabled`, `planner_show_routines`, `planner_view`, `planner_source` |
-| `NlpPrefsStore` (`nlp_prefs`) | Quick-add parsing on, Todoist or Vikunja syntax, "!" means today. General, Input parsing | Kept | Included | `nlp_enabled`, `nlp_syntax_mode`, `exclamation_today` |
-| `NotificationPrefsStore` (`notification_prefs`) | Task reminders; morning and afternoon summaries with their times; what the summary counts (overdue, due today, upcoming); sound; the default reminder (offset and what it is relative to). Notifications tab | Kept (the summaries are cancelled with the account's background work) | Included | `notifications_*` keys |
+| `BehaviorPrefsStore` (`behavior_prefs`) | Completion sound on and the chosen sound; confirm before delete; "Move dated tasks out of Inbox"; what a swipe right and a swipe left do (`swipe_right`, `swipe_left`, Gestures; `swipe_left` replaces the older `schedule_action`, read until it is written); keep the entry sheet open; the quick-add chips: which are pinned (`entry_chips_pinned`, never written is Standard, empty is Minimal), their order (`entry_chip_order`) and open at full height (`entry_open_full`), names of a newer version kept; left-handed + button; subtask display; task row density (`row_density`); subproject display; progress rings and open task counts in the drawer; the drawer's arrangement: the views hidden from it (`hidden_drawer_views`), the bottom bar's views it lists as well (`drawer_bar_views`) and the order of its views and blocks (`drawer_order`, empty for the default); the planner on or off (`planner_enabled`), routines on its timeline (`planner_show_routines`), whether Today opens on Day (`planner_today_day_view`), the evening nudge (`planner_nudge`), the Plan drawer's last list (`planner_source`). General, Input, Plan, and Projects, Display | Kept | Included | `task_completion_sound_enabled` / `_path`, `confirm_before_delete`, `subtask_display`, `row_density`, `show_project_progress`, `sidebar_hidden_lists`, `sidebar_order`, `planner_enabled`, `planner_show_routines`, `planner_view`, `planner_source` |
+| `NlpPrefsStore` (`nlp_prefs`) | Quick-add parsing on, Todoist or Vikunja syntax, "!" means today. Input, Parsing | Kept | Included | `nlp_enabled`, `nlp_syntax_mode`, `exclamation_today` |
+| `NotificationPrefsStore` (`notification_prefs`) | Task reminders; morning and afternoon summaries with their times; what the summary counts (overdue, due today, upcoming); sound; the default reminder (offset and what it is relative to); the count on the app icon (`today_count_badge`, off by default: the number of tasks on the Today list, a badge on iOS and a silent notification on Android). Notifications tab | Kept (the summaries are cancelled with the account's background work; the icon count goes until the next sign-in) | Included | `notifications_*` keys, `show_today_overdue_badge` |
 | `ReviewPrefsStore` (`review_prefs`) | Review on; default cadence (14 days); leave the Inbox out. Projects, Review | Kept | Included | `review.enabled`, `.default_cadence_days`, `.exclude_inbox` |
 | `LogbookPrefsStore` (`logbook_prefs`) | Logbook retention on, and its days. General, Logbook | Kept | Included | None |
 | `RoutinePrefsStore` (`routine_prefs`) | Routines on, shown in Today and how many due now Today shows (General, Routines); Today's routine section folded (its header); "Pause all reminders" (Routines menu); this device's routine device id | Partly: keeps the General choices and the fold, drops the pause and the device id | Excluded | `routines_enabled`, `routines_in_today`, `routines_today_limit`, `routines_today_folded` |
-| `WidgetPrefsStore` (`widget_prefs`) | Widget smart add, widget opens in context. General, Widget. Read by both platforms' widgets | Cleared | Included | None |
+| `WidgetPrefsStore` (`widget_prefs`) | Widget smart add, widget opens in context, the task widget's voice button (`widget_voice_button`, on unless turned off; Android only, the iOS widget has none). General, Widget. Read by both platforms' widgets | Cleared | Included | None |
 | `BottomBarPrefsStore` (`bottom_bar_prefs`) | The three bottom bar slots (smart list, project or custom list, with icon and colour), smart list colours. General, Bottom bar. Holds project and list ids | Cleared | Included | None |
 | `LabelOrderPrefsStore` (`label_order_prefs`) | The drawer's label order (label ids). Dragging labels in the drawer. Vikunja has no label position | Cleared | Included | None |
 | `ProjectSectionPrefsStore` (`project_section_prefs`) | Collapsed sections, per project. Collapsing a section in a project | Cleared | Included | `sidebar_collapsed_projects` (the sidebar, not sections) |
 | `SavedPlacesStore` (`saved_places`) | Where this phone found each saved place (position and address, by place id), and the one-time move flag. The places' ids and names sync (`place.<id>`, `LocationRepository`); positions never do. Notifications, Places, and "Save as place" in the location reminder | Kept | Excluded (privacy: positions stay on the device) | Reads the synced names, has no positions |
 | `CustomListStore` (`custom_lists`) | The local copy of the synced custom lists and their sync state (`custom_lists_sync_v1`: device id, document, dirty, carrier id, last sync), plus the older plain list kept for widgets and downgrades | Cleared (`clearLocal`) | Excluded | `custom_lists`, `custom_lists_sync` |
-| `AiSettingsStore` (`ai_settings`) | The assistant (`docs/ai-assistant-v1.md`, section 7.2): provider, address, the dictation and Ask models, what Test connection found per model, the feature switches (smart dictation, Ask, Talk, read answers aloud), whether smart dictation opens as a brain dump, the providers agreed to, the speech model, its language, downloads on mobile data. Settings, Assistant. A device setting: an Ollama address is `localhost` on a computer and a network address on a phone, so nothing syncs (synced keys starting with `ai.` are reserved) | Kept | Excluded | The desktop's own assistant settings |
+| `CalendarPrefsStore` (`calendar_prefs`) | Each phone calendar's choices on the Plan screen (contract 20.9): shown, colour, counts as busy, Busy only, by the calendar provider's id. Plan settings, Calendars | Kept | Excluded (calendar ids differ per device) | The desktop's calendar links (`calendar-feeds.json`) |
+| `AiSettingsStore` (`ai_settings`) | The assistant (`docs/ai-assistant-v1.md`, section 7.2): provider, address, the dictation and Ask models, the model that reads pictures of notes when neither of those does (`readModel`), what Test connection found per model (including whether it reads images), the feature switches (smart dictation, Ask, Talk, read answers aloud), whether smart dictation opens as a brain dump, the providers agreed to (and, apart, to pictures of pages: `<provider>|<address>|images`), the speech model, its language, downloads on mobile data. Settings, Assistant. A device setting: an Ollama address is `localhost` on a computer and a network address on a phone, so nothing syncs (synced keys starting with `ai.` are reserved) | Kept | Excluded | The desktop's own assistant settings |
 
 Stores that hold app state, not settings:
 
 | Store (file) | What it holds | Sign-out | Android backup |
 |---|---|---|---|
 | `CarrierIdStore` (`carrier_ids`) | The carrier task ids found so far, per server | Cleared | Excluded |
+| `NotesSessionStore` (`ai_notes_session`) | Notes not added yet (`docs/ai-assistant-v1.md`, 4.9.11): title, date, pages with their transcripts, the plan, each card's owner and tick. The page pictures and PDF copies are files in `no_backup/notes` (Android) or Application Support `notes` (iOS), deleted on Add or Discard | Cleared (`LocalDataWiper`) | Excluded |
+| `ProLedgerStore` (`pro_ledger`) | The local copy of the Pro ledger and its sync state (`pro_ledger_v1`: device id, document, dirty, carrier id, last sync); read and synced only while Pro is on | Cleared | Excluded |
 | `SyncCursorStore` (`sync_cursor`) | The incremental task refresh cursor and the last full reconcile | Cleared, also by a cache clear | Excluded |
 | `TempIdGenerator` (`temp_ids`) | The negative id counter for offline creates, the temporary-to-real id map, and the creates that may have reached the server (`creates_maybe_sent`) | Never cleared | Excluded |
 | `SnoozeStore` (`snooze_prefs`) | Snoozed reminders | Emptied with the alarms | Excluded |
@@ -191,7 +248,7 @@ Stores that hold app state, not settings:
 | `LocationReminderStore` (`location_reminders`) | The location reminders that stay on this phone: at a spot that is not a saved place, or of a task created offline until it has its server id. Reminders at saved places sync as `location_reminder.<taskId>` (`LocationRepository`) | Cleared | Excluded |
 | `NotificationPermissionStore` (`notification_permission`) | How often the app asked for the notification permission, and whether the after-setup prompt ran | Kept | Included |
 | `FabHintStore` (`fab_hint`) | The one-time "Hold + to say a task" hint: tasks added through the + button's quick add (counted up to 5), whether the hint was shown, whether a task was added by holding + | Kept | Included |
-| `SavedFilterStore` (`saved_filters`) | The account's Vikunja saved filters as the last project read found them (id and title), whether this device ran its first-connect import, the filters put off with Not now, and the imported lists whose first-open notice was closed (contract section 3.7). Which filters any device imported is in the custom-list carrier (`imported_saved_filters`) | Cleared | Excluded |
+| `SavedFilterStore` (`saved_filters`) | The account's Vikunja saved filters as the last project read found them (id, title and `updated`), whether this device ran its first-connect import, the filters put off with Not now, the imported lists whose first-open notice was closed, and per imported filter the change last read, found changed in Vikunja or put off (contract section 3.7). Which filters any device imported is in the custom-list carrier (`imported_saved_filters`) | Cleared | Excluded |
 | `ConversationStore` (`ai_conversations`) | The last 5 Ask and Talk conversations, each up to 100 messages, with the task ids their tools returned | Cleared (they name the old account's tasks) | Excluded |
 | `KeptTranscriptStore` (`ai_kept_transcript`) | A dictation the model could not turn into tasks, kept until it is added or discarded | Cleared | Excluded |
 | `AiKeyStore` (Android: Tink-encrypted DataStore `ai_keys`; iOS: the Keychain) | The provider's API key, per provider, and per address for a typed provider (Other, Ollama, Open WebUI). Never synced, never logged | Kept (a device setting); "Delete assistant data" removes it | Excluded |
@@ -308,7 +365,7 @@ merged in the main process.
 
 - Excluded: `auth_prefs`, `widget_configs`, `snooze_prefs`, `reminder_alarm_registry`,
   `temp_ids`, `sync_cursor`, `carrier_ids`, `custom_lists`, `saved_filters`, `routine_prefs`, `saved_places`,
-  `location_reminders`, `auth_debug.log`, the `vicu_database` files, `vicu_keyset_prefs.xml`,
+  `location_reminders`, `calendar_prefs`, `auth_debug.log`, the `vicu_database` files, `vicu_keyset_prefs.xml`,
   `routine_alarm_ids.xml` and `location_regions.xml`. The Glance
   widget state is in the no-backup folder.
 - Included: `theme_prefs`, `behavior_prefs`, `nlp_prefs`, `notification_prefs`, `review_prefs`,

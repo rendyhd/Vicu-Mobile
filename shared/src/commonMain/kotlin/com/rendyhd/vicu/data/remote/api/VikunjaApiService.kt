@@ -25,9 +25,13 @@ import io.ktor.http.content.TextContent
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLPathPart
 import com.rendyhd.vicu.data.remote.ApiTokenPermission
+import com.rendyhd.vicu.data.remote.NotApiResponse
 import com.rendyhd.vicu.util.Constants
 import com.rendyhd.vicu.util.contentDispositionFileParameter
+import com.rendyhd.vicu.util.uploadTimeoutMillis
+import io.ktor.client.plugins.timeout
 import io.ktor.utils.io.ByteReadChannel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -41,6 +45,8 @@ data class KtorResponse<T>(
     val body: T?,
     val headers: Map<String, List<String>>,
     val problem: VikunjaProblemDto? = null,
+    /** The answer did not come from Vikunja ([NotApiResponse]); [code] says nothing about the request then. */
+    val notApiResponse: Boolean = false,
 ) {
     fun code(): Int = code
     fun body(): T? = body
@@ -128,7 +134,7 @@ class VikunjaApiService(
         }.bodyOrThrow()
 
     suspend fun createTask(projectId: Long, task: CreateTaskDto): TaskDto = serialWrite {
-        client.post("projects/$projectId/tasks") {
+        client.post("projects/$projectId/tasks") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(task)
         }.bodyOrThrow(HttpStatusCode.Created)
@@ -191,7 +197,7 @@ class VikunjaApiService(
         client.get("projects/$id").bodyOrThrow()
 
     suspend fun createProject(project: CreateProjectDto): ProjectDto = serialWrite {
-        client.post("projects") {
+        client.post("projects") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(project)
         }.bodyOrThrow(HttpStatusCode.Created)
@@ -217,7 +223,7 @@ class VikunjaApiService(
         client.get("labels/$id").bodyOrThrow()
 
     suspend fun createLabel(label: CreateLabelDto): LabelDto = serialWrite {
-        client.post("labels") {
+        client.post("labels") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(label)
         }.bodyOrThrow(HttpStatusCode.Created)
@@ -240,7 +246,7 @@ class VikunjaApiService(
         }
 
     suspend fun addLabelToTask(taskId: Long, body: LabelTaskDto) = serialWrite {
-        client.post("tasks/$taskId/labels") {
+        client.post("tasks/$taskId/labels") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(body)
         }.requireStatus(HttpStatusCode.Created)
@@ -261,9 +267,19 @@ class VikunjaApiService(
      * Uploads a file by streaming it: [content] is asked for the bytes when the request is sent
      * (and again if it has to be sent again), so the file is never held in memory. [size] lets
      * the request state its length up front.
+     *
+     * The answer names the attachments made and the files refused. It is read leniently: once the
+     * server said 201 the file is stored, whatever the body holds, so an answer that cannot be read
+     * is an empty result rather than a failure (which would send the file again).
      */
-    suspend fun uploadAttachment(taskId: Long, fileName: String, size: Long?, content: () -> ByteReadChannel) {
-        client.post("tasks/$taskId/attachments") {
+    suspend fun uploadAttachment(taskId: Long, fileName: String, size: Long?, content: () -> ByteReadChannel): AttachmentUploadResultDto {
+        val response = client.post("tasks/$taskId/attachments") { // i18n-ignore: HTTP route
+            // Time by the file's size, as on the desktop, instead of the engine's cutoff for a quiet socket.
+            timeout {
+                val millis = uploadTimeoutMillis(size)
+                requestTimeoutMillis = millis
+                socketTimeoutMillis = millis
+            }
             setBody(
                 MultiPartFormDataContent(
                     formData {
@@ -278,7 +294,20 @@ class VikunjaApiService(
                     },
                 ),
             )
-        }.requireStatus(HttpStatusCode.Created)
+        }
+        response.ensureSuccess(HttpStatusCode.Created)
+        val text = try {
+            response.bodyAsText()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return AttachmentUploadResultDto()
+        }
+        return try {
+            json.decodeFromString(AttachmentUploadResultDto.serializer(), text)
+        } catch (e: Exception) {
+            AttachmentUploadResultDto()
+        }
     }
 
     /** Streams an attachment to [consume] as it arrives; the body is never collected in memory. */
@@ -296,7 +325,7 @@ class VikunjaApiService(
     }
 
     suspend fun createRelation(taskId: Long, body: CreateRelationDto) = serialWrite {
-        client.post("tasks/$taskId/relations") {
+        client.post("tasks/$taskId/relations") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(body)
         }.requireStatus(HttpStatusCode.Created)
@@ -340,7 +369,7 @@ class VikunjaApiService(
     }
 
     suspend fun login(body: LoginRequestDto): KtorResponse<TokenResponseDto> =
-        client.post("login") {
+        client.post("login") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(body)
         }.toKtorResponse()
@@ -372,13 +401,13 @@ class VikunjaApiService(
         providerKey: String,
         body: OidcCallbackDto,
     ): KtorResponse<TokenResponseDto> =
-        client.post("auth/openid/$providerKey/callback") {
+        client.post("auth/openid/$providerKey/callback") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(body)
         }.toKtorResponse()
 
     suspend fun createApiToken(body: ApiTokenRequestDto): ApiTokenResponseDto =
-        client.post("tokens") {
+        client.post("tokens") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(body)
         }.bodyOrThrow(HttpStatusCode.Created)
@@ -402,12 +431,12 @@ class VikunjaApiService(
         client.get("routes").bodyOrThrow()
 
     suspend fun refreshToken(cookie: String): KtorResponse<TokenResponseDto> =
-        client.post("user/token/refresh") {
+        client.post("user/token/refresh") { // i18n-ignore: HTTP route
             header(HttpHeaders.Cookie, cookie)
         }.toKtorResponse()
 
     suspend fun serverLogout() {
-        client.post("logout").requireStatus(HttpStatusCode.OK)
+        client.post("logout").requireStatus(HttpStatusCode.OK) // i18n-ignore: HTTP route
     }
 
     // --- Collaboration (docs/cross-app-semantics-v1.md section 9) ----------------------------
@@ -441,7 +470,7 @@ class VikunjaApiService(
     }
 
     suspend fun shareProject(projectId: Long, username: String, permission: Int) = serialWrite {
-        client.post("projects/$projectId/users") {
+        client.post("projects/$projectId/users") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(ShareUserDto(username, permission))
         }.requireSuccess()
@@ -460,7 +489,7 @@ class VikunjaApiService(
 
     /** Assign someone; already assigned (400, code 4021) counts as done. */
     suspend fun addAssignee(taskId: Long, userId: Long) = serialWrite {
-        val response = client.post("tasks/$taskId/assignees") {
+        val response = client.post("tasks/$taskId/assignees") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(AssigneeDto(userId))
         }
@@ -486,18 +515,28 @@ class VikunjaApiService(
         }.bodyOrThrow()
 
     suspend fun createComment(taskId: Long, html: String): TaskCommentDto = serialWrite {
-        client.post("tasks/$taskId/comments") {
+        client.post("tasks/$taskId/comments") { // i18n-ignore: HTTP route
             contentType(ContentType.Application.Json)
             setBody(CommentBodyDto(html))
         }.bodyOrThrow()
     }
 
-    suspend fun updateComment(taskId: Long, commentId: Long, html: String): TaskCommentDto = serialWrite {
-        client.patch("tasks/$taskId/comments/$commentId") {
-            contentType(MERGE_PATCH)
-            setBody(CommentBodyDto(html))
-        }.bodyOrThrow()
+    /**
+     * Changes a comment. An edit that changes nothing is answered 304 without a body, as a task
+     * patch is: the comment is read back then, and it is a success.
+     */
+    suspend fun updateComment(taskId: Long, commentId: Long, html: String): TaskCommentDto {
+        val response = serialWrite {
+            client.patch("tasks/$taskId/comments/$commentId") {
+                contentType(MERGE_PATCH)
+                setBody(CommentBodyDto(html))
+            }
+        }
+        return if (response.isUnchanged()) getComment(taskId, commentId) else response.bodyOrThrow()
     }
+
+    suspend fun getComment(taskId: Long, commentId: Long): TaskCommentDto =
+        client.get("tasks/$taskId/comments/$commentId").bodyOrThrow()
 
     suspend fun deleteComment(taskId: Long, commentId: Long) = serialWrite {
         client.delete("tasks/$taskId/comments/$commentId").requireSuccess()
@@ -520,7 +559,7 @@ class VikunjaApiService(
      * token may follow a task (cross-app semantics 9.7), and the refusal says so.
      */
     suspend fun setSubscribed(taskId: Long, subscribed: Boolean) {
-        val response = if (subscribed) client.post("subscriptions/task/$taskId") else client.delete("subscriptions/task/$taskId")
+        val response = if (subscribed) client.post("subscriptions/task/$taskId") else client.delete("subscriptions/task/$taskId") // i18n-ignore: HTTP route
         if (response.status.value !in 200..299) {
             val error = response.toApiException()
             if (subscribed && error.problem?.code == ERROR_ALREADY_SUBSCRIBED) return
@@ -578,7 +617,23 @@ class VikunjaApiService(
         expectedStatus: HttpStatusCode? = null,
     ): T {
         ensureSuccess(expectedStatus)
-        return body()
+        return try {
+            body()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw notApiPageOr(e)
+        }
+    }
+
+    /**
+     * A 2xx answer that could not be read: when its body is a page instead of JSON (a sign-in proxy
+     * or a network's sign-in page answers 200), it is not Vikunja's and is retried like an
+     * unreachable server; anything else stays the failure it was.
+     */
+    private suspend fun HttpResponse.notApiPageOr(e: Exception): Exception {
+        val raw = runCatching { bodyAsText() }.getOrDefault("")
+        return if (NotApiResponse.isNotApiSuccess(raw)) VikunjaApiException.notFromVikunja(status.value) else e
     }
 
     private suspend fun HttpResponse.requireNoContent() {
@@ -597,17 +652,21 @@ class VikunjaApiService(
 
     private suspend fun HttpResponse.toApiException(): VikunjaApiException {
         val raw = runCatching { bodyAsText() }.getOrDefault("")
+        // A page from something in front of Vikunja (a network's sign-in page, a firewall): the
+        // status is not Vikunja's, and the request is sent again later.
+        if (NotApiResponse.isNotApiError(status.value, raw)) return VikunjaApiException.notFromVikunja(status.value)
         val problem = runCatching {
             json.decodeFromString<VikunjaProblemDto>(raw)
         }.getOrNull()
         // A 401 that refused only this request: the API token lacks its permission, the session
         // works (KtorClientFactory, cross-app semantics 9.7).
-        if (call.attributes.contains(ApiTokenPermission.Refused)) {
+        val refusedMessage = call.attributes.getOrNull(ApiTokenPermission.Refused)
+        if (refusedMessage != null) {
             return VikunjaApiException(
                 HttpStatusCode.Forbidden.value,
                 problem,
                 tokenPermission = true,
-                message = ApiTokenPermission.TOKEN_LACKS_PERMISSION,
+                message = refusedMessage,
             )
         }
         return VikunjaApiException(status.value, problem)
@@ -620,10 +679,10 @@ class VikunjaApiService(
         } else {
             null
         }
+        val raw = if (success && bodyObject != null) "" else runCatching { bodyAsText() }.getOrDefault("")
         val problem = if (success) {
             null
         } else {
-            val raw = runCatching { bodyAsText() }.getOrDefault("")
             runCatching { json.decodeFromString<VikunjaProblemDto>(raw) }.getOrNull()
         }
         return KtorResponse(
@@ -632,6 +691,11 @@ class VikunjaApiService(
             body = bodyObject,
             headers = headers.entries().associate { it.key to it.value },
             problem = problem,
+            notApiResponse = if (success) {
+                bodyObject == null && NotApiResponse.isNotApiSuccess(raw)
+            } else {
+                NotApiResponse.isNotApiError(status.value, raw)
+            },
         )
     }
 }

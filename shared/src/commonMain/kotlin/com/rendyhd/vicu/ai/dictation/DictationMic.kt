@@ -1,5 +1,12 @@
 package com.rendyhd.vicu.ai.dictation
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_settings
+import com.rendyhd.vicu.resources.dictation_dump_full
+import com.rendyhd.vicu.resources.dictation_mic_denied
+import com.rendyhd.vicu.resources.dictation_mic_stopped
+import com.rendyhd.vicu.resources.voice_speech_unavailable
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.ai.AiSettingsStore
 import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.voice.HoldToTalk
@@ -125,11 +132,11 @@ class DictationMic(
                 return
             }
             SpeechAvailability.DENIED -> {
-                messages.post("Allow the microphone in Settings to keep talking.", "Settings") { speech.openSettings() }
+                messages.post(UiText.Res(Res.string.dictation_mic_denied), UiText.Res(Res.string.common_settings)) { speech.openSettings() }
                 return
             }
             SpeechAvailability.UNAVAILABLE -> {
-                messages.post("Speech recognition is not available on this device.")
+                messages.post(UiText.Res(Res.string.voice_speech_unavailable))
                 return
             }
         }
@@ -162,7 +169,7 @@ class DictationMic(
                 !brainDump -> sender.turn(text)?.let(::dispatch)
                 !controller.addWords(text) -> {
                     off()
-                    messages.post("That is as long as one brain dump can be. Tap Organize, then keep going.")
+                    messages.post(UiText.Res(Res.string.dictation_dump_full))
                 }
             }
         }
@@ -170,7 +177,7 @@ class DictationMic(
         override fun onOff(error: SpeechError?) {
             mic = null
             _state.value = DictationMicUi()
-            if (error != null) messages.post("The microphone stopped. Tap it to listen again.")
+            if (error != null) messages.post(UiText.Res(Res.string.dictation_mic_stopped))
         }
     }
 

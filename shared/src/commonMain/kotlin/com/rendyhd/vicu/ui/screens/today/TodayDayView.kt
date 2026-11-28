@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui.screens.today
 
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.inWorkMode
+import com.rendyhd.vicu.data.repository.stateOrOff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -68,7 +71,7 @@ import com.rendyhd.vicu.ui.screens.plan.PlanTimeline
 import com.rendyhd.vicu.ui.screens.plan.openingScroll
 import com.rendyhd.vicu.ui.screens.plan.TimelineRoutine
 import com.rendyhd.vicu.ui.screens.plan.planDayContent
-import com.rendyhd.vicu.ui.screens.plan.planTotalsText
+import com.rendyhd.vicu.ui.screens.plan.planTotalsLabel
 import com.rendyhd.vicu.ui.screens.plan.routinesOnTimeline
 import com.rendyhd.vicu.ui.screens.shared.CompletionHold
 import com.rendyhd.vicu.ui.screens.shared.CompletionToast
@@ -97,6 +100,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_open
+import com.rendyhd.vicu.resources.nav_plan
+import com.rendyhd.vicu.resources.today_chip_complete
+import com.rendyhd.vicu.resources.today_chip_mark_not_done
+import com.rendyhd.vicu.resources.today_view_day
+import com.rendyhd.vicu.resources.today_view_list
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.resources.refused_complete_task
+import com.rendyhd.vicu.resources.refused_reopen_task
 
 data class TodayDayUiState(
     val content: PlanDayContent? = null,
@@ -124,6 +137,8 @@ class TodayDayViewModel(
     navigationTicker: NavigationTicker = NavigationTicker(),
     completionToast: CompletionToast = NoCompletionToast,
     private val time: TimeSource = SystemTimeSource,
+    /** Work and Personal (contract 22): the list follows the mode, blocks of the other mode stay as busy time; none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) : ViewModel() {
 
     val completions = CompletionHold(viewModelScope, navigationTicker = navigationTicker, toast = completionToast)
@@ -146,8 +161,8 @@ class TodayDayViewModel(
         projectRepository.getAll(),
         routines,
         plannerPreferences.hours,
-        combine(dayClock.day, completions.state) { day, held -> day to held },
-    ) { tasks, projects, routines, hours, (day, held) ->
+        combine(dayClock.day, completions.state, workMode.stateOrOff()) { day, held, work -> Triple(day, held, work) },
+    ) { tasks, projects, routines, hours, (day, held, work) ->
         val byId = projects.associateBy { it.id }
         val content = planDayContent(
             tasks.filter { it.projectId in byId },
@@ -157,7 +172,7 @@ class TodayDayViewModel(
             day.zone,
         ) { it.id in held }
         TodayDayUiState(
-            content = content.copy(withoutTime = completions.merge(content.withoutTime)),
+            content = content.copy(withoutTime = completions.merge(work.filter(content.withoutTime))),
             routines = routines,
             hours = hours,
             projects = byId,
@@ -178,14 +193,14 @@ class TodayDayViewModel(
                     completions.undoing(task.id)
                     val result = taskRepository.setDone(task.id, false)
                     completions.release(task.id)
-                    appMessages.postIfRefused(result, "reopen the task")
+                    appMessages.postIfRefused(result, Res.string.refused_reopen_task)
                 }
-                task.done -> appMessages.postIfRefused(taskRepository.setDone(task.id, false), "reopen the task")
+                task.done -> appMessages.postIfRefused(taskRepository.setDone(task.id, false), Res.string.refused_reopen_task)
                 else -> {
                     completions.hold(task)
                     val result = taskRepository.toggleDone(task)
                     if (result is NetworkResult.Error) completions.release(task.id)
-                    appMessages.postIfRefused(result, "complete the task")
+                    appMessages.postIfRefused(result, Res.string.refused_complete_task)
                 }
             }
         }
@@ -199,7 +214,7 @@ class TodayDayViewModel(
 @Composable
 internal fun TodayViewSwitch(dayView: Boolean, onChange: (Boolean) -> Unit) {
     SingleChoiceSegmentedButtonRow(modifier = Modifier.padding(end = 4.dp)) {
-        listOf(false to "List", true to "Day").forEachIndexed { index, (day, label) ->
+        listOf(false to stringResource(Res.string.today_view_list), true to stringResource(Res.string.today_view_day)).forEachIndexed { index, (day, label) ->
             SegmentedButton(
                 selected = dayView == day,
                 onClick = { onChange(day) },
@@ -243,14 +258,14 @@ internal fun TodayDayView(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = planTotalsText(content.plannedMinutes, content.freeMinutes),
+                text = planTotalsLabel(content.plannedMinutes, content.freeMinutes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
             AssistChip(
                 onClick = onOpenPlan,
-                label = { Text("Plan") },
+                label = { Text(stringResource(Res.string.nav_plan)) },
                 leadingIcon = {
                     Icon(
                         SmartListIdentity.PLAN.icon,
@@ -299,12 +314,13 @@ internal fun TodayDayView(
 @Composable
 private fun TodayChip(task: Task, done: Boolean, color: Color, onToggleDone: () -> Unit, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val tickLabel = stringResource(if (done) Res.string.today_chip_mark_not_done else Res.string.today_chip_complete, task.title)
     Row(
         modifier = Modifier
             .heightIn(min = 36.dp)
             .clip(MaterialTheme.shapes.small)
             .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.small)
-            .clickable(onClickLabel = "Open") { onClick() }
+            .clickable(onClickLabel = stringResource(Res.string.common_open)) { onClick() }
             .padding(end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -312,7 +328,7 @@ private fun TodayChip(task: Task, done: Boolean, color: Color, onToggleDone: () 
             modifier = Modifier
                 .size(32.dp)
                 .toggleable(value = done, role = Role.Checkbox, onValueChange = { onToggleDone() })
-                .semantics { contentDescription = if (done) "Mark ${task.title} not done" else "Complete ${task.title}" },
+                .semantics { contentDescription = tickLabel },
             contentAlignment = Alignment.Center,
         ) {
             Icon(

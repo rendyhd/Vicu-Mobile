@@ -7,6 +7,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.ui.screens.routines.RoutineSharing
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.routines_archive_project_note
+import com.rendyhd.vicu.resources.common_archive
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.shared_project_archive_message
+import com.rendyhd.vicu.resources.shared_project_archive_title
+import com.rendyhd.vicu.resources.shared_project_delete_message
+import com.rendyhd.vicu.resources.shared_project_delete_title
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Asks before archiving [project]. Archiving keeps the tasks and can be reversed, so the button is
@@ -22,16 +33,15 @@ fun ArchiveProjectDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Archive Project") },
+        title = { Text(stringResource(Res.string.shared_project_archive_title)) },
         text = {
             Text(
-                "Archive \"${project.title}\"? Its tasks will be kept, " +
-                    "but the project will disappear from normal views. You can restore it from Settings." +
-                    if (sharedRoutineNames.isEmpty()) "" else "\n\n${RoutineSharing.ARCHIVE_PROJECT_NOTE}",
+                stringResource(Res.string.shared_project_archive_message, project.title) +
+                    if (sharedRoutineNames.isEmpty()) "" else "\n\n${stringResource(Res.string.routines_archive_project_note)}",
             )
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Archive") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(Res.string.common_archive)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) } },
     )
 }
 
@@ -50,16 +60,16 @@ fun DeleteProjectDialog(
     val note = RoutineSharing.deleteProjectNote(sharedRoutineNames)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete Project") },
+        title = { Text(stringResource(Res.string.shared_project_delete_title)) },
         text = {
             Text(
-                "Delete \"${project.title}\"? All tasks in this project will be deleted." +
-                    if (note == null) "" else "\n\n$note",
+                stringResource(Res.string.shared_project_delete_message, project.title) +
+                    if (note == null) "" else "\n\n${note.text()}",
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            TextButton(onClick = onConfirm) { Text(stringResource(Res.string.common_delete), color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) } },
     )
 }

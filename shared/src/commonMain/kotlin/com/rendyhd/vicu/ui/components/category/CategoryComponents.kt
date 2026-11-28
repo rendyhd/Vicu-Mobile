@@ -55,19 +55,41 @@ import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.ui.components.section.sectionStateDescription
 import com.rendyhd.vicu.util.ProjectCategory
 import com.rendyhd.vicu.util.ProjectCategoryState
-import com.rendyhd.vicu.util.countOf
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.category_add_above
+import com.rendyhd.vicu.resources.category_collapsed_header
+import com.rendyhd.vicu.resources.category_delete
+import com.rendyhd.vicu.resources.category_header_description
+import com.rendyhd.vicu.resources.category_more_options
+import com.rendyhd.vicu.resources.category_more_options_for
+import com.rendyhd.vicu.resources.category_move_dialog_title
+import com.rendyhd.vicu.resources.category_move_to
+import com.rendyhd.vicu.resources.category_name_error
+import com.rendyhd.vicu.resources.category_new
+import com.rendyhd.vicu.resources.category_none
+import com.rendyhd.vicu.resources.category_rename
+import com.rendyhd.vicu.resources.category_rename_title
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_move_down
+import com.rendyhd.vicu.resources.common_move_up
+import com.rendyhd.vicu.resources.common_name
+import com.rendyhd.vicu.resources.section_collapse
+import com.rendyhd.vicu.resources.section_expand
+import org.jetbrains.compose.resources.stringResource
 
-/** The words of the category actions, the same on the desktop. */
+/** The words of the category actions, the same on the desktop, as catalog strings. */
 object CategoryLabels {
-    const val MOVE_TO = "Move to category"
-    const val ADD_ABOVE = "Add category above"
-    const val NONE = "No category"
-    const val NEW = "New category"
-    const val RENAME = "Rename"
-    const val RENAME_TITLE = "Rename category"
-    const val MOVE_UP = "Move up"
-    const val MOVE_DOWN = "Move down"
-    const val DELETE = "Delete category"
+    val MOVE_TO = Res.string.category_move_to
+    val ADD_ABOVE = Res.string.category_add_above
+    val NONE = Res.string.category_none
+    val NEW = Res.string.category_new
+    val RENAME = Res.string.category_rename
+    val RENAME_TITLE = Res.string.category_rename_title
+    val MOVE_UP = Res.string.common_move_up
+    val MOVE_DOWN = Res.string.common_move_down
+    val DELETE = Res.string.category_delete
 }
 
 /**
@@ -94,8 +116,8 @@ fun PickerCategoryHeading(category: ProjectCategory, modifier: Modifier = Modifi
 }
 
 /** What a screen reader says for a category's header. */
-internal fun categoryHeaderDescription(category: ProjectCategory, count: Int): String =
-    "${category.name}, category, ${countOf(count, "project")}"
+internal fun categoryHeaderDescription(category: ProjectCategory, count: Int): UiText =
+    UiText.Plural(Res.plurals.category_header_description, count, listOf(category.name, count))
 
 /**
  * A category's header in a project list (docs/design-system-v1.md, section 5): the name as the
@@ -121,12 +143,17 @@ fun CategoryHeader(
     modifier: Modifier = Modifier,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    val deleteLabel = stringResource(CategoryLabels.DELETE)
     val actions = buildList {
-        add(CategoryLabels.RENAME to onRename)
-        onMoveUp?.let { add(CategoryLabels.MOVE_UP to it) }
-        onMoveDown?.let { add(CategoryLabels.MOVE_DOWN to it) }
-        add(CategoryLabels.DELETE to onDelete)
+        add(stringResource(CategoryLabels.RENAME) to onRename)
+        onMoveUp?.let { add(stringResource(CategoryLabels.MOVE_UP) to it) }
+        onMoveDown?.let { add(stringResource(CategoryLabels.MOVE_DOWN) to it) }
+        add(deleteLabel to onDelete)
     }
+    val spoken = categoryHeaderDescription(category, count).text()
+    val spokenState = if (onToggle != null) sectionStateDescription(!collapsed).text() else null
+    val moreOptions = stringResource(Res.string.category_more_options)
+    val expandLabel = stringResource(if (collapsed) Res.string.section_expand else Res.string.section_collapse)
     // In the drawer the chevron lines up with the section header's; in Settings the "more" button with the rows'.
     val endPadding = if (onToggle != null) startPadding else 4.dp
     Column(modifier = modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -142,8 +169,8 @@ fun CategoryHeader(
                         if (onToggle != null) {
                             Modifier.combinedClickable(
                                 role = Role.Button,
-                                onClickLabel = if (collapsed) "Expand" else "Collapse",
-                                onLongClickLabel = "More options",
+                                onClickLabel = expandLabel,
+                                onLongClickLabel = moreOptions,
                                 onLongClick = { menuOpen = true },
                                 onClick = onToggle,
                             )
@@ -152,8 +179,8 @@ fun CategoryHeader(
                         },
                     )
                     .semantics(mergeDescendants = true) {
-                        contentDescription = categoryHeaderDescription(category, count)
-                        if (onToggle != null) stateDescription = sectionStateDescription(!collapsed)
+                        contentDescription = spoken
+                        if (spokenState != null) stateDescription = spokenState
                         customActions = actions.map { (label, run) -> CustomAccessibilityAction(label) { run(); true } }
                     }
                     .heightIn(min = 48.dp)
@@ -161,7 +188,7 @@ fun CategoryHeader(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (collapsed) "${category.name} · $count" else category.name,
+                    text = if (collapsed) stringResource(Res.string.category_collapsed_header, category.name, count) else category.name,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -180,7 +207,7 @@ fun CategoryHeader(
                     IconButton(onClick = { menuOpen = true }) {
                         Icon(
                             Icons.Outlined.MoreVert,
-                            contentDescription = "More options for ${category.name}",
+                            contentDescription = stringResource(Res.string.category_more_options_for, category.name),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -192,7 +219,7 @@ fun CategoryHeader(
                         text = {
                             Text(
                                 label,
-                                color = if (label == CategoryLabels.DELETE) MaterialTheme.colorScheme.error else Color.Unspecified,
+                                color = if (label == deleteLabel) MaterialTheme.colorScheme.error else Color.Unspecified,
                             )
                         },
                         onClick = {
@@ -230,11 +257,11 @@ fun CategoryNameDialog(
                     name = it
                     showError = false
                 },
-                label = { Text("Name") },
+                label = { Text(stringResource(Res.string.common_name)) },
                 singleLine = true,
                 isError = showError,
                 supportingText = if (showError) {
-                    { Text("Enter a name") }
+                    { Text(stringResource(Res.string.category_name_error)) }
                 } else {
                     null
                 },
@@ -250,7 +277,7 @@ fun CategoryNameDialog(
             ) { Text(confirmLabel) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         },
     )
 }
@@ -270,21 +297,21 @@ fun MoveToCategoryDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Move \"$projectTitle\" to") },
+        title = { Text(stringResource(Res.string.category_move_dialog_title, projectTitle)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                CategoryChoice(CategoryLabels.NONE, selected = currentId == null) { onChoose(null) }
+                CategoryChoice(stringResource(CategoryLabels.NONE), selected = currentId == null) { onChoose(null) }
                 categories.forEach { category ->
                     CategoryChoice(category.name, selected = category.id == currentId) { onChoose(category) }
                 }
                 TextButton(onClick = onNewCategory, modifier = Modifier.padding(top = 4.dp)) {
-                    Text(CategoryLabels.NEW)
+                    Text(stringResource(CategoryLabels.NEW))
                 }
             }
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         },
     )
 }

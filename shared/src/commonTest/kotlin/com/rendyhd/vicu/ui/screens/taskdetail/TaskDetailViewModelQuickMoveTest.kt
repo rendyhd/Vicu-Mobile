@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.editor_quick_due_tomorrow
+import com.rendyhd.vicu.resources.common_undo
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.auth.FakeNetworkMonitor
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
@@ -101,8 +105,8 @@ class TaskDetailViewModelQuickMoveTest {
         assertEquals(movedDue(before, thursday, zone), vm.uiState.value.task?.dueDate)
 
         val message = rig.messages.messages.first()
-        assertEquals("Due tomorrow", message.text)
-        assertEquals("Undo", message.actionLabel)
+        assertEquals(UiText.Res(Res.string.editor_quick_due_tomorrow), message.content)
+        assertEquals(UiText.Res(Res.string.common_undo), message.action)
         assertNotNull(message.onAction).invoke()
         assertEquals(before, vm.uiState.value.task?.dueDate)
 

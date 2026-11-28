@@ -1,5 +1,11 @@
 package com.rendyhd.vicu.ui.screens.ask
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.ask_mic_denied
+import com.rendyhd.vicu.resources.ask_mic_stopped
+import com.rendyhd.vicu.resources.common_settings
+import com.rendyhd.vicu.resources.voice_speech_unavailable
+import com.rendyhd.vicu.i18n.UiText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.ai.AiContract
@@ -50,6 +56,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.resources.ask_applied_changed
+import com.rendyhd.vicu.resources.ask_applied_completed
+import com.rendyhd.vicu.resources.ask_applied_nothing
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.dictation_added_tasks
 
 /**
  * Talk's microphone (`docs/ai-assistant-v1.md`, sections 3.7 and 6): on until turned off, the words of
@@ -282,14 +293,18 @@ class AskViewModel(
     private fun announce(proposal: Proposal, applied: Applied) {
         val n = applied.appliedIds.size
         val text = when {
-            n == 0 -> "Nothing was changed"
-            proposal is Proposal.Create -> if (n == 1) "Added 1 task" else "Added $n tasks"
-            proposal is Proposal.Complete && proposal.done -> if (n == 1) "Completed 1 task" else "Completed $n tasks"
-            else -> if (n == 1) "Changed 1 task" else "Changed $n tasks"
+            n == 0 -> UiText.Res(Res.string.ask_applied_nothing)
+            proposal is Proposal.Create -> UiText.Plural(Res.plurals.dictation_added_tasks, n)
+            proposal is Proposal.Complete && proposal.done -> UiText.Plural(Res.plurals.ask_applied_completed, n)
+            else -> UiText.Plural(Res.plurals.ask_applied_changed, n)
         }
         val undo = applied.undo
         val created = applied.appliedIds.singleOrNull().takeIf { proposal is Proposal.Create }
-        if (undo == null) messages.post(text) else messages.post(text, "Undo", openTaskId = created) { viewModelScope.launch { undo() } }
+        if (undo == null) {
+            messages.post(text)
+        } else {
+            messages.post(text, UiText.Res(Res.string.common_undo), openTaskId = created) { viewModelScope.launch { undo() } }
+        }
     }
 
     private suspend fun speakLastAnswer(s: AskSession) {
@@ -358,11 +373,11 @@ class AskViewModel(
                 return
             }
             SpeechAvailability.DENIED -> {
-                messages.post("Allow the microphone in Settings to talk to Vicu.", "Settings") { speech.openSettings() }
+                messages.post(UiText.Res(Res.string.ask_mic_denied), UiText.Res(Res.string.common_settings)) { speech.openSettings() }
                 return
             }
             SpeechAvailability.UNAVAILABLE -> {
-                messages.post("Speech recognition is not available on this device.")
+                messages.post(UiText.Res(Res.string.voice_speech_unavailable))
                 return
             }
         }
@@ -406,7 +421,7 @@ class AskViewModel(
         override fun onOff(error: SpeechError?) {
             mic = null
             talk.value = TalkMic()
-            if (error != null) messages.post("The microphone stopped. Tap it to talk again.")
+            if (error != null) messages.post(UiText.Res(Res.string.ask_mic_stopped))
         }
     }
 

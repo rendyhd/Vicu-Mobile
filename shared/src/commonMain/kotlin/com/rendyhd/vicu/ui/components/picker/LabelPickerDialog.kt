@@ -1,5 +1,17 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_done
+import com.rendyhd.vicu.resources.picker_labels_create
+import com.rendyhd.vicu.resources.picker_labels_create_named
+import com.rendyhd.vicu.resources.picker_labels_name
+import com.rendyhd.vicu.resources.picker_labels_new
+import com.rendyhd.vicu.resources.picker_labels_no_match
+import com.rendyhd.vicu.resources.picker_labels_none_yet
+import com.rendyhd.vicu.resources.picker_labels_search
+import com.rendyhd.vicu.resources.picker_labels_title
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -98,13 +110,13 @@ fun LabelPickerDialog(
     AlertDialog(
         // Back or a tap outside leaves the new label first, then the dialog.
         onDismissRequest = { if (showCreateSection) closeCreateSection() else onDismiss() },
-        title = { Text("Labels") },
+        title = { Text(stringResource(Res.string.picker_labels_title)) },
         text = {
             Column {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search labels") },
+                    placeholder = { Text(stringResource(Res.string.picker_labels_search)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -113,7 +125,7 @@ fun LabelPickerDialog(
 
                 if (filteredLabels.isEmpty() && nameFromSearch == null) {
                     Text(
-                        text = if (allLabels.isEmpty()) "No labels yet" else "No label matches",
+                        text = stringResource(if (allLabels.isEmpty()) Res.string.picker_labels_none_yet else Res.string.picker_labels_no_match),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 12.dp),
@@ -171,7 +183,7 @@ fun LabelPickerDialog(
                                     modifier = Modifier.padding(horizontal = 12.dp).size(24.dp),
                                 )
                                 Text(
-                                    text = "Create \"$nameFromSearch\"",
+                                    text = stringResource(Res.string.picker_labels_create_named, nameFromSearch),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
@@ -183,13 +195,13 @@ fun LabelPickerDialog(
                 if (showCreateSection) {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-                    Text("New label", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(Res.string.picker_labels_new), style = MaterialTheme.typography.labelMedium)
                     Spacer(modifier = Modifier.height(4.dp))
 
                     OutlinedTextField(
                         value = newLabelName,
                         onValueChange = { newLabelName = it },
-                        placeholder = { Text("Label name") },
+                        placeholder = { Text(stringResource(Res.string.picker_labels_name)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -233,10 +245,10 @@ fun LabelPickerDialog(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (showCreateSection) {
-                    TextButton(onClick = { closeCreateSection() }) { Text("Cancel") }
+                    TextButton(onClick = { closeCreateSection() }) { Text(stringResource(Res.string.common_cancel)) }
                     Spacer(modifier = Modifier.weight(1f))
                     TextButton(onClick = { createNewLabel() }, enabled = newLabelName.isNotBlank()) {
-                        Text("Create")
+                        Text(stringResource(Res.string.picker_labels_create))
                     }
                 } else {
                     TextButton(
@@ -248,10 +260,10 @@ fun LabelPickerDialog(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("New label")
+                        Text(stringResource(Res.string.picker_labels_new))
                     }
                     Spacer(modifier = Modifier.weight(1f))
-                    TextButton(onClick = onDismiss) { Text("Done") }
+                    TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_done)) }
                 }
             }
         },

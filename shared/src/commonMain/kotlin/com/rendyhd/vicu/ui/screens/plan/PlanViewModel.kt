@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.screens.plan
 
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.WorkState
+import com.rendyhd.vicu.data.repository.inWorkMode
+import com.rendyhd.vicu.data.repository.stateOrOff
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.auth.AuthManager
@@ -8,6 +12,7 @@ import com.rendyhd.vicu.data.local.RoutinePrefsStore
 import com.rendyhd.vicu.data.repository.PlannerPreferences
 import com.rendyhd.vicu.data.repository.TaskOrderPreferences
 import com.rendyhd.vicu.data.sync.ScreenRefresher
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.domain.model.CollabState
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.RoutineDay
@@ -22,7 +27,38 @@ import com.rendyhd.vicu.ui.screens.shared.CompletionHold
 import com.rendyhd.vicu.ui.screens.shared.CompletionToast
 import com.rendyhd.vicu.ui.screens.shared.NoCompletionToast
 import com.rendyhd.vicu.ui.navigation.buildProjectTree
+import com.rendyhd.vicu.calendar.PlanCalendarDays
+import com.rendyhd.vicu.calendar.PlanCalendars
+import com.rendyhd.vicu.data.local.NotificationPrefsStore
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.plan_event_added
+import com.rendyhd.vicu.resources.plan_event_changed
+import com.rendyhd.vicu.resources.plan_event_deleted
+import com.rendyhd.vicu.resources.plan_event_skipped
+import com.rendyhd.vicu.resources.plan_events_imported
+import com.rendyhd.vicu.resources.plan_msg_added_inbox
+import com.rendyhd.vicu.resources.plan_msg_choose_inbox
+import com.rendyhd.vicu.resources.plan_msg_moved_to
+import com.rendyhd.vicu.resources.plan_msg_no_fit
+import com.rendyhd.vicu.resources.plan_msg_past_day
+import com.rendyhd.vicu.resources.plan_msg_planned_for
+import com.rendyhd.vicu.resources.plan_msg_view_only
 import com.rendyhd.vicu.util.AppMessages
+import com.rendyhd.vicu.util.CalendarEvent
+import com.rendyhd.vicu.util.CalendarEvents
+import com.rendyhd.vicu.util.DefaultReminder
+import com.rendyhd.vicu.util.EditValue
+import com.rendyhd.vicu.util.EventEdit
+import com.rendyhd.vicu.util.EventRepeat
+import com.rendyhd.vicu.util.EventScope
+import com.rendyhd.vicu.util.GestureRange
+import com.rendyhd.vicu.util.IcsImport
+import com.rendyhd.vicu.util.ListedEvent
+import com.rendyhd.vicu.util.PlanEvent
+import com.rendyhd.vicu.util.PlanEvents
+import kotlinx.serialization.json.JsonElement
 import com.rendyhd.vicu.util.BlockChanges
 import com.rendyhd.vicu.util.ClockDay
 import com.rendyhd.vicu.util.DateDisplay
@@ -61,6 +97,16 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import com.rendyhd.vicu.resources.refused_add_block
+import com.rendyhd.vicu.resources.refused_change_length
+import com.rendyhd.vicu.resources.refused_complete_task
+import com.rendyhd.vicu.resources.refused_move_block
+import com.rendyhd.vicu.resources.refused_place_task
+import com.rendyhd.vicu.resources.refused_remove_time
+import com.rendyhd.vicu.resources.refused_reopen_task
+import com.rendyhd.vicu.resources.refused_undo_move
+import com.rendyhd.vicu.resources.refused_undo_new_task
+import org.jetbrains.compose.resources.StringResource
 
 /** A project of the drawer's list with how far down the tree it sits. */
 data class PlanProjectRow(val project: Project, val depth: Int)
@@ -93,6 +139,10 @@ data class PlanUiState(
     val listed: List<Task> = emptyList(),
     val listedCount: Int = 0,
     val projectRows: List<PlanProjectRow> = emptyList(),
+    /** Your own Events and the phone's calendars for the days around the strip (contract 20). */
+    val calendar: PlanCalendarDays = PlanCalendarDays(),
+    /** The device's mode (contract 22.4): a time block of the other mode is drawn muted. */
+    val work: WorkState = WorkState.OFF,
 ) {
     /** A block follows the task's permissions (contract 16.8). */
     fun canChange(task: Task): Boolean = collab.access(task.projectId).canWrite
@@ -118,13 +168,17 @@ class PlanViewModel(
     plannerPreferences: PlannerPreferences,
     taskOrderPreferences: TaskOrderPreferences,
     collaborationRepository: CollaborationRepository,
-    authManager: AuthManager,
     private val refresher: ScreenRefresher,
     private val dayClock: DayClock,
     private val appMessages: AppMessages,
+    private val planCalendars: PlanCalendars,
+    private val notificationPrefsStore: NotificationPrefsStore,
+    private val authManager: AuthManager,
     navigationTicker: NavigationTicker = NavigationTicker(),
     completionToast: CompletionToast = NoCompletionToast,
     private val time: TimeSource = SystemTimeSource,
+    /** Work and Personal (contract 22): the lists follow the mode, the timeline keeps every block as busy time; none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) : ViewModel() {
 
     /** A task ticked in the top row stays there, struck through, for the hold (contract 7). */
@@ -155,6 +209,17 @@ class PlanViewModel(
             taskRepository.getPlanTasks(start.minus(1, DateTimeUnit.DAY), start.plus(PLAN_STRIP_DAYS, DateTimeUnit.DAY))
         }
 
+    /**
+     * Your own Events and the shown phone calendars for the same days as [rangeTasks]. It starts
+     * empty, so the timeline never waits for a calendar to be read.
+     */
+    private val calendarDays: Flow<PlanCalendarDays> = combine(stripStart, dayClock.day) { start, clock -> start to clock.zone }
+        .distinctUntilChanged()
+        .flatMapLatest { (start, zone) ->
+            planCalendars.observe(start.minus(1, DateTimeUnit.DAY), start.plus(PLAN_STRIP_DAYS, DateTimeUnit.DAY), zone)
+                .onStart { emit(PlanCalendarDays()) }
+        }
+
     private val source: Flow<PlanSource> = behaviorPrefsStore.getPrefs()
         .map { PlanSource.read(it.plannerSource) }
         .distinctUntilChanged()
@@ -164,7 +229,7 @@ class PlanViewModel(
     /** A project's open tasks in its task order: the Inbox's list and a project's. */
     private fun projectList(projectId: Long?): Flow<List<Task>> {
         if (projectId == null) return flowOf(emptyList())
-        return combine(taskRepository.getByProjectId(projectId), taskOrders, projects) { tasks, orders, all ->
+        return combine(taskRepository.getByProjectId(projectId).inWorkMode(workMode), taskOrders, projects) { tasks, orders, all ->
             sortProjectTasks(tasks.filter { !it.done }, orders.orderFor(projectId, all))
         }
     }
@@ -177,10 +242,10 @@ class PlanViewModel(
     private val sourceLists: Flow<SourceLists> = combine(source, authManager.inboxProjectId) { list, inbox -> list to inbox }
         .distinctUntilChanged()
         .flatMapLatest { (list, inbox) ->
-            val nextSeven = combine(taskRepository.getUpcomingTasks(), dayClock.day) { tasks, day ->
+            val nextSeven = combine(taskRepository.getUpcomingTasks().inWorkMode(workMode), dayClock.day) { tasks, day ->
                 tasks.filter { PlanSource.inNextSevenDays(it.dueDate, day.date, day.zone) }
             }
-            val noDate = taskRepository.getAnytimeTasks(inbox ?: 0L).map { tasks ->
+            val noDate = taskRepository.getAnytimeTasks(inbox ?: 0L).inWorkMode(workMode).map { tasks ->
                 tasks.filter { DueDates.localDateOf(it.dueDate, dayClock.day.value.zone) == null }
             }
             // The counts start at nothing, so the timeline never waits for a list it does not show.
@@ -242,11 +307,11 @@ class PlanViewModel(
     val uiState: StateFlow<PlanUiState> = combine(
         dayInputs,
         listInputs,
-        prefs,
-        routines,
+        combine(prefs, workMode.stateOrOff()) { p, w -> p to w },
+        combine(routines, calendarDays) { r, c -> r to c },
         combine(sharing, dayClock.day, completions.state) { share, day, held -> Triple(share, day, held.keys) },
-    ) { day, list, prefs, routines, (share, clock, held) ->
-        build(day, list, prefs, routines, share.first, share.second, clock, held)
+    ) { day, list, (prefs, work), (routines, calendar), (share, clock, held) ->
+        build(day, list, prefs, routines, calendar, share.first, share.second, clock, held, work)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlanUiState())
 
     private fun build(
@@ -254,17 +319,24 @@ class PlanViewModel(
         list: ListInputs,
         prefs: Prefs,
         routines: List<TimelineRoutine>,
+        calendar: PlanCalendarDays,
         projects: List<Project>,
         collab: CollabState,
         clock: ClockDay,
         held: Set<Long>,
+        work: WorkState = WorkState.OFF,
     ): PlanUiState {
         val byId = projects.associateBy { it.id }
         // Tasks of an archived or unknown project are not on the timeline, as on every list.
         val tasks = input.tasks.filter { it.projectId in byId }
         val now = time.now()
         val isHeld: (Task) -> Boolean = { it.id in held }
-        val read = planDayContent(tasks, input.day, now, prefs.hours, clock.zone, isHeld)
+        val counting = calendar.counting
+        // The day's lists follow the mode; its blocks stay on the timeline as busy time (contract 22.4).
+        fun dayContent(day: LocalDate, held: (Task) -> Boolean = { false }) =
+            planDayContent(tasks, day, now, prefs.hours, clock.zone, calendar.events, counting, held)
+                .let { if (work.filtering) it.copy(withoutTime = work.filter(it.withoutTime), topRow = work.filter(it.topRow)) else it }
+        val read = dayContent(input.day, isHeld)
         val content = read.copy(topRow = completions.merge(read.topRow))
         // The stored list outlives a project (archived, deleted, another account): back to the first list.
         val source = list.source.takeUnless { it is PlanSource.Project && it.id !in byId } ?: PlanSource.Day
@@ -286,16 +358,17 @@ class PlanViewModel(
             today = clock.date,
             zone = clock.zone,
             selectedDay = input.day,
-            strip = planStrip(input.start, tasks, prefs.hours, clock.zone),
+            strip = planStrip(input.start, tasks, prefs.hours, clock.zone, calendar.events, counting),
             stripMoved = input.weeks != 0,
             content = content,
-            previous = planDayContent(tasks, input.day.minus(1, DateTimeUnit.DAY), now, prefs.hours, clock.zone),
-            next = planDayContent(tasks, input.day.plus(1, DateTimeUnit.DAY), now, prefs.hours, clock.zone),
+            previous = dayContent(input.day.minus(1, DateTimeUnit.DAY)),
+            next = dayContent(input.day.plus(1, DateTimeUnit.DAY)),
             routines = routines,
             hours = prefs.hours,
             defaultLength = prefs.length,
             projects = byId,
             collab = collab,
+            work = work,
             source = source,
             sourceCounts = mapOf(
                 PlanSource.Day.key to content.withoutTime.size,
@@ -308,6 +381,7 @@ class PlanViewModel(
             listed = all.filter { PlanSource.matchesTitleFilter(it.title, list.filter) },
             listedCount = all.size,
             projectRows = projectRows(projects, list.inbox),
+            calendar = calendar,
         )
     }
 
@@ -367,7 +441,7 @@ class PlanViewModel(
     // --- Writing a block (contract 16.2) ---------------------------------------------------------
 
     /** Why a task cannot take a time now, or null. */
-    fun placingProblem(task: Task): String? {
+    fun placingProblem(task: Task): UiText? {
         val state = uiState.value
         return when {
             !state.canPlace -> PAST_DAY
@@ -384,7 +458,7 @@ class PlanViewModel(
             appMessages.post(it)
             return
         }
-        write(task.id, "place the task", announceDue = true) { current ->
+        write(task.id, Res.string.refused_place_task, announceDue = true) { current ->
             val length = TimeBlocks.blockOf(current, state.zone)?.minutes ?: state.defaultLength
             TimeBlocks.placeBlock(current.dueDate, TimeBlocks.atClock(day, minute, state.zone), length, state.zone)
         }
@@ -395,10 +469,16 @@ class PlanViewModel(
         val state = uiState.value
         val day = state.selectedDay ?: return false
         val length = TimeBlocks.blockOf(task, state.zone)?.minutes ?: state.defaultLength
-        val busy = TimeBlocks.busyOfDay(state.content?.blocks.orEmpty().map { it.task }, day, state.zone)
+        val events = CalendarEvents.eventBusyOfDay(
+            state.calendar.events,
+            day,
+            state.zone,
+            CalendarEvents.calendarCounts(state.calendar.counting),
+        )
+        val busy = TimeBlocks.busyOfDay(state.content?.blocks.orEmpty().map { it.task }, day, state.zone) + events
         val slot = TimeBlocks.nextFreeSlot(time.now(), day, state.hours, length, busy, state.zone)
         if (slot == null) {
-            appMessages.post("Nothing fits in the free time left.")
+            appMessages.post(UiText.Res(Res.string.plan_msg_no_fit))
             return false
         }
         placeAt(task, slot)
@@ -408,7 +488,7 @@ class PlanViewModel(
     /** A block to [startMinute] on its own day, the same length. */
     fun move(task: Task, startMinute: Int) {
         val zone = uiState.value.zone
-        write(task.id, "move the block") { current ->
+        write(task.id, Res.string.refused_move_block) { current ->
             val block = TimeBlocks.blockOf(current, zone) ?: return@write null
             TimeBlocks.placeBlock(current.dueDate, TimeBlocks.atClock(block.day, startMinute, zone), block.minutes, zone)
         }
@@ -424,7 +504,7 @@ class PlanViewModel(
             appMessages.post(PAST_DAY)
             return
         }
-        write(task.id, "move the block", announceDue = true) { current ->
+        write(task.id, Res.string.refused_move_block, announceDue = true) { current ->
             val block = TimeBlocks.blockOf(current, state.zone) ?: return@write null
             TimeBlocks.placeBlock(current.dueDate, TimeBlocks.atClock(day, startMinute, state.zone), block.minutes, state.zone)
         }
@@ -449,12 +529,12 @@ class PlanViewModel(
             val block = TimeBlocks.blockOf(current, state.zone) ?: return@launch
             if (block.day == day) return@launch
             val result = taskRepository.update(TimeBlocks.moveToDay(current.dueDate, block, day, state.zone).applyTo(current))
-            if (appMessages.postIfRefused(result, "move the block")) return@launch
+            if (appMessages.postIfRefused(result, Res.string.refused_move_block)) return@launch
             showDay(day)
             val today = state.today ?: day
             appMessages.post(
-                message = "Moved to ${DateDisplay.formatWeekdayDate(day, today, format)}",
-                actionLabel = "Undo",
+                UiText.Res(Res.string.plan_msg_moved_to, DateDisplay.formatWeekdayDate(day, today, format)),
+                UiText.Res(Res.string.common_undo),
             ) { restore(current) }
         }
     }
@@ -466,13 +546,13 @@ class PlanViewModel(
             appMessages.post(PAST_DAY)
             return
         }
-        write(task.id, "remove the time") { current -> TimeBlocks.planForDay(current.reminders, day, state.zone) }
+        write(task.id, Res.string.refused_remove_time) { current -> TimeBlocks.planForDay(current.reminders, day, state.zone) }
     }
 
     /** The block's end to [endMinute] of its day. */
     fun resize(task: Task, endMinute: Int) {
         val zone = uiState.value.zone
-        write(task.id, "change the length") { current ->
+        write(task.id, Res.string.refused_change_length) { current ->
             val block = TimeBlocks.blockOf(current, zone) ?: return@write null
             TimeBlocks.resizeEnd(block, TimeBlocks.atClock(block.day, endMinute, zone), zone)
         }
@@ -481,7 +561,7 @@ class PlanViewModel(
     /** An exact length. */
     fun setLength(task: Task, minutes: Int) {
         val zone = uiState.value.zone
-        write(task.id, "change the length") { current ->
+        write(task.id, Res.string.refused_change_length) { current ->
             val block = TimeBlocks.blockOf(current, zone) ?: return@write null
             TimeBlocks.resizeEnd(block, block.start + minutes.minutes, zone)
         }
@@ -490,7 +570,7 @@ class PlanViewModel(
     /** Earlier or later by [step] minutes, inside its day. */
     fun nudge(task: Task, step: Int) {
         val zone = uiState.value.zone
-        write(task.id, "move the block") { current ->
+        write(task.id, Res.string.refused_move_block) { current ->
             val block = TimeBlocks.blockOf(current, zone) ?: return@write null
             val start = (TimeBlocks.minutesOfDay(block.start, zone) + step)
                 .coerceIn(0, PlannerTimeline.DAY_MINUTES - block.minutes)
@@ -500,13 +580,13 @@ class PlanViewModel(
 
     /** Both dates go, and the reminders that followed them. The due date stays. */
     fun removeTime(task: Task) {
-        write(task.id, "remove the time") { current -> TimeBlocks.removeTime(current.reminders) }
+        write(task.id, Res.string.refused_remove_time) { current -> TimeBlocks.removeTime(current.reminders) }
     }
 
     /** A task with only a due time gets a block from that time (the marker's sheet). */
     fun addBlockAtDueTime(task: Task) {
         val state = uiState.value
-        write(task.id, "add the block") { current ->
+        write(task.id, Res.string.refused_add_block) { current ->
             val due: Instant = com.rendyhd.vicu.util.DateUtils.parseIsoDate(current.dueDate) ?: return@write null
             val day = DueDates.localDateOf(due, state.zone)
             if (state.today != null && !PlannerTimeline.canPlaceOn(day, state.today)) return@write null
@@ -519,7 +599,7 @@ class PlanViewModel(
      * Writes [change] on the task as it is stored. With [announceDue], a block that moved the due date
      * to another day says so, with Undo: the due rule (16.2) is the one change nobody dragged.
      */
-    private fun write(taskId: Long, doing: String, announceDue: Boolean = false, change: (Task) -> BlockChanges?) {
+    private fun write(taskId: Long, doing: StringResource, announceDue: Boolean = false, change: (Task) -> BlockChanges?) {
         viewModelScope.launch {
             // On the task as it is stored now, so a row composed earlier cannot write old values.
             val current = taskRepository.getById(taskId).first() ?: return@launch
@@ -543,8 +623,8 @@ class PlanViewModel(
         val planned = DateDisplay.formatWeekdayDate(to, today, format)
         val was = DateDisplay.formatWeekdayDate(from, today, format)
         appMessages.post(
-            message = "Planned for $planned. Due date moved from $was",
-            actionLabel = "Undo",
+            UiText.Res(Res.string.plan_msg_planned_for, planned, was),
+            UiText.Res(Res.string.common_undo),
         ) { restore(before) }
     }
 
@@ -558,7 +638,151 @@ class PlanViewModel(
                 dueDate = before.dueDate.ifEmpty { TimeBlocks.CLEARED },
                 reminders = before.reminders,
             )
-            appMessages.postIfRefused(taskRepository.update(back.applyTo(current)), "undo the move")
+            appMessages.postIfRefused(taskRepository.update(back.applyTo(current)), Res.string.refused_undo_move)
+        }
+    }
+
+    // --- Something new on an empty time --------------------------------------------------------
+
+    /**
+     * A task with a block at [startMinute] of [day], in the Inbox: the default length and the due
+     * rule (contract 16.2), with the default reminder like any new task.
+     */
+    fun createTask(title: String, day: LocalDate, startMinute: Int) {
+        val state = uiState.value
+        val text = title.trim()
+        if (text.isEmpty()) return
+        if (state.today != null && !PlannerTimeline.canPlaceOn(day, state.today)) {
+            appMessages.post(PAST_DAY)
+            return
+        }
+        viewModelScope.launch {
+            val inbox = authManager.inboxProjectId.first()
+            if (inbox == null) {
+                appMessages.post(UiText.Res(Res.string.plan_msg_choose_inbox))
+                return@launch
+            }
+            if (!state.collab.access(inbox).canWrite) {
+                appMessages.post(VIEW_ONLY)
+                return@launch
+            }
+            val start = TimeBlocks.atClock(day, startMinute, state.zone)
+            val block = TimeBlocks.placeBlock(null, start, state.defaultLength, state.zone)
+            var task = Task(
+                id = 0,
+                title = text,
+                projectId = inbox,
+                dueDate = block.dueDate.orEmpty(),
+                startDate = block.startDate.orEmpty(),
+                endDate = block.endDate.orEmpty(),
+            )
+            val prefs = notificationPrefsStore.getPrefs().first()
+            DefaultReminder.build(task.dueDate, prefs.defaultReminderOffset, prefs.defaultReminderRelativeTo, task.startDate, task.endDate)
+                ?.let { task = task.copy(reminders = listOf(it)) }
+            when (val made = taskRepository.create(workMode?.forNewTask(task) ?: task)) {
+                is NetworkResult.Success -> appMessages.post(
+                    UiText.Res(Res.string.plan_msg_added_inbox),
+                    UiText.Res(Res.string.common_undo),
+                    openTaskId = made.data.id,
+                ) { viewModelScope.launch { appMessages.postIfRefused(taskRepository.delete(made.data.id), Res.string.refused_undo_new_task) } }
+                is NetworkResult.Error -> appMessages.post(made.message)
+                is NetworkResult.Loading -> Unit
+            }
+        }
+    }
+
+    // --- Your Events (contract 20.3 and 20.6) -----------------------------------------------------
+
+    /** A new Event on [day]; [startMinute] null makes it all-day. Undo removes it. */
+    fun createEvent(title: String, day: LocalDate, startMinute: Int?, minutes: Int, repeat: EventRepeat) {
+        val text = title.trim()
+        if (text.isEmpty()) return
+        viewModelScope.launch {
+            val event = PlanEvent(
+                title = text,
+                start = day,
+                time = startMinute?.let(TimeBlocks::clockText),
+                minutes = if (startMinute == null) 0 else minutes.coerceIn(1, PlanEvents.MAX_EVENT_MINUTES),
+                repeat = repeat,
+            )
+            val id = planCalendars.create(event)
+            appMessages.post(UiText.Res(Res.string.plan_event_added), UiText.Res(Res.string.common_undo)) {
+                viewModelScope.launch { planCalendars.write(PlanEvents.delete(id)) }
+            }
+        }
+    }
+
+    /** The stored Event an occurrence comes from, read now (not from a state composed earlier). */
+    private suspend fun storedEvent(occurrence: CalendarEvent): Pair<ListedEvent, Map<String, JsonElement?>>? {
+        val id = occurrence.planEventId ?: return null
+        val stored = planCalendars.storedEvents()
+        val listed = PlanEvents.readAll(stored).firstOrNull { it.id == id } ?: return null
+        return listed to stored
+    }
+
+    /** Whether changing [occurrence] asks All times, This time only or This and following. */
+    fun repeats(occurrence: CalendarEvent): Boolean =
+        uiState.value.calendar.ownEvent(occurrence.planEventId)?.event?.repeat.let { it != null && it != EventRepeat.None }
+
+    /** Writes a change to the occurrence, in [scope] (contract 20.6), with Undo. */
+    fun changeEvent(occurrence: CalendarEvent, edit: EventEdit, scope: EventScope) {
+        val day = occurrence.day ?: return
+        viewModelScope.launch {
+            val (listed, before) = storedEvent(occurrence) ?: return@launch
+            val writes = PlanEvents.change(listed, day, edit, scope, planCalendars.newId(), uiState.value.defaultLength)
+            writeEvents(writes, before, UiText.Res(Res.string.plan_event_changed))
+        }
+    }
+
+    /** A move or a new length on the timeline: the time and the length of the stretch it ended on. */
+    fun moveEvent(occurrence: CalendarEvent, range: GestureRange, scope: EventScope) {
+        changeEvent(
+            occurrence,
+            EventEdit(time = EditValue(TimeBlocks.clockText(range.startMinute)), minutes = range.endMinute - range.startMinute),
+            scope,
+        )
+    }
+
+    /** Skip this one: the day joins the skips. */
+    fun skipEvent(occurrence: CalendarEvent) {
+        val day = occurrence.day ?: return
+        viewModelScope.launch {
+            val (listed, before) = storedEvent(occurrence) ?: return@launch
+            val today = uiState.value.today ?: day
+            writeEvents(
+                PlanEvents.skip(listed, day),
+                before,
+                UiText.Res(Res.string.plan_event_skipped, listed.event.title, DateDisplay.formatWeekdayDate(day, today, format)),
+            )
+        }
+    }
+
+    /** Delete: the Event goes on every device. */
+    fun deleteEvent(occurrence: CalendarEvent) {
+        viewModelScope.launch {
+            val (listed, before) = storedEvent(occurrence) ?: return@launch
+            writeEvents(PlanEvents.delete(listed.id), before, UiText.Res(Res.string.plan_event_deleted))
+        }
+    }
+
+    /**
+     * A calendar file's Events (contract 20.10): each under a new id, all in one change, with Undo,
+     * which removes them again. Afterwards they are ordinary Events.
+     */
+    fun importEvents(events: List<PlanEvent>) {
+        if (events.isEmpty()) return
+        viewModelScope.launch {
+            val writes = IcsImport.writes(events) { planCalendars.newId() }
+            writeEvents(writes, planCalendars.storedEvents(), UiText.Plural(Res.plurals.plan_events_imported, events.size))
+        }
+    }
+
+    /** Writes [writes] and offers Undo, which puts back each entry as it was stored. */
+    private suspend fun writeEvents(writes: Map<String, JsonElement?>, before: Map<String, JsonElement?>, message: UiText) {
+        planCalendars.write(writes)
+        val undo = PlanEvents.undo(writes, before)
+        appMessages.post(message, UiText.Res(Res.string.common_undo)) {
+            viewModelScope.launch { planCalendars.write(undo) }
         }
     }
 
@@ -576,14 +800,14 @@ class PlanViewModel(
                     completions.undoing(task.id)
                     val result = taskRepository.setDone(task.id, false)
                     completions.release(task.id)
-                    appMessages.postIfRefused(result, "reopen the task")
+                    appMessages.postIfRefused(result, Res.string.refused_reopen_task)
                 }
-                task.done -> appMessages.postIfRefused(taskRepository.setDone(task.id, false), "reopen the task")
+                task.done -> appMessages.postIfRefused(taskRepository.setDone(task.id, false), Res.string.refused_reopen_task)
                 else -> {
                     completions.hold(task)
                     val result = taskRepository.toggleDone(task)
                     if (result is NetworkResult.Error) completions.release(task.id)
-                    appMessages.postIfRefused(result, "complete the task")
+                    appMessages.postIfRefused(result, Res.string.refused_complete_task)
                 }
             }
         }
@@ -597,23 +821,51 @@ class PlanViewModel(
         }
         viewModelScope.launch {
             if (task.done) {
-                appMessages.postIfRefused(taskRepository.setDone(task.id, false), "reopen the task")
+                appMessages.postIfRefused(taskRepository.setDone(task.id, false), Res.string.refused_reopen_task)
             } else {
-                appMessages.postIfRefused(taskRepository.toggleDone(task), "complete the task")
+                appMessages.postIfRefused(taskRepository.toggleDone(task), Res.string.refused_complete_task)
             }
         }
     }
 
     fun minutesNow(): Int = dayClock.minutesNow()
 
+    private val _refreshing = MutableStateFlow(false)
+
+    /** A pull to refresh is running. */
+    val refreshing: StateFlow<Boolean> = _refreshing
+
+    /**
+     * Pull to refresh: the calendars are read again at once (contract 20.9), then tasks, projects and
+     * labels in full and the day's own request, which brings its done blocks.
+     */
+    fun refresh() {
+        if (_refreshing.value) return
+        viewModelScope.launch {
+            _refreshing.value = true
+            try {
+                planCalendars.refreshNow()
+                val day = selectedDay.first()
+                val result = refresher.refresh(manual = true)
+                taskRepository.refreshPlanDay(day)
+                result.refreshErrorShown(manual = true)?.let { appMessages.post(it) }
+            } finally {
+                _refreshing.value = false
+            }
+        }
+    }
+
+    /** Whether Plan settings offer the phone's calendars (Android's provider, iOS EventKit). */
+    val calendarsSupported: Boolean get() = planCalendars.supported
+
     /** How the screen phrases dates, for the messages written here. */
     var format: DateDisplayFormat = DateDisplayFormat.system(is24Hour = true)
 
-    fun postMessage(text: String) = appMessages.post(text)
+    fun postMessage(text: UiText) = appMessages.post(text)
 
     companion object {
-        const val PAST_DAY = "A task cannot be planned on a past day."
-        const val VIEW_ONLY = "You can only view this project."
+        val PAST_DAY: UiText = UiText.Res(Res.string.plan_msg_past_day)
+        val VIEW_ONLY: UiText = UiText.Res(Res.string.plan_msg_view_only)
 
         /** Every project with its subprojects, the Inbox left out: it is a list of its own. */
         internal fun projectRows(projects: List<Project>, inboxId: Long?): List<PlanProjectRow> {

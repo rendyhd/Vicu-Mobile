@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.components.task
 
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -87,7 +88,7 @@ private fun squareBangPath(scale: Float): Path = Path().apply {
 @Composable
 internal fun PriorityMark(priority: Int, modifier: Modifier = Modifier) {
     val kind = priorityMarkKind(priority) ?: return
-    val description = priorityDescription(priority) ?: return
+    val description = stringResource(priorityDescription(priority) ?: return)
     val color = priorityMarkColor(priority, LocalVicuColors.current) ?: return
     PriorityMarkShape(kind, color, modifier.padding(horizontal = 2.dp).clearAndSetSemantics { contentDescription = description })
 }

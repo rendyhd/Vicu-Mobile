@@ -7,6 +7,8 @@ import com.rendyhd.vicu.util.DateUtils
 import com.rendyhd.vicu.util.DueDates
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import com.rendyhd.vicu.ui.screens.shared.projectGroupTitle
+import com.rendyhd.vicu.ui.screens.shared.sortKey
 
 /**
  * One local calendar day of the Upcoming list and its tasks in order; the screen phrases the
@@ -62,10 +64,10 @@ private fun groupByProject(tasks: List<Task>, projects: List<Project>): List<Tas
             val project = byId[projectId]
             TaskProjectGroup(
                 projectId = projectId,
-                title = project?.title ?: "No project",
+                title = projectGroupTitle(project, isInbox = false),
                 hexColor = project?.hexColor.orEmpty(),
                 tasks = group,
             )
         }
-        .sortedBy { it.title.lowercase() }
+        .sortedBy { it.sortKey() }
 }

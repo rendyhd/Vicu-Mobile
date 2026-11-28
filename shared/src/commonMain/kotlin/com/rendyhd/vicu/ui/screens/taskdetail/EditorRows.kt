@@ -1,5 +1,12 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_none
+import com.rendyhd.vicu.resources.common_remove_named
+import com.rendyhd.vicu.resources.common_selected
+import com.rendyhd.vicu.resources.editor_row_collapsed
+import com.rendyhd.vicu.resources.editor_row_expanded
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -95,6 +102,7 @@ internal fun PropertyRow(
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val stateText = stringResource(if (open) Res.string.editor_row_expanded else Res.string.editor_row_collapsed)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -102,7 +110,7 @@ internal fun PropertyRow(
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = description
-                if (expandable) stateDescription = if (open) "Expanded" else "Collapsed"
+                if (expandable) stateDescription = stateText
             }
             .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -120,7 +128,7 @@ internal fun PropertyRow(
                 trailing()
             } else {
                 Text(
-                    text = value ?: "None",
+                    text = value ?: stringResource(Res.string.common_none),
                     style = MaterialTheme.typography.bodyMedium,
                     color = when {
                         emphasis -> scheme.error
@@ -276,9 +284,11 @@ internal fun PresetChip(
     icon: ImageVector? = null,
     danger: Boolean = false,
     onRemove: (() -> Unit)? = null,
-    removeDescription: String = "Remove $label",
+    removeDescription: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val selectedText = stringResource(Res.string.common_selected)
+    val removeText = removeDescription ?: stringResource(Res.string.common_remove_named, label)
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides MIN_TOUCH_TARGET) {
         Surface(
             onClick = onClick,
@@ -290,7 +300,7 @@ internal fun PresetChip(
                 else -> scheme.onSurface
             },
             modifier = Modifier.minimumInteractiveComponentSize().semantics {
-                if (selected) stateDescription = "Selected"
+                if (selected) stateDescription = selectedText
             },
         ) {
             Row(
@@ -303,7 +313,7 @@ internal fun PresetChip(
                 if (onRemove != null) {
                     Icon(
                         Icons.Outlined.Close,
-                        contentDescription = removeDescription,
+                        contentDescription = removeText,
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)

@@ -41,10 +41,21 @@ import com.rendyhd.vicu.domain.model.toCollabUser
 import com.rendyhd.vicu.ui.components.shared.VicuDragHandle
 import com.rendyhd.vicu.util.Collaboration
 import com.rendyhd.vicu.util.Permission
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.collab_assign
+import com.rendyhd.vicu.resources.collab_assign_many
+import com.rendyhd.vicu.resources.collab_can_view_only
+import com.rendyhd.vicu.resources.collab_loading_people
+import com.rendyhd.vicu.resources.collab_person_you
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.resources.collab_assign_footer
+import com.rendyhd.vicu.resources.collab_assign_footer_many
 
 /** The footer of the Assign list (design-system-v1.md section 4.1), the same on both apps. */
+@Composable
 internal fun assignFooterText(projectTitle: String): String =
-    "People $projectTitle is shared with. Assigned people get a notification."
+    stringResource(Res.string.collab_assign_footer, projectTitle)
 
 /**
  * The Assign sheet of the editor (cross-app semantics 9.2): the members of the task's project, you
@@ -74,13 +85,13 @@ fun AssignSheet(
     ) {
         Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
             Text(
-                text = "Assign",
+                text = stringResource(Res.string.collab_assign),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp).semantics { heading() },
             )
             if (members.isEmpty()) {
                 Text(
-                    text = "Loading people…",
+                    text = stringResource(Res.string.collab_loading_people),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
@@ -92,7 +103,9 @@ fun AssignSheet(
                     val assigned = person.id in assignedIds
                     // Someone who can only view stays removable if they were assigned before.
                     val enabled = !viewOnly || assigned
-                    val name = Collaboration.displayName(person.toCollabUser()) + if (person.id == me) " (you)" else ""
+                    val name = Collaboration.displayName(person.toCollabUser()).let {
+                        if (person.id == me) stringResource(Res.string.collab_person_you, it) else it
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -118,7 +131,7 @@ fun AssignSheet(
                             )
                             if (viewOnly) {
                                 Text(
-                                    text = "Can view only",
+                                    text = stringResource(Res.string.collab_can_view_only),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -173,13 +186,14 @@ fun BulkAssignSheet(
     ) {
         Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
             Text(
-                text = if (tasks.size == 1) "Assign" else "Assign ${tasks.size} tasks",
+                text = if (tasks.size == 1) stringResource(Res.string.collab_assign)
+                else pluralStringResource(Res.plurals.collab_assign_many, tasks.size, tasks.size),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp).semantics { heading() },
             )
             if (people.isEmpty()) {
                 Text(
-                    text = "Loading people…",
+                    text = stringResource(Res.string.collab_loading_people),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
@@ -222,7 +236,7 @@ fun BulkAssignSheet(
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
             Text(
-                text = projectTitle?.let(::assignFooterText) ?: "People these projects are shared with. Assigned people get a notification.",
+                text = projectTitle?.let { assignFooterText(it) } ?: stringResource(Res.string.collab_assign_footer_many),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
@@ -257,7 +271,7 @@ private fun PersonRow(
             Text(text = name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (viewOnly) {
                 Text(
-                    text = "Can view only",
+                    text = stringResource(Res.string.collab_can_view_only),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

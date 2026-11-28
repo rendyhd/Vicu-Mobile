@@ -63,6 +63,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import com.rendyhd.vicu.ui.components.section.ProjectMeta
 import com.rendyhd.vicu.ui.components.section.SectionHeader
 import com.rendyhd.vicu.ui.components.section.SectionLevel
+import com.rendyhd.vicu.ui.components.section.sectionStateDescription
 import com.rendyhd.vicu.ui.components.section.SectionTone
 import com.rendyhd.vicu.ui.components.section.openCount
 import com.rendyhd.vicu.ui.components.section.showsGroupHeader
@@ -89,6 +90,17 @@ import com.rendyhd.vicu.util.TodayRoutines
 import com.rendyhd.vicu.util.parseHexColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.nav_today
+import com.rendyhd.vicu.resources.today_overdue
+import com.rendyhd.vicu.resources.today_promises_due
+import com.rendyhd.vicu.resources.today_routines_header
+import com.rendyhd.vicu.resources.today_routines_manage
+import com.rendyhd.vicu.resources.today_routines_show_less
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.i18n.load
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -159,7 +171,8 @@ fun TodayScreen(
     }
 
     // All clear warms in only when Today had tasks during this visit and the last one has just gone.
-    val hasContent = state.projectGroups.isNotEmpty() || state.overdueGroups.isNotEmpty() || state.routineDay.open.isNotEmpty()
+    val hasContent = state.projectGroups.isNotEmpty() || state.overdueGroups.isNotEmpty() || state.routineDay.open.isNotEmpty() ||
+        state.promisesDue.isNotEmpty()
     var hadTasks by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(hasContent) { if (hasContent) hadTasks = true }
 
@@ -185,6 +198,7 @@ fun TodayScreen(
                     onSchedule = { selectionAction = SelectionAction.SCHEDULE },
                     onSetPriority = { selectionAction = SelectionAction.SET_PRIORITY },
                     onMove = { selectionAction = SelectionAction.MOVE_PROJECT },
+                    onMakeSubtask = { selectionAction = SelectionAction.MAKE_SUBTASK },
                     onApplyLabel = { selectionAction = SelectionAction.APPLY_LABEL },
                     onRemove = { selectionAction = SelectionAction.REMOVE },
                     onAssign = selectionVm.assignAction { selectionAction = SelectionAction.ASSIGN },
@@ -195,7 +209,7 @@ fun TodayScreen(
                 VicuTopAppBar(
                     title = {
                         Column {
-                            Text("Today")
+                            Text(stringResource(Res.string.nav_today))
                             // The date is a small line under the title in the bar.
                             Text(
                                 text = DateDisplay.formatDay(DateContext.HEADER_FULL, LocalToday.current, LocalToday.current, LocalDateFormat.current),
@@ -255,6 +269,7 @@ fun TodayScreen(
                 if (routinePlan.rows.isNotEmpty()) {
                     item(key = "routine_header", contentType = "header") {
                         val folded = state.routinesFolded
+                        val foldedState = sectionStateDescription(!folded).text()
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -263,12 +278,12 @@ fun TodayScreen(
                                     role = Role.Button,
                                     onValueChange = { open -> viewModel.setRoutinesFolded(!open) },
                                 )
-                                .semantics { stateDescription = if (folded) "Collapsed" else "Expanded" }
+                                .semantics { stateDescription = foldedState }
                                 .padding(start = 20.dp, end = 8.dp, top = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "Routines · ${routineDay.completedCount}/${routineDay.scheduledCount}",
+                                stringResource(Res.string.today_routines_header, routineDay.completedCount, routineDay.scheduledCount),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Icon(
@@ -278,7 +293,7 @@ fun TodayScreen(
                                 modifier = Modifier.padding(start = 4.dp).size(20.dp),
                             )
                             Spacer(Modifier.weight(1f))
-                            TextButton(onClick = onOpenRoutines) { Text("Manage") }
+                            TextButton(onClick = onOpenRoutines) { Text(stringResource(Res.string.today_routines_manage)) }
                         }
                     }
                     items(shownRoutines, key = { "routine_${it.routineId}" }, contentType = { "occurrence" }) { row ->
@@ -296,13 +311,36 @@ fun TodayScreen(
                                 onClick = { routinesOpened = !routinesOpened },
                                 modifier = Modifier.padding(start = 12.dp).animateItem(),
                             ) {
-                                Text(if (routinesOpened) "Show less" else routineLine)
+                                Text(if (routinesOpened) stringResource(Res.string.today_routines_show_less) else routineLine)
                             }
                         }
                     }
                 }
 
-                if (state.projectGroups.isEmpty() && state.overdueGroups.isEmpty() &&
+                // Pro: promises of theirs due a verdict come first (contract 21.6); none with Pro off.
+                if (state.promisesDue.isNotEmpty()) {
+                    item(key = "promises_title", contentType = "title") {
+                        SectionHeader(title = stringResource(Res.string.today_promises_due), count = state.promisesDue.size)
+                    }
+                    items(state.promisesDue, key = { "promise_${it.id}" }, contentType = { "task" }) { task ->
+                        val displayTask = if (task.id in state.completedTaskIds) task.copy(done = true) else task
+                        SwipeableTaskItem(
+                            task = displayTask,
+                            onToggleDone = {
+                                if (task.id in state.completedTaskIds) viewModel.undoComplete(task) else viewModel.toggleDone(task)
+                            },
+                            onClick = { if (selectionActive) selectionVm.toggle(task.id) else onTaskClick(task.id) },
+                            onSubtaskToggleDone = viewModel::toggleDone,
+                            onSubtaskClick = { child -> onTaskClick(child.id) },
+                            selectionActive = selectionActive,
+                            selected = task.id in selectedIds,
+                            onLongClick = { selectionVm.toggle(task.id) },
+                            modifier = Modifier.animateItem(),
+                            rowView = TodayRowView,
+                        )
+                    }
+                }
+                if (state.projectGroups.isEmpty() && state.overdueGroups.isEmpty() && state.promisesDue.isEmpty() &&
                     openRoutines.isEmpty() && !state.isLoading
                 ) {
                     item(key = "all_clear", contentType = "all_clear") {
@@ -321,7 +359,7 @@ fun TodayScreen(
                     if (showSectionTitles) {
                         item(key = "overdue_title", contentType = "title") {
                             SectionHeader(
-                                title = "Overdue",
+                                title = stringResource(Res.string.today_overdue),
                                 count = state.overdueGroups.sumOf { openCount(it.tasks, state.completedTaskIds) },
                                 tone = SectionTone.OVERDUE,
                             )
@@ -342,7 +380,7 @@ fun TodayScreen(
                     if (showSectionTitles && state.projectGroups.isNotEmpty()) {
                         item(key = "today_title", contentType = "title") {
                             SectionHeader(
-                                title = "Today",
+                                title = stringResource(Res.string.nav_today),
                                 count = state.projectGroups.sumOf { openCount(it.tasks, state.completedTaskIds) },
                                 modifier = Modifier.fabDropTarget(LocalClockDay.current.let { FabDropTarget.day(it.date, it.zone) }),
                             )
@@ -373,11 +411,12 @@ fun TodayScreen(
     )
 
     // Error snackbar with retry
+    val retryLabel = stringResource(Res.string.common_retry)
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
-                actionLabel = "Retry",
+                message = msg.load(),
+                actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {
@@ -405,13 +444,13 @@ private fun LazyListScope.taskGroupItems(
     groups.forEach { group ->
         // A group of one task has no header: its project goes on the row's meta line.
         val hasHeader = showsGroupHeader(group.tasks.size)
-        val projectMeta = if (hasHeader) null else ProjectMeta(group.title, group.hexColor)
+        val showsProject = !hasHeader
         if (hasHeader) {
             item(key = "${keyPrefix}_header_${group.projectId}", contentType = "header") {
                 val day = LocalClockDay.current
                 val projectId = group.projectId.takeIf { it > 0 }
                 SectionHeader(
-                    title = group.title,
+                    title = group.title.text(),
                     level = level,
                     dotColor = parseHexColor(group.hexColor),
                     count = openCount(group.tasks, state.completedTaskIds),
@@ -446,7 +485,7 @@ private fun LazyListScope.taskGroupItems(
                 selected = task.id in selectedIds,
                 onLongClick = { selectionVm.toggle(task.id) },
                 modifier = Modifier.animateItem(),
-                projectMeta = projectMeta,
+                projectMeta = if (showsProject) ProjectMeta(group.title.text(), group.hexColor) else null,
                 rowView = TodayRowView,
             )
         }

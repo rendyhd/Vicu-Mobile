@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.plan
 
+import com.rendyhd.vicu.data.repository.otherModeOf
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,10 +35,12 @@ import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -78,6 +83,23 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.plan_day_title
+import com.rendyhd.vicu.resources.plan_day_today
+import com.rendyhd.vicu.resources.plan_msg_file_unreadable
+import com.rendyhd.vicu.resources.plan_msg_not_calendar
+import com.rendyhd.vicu.resources.plan_next_free
+import com.rendyhd.vicu.resources.plan_placing
+import com.rendyhd.vicu.resources.plan_settings
+import com.rendyhd.vicu.resources.plan_source_project
+import com.rendyhd.vicu.resources.plan_strip_load
+import com.rendyhd.vicu.resources.plan_strip_load_events
+import com.rendyhd.vicu.resources.plan_strip_today_desc
+import com.rendyhd.vicu.resources.plan_tab_show
+import com.rendyhd.vicu.resources.plan_title
+import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
 import com.rendyhd.vicu.ui.components.shared.VicuDragHandle
@@ -86,12 +108,19 @@ import com.rendyhd.vicu.ui.components.shared.snackbarColors
 import com.rendyhd.vicu.ui.navigation.ScreenReady
 import com.rendyhd.vicu.ui.theme.VicuMotion
 import com.rendyhd.vicu.ui.theme.rememberReduceMotion
+import com.rendyhd.vicu.util.CalendarEvent
 import com.rendyhd.vicu.util.DateContext
+import com.rendyhd.vicu.util.EventEdit
+import com.rendyhd.vicu.util.EventScope
+import com.rendyhd.vicu.util.ListedEvent
+import com.rendyhd.vicu.util.PlanEvents
 import com.rendyhd.vicu.util.DateDisplay
 import com.rendyhd.vicu.util.GestureRange
 import com.rendyhd.vicu.util.PlanSource
 import com.rendyhd.vicu.util.PlannerTimeline
 import com.rendyhd.vicu.util.TimeBlocks
+import com.rendyhd.vicu.util.IcsImport
+import com.rendyhd.vicu.ui.rememberCalendarFilePicker
 import com.rendyhd.vicu.util.parseHexColor
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -109,6 +138,9 @@ private data class DrawerDrag(val task: Task, val window: Offset, val fromDrawer
 
 /** A block being moved, and where the finger is. */
 private data class BlockCarry(val task: Task, val window: Offset?)
+
+/** A change of a repeating Event waiting for All times, This time only or This and following (contract 20.6). */
+private data class PendingEventChange(val occurrence: CalendarEvent, val edit: EventEdit?, val range: GestureRange?)
 
 /** How long the drawer stays aside after a drop before it comes back (the design's 250 ms). */
 private const val DRAWER_RETURN_MS = 250L
@@ -134,6 +166,7 @@ fun PlanScreen(
     viewModel: PlanViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     ScreenReady(!state.isLoading)
     LaunchedEffect(viewModel) { viewModel.plannerOff.collect { off -> if (off) onPlannerOff() } }
 
@@ -150,6 +183,21 @@ fun PlanScreen(
     var pickedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var sheetTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
     var gearOpen by rememberSaveable { mutableStateOf(false) }
+    // Something new on an empty time (a press and hold, or New event in the gear), and whether it starts as an Event.
+    var newAtMinute by rememberSaveable { mutableStateOf<Int?>(null) }
+    var newAsEvent by rememberSaveable { mutableStateOf(false) }
+    var calendarsOpen by rememberSaveable { mutableStateOf(false) }
+    // A calendar file being previewed (contract 20.10); its text is not saved with the screen.
+    var importText by remember { mutableStateOf<String?>(null) }
+    val pickCalendarFile = rememberCalendarFilePicker { text ->
+        when {
+            text == null -> viewModel.postMessage(UiText.Res(Res.string.plan_msg_file_unreadable))
+            !IcsImport.isCalendar(text) -> viewModel.postMessage(UiText.Res(Res.string.plan_msg_not_calendar))
+            else -> importText = text
+        }
+    }
+    var eventSheet by remember { mutableStateOf<CalendarEvent?>(null) }
+    var pendingEventChange by remember { mutableStateOf<PendingEventChange?>(null) }
     var drag by remember { mutableStateOf<DrawerDrag?>(null) }
     var blockCarry by remember { mutableStateOf<BlockCarry?>(null) }
     // What the drawer and the top row listed when a drag began: the row under the finger stays put
@@ -175,6 +223,19 @@ fun PlanScreen(
     val fallbackColor = MaterialTheme.colorScheme.primary
     val colorOf: (Task) -> Color = { task ->
         parseHexColor(state.projects[task.projectId]?.hexColor.orEmpty()) ?: fallbackColor
+    }
+    val eventColor: (String) -> Color = { id -> calendarColor(state.calendar.colorOf(id)) }
+    val isOwnEvent: (CalendarEvent) -> Boolean = { it.planEventId != null }
+
+    /** A change from the sheet or the timeline: a repeating Event asks which times it is for. */
+    fun changeEvent(occurrence: CalendarEvent, edit: EventEdit?, range: GestureRange?) {
+        if (viewModel.repeats(occurrence)) {
+            pendingEventChange = PendingEventChange(occurrence, edit, range)
+        } else if (edit != null) {
+            viewModel.changeEvent(occurrence, edit, EventScope.ALL)
+        } else if (range != null) {
+            viewModel.moveEvent(occurrence, range, EventScope.ALL)
+        }
     }
     val minutePx = with(density) { PlanHourHeight.toPx() } / 60f
     val openingMarginPx = with(density) { PlanOpeningMargin.toPx() }
@@ -336,22 +397,22 @@ fun PlanScreen(
     }
     val sourceLabel = when (val source = state.source) {
         PlanSource.Day -> dayPhrase
-        is PlanSource.Project -> state.projects[source.id]?.title ?: "Project"
+        is PlanSource.Project -> state.projects[source.id]?.title ?: stringResource(Res.string.plan_source_project)
         else -> PlanSource.lists(dayPhrase).first { it.first == source }.second
     }
 
     Scaffold(
         topBar = {
             VicuTopAppBar(
-                title = { Text("Plan") },
+                title = { Text(stringResource(Res.string.plan_title)) },
                 onOpenDrawer = onOpenDrawer,
                 extraActions = {
-                    if (state.stripMoved) TextButton(onClick = viewModel::goToday) { Text("Today") }
+                    if (state.stripMoved) TextButton(onClick = viewModel::goToday) { Text(stringResource(Res.string.plan_day_today)) }
                     IconButton(onClick = onPlanMyDay) {
-                        Icon(Icons.Outlined.WbSunny, contentDescription = "Plan my day")
+                        Icon(Icons.Outlined.WbSunny, contentDescription = stringResource(Res.string.plan_day_title))
                     }
                     IconButton(onClick = { gearOpen = true }) {
-                        Icon(Icons.Outlined.Settings, contentDescription = "Plan settings")
+                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(Res.string.plan_settings))
                     }
                 },
             )
@@ -369,254 +430,283 @@ fun PlanScreen(
                 onSwipe = viewModel::moveStrip,
                 onDayPlaced = { day, coords -> stripDays[day] = coords },
             )
-            BoxWithConstraints(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .clipToBounds()
-                    .onGloballyPositioned { containerCoords = it },
+            // Pull to refresh: tasks and the calendars at once (contract 20.9).
+            PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                // The timeline stays in sight beside the drawer.
-                val drawerWidth = minOf(maxWidth * 0.62f, 280.dp)
-                val widthPx = constraints.maxWidth.toFloat()
-                val flingPx = with(density) { FLING_DP_PER_SECOND.dp.toPx() }
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .fillMaxWidth()
+                        .clipToBounds()
+                        .onGloballyPositioned { containerCoords = it },
+                ) {
+                    // The timeline stays in sight beside the drawer.
+                    val drawerWidth = minOf(maxWidth * 0.62f, 280.dp)
+                    val widthPx = constraints.maxWidth.toFloat()
+                    val flingPx = with(density) { FLING_DP_PER_SECOND.dp.toPx() }
 
-                fun settleSwipe(velocity: Float) {
-                    val travelled = swipeTravel
-                    swipeTravel = 0f
-                    val step = when {
-                        travelled < -widthPx / 3 || (travelled < 0 && velocity < -flingPx) -> 1
-                        travelled > widthPx / 3 || (travelled > 0 && velocity > flingPx) -> -1
-                        else -> 0
-                    }
-                    scope.launch {
-                        val from = latestState.selectedDay
-                        if (step == 0 || from == null) {
-                            swipe.animateTo(0f, VicuMotion.defaultSpatialSpec())
-                            return@launch
-                        }
-                        val target = from.plus(step, DateTimeUnit.DAY)
-                        if (reduceMotion) fade.animateTo(0f, tween(90)) else swipe.animateTo(-step * widthPx, VicuMotion.defaultSpatialSpec())
-                        keepScrollFor = target
-                        viewModel.stepDay(step)
-                        withTimeoutOrNull(1_000) { snapshotFlow { latestState.selectedDay }.first { it == target } }
-                        withFrameNanos { }
-                        swipe.snapTo(0f)
-                        if (reduceMotion) fade.animateTo(1f, tween(150))
-                    }
-                }
-
-                val swipeModifier = Modifier.daySwipe(
-                    enabled = !drawerOpen && !carrying && content != null,
-                    onStart = {
+                    fun settleSwipe(velocity: Float) {
+                        val travelled = swipeTravel
                         swipeTravel = 0f
-                        scope.launch { neighbourScroll.scrollTo(scrollState.value) }
-                    },
-                    onDelta = { delta ->
-                        swipeTravel += delta
-                        // To the running total: a late update can only repeat a position, never lose a step.
-                        val to = swipeTravel
-                        if (!reduceMotion) scope.launch { swipe.snapTo(to) }
-                    },
-                    onEnd = ::settleSwipe,
-                )
+                        val step = when {
+                            travelled < -widthPx / 3 || (travelled < 0 && velocity < -flingPx) -> 1
+                            travelled > widthPx / 3 || (travelled > 0 && velocity > flingPx) -> -1
+                            else -> 0
+                        }
+                        scope.launch {
+                            val from = latestState.selectedDay
+                            if (step == 0 || from == null) {
+                                swipe.animateTo(0f, VicuMotion.defaultSpatialSpec())
+                                return@launch
+                            }
+                            val target = from.plus(step, DateTimeUnit.DAY)
+                            if (reduceMotion) fade.animateTo(0f, tween(90)) else swipe.animateTo(-step * widthPx, VicuMotion.defaultSpatialSpec())
+                            keepScrollFor = target
+                            viewModel.stepDay(step)
+                            withTimeoutOrNull(1_000) { snapshotFlow { latestState.selectedDay }.first { it == target } }
+                            withFrameNanos { }
+                            swipe.snapTo(0f)
+                            if (reduceMotion) fade.animateTo(1f, tween(150))
+                        }
+                    }
 
-                // The day a swipe shows before it lands: it only draws.
-                val neighbour = when {
-                    swipe.value < 0f -> state.next
-                    swipe.value > 0f -> state.previous
-                    else -> null
-                }
-                if (neighbour != null) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { translationX = swipe.value + if (swipe.value < 0f) widthPx else -widthPx },
-                    ) {
-                        PlanTopRow(
-                            tasks = neighbour.topRow,
-                            heldIds = emptySet(),
-                            target = null,
-                            targetHovered = false,
-                            colorOf = colorOf,
-                            canDrag = { false },
-                            onPick = {},
-                            onToggleDone = {},
-                            onDragStart = { _, _ -> },
-                            onDrag = {},
-                            onDragEnd = {},
-                            onDragCancel = {},
-                            interactive = false,
-                        )
-                        PlanTimeline(
-                            day = neighbour.day,
-                            blocks = neighbour.blocks,
-                            markers = neighbour.markers,
-                            routines = emptyList(),
-                            hours = state.hours,
-                            nowMinute = viewModel.minutesNow().takeIf { neighbour.day == today },
-                            scrollState = neighbourScroll,
-                            colorOf = colorOf,
-                            heldDone = emptySet(),
-                            onToggleDone = {},
-                            onBlockClick = {},
-                            onMarkerClick = {},
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                    val swipeModifier = Modifier.daySwipe(
+                        enabled = !drawerOpen && !carrying && content != null,
+                        onStart = {
+                            swipeTravel = 0f
+                            scope.launch { neighbourScroll.scrollTo(scrollState.value) }
+                        },
+                        onDelta = { delta ->
+                            swipeTravel += delta
+                            // To the running total: a late update can only repeat a position, never lose a step.
+                            val to = swipeTravel
+                            if (!reduceMotion) scope.launch { swipe.snapTo(to) }
+                        },
+                        onEnd = ::settleSwipe,
+                    )
+
+                    // The day a swipe shows before it lands: it only draws.
+                    val neighbour = when {
+                        swipe.value < 0f -> state.next
+                        swipe.value > 0f -> state.previous
+                        else -> null
+                    }
+                    if (neighbour != null) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { translationX = swipe.value + if (swipe.value < 0f) widthPx else -widthPx },
+                        ) {
+                            PlanTopRow(
+                                allDayEvents = neighbour.allDayEvents,
+                                eventColor = eventColor,
+                                tasks = neighbour.topRow,
+                                heldIds = emptySet(),
+                                target = null,
+                                targetHovered = false,
+                                colorOf = colorOf,
+                                canDrag = { false },
+                                onPick = {},
+                                onToggleDone = {},
+                                onDragStart = { _, _ -> },
+                                onDrag = {},
+                                onDragEnd = {},
+                                onDragCancel = {},
+                                interactive = false,
+                            )
+                            PlanTimeline(
+                                day = neighbour.day,
+                                blocks = neighbour.blocks,
+                                markers = neighbour.markers,
+                                routines = emptyList(),
+                                hours = state.hours,
+                                nowMinute = viewModel.minutesNow().takeIf { neighbour.day == today },
+                                scrollState = neighbourScroll,
+                                colorOf = colorOf,
+                                heldDone = emptySet(),
+                                onToggleDone = {},
+                                onBlockClick = {},
+                                onMarkerClick = {},
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                events = neighbour.events,
+                                eventColor = eventColor,
+                                otherModeOf = state.work::otherModeOf,
+                            )
+                        }
+                    }
+
+                    if (content != null && selectedDay != null) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    translationX = swipe.value
+                                    alpha = fade.value
+                                }
+                                .then(swipeModifier),
+                        ) {
+                            PlanTopRow(
+                                allDayEvents = content.allDayEvents,
+                                eventColor = eventColor,
+                                onEventClick = { eventSheet = it },
+                                tasks = frozenTopRow ?: content.topRow,
+                                heldIds = state.heldIds,
+                                target = topRowTarget,
+                                targetHovered = topRowHovered,
+                                colorOf = colorOf,
+                                canDrag = { state.canChange(it) && state.canPlace },
+                                onPick = ::pick,
+                                onToggleDone = viewModel::toggleTopRow,
+                                onDragStart = { task, window -> startDrag(task, window, fromDrawer = false) },
+                                onDrag = { window -> drag = drag?.copy(window = window) },
+                                onDragEnd = ::endDrag,
+                                onDragCancel = ::cancelDrag,
+                                modifier = Modifier.onGloballyPositioned { topRowCoords = it },
+                            )
+                            PlanTimeline(
+                                day = selectedDay,
+                                blocks = content.blocks,
+                                markers = content.markers,
+                                routines = state.routines,
+                                hours = state.hours,
+                                nowMinute = nowMinute.takeIf { selectedDay == today },
+                                scrollState = scrollState,
+                                colorOf = colorOf,
+                                heldDone = emptySet(),
+                                onToggleDone = viewModel::toggleDone,
+                                onBlockClick = { sheetTaskId = it.id },
+                                onMarkerClick = { sheetTaskId = it.id },
+                                canEdit = { state.canChange(it) && state.canPlace },
+                                onMove = { task, minute ->
+                                    val day = latestState.selectedDay
+                                    if (day == null || TimeBlocks.blockOf(task, clock.zone)?.day == day) {
+                                        viewModel.move(task, minute)
+                                    } else {
+                                        viewModel.moveTo(task, day, minute)
+                                    }
+                                },
+                                onResize = viewModel::resize,
+                                onTapTime = activePick?.let { task ->
+                                    { minute: Int ->
+                                        viewModel.placeAt(task, minute)
+                                        pickedId = null
+                                    }
+                                },
+                                dropPreview = dropPreview,
+                                dropPreviewTitle = drag?.task?.title.orEmpty(),
+                                onGridPlaced = { gridCoords = it },
+                                onViewportPlaced = { viewportCoords = it },
+                                onBlockDrag = { task, window ->
+                                    blockCarry = if (window == null) null else BlockCarry(task, window)
+                                },
+                                onBlockDropOutside = { task ->
+                                    val at = blockCarry?.window
+                                    val day = at?.let(::stripDayAt)
+                                    when {
+                                        at == null -> false
+                                        day != null -> {
+                                            if (TimeBlocks.blockOf(task, clock.zone)?.day != day) viewModel.moveToDay(task, day)
+                                            true
+                                        }
+                                        overTopRow(at) -> {
+                                            latestState.selectedDay?.let { viewModel.planForDay(task, it) }
+                                            true
+                                        }
+                                        else -> false
+                                    }
+                                },
+                                scrollsUnder = { at -> stripDayAt(at) == null && !overTopRow(at) },
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                events = content.events,
+                                eventColor = eventColor,
+                                onEventClick = { eventSheet = it },
+                                canEditEvent = isOwnEvent,
+                                onEventChange = { occurrence, range -> changeEvent(occurrence, null, range) },
+                                otherModeOf = state.work::otherModeOf,
+                                onLongPressTime = if (activePick == null && drag == null) {
+                                    { minute: Int ->
+                                        newAsEvent = false
+                                        newAtMinute = minute
+                                    }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    }
+
+                    if (!drawerOpen && activePick == null && !carrying) {
+                        DrawerTab(
+                            count = content?.withoutTime?.size ?: 0,
+                            onOpen = { drawerOpen = true },
+                            modifier = Modifier.align(Alignment.CenterEnd),
                         )
                     }
-                }
 
-                if (content != null && selectedDay != null) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                translationX = swipe.value
-                                alpha = fade.value
-                            }
-                            .then(swipeModifier),
-                    ) {
-                        PlanTopRow(
-                            tasks = frozenTopRow ?: content.topRow,
-                            heldIds = state.heldIds,
-                            target = topRowTarget,
-                            targetHovered = topRowHovered,
-                            colorOf = colorOf,
-                            canDrag = { state.canChange(it) && state.canPlace },
+                    if (activePick != null) {
+                        PlacingBanner(
+                            task = activePick,
+                            onNextFree = {
+                                if (viewModel.placeInNextFree(activePick)) pickedId = null
+                            },
+                            onCancel = { pickedId = null },
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
+
+                    // Always there while a drag runs: the finger's gesture lives on a row of the drawer,
+                    // so it steps aside instead of leaving the composition.
+                    val fromDrawer = drag?.fromDrawer == true
+                    val slide by animateFloatAsState(
+                        targetValue = if (drawerOpen && drag == null) 0f else 1f,
+                        animationSpec = if (reduceMotion) tween(0) else VicuMotion.defaultSpatialSpec(),
+                        label = "planDrawer", // i18n-ignore: animation name for tooling, never shown
+                    )
+                    if (slide < 1f || drawerOpen || fromDrawer) {
+                        PlanDrawer(
+                            state = state,
+                            listed = frozenListed ?: state.listed,
+                            sourceLabel = sourceLabel,
+                            dayLabel = dayPhrase,
+                            onClose = { drawerOpen = false },
+                            onSource = viewModel::setSource,
+                            onFilter = viewModel::setFilter,
                             onPick = ::pick,
-                            onToggleDone = viewModel::toggleTopRow,
-                            onDragStart = { task, window -> startDrag(task, window, fromDrawer = false) },
+                            onDragStart = { task, window -> startDrag(task, window, fromDrawer = true) },
                             onDrag = { window -> drag = drag?.copy(window = window) },
                             onDragEnd = ::endDrag,
                             onDragCancel = ::cancelDrag,
-                            modifier = Modifier.onGloballyPositioned { topRowCoords = it },
-                        )
-                        PlanTimeline(
-                            day = selectedDay,
-                            blocks = content.blocks,
-                            markers = content.markers,
-                            routines = state.routines,
-                            hours = state.hours,
-                            nowMinute = nowMinute.takeIf { selectedDay == today },
-                            scrollState = scrollState,
-                            colorOf = colorOf,
-                            heldDone = emptySet(),
-                            onToggleDone = viewModel::toggleDone,
-                            onBlockClick = { sheetTaskId = it.id },
-                            onMarkerClick = { sheetTaskId = it.id },
-                            canEdit = { state.canChange(it) && state.canPlace },
-                            onMove = { task, minute ->
-                                val day = latestState.selectedDay
-                                if (day == null || TimeBlocks.blockOf(task, clock.zone)?.day == day) {
-                                    viewModel.move(task, minute)
-                                } else {
-                                    viewModel.moveTo(task, day, minute)
-                                }
-                            },
-                            onResize = viewModel::resize,
-                            onTapTime = activePick?.let { task ->
-                                { minute: Int ->
-                                    viewModel.placeAt(task, minute)
-                                    pickedId = null
-                                }
-                            },
-                            dropPreview = dropPreview,
-                            dropPreviewTitle = drag?.task?.title.orEmpty(),
-                            onGridPlaced = { gridCoords = it },
-                            onViewportPlaced = { viewportCoords = it },
-                            onBlockDrag = { task, window ->
-                                blockCarry = if (window == null) null else BlockCarry(task, window)
-                            },
-                            onBlockDropOutside = { task ->
-                                val at = blockCarry?.window
-                                val day = at?.let(::stripDayAt)
-                                when {
-                                    at == null -> false
-                                    day != null -> {
-                                        if (TimeBlocks.blockOf(task, clock.zone)?.day != day) viewModel.moveToDay(task, day)
-                                        true
-                                    }
-                                    overTopRow(at) -> {
-                                        latestState.selectedDay?.let { viewModel.planForDay(task, it) }
-                                        true
-                                    }
-                                    else -> false
-                                }
-                            },
-                            scrollsUnder = { at -> stripDayAt(at) == null && !overTopRow(at) },
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .width(drawerWidth)
+                                .offset { IntOffset((slide * drawerWidth.toPx()).roundToInt(), 0) },
                         )
                     }
-                }
 
-                if (!drawerOpen && activePick == null && !carrying) {
-                    DrawerTab(
-                        count = content?.withoutTime?.size ?: 0,
-                        onOpen = { drawerOpen = true },
-                        modifier = Modifier.align(Alignment.CenterEnd),
-                    )
-                }
-
-                if (activePick != null) {
-                    PlacingBanner(
-                        task = activePick,
-                        onNextFree = {
-                            if (viewModel.placeInNextFree(activePick)) pickedId = null
-                        },
-                        onCancel = { pickedId = null },
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
-                }
-
-                // Always there while a drag runs: the finger's gesture lives on a row of the drawer,
-                // so it steps aside instead of leaving the composition.
-                val fromDrawer = drag?.fromDrawer == true
-                val slide by animateFloatAsState(
-                    targetValue = if (drawerOpen && drag == null) 0f else 1f,
-                    animationSpec = if (reduceMotion) tween(0) else VicuMotion.defaultSpatialSpec(),
-                    label = "planDrawer",
-                )
-                if (slide < 1f || drawerOpen || fromDrawer) {
-                    PlanDrawer(
-                        state = state,
-                        listed = frozenListed ?: state.listed,
-                        sourceLabel = sourceLabel,
-                        dayLabel = dayPhrase,
-                        onClose = { drawerOpen = false },
-                        onSource = viewModel::setSource,
-                        onFilter = viewModel::setFilter,
-                        onPick = ::pick,
-                        onDragStart = { task, window -> startDrag(task, window, fromDrawer = true) },
-                        onDrag = { window -> drag = drag?.copy(window = window) },
-                        onDragEnd = ::endDrag,
-                        onDragCancel = ::cancelDrag,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .width(drawerWidth)
-                            .offset { IntOffset((slide * drawerWidth.toPx()).roundToInt(), 0) },
-                    )
-                }
-
-                // What the finger carries.
-                drag?.let { current ->
-                    val local = containerCoords?.windowToLocal(current.window)
-                    if (local != null) {
-                        Surface(
-                            modifier = Modifier
-                                .offset { IntOffset(local.x.roundToInt() - 120, local.y.roundToInt() - 90) }
-                                .widthIn(max = 220.dp),
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shadowElevation = 6.dp,
-                        ) {
-                            Text(
-                                text = current.task.title,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            )
+                    // What the finger carries.
+                    drag?.let { current ->
+                        val local = containerCoords?.windowToLocal(current.window)
+                        if (local != null) {
+                            Surface(
+                                modifier = Modifier
+                                    .offset { IntOffset(local.x.roundToInt() - 120, local.y.roundToInt() - 90) }
+                                    .widthIn(max = 220.dp),
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shadowElevation = 6.dp,
+                            ) {
+                                Text(
+                                    text = current.task.title,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -668,16 +758,143 @@ fun PlanScreen(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             dragHandle = { VicuDragHandle() },
         ) {
-            Column(modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+            Column(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
                 Text(
-                    text = "Plan settings",
+                    text = stringResource(Res.string.plan_settings),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
                 PlannerOptions()
+                HorizontalDivider(Modifier.padding(vertical = 16.dp))
+                PlanEventsSection(
+                    onNewEvent = {
+                        gearOpen = false
+                        newAsEvent = true
+                        newAtMinute = newEventMinute(selectedDay == today, viewModel.minutesNow(), state.hours)
+                    },
+                    onImport = {
+                        gearOpen = false
+                        pickCalendarFile()
+                    },
+                    onOpenEvent = { listed ->
+                        gearOpen = false
+                        val day = today ?: selectedDay
+                        if (day != null) eventSheet = occurrenceToOpen(listed, day, clock.zone)
+                    },
+                    onOpenCalendars = if (viewModel.calendarsSupported) {
+                        {
+                            gearOpen = false
+                            calendarsOpen = true
+                        }
+                    } else {
+                        null
+                    },
+                )
             }
         }
     }
+
+    if (calendarsOpen) {
+        CalendarsSheet(onDismiss = { calendarsOpen = false })
+    }
+
+    val importing = importText
+    val importDay = today
+    if (importing != null && importDay != null) {
+        ImportCalendarSheet(
+            text = importing,
+            importDay = importDay,
+            zone = clock.zone,
+            onImport = { events ->
+                importText = null
+                viewModel.importEvents(events)
+            },
+            onDismiss = { importText = null },
+        )
+    }
+
+    val newMinute = newAtMinute
+    if (newMinute != null && selectedDay != null) {
+        NewOnPlanSheet(
+            day = selectedDay,
+            startMinute = newMinute,
+            defaultLength = state.defaultLength,
+            canAddTask = state.canPlace,
+            startAsEvent = newAsEvent,
+            onTask = { title ->
+                viewModel.createTask(title, selectedDay, newMinute)
+                newAtMinute = null
+            },
+            onEvent = { title, repeat ->
+                viewModel.createEvent(title, selectedDay, newMinute, state.defaultLength, repeat)
+                newAtMinute = null
+            },
+            onDismiss = { newAtMinute = null },
+        )
+    }
+
+    eventSheet?.let { shown ->
+        // As it is now: the occurrence on screen, or the one the gear's list opened.
+        val occurrence = state.calendar.events.firstOrNull { it.id == shown.id } ?: shown
+        EventSheet(
+            occurrence = occurrence,
+            own = state.calendar.ownEvent(occurrence.planEventId),
+            calendarName = state.calendar.nameOf(occurrence.calendarId),
+            defaultLength = state.defaultLength,
+            onSave = { edit, scope ->
+                eventSheet = null
+                // A new repeat says in the sheet which times it is for (20.6); anything else asks here.
+                if (scope != null) viewModel.changeEvent(occurrence, edit, scope) else changeEvent(occurrence, edit, null)
+            },
+            onSkip = {
+                eventSheet = null
+                viewModel.skipEvent(occurrence)
+            },
+            onDelete = {
+                eventSheet = null
+                viewModel.deleteEvent(occurrence)
+            },
+            onDismiss = { eventSheet = null },
+        )
+    }
+
+    pendingEventChange?.let { pending ->
+        EventScopeDialog(
+            title = pending.occurrence.title,
+            allowThisOnly = pending.edit?.let(PlanEvents::allowsThisOnly) ?: true,
+            onPick = { scope ->
+                pendingEventChange = null
+                when {
+                    pending.edit != null -> viewModel.changeEvent(pending.occurrence, pending.edit, scope)
+                    pending.range != null -> viewModel.moveEvent(pending.occurrence, pending.range, scope)
+                }
+            },
+            onDismiss = { pendingEventChange = null },
+        )
+    }
+}
+
+/** Where New event in the gear starts: the next quarter hour on today, the work hours' start on another day. */
+private fun newEventMinute(isToday: Boolean, nowMinute: Int, hours: com.rendyhd.vicu.util.PlannerHours): Int {
+    val minute = if (isToday) ((nowMinute + 14) / 15) * 15 else TimeBlocks.clockMinutes(hours.start)
+    return minute.coerceIn(0, PlannerTimeline.DAY_MINUTES - TimeBlocks.STEP_MINUTES)
+}
+
+/** The occurrence an Event in the gear's list opens: [from] when it happens then, else its next one, else its first day. */
+private fun occurrenceToOpen(listed: ListedEvent, from: LocalDate, zone: kotlinx.datetime.TimeZone): CalendarEvent {
+    val event = listed.event
+    val day = when {
+        PlanEvents.occursOn(event, from) -> from
+        else -> PlanEvents.nextOccurrence(event, from) ?: event.start
+    }
+    return PlanEvents.occurrences(listOf(listed), listOf(day), zone).firstOrNull()
+        ?: PlanEvents.occurrences(listOf(ListedEvent(listed.id, event.copy(until = null, skips = emptyList()))), listOf(event.start), zone).first()
 }
 
 /**
@@ -721,8 +938,15 @@ private fun PlanDayStrip(
                 val hovered = strip.day == hoveredDay
                 val isToday = strip.day == state.today
                 val colors = MaterialTheme.colorScheme
-                val label = if (isToday) "Today" else DateDisplay.formatWeekdayShort(strip.day, format)
+                val label = if (isToday) stringResource(Res.string.plan_day_today) else DateDisplay.formatWeekdayShort(strip.day, format)
                 val full = state.today?.let { DateDisplay.formatWeekdayDate(strip.day, it, format) }.orEmpty()
+                val description = if (isToday) stringResource(Res.string.plan_strip_today_desc, full) else full
+                val planned = PlannerTimeline.formatLength(strip.plannedMinutes)
+                val load = if (strip.eventMinutes > 0) {
+                    stringResource(Res.string.plan_strip_load_events, planned, PlannerTimeline.formatLength(strip.eventMinutes))
+                } else {
+                    stringResource(Res.string.plan_strip_load, planned)
+                }
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -733,8 +957,8 @@ private fun PlanDayStrip(
                         .then(if (hovered) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.small) else Modifier)
                         .selectable(selected = selected) { onSelect(strip.day) }
                         .semantics {
-                            contentDescription = if (isToday) "Today, $full" else full
-                            stateDescription = "${PlannerTimeline.formatLength(strip.plannedMinutes)} planned"
+                            contentDescription = description
+                            stateDescription = load
                         }
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -777,6 +1001,7 @@ private fun PlanDayStrip(
 @Composable
 private fun DrawerTab(count: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val showTasks = stringResource(Res.string.plan_tab_show)
     val swipe = with(LocalDensity.current) { 20.dp.toPx() }
     Box(
         modifier = modifier
@@ -784,7 +1009,7 @@ private fun DrawerTab(count: Int, onOpen: () -> Unit, modifier: Modifier = Modif
             .excludeSystemEdgeGestures()
             .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp))
             .background(colors.primary)
-            .clickable(onClickLabel = "Show tasks to plan") { onOpen() }
+            .clickable(onClickLabel = showTasks) { onOpen() }
             .pointerInput(Unit) {
                 var travelled = 0f
                 detectHorizontalDragGestures(
@@ -796,7 +1021,7 @@ private fun DrawerTab(count: Int, onOpen: () -> Unit, modifier: Modifier = Modif
                     onDragEnd = { if (-travelled > swipe) onOpen() },
                 )
             }
-            .semantics { contentDescription = "Show tasks to plan" },
+            .semantics { contentDescription = showTasks },
         contentAlignment = Alignment.Center,
     ) {
         if (count > 0) {
@@ -828,14 +1053,14 @@ private fun PlacingBanner(task: Task, onNextFree: () -> Unit, onCancel: () -> Un
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Tap a time for ${task.title}",
+                text = stringResource(Res.string.plan_placing, task.title),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onNextFree) { Text("Next free", color = colors.action) }
-            TextButton(onClick = onCancel) { Text("Cancel", color = colors.action) }
+            TextButton(onClick = onNextFree) { Text(stringResource(Res.string.plan_next_free), color = colors.action) }
+            TextButton(onClick = onCancel) { Text(stringResource(Res.string.common_cancel), color = colors.action) }
         }
     }
 }

@@ -1,5 +1,15 @@
 package com.rendyhd.vicu.ui.screens.plan
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.plan_all_day
+import com.rendyhd.vicu.resources.plan_complete_task
+import com.rendyhd.vicu.resources.plan_day_no_time
+import com.rendyhd.vicu.resources.plan_drawer_pick_time
+import com.rendyhd.vicu.resources.plan_mark_not_done
+import com.rendyhd.vicu.resources.plan_toprow_desc
+import com.rendyhd.vicu.resources.plan_toprow_drop_plan
+import com.rendyhd.vicu.resources.plan_toprow_drop_remove
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.ui.theme.LocalVicuColors
+import com.rendyhd.vicu.util.CalendarEvent
 
 /** What the top row offers while something is carried over it, or nothing. */
 internal enum class TopRowTarget {
@@ -79,14 +90,19 @@ internal fun PlanTopRow(
     onDragCancel: () -> Unit,
     modifier: Modifier = Modifier,
     interactive: Boolean = true,
+    /** The day's all-day events (contract 20.7), before the tasks: Plan only. */
+    allDayEvents: List<CalendarEvent> = emptyList(),
+    eventColor: (String) -> Color = { Color.Unspecified },
+    onEventClick: (CalendarEvent) -> Unit = {},
 ) {
-    if (tasks.isEmpty() && target == null) return
+    if (tasks.isEmpty() && allDayEvents.isEmpty() && target == null) return
     val colors = MaterialTheme.colorScheme
+    val topRowDesc = stringResource(Res.string.plan_toprow_desc)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .semantics { contentDescription = "Tasks without a time" },
+            .semantics { contentDescription = topRowDesc },
         contentAlignment = Alignment.CenterStart,
     ) {
         if (target != null) {
@@ -106,8 +122,8 @@ internal fun PlanTopRow(
             ) {
                 Text(
                     text = when (target) {
-                        TopRowTarget.REMOVE_TIME -> "Drop here to remove the time"
-                        TopRowTarget.PLAN_FOR_DAY -> "Drop here to plan without a time"
+                        TopRowTarget.REMOVE_TIME -> stringResource(Res.string.plan_toprow_drop_remove)
+                        TopRowTarget.PLAN_FOR_DAY -> stringResource(Res.string.plan_toprow_drop_plan)
                     },
                     style = MaterialTheme.typography.labelLarge,
                     color = if (targetHovered) colors.onPrimaryContainer else colors.primary,
@@ -124,11 +140,20 @@ internal fun PlanTopRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "No time",
+                text = if (tasks.isEmpty()) stringResource(Res.string.plan_all_day) else stringResource(Res.string.plan_day_no_time),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp, end = 2.dp),
             )
+            allDayEvents.forEach { event ->
+                key(event.id) {
+                    AllDayEventChip(
+                        event = event,
+                        color = eventColor(event.calendarId),
+                        onClick = if (interactive) ({ onEventClick(event) }) else null,
+                    )
+                }
+            }
             // A plain row, not a lazy one: a chip being dragged must stay composed while the day changes.
             tasks.forEach { task ->
                 key(task.id) {
@@ -169,6 +194,8 @@ private fun TopRowChip(
     val haptics = LocalHapticFeedback.current
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val latestTask by rememberUpdatedState(task)
+    val pickLabel = stringResource(Res.string.plan_drawer_pick_time)
+    val toggleDesc = stringResource(if (done) Res.string.plan_mark_not_done else Res.string.plan_complete_task, task.title)
     Row(
         modifier = Modifier
             .heightIn(min = 40.dp)
@@ -176,7 +203,7 @@ private fun TopRowChip(
             .background(colors.background)
             .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.small)
             .onGloballyPositioned { coords = it }
-            .then(if (interactive) Modifier.clickable(onClickLabel = "Pick a time") { onPick() } else Modifier)
+            .then(if (interactive) Modifier.clickable(onClickLabel = pickLabel) { onPick() } else Modifier)
             .then(
                 if (canDrag) {
                     // Inside the click, so the end of a drag is no tap.
@@ -208,7 +235,7 @@ private fun TopRowChip(
                     if (interactive) {
                         Modifier
                             .toggleable(value = done, role = Role.Checkbox, onValueChange = { onToggleDone() })
-                            .semantics { contentDescription = if (done) "Mark ${task.title} not done" else "Complete ${task.title}" }
+                            .semantics { contentDescription = toggleDesc }
                     } else {
                         Modifier
                     },

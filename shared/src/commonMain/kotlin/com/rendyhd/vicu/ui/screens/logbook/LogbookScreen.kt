@@ -40,6 +40,14 @@ import com.rendyhd.vicu.ui.components.section.SectionHeader
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
 import com.rendyhd.vicu.ui.components.shared.LocalToday
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.resources.logbook_empty
+import com.rendyhd.vicu.resources.logbook_empty_subtitle
+import com.rendyhd.vicu.resources.logbook_load_older
+import com.rendyhd.vicu.resources.nav_logbook
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.load
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,7 +80,7 @@ fun LogbookScreen(
         modifier = topBarScroll.modifier,
         topBar = {
             VicuTopAppBar(
-                title = { Text("Logbook") },
+                title = { Text(stringResource(Res.string.nav_logbook)) },
                 onOpenDrawer = onOpenDrawer,
                 scroll = topBarScroll,
                 onNavigateToSearch = onNavigateToSearch,
@@ -92,8 +100,8 @@ fun LogbookScreen(
                     item {
                         EmptyState(
                             icon = Icons.Outlined.CheckCircle,
-                            title = "No completed tasks",
-                            subtitle = "Tasks you complete will appear here",
+                            title = stringResource(Res.string.logbook_empty),
+                            subtitle = stringResource(Res.string.logbook_empty_subtitle),
                         )
                     }
                 } else {
@@ -132,7 +140,7 @@ fun LogbookScreen(
                                 if (state.isLoadingMore) {
                                     CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                                 } else {
-                                    TextButton(onClick = viewModel::loadMore) { Text("Load older tasks") }
+                                    TextButton(onClick = viewModel::loadMore) { Text(stringResource(Res.string.logbook_load_older)) }
                                 }
                             }
                         }
@@ -142,11 +150,12 @@ fun LogbookScreen(
         }
     }
 
+    val retryLabel = stringResource(Res.string.common_retry)
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
-                actionLabel = "Retry",
+                message = msg.load(),
+                actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {

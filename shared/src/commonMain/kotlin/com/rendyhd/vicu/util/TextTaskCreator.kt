@@ -1,9 +1,14 @@
 package com.rendyhd.vicu.util
 
+import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.auth.AuthState
 import com.rendyhd.vicu.data.local.NlpPrefsStore
 import com.rendyhd.vicu.data.local.NotificationPrefsStore
+import com.rendyhd.vicu.data.repository.ProCapture
+import com.rendyhd.vicu.data.repository.ProCaptureSource
+import com.rendyhd.vicu.data.repository.ProLedgerRepository
+import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.repository.ProjectRepository
@@ -46,10 +51,19 @@ class TextTaskCreator(
     private val time: TimeSource = SystemTimeSource,
     private val locations: LocationRepository? = null,
     private val locationPermission: LocationPermissionPlatform? = null,
+    /** Pro's phrases while Pro is on (contract 5.5); none in tests. */
+    private val proCapture: ProCaptureSource? = null,
+    /** Where a captured promise and estimate are kept (contract 21.7); none in tests. */
+    private val proLedger: ProLedgerRepository? = null,
+    /** Work and Personal (contract 22.6): in Work mode the task gets the work label when it would not be work; none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) {
     sealed interface Result {
-        /** [confirmation] says what was added, for the voice reply or a toast. */
-        data class Created(val task: Task, val confirmation: String) : Result
+        /**
+         * [confirmation] says what was added, for a voice reply with no screen (Siri, the Android
+         * voice add). [notice] is the short word for the app's snackbar, where Open shows the task.
+         */
+        data class Created(val task: Task, val confirmation: String, val notice: String) : Result
 
         data class Failed(val message: String) : Result
     }
@@ -86,7 +100,15 @@ class TextTaskCreator(
         val now = time.now().toLocalDateTime(day.zone)
         // A project that is gone or archived since the screen was drawn falls back to the Inbox.
         val defaultProject = defaultProjectId?.takeIf { id -> projects.any { it.id == id && !it.isArchived } } ?: inboxId
-        val parsed = if (config.enabled) TaskParser.parse(sentence, config, reference = now, zone = day.zone) else null
+        val pro = proCapture?.capture?.first() ?: ProCapture.OFF
+        val parsed = if (config.enabled) {
+            TaskParser.parse(
+                sentence, pro.config(config), reference = now, zone = day.zone, people = pro.parserPeople,
+                weekStart = day.weekStart,
+            )
+        } else {
+            null
+        }
 
         // The same rules as the quick add sheet with nothing picked by hand (TaskEntryFields.kt).
         val fields = resolveEntryFields(
@@ -113,8 +135,9 @@ class TextTaskCreator(
         if (title.isBlank()) return Result.Failed("Say what the task is.")
 
         val labelIds = if (parsed != null) resolveParsedLabels(parsed.labels, labels, labelRepository) else emptySet()
+        val personLabel = pro.personLabelOf(parsed)
         val prefs = notificationPrefsStore.getPrefs().first()
-        val task = Task(
+        val plainTask = Task(
             id = 0,
             title = title,
             dueDate = dueDate,
@@ -134,23 +157,30 @@ class TextTaskCreator(
                 ),
             ),
         )
+        // Pro on: `starts monday` and `!flag` set their fields, `Jan:` adds that person's label.
+        val task = pro.applyToNew(plainTask, parsed, day.zone)
+        val workLabel = workMode?.labelIdForNewTask(task.projectId, labelIds + listOfNotNull(personLabel))
         return when (val result = taskRepository.createQueued(task)) {
             is NetworkResult.Success -> {
                 val created = result.data
-                for (labelId in labelIds) labelRepository.addToTask(created.id, labelId)
+                for (labelId in labelIds + listOfNotNull(personLabel, workLabel)) labelRepository.addToTask(created.id, labelId)
+                // Pro on: `Jan:` makes the task that person's promise, `~45m` gives its estimate.
+                proLedger?.recordCapture(created.id, pro.promiseOf(parsed, labelIds = labelIds), pro.estimateOf(parsed))
                 placePhrase?.let { phrase ->
                     locations.setReminder(locations.reminderAt(created.id, phrase.place, phrase.trigger))
                 }
                 val projectName = projects.find { it.id == created.projectId }
                     ?.takeIf { it.id != inboxId }?.title
                 val block = parsed?.block.takeIf { fields.blockStart.isNotEmpty() }
-                var reply = confirmation(created.title, dueDate, projectName, day, format, placePhrase, block)
-                if (placePhrase != null && placePhrase.place.position == null) {
-                    reply += ". ${notLocated(placePhrase.place.name)}"
-                } else if (placePhrase != null && !hasAlwaysLocation()) {
-                    reply += ". $NEEDS_ALWAYS"
+                val reply = confirmation(created.title, dueDate, projectName, day, format, placePhrase, block)
+                val locationNote = when {
+                    placePhrase == null -> ""
+                    placePhrase.place.position == null -> ". ${notLocated(placePhrase.place.name)}"
+                    !hasAlwaysLocation() -> ". $NEEDS_ALWAYS"
+                    else -> ""
                 }
-                Result.Created(created, reply)
+                val elsewhere = elsewhereName(created.projectId, defaultProject, inboxId, projects)
+                Result.Created(created, reply + locationNote, notice(elsewhere) + locationNote)
             }
             is NetworkResult.Error -> Result.Failed(result.message)
             NetworkResult.Loading -> Result.Failed("Could not add the task.")
@@ -169,6 +199,23 @@ class TextTaskCreator(
 
         /** The place was saved on another device: this phone reminds there once it knows where it is. */
         internal fun notLocated(name: String) = "Set where $name is in Vicu's settings so this phone can remind you there"
+
+        /**
+         * The app's snackbar after an add: `Task added`, or `Added to Work` when the task went to
+         * another project than the list it was added in ([elsewhere], from [elsewhereName]). It does
+         * not repeat the title or the date: the task is in the list, or one tap away behind Open.
+         */
+        internal fun notice(elsewhere: String?): String = if (elsewhere == null) "Task added" else "Added to $elsewhere"
+
+        /**
+         * The name to say in [notice]: the project the task landed in when that is not [listProjectId],
+         * the project the list it was added in gives a new task. The Inbox is called Inbox.
+         */
+        internal fun elsewhereName(projectId: Long, listProjectId: Long?, inboxId: Long?, projects: List<Project>): String? {
+            if (projectId == listProjectId) return null
+            if (projectId == inboxId) return "Inbox"
+            return projects.find { it.id == projectId }?.title
+        }
 
         /** `Added "Call mom", tomorrow 15:00`, `Added "Report" to Work` or `Added "Call mom", when you arrive at Home`. */
         internal fun confirmation(

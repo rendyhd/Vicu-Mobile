@@ -5,16 +5,21 @@ import com.rendyhd.vicu.data.local.LogbookPrefsStore
 import com.rendyhd.vicu.data.local.TempIdGenerator
 import com.rendyhd.vicu.data.local.dao.PendingActionDao
 import com.rendyhd.vicu.data.local.dao.TaskDao
+import com.rendyhd.vicu.data.local.dao.RelationPayload
+import com.rendyhd.vicu.data.local.dao.RelationQueue
 import com.rendyhd.vicu.data.local.entity.PendingActionEntity
 import com.rendyhd.vicu.data.local.entity.TaskEntity
 import com.rendyhd.vicu.data.mapper.TaskMapper
 import com.rendyhd.vicu.data.remote.api.MergePatches
+import com.rendyhd.vicu.data.remote.api.TaskDto
 import com.rendyhd.vicu.data.remote.api.VikunjaApiException
 import com.rendyhd.vicu.data.remote.api.VikunjaApiService
 import com.rendyhd.vicu.data.sync.TaskRefresher
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.model.TaskOrder
 import com.rendyhd.vicu.domain.repository.LogbookPage
+import com.rendyhd.vicu.domain.repository.ProjectDonePage
+import com.rendyhd.vicu.util.WorkModeClause
 import com.rendyhd.vicu.domain.repository.QuickDue
 import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.domain.repository.PlatformRepositoryHooks
@@ -29,6 +34,9 @@ import com.rendyhd.vicu.util.isRetriableNetworkError
 import com.rendyhd.vicu.util.mayHaveReachedServer
 import com.rendyhd.vicu.util.Logger
 import com.rendyhd.vicu.util.RelationKind
+import com.rendyhd.vicu.util.NotesMerge
+import com.rendyhd.vicu.util.RepeatCompletion
+import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.util.RoutineEnvelope
 import com.rendyhd.vicu.util.PlannerTimeline
 import com.rendyhd.vicu.util.SqlLike
@@ -56,6 +64,15 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlin.time.Instant
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.network_drop_not_read
+import com.rendyhd.vicu.resources.network_drop_offline
+import com.rendyhd.vicu.resources.network_order_not_saved
+import com.rendyhd.vicu.resources.network_subtasks_not_moved
+import com.rendyhd.vicu.resources.network_task_deleted_elsewhere
+import com.rendyhd.vicu.resources.network_task_gone_here
+import com.rendyhd.vicu.resources.network_unreachable
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TaskRepositoryImpl(
@@ -80,6 +97,10 @@ class TaskRepositoryImpl(
      * of every live list (A-UI-19). Tests pass an unconfined dispatcher to stay deterministic.
      */
     private val mappingDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /** Says once that notes changed on two devices were merged. */
+    private val messages: AppMessages? = null,
+    /** Work and Personal (contract 22): narrows the Logbook's server listing to the mode; none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) : TaskRepository {
 
     private val carrierWriter = RoutineCarrierWriter(api, json)
@@ -91,6 +112,17 @@ class TaskRepositoryImpl(
         private const val DROP_NOT_READ = "Could not read the order of this list, so the task stayed where it was"
         private const val DROP_OFFLINE = "Can't reach the server, so the task stayed where it was"
 
+        /** The new order was refused; the same in the catalog. */
+        private fun orderNotSaved() = NetworkResult.Error(ORDER_NOT_SAVED, text = UiText.Res(Res.string.network_order_not_saved))
+
+        /** The task stays where it was; the same in the catalog. */
+        private fun taskGoneHere() = NetworkResult.Error(TASK_GONE_HERE, text = UiText.Res(Res.string.network_task_gone_here))
+
+        private fun deletedElsewhere() =
+            NetworkResult.Error(TASK_DELETED_ELSEWHERE, text = UiText.Res(Res.string.network_task_deleted_elsewhere))
+
+        private const val TASK_GONE_HERE = "This task is no longer on this device"
+
         /** Completed tasks fetched per Logbook page. */
         const val LOGBOOK_PAGE_SIZE = 50
 
@@ -99,6 +131,18 @@ class TaskRepositoryImpl(
 
         /** Shown when a change is refused because the task was deleted on the server. */
         private const val TASK_DELETED_ELSEWHERE = "This task was deleted on another device"
+
+        /**
+         * The clause after `done = true` that narrows a completed listing to [projectId]'s own tasks
+         * (contract 12.6), with the Work and Personal clause when the mode narrows (22.9); null when
+         * the mode shows nothing of it, and nothing is asked.
+         */
+        internal fun projectDoneClause(projectId: Long, work: WorkModeClause?): String? {
+            if (work?.empty == true) return null
+            val own = "project = $projectId"
+            val narrowed = work?.clause?.takeIf { it.isNotBlank() } ?: return own
+            return "$own && $narrowed"
+        }
     }
 
     private val missing = MissingResourceCheck(api)
@@ -212,24 +256,32 @@ class TaskRepositoryImpl(
         } catch (e: Exception) {
             Logger.w(TAG, "Could not read the order of list $projectId for a drop: ${e.message}")
             val failure = refreshFailure(e, DROP_NOT_READ)
-            return@withLock failure.copy(message = if (failure.offline) DROP_OFFLINE else DROP_NOT_READ)
+            return@withLock failure.copy(
+                message = if (failure.offline) DROP_OFFLINE else DROP_NOT_READ,
+                text = UiText.Res(if (failure.offline) Res.string.network_drop_offline else Res.string.network_drop_not_read),
+            )
         }
         val read = if (listed == null) displayed else withListedPositions(displayed, listed)
-        val plan = planDrop(read, taskId, order) ?: return@withLock NetworkResult.Error(ORDER_NOT_SAVED)
+        val plan = planDrop(read, taskId, order) ?: return@withLock orderNotSaved()
         val before = read.associate { it.id to it.position }
         // One transaction, so the list is drawn once: in the order the user just gave it.
         taskDao.updatePositions(before + plan.updates.associate { it.id to it.position })
         if (sendPositions(projectId, plan.updates)) return@withLock NetworkResult.Success(Unit)
         // Some of a renumbering may have arrived: what the server holds now is the order to show.
         if (refreshListPositions(projectId) is NetworkResult.Error) taskDao.updatePositions(before)
-        NetworkResult.Error(ORDER_NOT_SAVED)
+        orderNotSaved()
     }
 
     override suspend fun applyPositions(projectId: Long, updates: List<PositionUpdate>): NetworkResult<Unit> {
         if (updates.isEmpty()) return NetworkResult.Success(Unit)
+        val before = taskDao.getByIds(updates.map { it.id }).associate { it.id to it.position }
         // The list is drawn from the cached rows, so the new order shows at once.
         taskDao.updatePositions(updates.associate { it.id to it.position })
-        return if (sendPositions(projectId, updates)) NetworkResult.Success(Unit) else NetworkResult.Error(ORDER_NOT_SAVED)
+        if (sendPositions(projectId, updates)) return NetworkResult.Success(Unit)
+        // Refused, as in [dropInListView]: some of the moves may have arrived, so what the server
+        // holds now is the order to show; when it cannot be read, the order from before comes back.
+        if (refreshListPositions(projectId) is NetworkResult.Error) taskDao.updatePositions(before)
+        return orderNotSaved()
     }
 
     /** Sends [updates] one after the other, stopping at the first the server refuses; false when one was. */
@@ -390,7 +442,12 @@ class TaskRepositoryImpl(
                     toExclusive = DueDates.startOfTomorrow(lastDay, day.zone).toString(),
                     startOfToday = DueDates.startOfDay(day.date, day.zone).toString(),
                     withOverdue = day.date in firstDay..lastDay,
-                ).distinctUntilChanged().map { entities -> entities.toTasks() }
+                ).distinctUntilChanged().map { entities ->
+                    // The query is a superset: a lone start date is no block (contract 21.3).
+                    entities
+                        .filter { PlannerTimeline.inPlanRange(it.dueDate, it.startDate, it.endDate, it.done, firstDay, lastDay, day.date, day.zone) }
+                        .toTasks()
+                }
             }
             .flowOn(mappingDispatcher)
 
@@ -428,6 +485,11 @@ class TaskRepositoryImpl(
     override fun getByProjectId(projectId: Long): Flow<List<Task>> =
         taskDao.getByProjectId(projectId).distinctUntilChanged().map { entities ->
             entities.toTopLevelTasks()
+        }.flowOn(mappingDispatcher)
+
+    override fun getProjectDoneTasks(projectId: Long): Flow<List<Task>> =
+        taskDao.getByProjectId(projectId).distinctUntilChanged().map { entities ->
+            entities.filter { it.done }.toTasks()
         }.flowOn(mappingDispatcher)
 
     override fun getById(id: Long): Flow<Task?> =
@@ -483,6 +545,14 @@ class TaskRepositoryImpl(
                 positioner.anchorAtEndInBackground(task.projectId, created.id)
             }
             platformHooks.updateWidgets()
+            // A create body never holds the flag (contract 21.4): it is its own write, which the
+            // queue keeps when it cannot be sent now. Only Pro's `!flag` asks for it.
+            if (task.isFavorite && !created.isFavorite) {
+                return when (val flagged = update(created.copy(isFavorite = true))) {
+                    is NetworkResult.Success -> flagged
+                    else -> NetworkResult.Success(created)
+                }
+            }
             NetworkResult.Success(created)
         } catch (e: Exception) {
             if (isRetriableNetworkError(e)) {
@@ -529,20 +599,33 @@ class TaskRepositoryImpl(
         return TimeBlocks.withDueChangeRules(previous, edited, day.date, day.zone)
     }
 
-    override suspend fun update(task: Task): NetworkResult<Task> {
+    override suspend fun update(task: Task): NetworkResult<Task> = updateWithNotesBase(task, null)
+
+    override suspend fun updateWithNotesBase(task: Task, notesBase: String?): NetworkResult<Task> {
         if (task.id < 0L) {
+            // Not on the server yet: there is no other version of its notes.
             return when (val outcome = changeLocalTask(task.id) { updateLocalTask(task) }) {
                 is LocalChange.Done -> outcome.result
-                is LocalChange.Created -> update(task.copy(id = outcome.realId))
+                is LocalChange.Created -> updateWithNotesBase(task.copy(id = outcome.realId), notesBase)
             }
         }
         val previous = taskDao.getByIdSync(task.id)
         val previousTask = previous?.let { with(taskMapper) { it.toDomain() } }
-        return writeUpdate(previous, previousTask, withDueRules(previousTask, task))
+        return writeUpdate(previous, previousTask, withDueRules(previousTask, task), notesBase)
     }
 
-    private suspend fun writeUpdate(previous: TaskEntity?, previousTask: Task?, task: Task): NetworkResult<Task> {
+    private suspend fun writeUpdate(
+        previous: TaskEntity?,
+        previousTask: Task?,
+        task: Task,
+        notesBase: String? = null,
+    ): NetworkResult<Task> {
         val patch = MergePatches.task(previousTask, task)
+        // Only an edit of the notes is checked, and never a hidden carrier: those have their own
+        // conditional write (cross-app semantics 6.8).
+        val base = notesBase?.takeIf {
+            "description" in patch && !HiddenTasks.isHidden(task.description) && !HiddenTasks.isHidden(it)
+        }
         taskDao.upsert(optimisticEntity(previous, task))
         if (previous != null && previous.projectId != task.projectId) {
             // The task changes lists: what is remembered about where each list ends is out of date.
@@ -557,9 +640,9 @@ class TaskRepositoryImpl(
 
         return writeGate.sendOrQueue(
             taskId = task.id,
-            send = { sendUpdate(task, patch) },
+            send = { sendUpdate(task, patch, base) },
             queue = {
-                queueTaskAction(task.id, "update", queuedUpdatePayload(task, patch))
+                queueTaskAction(task.id, "update", queuedUpdatePayload(task, NotesMerge.withBase(patch, base)))
                 // The reminders may have changed with this edit; the alarms follow the local row.
                 platformHooks.scheduleAlarm(task)
                 platformHooks.updateWidgets()
@@ -567,7 +650,7 @@ class TaskRepositoryImpl(
             },
             refused = { e ->
                 if (dropIfDeleted(task.id, e)) {
-                    NetworkResult.Error(TASK_DELETED_ELSEWHERE)
+                    deletedElsewhere()
                 } else {
                     previous?.let { taskDao.upsert(it) }
                     NetworkResult.Error(e.message ?: "Failed to update task")
@@ -581,7 +664,7 @@ class TaskRepositoryImpl(
         // Gone without having been created (deleted here, or its create was discarded): writing
         // it would bring back a task nobody can sync.
         val previous = taskDao.getByIdSync(edited.id)
-            ?: return NetworkResult.Error("This task is no longer on this device")
+            ?: return taskGoneHere()
         val task = withDueRules(with(taskMapper) { previous.toDomain() }, edited)
         taskDao.upsert(optimisticEntity(previous, task))
         if (previous.projectId != task.projectId) {
@@ -597,7 +680,7 @@ class TaskRepositoryImpl(
         return NetworkResult.Success(task)
     }
 
-    private suspend fun sendUpdate(task: Task, patch: JsonObject): NetworkResult<Task> {
+    private suspend fun sendUpdate(task: Task, patch: JsonObject, notesBase: String?): NetworkResult<Task> {
         // A routine carrier is merged with the server's copy and written conditionally, so a
         // change another device or person made meanwhile is kept (cross-app semantics 6.8).
         val carrierWrite = if (RoutineEnvelope.hasCarrierMarker(task.description)) {
@@ -605,7 +688,7 @@ class TaskRepositoryImpl(
         } else {
             null
         }
-        val responseDto = carrierWrite ?: api.updateTask(task.id, patch)
+        val responseDto = carrierWrite ?: sendWithNotesCheck(task.id, patch, notesBase)
         val responseEntity = with(taskMapper) { responseDto.toEntity() }
         taskDao.upsert(responseEntity)
 
@@ -613,6 +696,20 @@ class TaskRepositoryImpl(
         platformHooks.scheduleAlarm(updated)
         platformHooks.updateWidgets()
         return NetworkResult.Success(updated)
+    }
+
+    /**
+     * Sends [patch] to task [taskId]; a notes edit with its base reads the task first (description
+     * format, "Notes changed in two places"): notes that need nothing sent are left out (nothing at all
+     * left: the server's task is the answer), notes changed on both sides are merged and the app says
+     * so. A read that fails because the server cannot be reached throws, so the gate queues the edit.
+     */
+    private suspend fun sendWithNotesCheck(taskId: Long, patch: JsonObject, notesBase: String?): TaskDto {
+        val plan = TaskSendCheck.plan(api, taskId, patch, completedDue = null, notesBase = notesBase)
+        val server = plan.server
+        val response = if (plan.sendsNothing && server != null) server else api.updateTask(taskId, plan.patch)
+        if (plan.notesMerged) messages?.post(NotesMerge.MERGED_MESSAGE)
+        return response
     }
 
     override suspend fun getByIds(ids: Set<Long>): List<Task> =
@@ -674,6 +771,11 @@ class TaskRepositoryImpl(
         } else {
             NetworkResult.Error(
                 "The task was moved, but $failed of ${descendants.size} subtasks could not be: $firstError",
+                text = UiText.Plural(
+                    Res.plurals.network_subtasks_not_moved,
+                    descendants.size,
+                    listOf(failed, descendants.size, firstError.orEmpty()),
+                ),
             )
         }
     }
@@ -939,6 +1041,7 @@ class TaskRepositoryImpl(
         updateParentDoneReferences(current, toggled.done, parentTaskId)
 
         val patch = MergePatches.taskDone(toggled.done)
+        val completedDue = completedDueOf(current.copy(id = subtask.id), targetDone)
         if (subtask.id < 0L) {
             val outcome = changeLocalTask(subtask.id) {
                 // Read again under the lock: a row the sync has just replaced must not come back.
@@ -967,7 +1070,7 @@ class TaskRepositoryImpl(
             queueTaskAction(
                 subtask.id,
                 "toggle_done",
-                queuedUpdatePayload(toggled, patch),
+                queuedUpdatePayload(toggled, queuedDonePatch(patch, completedDue)),
             )
             if (toggled.done) platformHooks.cancelAlarm(subtask.id)
             platformHooks.updateWidgets()
@@ -977,6 +1080,10 @@ class TaskRepositoryImpl(
         return writeGate.sendOrQueue(
             taskId = subtask.id,
             send = {
+                skippedCompletion(subtask.id, completedDue)?.let { server ->
+                    updateParentDoneReferences(server, server.done, parentTaskId)
+                    return@sendOrQueue NetworkResult.Success(server)
+                }
                 val responseDto = api.updateTask(subtask.id, patch)
                 val responseEntity = with(taskMapper) { responseDto.toEntity() }
                 taskDao.upsert(responseEntity)
@@ -990,7 +1097,7 @@ class TaskRepositoryImpl(
             queue = queue,
             refused = { e ->
                 if (dropIfDeleted(subtask.id, e)) {
-                    NetworkResult.Error(TASK_DELETED_ELSEWHERE)
+                    deletedElsewhere()
                 } else {
                     cached?.let { taskDao.upsert(it) }
                     updateParentDoneReferences(current, current.done, parentTaskId)
@@ -1035,6 +1142,7 @@ class TaskRepositoryImpl(
         val taskId = currentId(taskId)
         @Suppress("NAME_SHADOWING")
         val otherTaskId = currentId(otherTaskId)
+        if (queuesRelation(relationKind)) return writeQueuedRelation(taskId, otherTaskId, relationKind, add = true)
         return try {
             api.createRelation(
                 taskId,
@@ -1071,6 +1179,7 @@ class TaskRepositoryImpl(
         val taskId = currentId(taskId)
         @Suppress("NAME_SHADOWING")
         val otherTaskId = currentId(otherTaskId)
+        if (queuesRelation(relationKind)) return writeQueuedRelation(taskId, otherTaskId, relationKind, add = false)
         return try {
             api.deleteRelation(taskId, relationKind, otherTaskId)
             taskDao.getByIdSync(taskId)?.let { base ->
@@ -1089,6 +1198,97 @@ class TaskRepositoryImpl(
     }
 
     /**
+     * Pro's "after" (a `blocked` relation, contract 21.2) goes through the offline queue (decision
+     * 24) while Pro is on, and a `subtask` relation always does (making a task a subtask and taking
+     * it out again, contract 24.5). With Pro off every other relation is sent as before.
+     */
+    private suspend fun queuesRelation(kind: String): Boolean =
+        kind == RelationKind.SUBTASK ||
+            (kind == RelationKind.BLOCKED && behaviorPrefsStore.getPrefs().first().isProEnabled())
+
+    /** Shows the relation on the local rows at once: [taskId]'s side, and the server's inverse on the other's. */
+    private suspend fun setRelationLocally(taskId: Long, otherTaskId: Long, kind: String, add: Boolean) {
+        val inverse = when (kind) {
+            RelationKind.BLOCKED -> RelationKind.BLOCKING
+            RelationKind.SUBTASK -> RelationKind.PARENTTASK
+            else -> null
+        }
+        val base = taskDao.getByIdSync(taskId)
+        val other = taskDao.getByIdSync(otherTaskId)
+        with(taskMapper) {
+            if (base != null) {
+                taskDao.upsert(
+                    when {
+                        !add -> base.withRelatedTaskRemoved(kind, otherTaskId)
+                        other != null -> base.withRelatedTaskAdded(kind, other.toDomain().toDto())
+                        else -> base
+                    },
+                )
+            }
+            if (other != null && inverse != null) {
+                val fresh = taskDao.getByIdSync(otherTaskId) ?: other
+                taskDao.upsert(
+                    when {
+                        !add -> fresh.withRelatedTaskRemoved(inverse, taskId)
+                        base != null -> fresh.withRelatedTaskAdded(inverse, base.toDomain().toDto())
+                        else -> fresh
+                    },
+                )
+            }
+        }
+    }
+
+    private suspend fun queueRelation(taskId: Long, otherTaskId: Long, kind: String, add: Boolean) {
+        val now = DateUtils.nowIso()
+        pendingActionDao.queueRelationAction(
+            PendingActionEntity(
+                entityType = RelationQueue.ENTITY_TYPE,
+                entityId = taskId,
+                actionType = if (add) RelationQueue.ADD else RelationQueue.REMOVE,
+                payload = RelationQueue.encode(RelationPayload(otherTaskId = otherTaskId, kind = kind)),
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+        platformHooks.triggerSync()
+    }
+
+    /**
+     * Adds or removes a relation through the offline queue: shown at once, sent now when nothing
+     * waits for the task, queued while offline, behind a waiting change, or while either task only
+     * exists on this device. Already there (409) on an add and already gone (404) on a removal are
+     * what was asked for.
+     */
+    private suspend fun writeQueuedRelation(taskId: Long, otherTaskId: Long, kind: String, add: Boolean): NetworkResult<Unit> {
+        setRelationLocally(taskId, otherTaskId, kind, add)
+        val queue: suspend () -> NetworkResult<Unit> = {
+            queueRelation(taskId, otherTaskId, kind, add)
+            NetworkResult.Success(Unit)
+        }
+        if (taskId < 0L || otherTaskId < 0L) return queue()
+        return writeGate.sendOrQueue(
+            taskId = taskId,
+            send = {
+                try {
+                    if (add) {
+                        api.createRelation(taskId, com.rendyhd.vicu.data.remote.api.CreateRelationDto(otherTaskId = otherTaskId, relationKind = kind))
+                    } else {
+                        api.deleteRelation(taskId, kind, otherTaskId)
+                    }
+                } catch (e: VikunjaApiException) {
+                    if (!(add && e.httpStatus == 409) && !(!add && e.httpStatus == 404)) throw e
+                }
+                NetworkResult.Success(Unit)
+            },
+            queue = queue,
+            refused = { e ->
+                setRelationLocally(taskId, otherTaskId, kind, !add)
+                NetworkResult.Error(e.message ?: if (add) "Failed to create relation" else "Failed to delete relation")
+            },
+        )
+    }
+
+    /**
      * Stores a task read back from the server, unless its local row holds changes the server does
      * not have yet (queued or failed): like the refreshers, the queued values stay on screen until
      * they have been sent.
@@ -1096,6 +1296,37 @@ class TaskRepositoryImpl(
     private suspend fun storeUnlessProtected(dto: com.rendyhd.vicu.data.remote.api.TaskDto) {
         if (dto.id in pendingActionDao.getTaskIdsWithPendingActions()) return
         taskDao.upsert(with(taskMapper) { dto.toEntity() })
+    }
+
+    /**
+     * The completed due of a completion of [current] (cross-app semantics 7.5), or null when it
+     * needs no check: not a completion, a task that only exists here, or one that does not repeat.
+     */
+    private fun completedDueOf(current: Task, targetDone: Boolean): String? =
+        if (current.id <= 0L) null
+        else RepeatCompletion.completedDueFor(targetDone, current.repeatAfter, current.repeatMode, current.dueDate)
+
+    /** [patch] as queued: a completion of a repeating task keeps its completed due for the replay. */
+    private fun queuedDonePatch(patch: JsonObject, completedDue: String?): JsonObject =
+        if (completedDue == null) patch else RepeatCompletion.withCompletedDue(patch, completedDue)
+
+    /**
+     * Before the completion of a repeating task is sent, reads the task and decides (cross-app
+     * semantics 7.5). Null when the completion is to be sent. On a skip another device has completed
+     * this occurrence already: nothing is sent, the server's task is stored and returned, and it is
+     * not an error. Throws when the read fails, so the caller queues (offline) or refuses (404).
+     */
+    private suspend fun skippedCompletion(taskId: Long, completedDue: String?): Task? {
+        if (completedDue == null) return null
+        val server = api.getTask(taskId)
+        if (RepeatCompletion.decide(completedDue, server) == RepeatCompletion.Decision.SEND) return null
+        Logger.d(TAG, "Task $taskId: this occurrence was completed elsewhere; the completion is not sent")
+        val entity = with(taskMapper) { server.toEntity() }
+        taskDao.upsert(entity)
+        val result = with(taskMapper) { entity.toDomain() }
+        if (result.done) platformHooks.cancelAlarm(taskId) else platformHooks.scheduleAlarm(result)
+        platformHooks.updateWidgets()
+        return result
     }
 
     override suspend fun toggleDone(task: Task): NetworkResult<Task> {
@@ -1140,11 +1371,12 @@ class TaskRepositoryImpl(
             platformHooks.playCompletionSound()
         }
         val patch = MergePatches.taskDone(toggled.done)
+        val completedDue = completedDueOf(current.copy(id = task.id), targetDone)
         if (task.id < 0L) {
             val outcome = changeLocalTask(task.id) {
                 // Read again under the lock: a row the sync has just replaced must not come back.
                 val local = taskDao.getByIdSync(task.id)
-                    ?: return@changeLocalTask NetworkResult.Error("This task is no longer on this device")
+                    ?: return@changeLocalTask taskGoneHere()
                 taskDao.upsert(optimisticDoneEntity(local, toggled))
                 queueTaskAction(
                     task.id,
@@ -1167,7 +1399,7 @@ class TaskRepositoryImpl(
             queueTaskAction(
                 task.id,
                 "toggle_done",
-                queuedUpdatePayload(toggled, patch),
+                queuedUpdatePayload(toggled, queuedDonePatch(patch, completedDue)),
             )
             updateParentDoneReferences(toggled, toggled.done)
             if (toggled.done) {
@@ -1180,6 +1412,10 @@ class TaskRepositoryImpl(
         return writeGate.sendOrQueue(
             taskId = task.id,
             send = {
+                skippedCompletion(task.id, completedDue)?.let { server ->
+                    updateParentDoneReferences(server, server.done)
+                    return@sendOrQueue NetworkResult.Success(server)
+                }
                 val responseDto = api.updateTask(task.id, patch)
                 val responseEntity = with(taskMapper) { responseDto.toEntity() }
                 // Store what the server answered: the task as it is now, with its relations and
@@ -1200,7 +1436,7 @@ class TaskRepositoryImpl(
             queue = queue,
             refused = { e ->
                 if (dropIfDeleted(task.id, e)) {
-                    NetworkResult.Error(TASK_DELETED_ELSEWHERE)
+                    deletedElsewhere()
                 } else {
                     NetworkResult.Error(e.message ?: "Failed to toggle task")
                 }
@@ -1239,7 +1475,10 @@ class TaskRepositoryImpl(
             } else {
                 null
             }
-            val loaded = refresher.loadCompletedPage(page, LOGBOOK_PAGE_SIZE, completedSince)
+            // In Work or Personal the listing is narrowed (22.9); when the mode shows nothing nothing is asked.
+            val clause = workMode?.currentState()?.takeIf { it.filtering }?.clause
+            if (clause?.empty == true) return NetworkResult.Success(LogbookPage(page, false))
+            val loaded = refresher.loadCompletedPage(page, LOGBOOK_PAGE_SIZE, completedSince, clause?.clause)
             NetworkResult.Success(LogbookPage(page, loaded.hasMore))
         } catch (e: CancellationException) {
             throw e
@@ -1249,10 +1488,26 @@ class TaskRepositoryImpl(
         }
     }
 
+    override suspend fun loadProjectDonePage(projectId: Long, page: Int, pageSize: Int): NetworkResult<ProjectDonePage> {
+        return try {
+            val clause = projectDoneClause(projectId, workMode?.currentState()?.takeIf { it.filtering }?.clause)
+                ?: return NetworkResult.Success(ProjectDonePage(page, total = 0, hasMore = false))
+            // A narrowed listing: the refresher reconciles nothing cached from it.
+            val loaded = refresher.loadCompletedPage(page, pageSize, completedSince = null, extraClause = clause)
+            NetworkResult.Success(ProjectDonePage(page, total = loaded.total.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), hasMore = loaded.hasMore))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.e(TAG, "loadProjectDonePage($projectId, $page) FAILED: ${e.message}", e)
+            refreshFailure(e, "Failed to load completed tasks")
+        }
+    }
+
     private fun refreshFailure(e: Exception, fallback: String): NetworkResult.Error {
         val offline = isNetworkFailure(e)
         return NetworkResult.Error(
             message = if (offline) "Can't reach the server" else e.message?.takeIf { it.isNotBlank() } ?: fallback,
+            text = if (offline) UiText.Res(Res.string.network_unreachable) else null,
             code = (e as? VikunjaApiException)?.httpStatus,
             offline = offline,
         )

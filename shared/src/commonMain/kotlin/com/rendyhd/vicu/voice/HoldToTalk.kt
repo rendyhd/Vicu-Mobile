@@ -1,5 +1,14 @@
 package com.rendyhd.vicu.voice
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_settings
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.voice_could_not_listen
+import com.rendyhd.vicu.resources.voice_mic_allowed
+import com.rendyhd.vicu.resources.voice_mic_denied
+import com.rendyhd.vicu.resources.voice_needs_connection
+import com.rendyhd.vicu.resources.voice_nothing_heard
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.util.DateDisplayFormat
 import kotlinx.coroutines.CoroutineScope
@@ -121,7 +130,7 @@ class HoldToTalk(
                     if (granted && handsFree) {
                         begin(format, handsFree = true, defaults)
                     } else if (granted) {
-                        messages.post("Microphone allowed. Hold + and say the task.")
+                        messages.post(UiText.Res(Res.string.voice_mic_allowed))
                     }
                 }
                 VoiceBegin.ASKED_PERMISSION
@@ -130,7 +139,7 @@ class HoldToTalk(
                 if (speech.openSystemSpeech()) {
                     VoiceBegin.SYSTEM_SPEECH
                 } else {
-                    messages.post(DENIED_MESSAGE, "Settings") { speech.openSettings() }
+                    messages.post(DENIED_MESSAGE, UiText.Res(Res.string.common_settings)) { speech.openSettings() }
                     VoiceBegin.DENIED
                 }
             }
@@ -269,9 +278,9 @@ class HoldToTalk(
         _state.value = null
         messages.post(
             when (error) {
-                SpeechError.NETWORK -> "Speech recognition needs a connection right now. Try again online."
+                SpeechError.NETWORK -> UiText.Res(Res.string.voice_needs_connection)
                 SpeechError.PERMISSION -> DENIED_MESSAGE
-                else -> "Could not listen. Try again."
+                else -> UiText.Res(Res.string.voice_could_not_listen)
             },
         )
     }
@@ -298,9 +307,9 @@ class HoldToTalk(
             val undo = result.undo
             if (undo != null) {
                 onVoiceAdded()
-                messages.post(result.message, "Undo", openTaskId = result.taskId) { scope.launch { undo() } }
+                messages.post(UiText.Raw(result.message), UiText.Res(Res.string.common_undo), openTaskId = result.taskId) { scope.launch { undo() } }
             } else if (result.message.isNotEmpty()) {
-                messages.post(result.message)
+                messages.post(UiText.Raw(result.message))
             }
         }
     }
@@ -310,8 +319,8 @@ class HoldToTalk(
     companion object {
         /** How long a release waits for the recognizer's last words. */
         const val FINAL_WAIT_MS = 1_500L
-        internal const val NOTHING_HEARD = "Didn't catch that. Hold + and say the task."
-        internal const val DENIED_MESSAGE = "Vicu needs the microphone to hear a task. Allow it in Settings."
+        internal val NOTHING_HEARD = UiText.Res(Res.string.voice_nothing_heard)
+        internal val DENIED_MESSAGE = UiText.Res(Res.string.voice_mic_denied)
 
         internal fun joinWords(first: String, second: String): String = when {
             first.isBlank() -> second.trim()

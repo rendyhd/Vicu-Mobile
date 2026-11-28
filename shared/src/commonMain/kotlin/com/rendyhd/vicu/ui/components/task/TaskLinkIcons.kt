@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.task_link_open
+import com.rendyhd.vicu.resources.task_link_open_obsidian
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -20,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.rendyhd.vicu.util.NoteLinks
 import com.rendyhd.vicu.util.TaskLinkParser
 
 private val LINK_TARGET = 32.dp
@@ -94,12 +99,12 @@ fun TaskLinkIcons(
             is TaskLinkParser.TaskLink.ObsidianNote -> Triple(
                 ObsidianIcon,
                 Color(0xFFA855F7).copy(alpha = 0.6f),
-                "Open \"${link.displayName}\" in Obsidian",
+                stringResource(Res.string.task_link_open_obsidian, link.displayName),
             )
             is TaskLinkParser.TaskLink.BrowserPage -> Triple(
                 LinkChainIcon,
                 Color(0xFF3B82F6).copy(alpha = 0.6f),
-                "Open \"${link.displayName}\"",
+                stringResource(Res.string.task_link_open, link.displayName),
             )
         }
         val url = when (link) {
@@ -116,6 +121,8 @@ fun TaskLinkIcons(
                     indication = null,
                     role = Role.Button,
                 ) {
+                    // Checked again where the address leaves the app (description format, "Task links").
+                    if (link is TaskLinkParser.TaskLink.ObsidianNote && !NoteLinks.isAllowed(url)) return@clickable
                     try {
                         uriHandler.openUri(url)
                     } catch (_: Exception) {

@@ -2,6 +2,10 @@ package com.rendyhd.vicu.ui.components.task
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.editor_image_of
+import com.rendyhd.vicu.resources.editor_image_one
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -69,9 +73,9 @@ class ImageTransformTest {
 
     @Test
     fun `the viewer names each image by its place among the images`() {
-        assertEquals("Image", imageViewerDescription(index = 0, total = 1))
-        assertEquals("Image 1 of 3", imageViewerDescription(0, 3))
-        assertEquals("Image 3 of 3", imageViewerDescription(2, 3))
+        assertEquals(UiText.Res(Res.string.editor_image_one), imageViewerDescription(index = 0, total = 1))
+        assertEquals(UiText.Res(Res.string.editor_image_of, 1, 3), imageViewerDescription(0, 3))
+        assertEquals(UiText.Res(Res.string.editor_image_of, 3, 3), imageViewerDescription(2, 3))
     }
 
     @Test

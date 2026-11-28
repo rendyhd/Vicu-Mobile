@@ -16,6 +16,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.rendyhd.vicu.ui.components.shared.LocalOpenAsk
 import com.rendyhd.vicu.ui.screens.anytime.AnytimeScreen
+import com.rendyhd.vicu.ui.screens.pro.FlaggedScreen
+import com.rendyhd.vicu.ui.screens.pro.PeopleScreen
+import com.rendyhd.vicu.ui.screens.pro.PersonScreen
+import com.rendyhd.vicu.ui.screens.pro.FollowUpsScreen
+import com.rendyhd.vicu.ui.screens.pro.GroupScreen
+import com.rendyhd.vicu.ui.screens.pro.ProjectPlanScreen
+import com.rendyhd.vicu.ui.screens.pro.WaitingOnScreen
 import com.rendyhd.vicu.ui.screens.customlist.CustomListScreen
 import com.rendyhd.vicu.ui.screens.guided.GuidedReviewScreen
 import com.rendyhd.vicu.ui.screens.guided.GuidedSortScreen
@@ -49,6 +56,8 @@ fun AppNavHost(
     onNavigateToSearch: () -> Unit = {},
     onTaskClick: (Long) -> Unit = {},
     onShowTaskEntry: (Long?, String?) -> Unit = { _, _ -> },
+    /** Opens the task entry sheet with one label picked (a person's 1:1 topic). */
+    onShowTaskEntryWithLabel: (Long) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // Setup finishes here (SetupScreen), not in VicuApp's auth effect: the session turns
@@ -165,6 +174,7 @@ fun AppNavHost(
                 onOpenDrawer = onOpenDrawer,
                 onNavigateToSearch = onNavigateToSearch,
                 onShowTaskEntry = onShowTaskEntry,
+                onOpenPlan = { id -> navController.navigate(ProjectPlanRoute(id)) },
                 onProjectClick = { childProjectId ->
                     val currentProjectId = navController.currentBackStackEntry
                         ?.takeIf { it.destination.hasRoute(ProjectRoute::class) }
@@ -193,6 +203,7 @@ fun AppNavHost(
                 onOpenDrawer = onOpenDrawer,
                 onNavigateToSearch = onNavigateToSearch,
                 onShowTaskEntry = onShowTaskEntry,
+                onOpenGroup = { labelId -> navController.navigate(GroupRoute(labelId)) },
             )
         }
         screen<CustomListRoute>(reveal) { backStackEntry ->
@@ -208,6 +219,70 @@ fun AppNavHost(
                         navController.navigate(InboxRoute) { launchSingleTop = true }
                     }
                 },
+            )
+        }
+        // Pro (contract 21): a link or the history may open one with Pro off; it says so.
+        val openProSettings = { navController.navigateTopLevel(SettingsRoute) }
+        val openPerson = { labelId: Long -> navController.navigate(PersonRoute(labelId)) }
+        val openGroup = { labelId: Long -> navController.navigate(GroupRoute(labelId)) }
+        screen<FlaggedRoute>(reveal) {
+            FlaggedScreen(
+                onTaskClick = onTaskClick,
+                onOpenDrawer = onOpenDrawer,
+                onNavigateToSearch = onNavigateToSearch,
+                onOpenSettings = openProSettings,
+            )
+        }
+        screen<WaitingOnRoute>(reveal) {
+            WaitingOnScreen(
+                onTaskClick = onTaskClick,
+                onOpenDrawer = onOpenDrawer,
+                onNavigateToSearch = onNavigateToSearch,
+                onOpenSettings = openProSettings,
+                onOpenPerson = openPerson,
+            )
+        }
+        screen<PeopleRoute>(reveal) {
+            PeopleScreen(
+                onOpenDrawer = onOpenDrawer,
+                onNavigateToSearch = onNavigateToSearch,
+                onOpenSettings = openProSettings,
+                onOpenPerson = openPerson,
+                onOpenGroup = openGroup,
+            )
+        }
+        screen<FollowUpsRoute>(reveal) {
+            FollowUpsScreen(
+                onTaskClick = onTaskClick,
+                onOpenDrawer = onOpenDrawer,
+                onNavigateToSearch = onNavigateToSearch,
+                onOpenSettings = openProSettings,
+            )
+        }
+        screen<GroupRoute>(reveal) {
+            GroupScreen(
+                onTaskClick = onTaskClick,
+                onOpenDrawer = onOpenDrawer,
+                onNavigateToSearch = onNavigateToSearch,
+                onOpenSettings = openProSettings,
+                onOpenPlan = { id -> navController.navigate(ProjectPlanRoute(id)) },
+            )
+        }
+        screen<ProjectPlanRoute>(reveal) {
+            ProjectPlanScreen(
+                onTaskClick = onTaskClick,
+                onOpenDrawer = onOpenDrawer,
+                onNavigateToSearch = onNavigateToSearch,
+                onOpenSettings = openProSettings,
+            )
+        }
+        screen<PersonRoute>(reveal) {
+            PersonScreen(
+                onTaskClick = onTaskClick,
+                onOpenDrawer = onOpenDrawer,
+                onNavigateToSearch = onNavigateToSearch,
+                onOpenSettings = openProSettings,
+                onAddTopic = onShowTaskEntryWithLabel,
             )
         }
         screen<SearchRoute>(reveal) {
@@ -278,5 +353,9 @@ private inline fun <reified T : Any> NavGraphBuilder.screen(
     reveal: ScreenReveal,
     noinline content: @Composable (NavBackStackEntry) -> Unit,
 ) {
-    composable<T> { entry -> RevealedScreen(entry, reveal) { content(entry) } }
+    composable<T> { entry ->
+        // Before the screen, so the screen's own Back handlers come ahead of it.
+        EdgeDrawerBack(entry)
+        RevealedScreen(entry, reveal) { content(entry) }
+    }
 }

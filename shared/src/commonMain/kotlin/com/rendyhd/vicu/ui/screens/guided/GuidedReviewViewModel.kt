@@ -28,10 +28,26 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import org.jetbrains.compose.resources.StringResource
 import kotlinx.coroutines.sync.withLock
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.guided_added_task
+import com.rendyhd.vicu.resources.guided_could_not_add
+import com.rendyhd.vicu.resources.guided_could_not_change
+import com.rendyhd.vicu.resources.guided_could_not_complete
+import com.rendyhd.vicu.resources.guided_could_not_delete
+import com.rendyhd.vicu.resources.guided_no_suggestions
+import com.rendyhd.vicu.resources.guided_no_suggestions_silent
+import com.rendyhd.vicu.resources.guided_not_reviewed_yet
+import com.rendyhd.vicu.resources.guided_note_completed
+import com.rendyhd.vicu.resources.guided_note_deleted
+import com.rendyhd.vicu.resources.guided_note_no_date
+import com.rendyhd.vicu.resources.guided_note_scheduled
+import com.rendyhd.vicu.resources.guided_reviewed_ago
 
 /** An untouched task on a review page, with what the session did to it ([note], null while open). */
-data class UntouchedRow(val task: Task, val untouchedDays: Int?, val suggestion: Suggestion?, val note: String?)
+data class UntouchedRow(val task: Task, val untouchedDays: Int?, val suggestion: Suggestion?, val note: UiText?)
 
 data class GuidedReviewUiState(
     val loading: Boolean = true,
@@ -40,7 +56,7 @@ data class GuidedReviewUiState(
     val project: Project? = null,
     val path: String = "",
     /** "Reviewed 41 days ago" or "Not reviewed yet". */
-    val lastReviewed: String = "",
+    val lastReviewed: UiText? = null,
     val health: ProjectHealth? = null,
     val canArchive: Boolean = false,
     val untouched: List<UntouchedRow> = emptyList(),
@@ -56,8 +72,14 @@ data class GuidedReviewUiState(
     val busy: Boolean = false,
     val confirmDelete: Boolean = true,
     val finished: Boolean = false,
-    val summary: String = "",
-    val taskSummary: String = "",
+    /** How many projects the session reviewed, archived and added a next step to, for the end summary. */
+    val reviewedCount: Int = 0,
+    val archivedCount: Int = 0,
+    val addedCount: Int = 0,
+    /** The contract's counts line of the task changes (English, pinned). */
+    val taskSummary: UiText? = null,
+    /** Undo all put everything back: the end says so instead of the counts. */
+    val undone: Boolean = false,
     val canUndo: Boolean = false,
 )
 
@@ -85,7 +107,7 @@ class GuidedReviewViewModel(
     private val log = GuidedLog()
 
     /** What happened to each task on the pages, for its row ("Scheduled", "Completed"). */
-    private val notes = HashMap<Long, String>()
+    private val notes = HashMap<Long, UiText>()
 
     /** The untouched tasks of the page shown, fixed when the page opens so a handled one keeps its row. */
     private var pageUntouched: List<Long> = emptyList()
@@ -159,7 +181,8 @@ class GuidedReviewViewModel(
             it.copy(
                 project = project,
                 path = w.path(project.id),
-                lastReviewed = status.daysSinceReviewed?.let { days -> "Reviewed ${Guided.ago(days.toInt())}" } ?: "Not reviewed yet",
+                lastReviewed = status.daysSinceReviewed?.let { days -> UiText.Res(Res.string.guided_reviewed_ago, Guided.ago(days.toInt())) }
+                    ?: UiText.Res(Res.string.guided_not_reviewed_yet),
                 health = health,
                 canArchive = project.id != w.inboxId,
                 untouched = untouched,
@@ -194,7 +217,7 @@ class GuidedReviewViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (suggestionsOn) messages.post("No suggestions: " + (e.message ?: "the model did not answer."))
+                if (suggestionsOn) messages.post(e.message?.let { UiText.Res(Res.string.guided_no_suggestions, it) } ?: UiText.Res(Res.string.guided_no_suggestions_silent))
                 suggestionsOn = false
             }
             refreshPage()
@@ -206,16 +229,16 @@ class GuidedReviewViewModel(
     /** A new date (or none) for [task]: an untouched one or the next step. */
     fun schedule(task: Task, due: DueChoice?) {
         val change = CardDraft(due = due).changeOf(task) ?: return
-        val note = if (due == DueChoice.Clear) "No date now" else "Scheduled"
-        act { if (writer.write(change)) done(task.id, note) { log.changed(change, dayClock.day.value.zone) } else failed(task, "change") }
+        val note = UiText.Res(if (due == DueChoice.Clear) Res.string.guided_note_no_date else Res.string.guided_note_scheduled)
+        act { if (writer.write(change)) done(task.id, note) { log.changed(change, dayClock.day.value.zone) } else failed(task, Res.string.guided_could_not_change) }
     }
 
     fun complete(task: Task) = act {
-        if (writer.complete(task)) done(task.id, "Completed") { log.completed(task) } else failed(task, "complete")
+        if (writer.complete(task)) done(task.id, UiText.Res(Res.string.guided_note_completed)) { log.completed(task) } else failed(task, Res.string.guided_could_not_complete)
     }
 
     fun delete(task: Task) = act {
-        if (writer.delete(task)) done(task.id, "Deleted") { log.deleted(task) } else failed(task, "delete")
+        if (writer.delete(task)) done(task.id, UiText.Res(Res.string.guided_note_deleted)) { log.deleted(task) } else failed(task, Res.string.guided_could_not_delete)
     }
 
     /** A new task in the project, the next step. */
@@ -225,21 +248,21 @@ class GuidedReviewViewModel(
         act {
             val task = writer.create(name, project.id)
             if (task == null) {
-                messages.post("Could not add \"$name\"")
+                messages.post(UiText.Res(Res.string.guided_could_not_add, name))
             } else {
                 created += task.id
                 nextSteps[project.id] = NextStep(task.id, null, null, false)
-                messages.post("Added \"$name\" to ${project.title}")
+                messages.post(UiText.Res(Res.string.guided_added_task, name, project.title))
             }
         }
     }
 
-    private fun done(taskId: Long, note: String, record: () -> Unit) {
+    private fun done(taskId: Long, note: UiText, record: () -> Unit) {
         record()
         notes[taskId] = note
     }
 
-    private fun failed(task: Task, what: String) = messages.post("Could not $what \"${task.title}\"")
+    private fun failed(task: Task, what: StringResource) = messages.post(UiText.Res(what, task.title))
 
     /** Archive: the project goes, without being marked reviewed (section 14.4). */
     fun archive() {
@@ -300,17 +323,14 @@ class GuidedReviewViewModel(
 
     private fun finish() {
         progress.finished(Guided.STEP_REVIEW)
-        val projects = listOfNotNull(
-            "${reviewedBefore.size} reviewed".takeIf { reviewedBefore.isNotEmpty() },
-            "${archivedBefore.size} archived".takeIf { archivedBefore.isNotEmpty() },
-            "${created.size} ${if (created.size == 1) "task" else "tasks"} added".takeIf { created.isNotEmpty() },
-        ).joinToString(", ")
         _uiState.update {
             it.copy(
                 finished = true,
                 project = null,
-                summary = if (projects.isEmpty()) "No project was reviewed" else "Projects: $projects",
-                taskSummary = "Tasks: " + log.counts().text,
+                reviewedCount = reviewedBefore.size,
+                archivedCount = archivedBefore.size,
+                addedCount = created.size,
+                taskSummary = log.counts().summary,
                 canUndo = log.all.any { e -> !e.deleted } || reviewedBefore.isNotEmpty() || archivedBefore.isNotEmpty() || created.isNotEmpty(),
             )
         }
@@ -334,7 +354,7 @@ class GuidedReviewViewModel(
             created.clear()
             reviewedBefore.clear()
             archivedBefore.clear()
-            _uiState.update { it.copy(busy = false, canUndo = false, summary = "Everything is back as it was", taskSummary = "") }
+            _uiState.update { it.copy(busy = false, canUndo = false, undone = true, taskSummary = null) }
         }
     }
 }

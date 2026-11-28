@@ -33,6 +33,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.ui.components.shared.RollingCount
 import com.rendyhd.vicu.ui.theme.VicuMotion
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.section_collapse
+import com.rendyhd.vicu.resources.section_collapsed
+import com.rendyhd.vicu.resources.section_description
+import com.rendyhd.vicu.resources.section_expand
+import com.rendyhd.vicu.resources.section_expanded
+import org.jetbrains.compose.resources.stringResource
 
 /** The two levels of a grouped list (docs/design-system-v1.md, section headers). */
 enum class SectionLevel {
@@ -79,13 +88,13 @@ fun SectionHeader(
     val rotation by animateFloatAsState(
         targetValue = if (isExpanded == true) 90f else 0f,
         animationSpec = tween(durationMillis = VicuMotion.fadeFastMs),
-        label = "chevronRotation",
+        label = "chevronRotation", // i18n-ignore: an animation name
     )
 
     val base = if (collapsible) {
         modifier
             .clickable(
-                onClickLabel = if (isExpanded == true) "Collapse" else "Expand",
+                onClickLabel = stringResource(if (isExpanded == true) Res.string.section_collapse else Res.string.section_expand),
                 role = Role.Button,
                 onClick = onToggle,
             )
@@ -97,12 +106,14 @@ fun SectionHeader(
             .padding(start = 16.dp, end = 16.dp, top = if (level == SectionLevel.ONE) 12.dp else 4.dp, bottom = 4.dp)
     }
 
+    val spoken = sectionDescription(title, count).text()
+    val spokenState = if (isExpanded != null && collapsible) sectionStateDescription(isExpanded).text() else null
     Row(
         modifier = base.semantics(mergeDescendants = true) {
             heading()
             // The name and the open-task count in one phrase, and the state as its own announcement.
-            contentDescription = sectionDescription(title, count)
-            if (isExpanded != null && collapsible) stateDescription = sectionStateDescription(isExpanded)
+            contentDescription = spoken
+            if (spokenState != null) stateDescription = spokenState
         },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -144,12 +155,13 @@ fun SectionHeader(
 }
 
 /** What a screen reader says for a header: its name, and how many open tasks the group has. */
-internal fun sectionDescription(title: String, taskCount: Int?): String =
+internal fun sectionDescription(title: String, taskCount: Int?): UiText =
     if (taskCount != null && taskCount > 0) {
-        "$title, ${if (taskCount == 1) "1 task" else "$taskCount tasks"}"
+        UiText.Plural(Res.plurals.section_description, taskCount, listOf(title, taskCount))
     } else {
-        title
+        UiText.Raw(title)
     }
 
 /** The state a screen reader announces for a collapsible header. */
-internal fun sectionStateDescription(isExpanded: Boolean): String = if (isExpanded) "Expanded" else "Collapsed"
+internal fun sectionStateDescription(isExpanded: Boolean): UiText =
+    UiText.Res(if (isExpanded) Res.string.section_expanded else Res.string.section_collapsed)

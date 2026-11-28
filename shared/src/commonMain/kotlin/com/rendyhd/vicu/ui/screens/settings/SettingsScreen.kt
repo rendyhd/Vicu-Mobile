@@ -11,6 +11,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.rendyhd.vicu.i18n.load
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,12 +26,20 @@ import com.rendyhd.vicu.ui.components.shared.VicuSnackbarHost
 import com.rendyhd.vicu.ui.rememberCompletionSoundPicker
 import com.rendyhd.vicu.ui.components.shared.VicuTopAppBar
 import org.koin.compose.viewmodel.koinViewModel
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.settings_tab_assistant
+import com.rendyhd.vicu.resources.settings_tab_general
+import com.rendyhd.vicu.resources.settings_tab_input
+import com.rendyhd.vicu.resources.settings_tab_notifications
+import com.rendyhd.vicu.resources.settings_tab_projects
+import com.rendyhd.vicu.resources.settings_title
+import org.jetbrains.compose.resources.stringResource
 
 /**
- * Settings: the tabs (General, Projects, Notifications, Gestures, Assistant), their scroll positions and the
+ * Settings: the tabs (General, Projects, Notifications, Input, Assistant), their scroll positions and the
  * one open dialog. Everything that has to survive a rotation lives in saveable state here: the tab,
  * whether the archived projects are open, the open dialog (by id, see [SettingsDialog]) and each
- * tab's scroll. The tabs are in GeneralTab, ProjectsTab, NotificationsTab and GesturesTab; the
+ * tab's scroll. The tabs are in GeneralTab, ProjectsTab, NotificationsTab and InputTab; the
  * dialogs are drawn by [SettingsDialogHost].
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,7 +77,7 @@ fun SettingsScreen(
 
     // Show snackbar messages
     LaunchedEffect(state.error, state.successMessage) {
-        val msg = state.error ?: state.successMessage
+        val msg = (state.error ?: state.successMessage)?.load()
         if (msg != null) {
             snackbarHostState.showSnackbar(msg)
             viewModel.clearMessages()
@@ -77,12 +86,18 @@ fun SettingsScreen(
 
     AssistantMessages(assistantState, assistantViewModel) { snackbarHostState.showSnackbar(it) }
 
-    val tabTitles = listOf("General", "Projects", "Notifications", "Gestures", "Assistant")
+    val tabTitles = listOf(
+        stringResource(Res.string.settings_tab_general),
+        stringResource(Res.string.settings_tab_projects),
+        stringResource(Res.string.settings_tab_notifications),
+        stringResource(Res.string.settings_tab_input),
+        stringResource(Res.string.settings_tab_assistant),
+    )
 
     Scaffold(
         topBar = {
             VicuTopAppBar(
-                title = { Text("Settings") },
+                title = { Text(stringResource(Res.string.settings_title)) },
                 onOpenDrawer = onOpenDrawer,
             )
         },
@@ -131,11 +146,9 @@ fun SettingsScreen(
                     openDialog = { dialog = it },
                     listState = notificationsListState,
                 )
-                3 -> GesturesTab(
-                    swipeRight = state.behaviorPrefs.swipeRight,
-                    swipeLeft = state.behaviorPrefs.swipeLeft,
-                    onSwipeRightChange = viewModel::setSwipeRight,
-                    onSwipeLeftChange = viewModel::setSwipeLeft,
+                3 -> InputTab(
+                    state = state,
+                    viewModel = viewModel,
                     listState = gesturesListState,
                 )
                 4 -> AssistantTab(

@@ -1,5 +1,31 @@
 package com.rendyhd.vicu.ui.screens.comments
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.comments_author_someone
+import com.rendyhd.vicu.resources.comments_author_you
+import com.rendyhd.vicu.resources.comments_delete_body
+import com.rendyhd.vicu.resources.comments_delete_body_files
+import com.rendyhd.vicu.resources.comments_delete_comment
+import com.rendyhd.vicu.resources.comments_delete_title
+import com.rendyhd.vicu.resources.comments_edit_comment
+import com.rendyhd.vicu.resources.comments_empty
+import com.rendyhd.vicu.resources.comments_notifications_on
+import com.rendyhd.vicu.resources.comments_notify_me
+import com.rendyhd.vicu.resources.comments_placeholder
+import com.rendyhd.vicu.resources.comments_placeholder_shared
+import com.rendyhd.vicu.resources.comments_read_failed
+import com.rendyhd.vicu.resources.comments_read_only
+import com.rendyhd.vicu.resources.comments_send
+import com.rendyhd.vicu.resources.comments_show_actions
+import com.rendyhd.vicu.resources.comments_time_edited
+import com.rendyhd.vicu.resources.comments_title
+import com.rendyhd.vicu.resources.comments_waiting_to_sync
+import com.rendyhd.vicu.resources.common_back
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.common_edit
+import com.rendyhd.vicu.resources.common_save
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -119,6 +145,7 @@ import com.rendyhd.vicu.util.ImageTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import com.rendyhd.vicu.ui.components.collab.visibleToText
 
 /** How often the composer looks whether the clipboard holds an image. Asking shows no paste notice. */
 private const val CLIPBOARD_CHECK_MS = 1_000L
@@ -270,7 +297,7 @@ fun TaskCommentsScreen(
                     title = {
                         Column {
                             Text(
-                                text = "Comments",
+                                text = stringResource(Res.string.comments_title),
                                 style = MaterialTheme.typography.titleLarge,
                                 modifier = Modifier.semantics { heading() },
                             )
@@ -285,7 +312,7 @@ fun TaskCommentsScreen(
                     },
                     navigationIcon = {
                         IconButton(onClick = onClose) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.common_back))
                         }
                     },
                     actions = {
@@ -304,7 +331,7 @@ fun TaskCommentsScreen(
                             ) {
                                 Icon(
                                     imageVector = if (on) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationsNone,
-                                    contentDescription = if (on) "Notifications on for this task" else "Notify me about new comments",
+                                    contentDescription = stringResource(if (on) Res.string.comments_notifications_on else Res.string.comments_notify_me),
                                 )
                             }
                         }
@@ -316,7 +343,7 @@ fun TaskCommentsScreen(
                     Column(modifier = Modifier.navigationBarsPadding().imePadding()) {
                         if (task != null && !access.canWrite) {
                             Text(
-                                text = "You can read comments in this project",
+                                text = stringResource(Res.string.comments_read_only),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
@@ -352,7 +379,7 @@ fun TaskCommentsScreen(
                             CircularProgressIndicator(modifier = Modifier.size(24.dp))
                         }
                         ThreadEntry.Empty -> Text(
-                            text = state.error?.let { "Could not read the comments: $it" } ?: "No comments yet.",
+                            text = state.error?.let { stringResource(Res.string.comments_read_failed, it) } ?: stringResource(Res.string.comments_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp),
@@ -398,9 +425,9 @@ fun TaskCommentsScreen(
         }
         AlertDialog(
             onDismissRequest = { pendingDelete = 0L },
-            title = { Text("Delete comment?") },
+            title = { Text(stringResource(Res.string.comments_delete_title)) },
             text = {
-                Text(if (withFiles) "This cannot be undone. Its files stay in the task's attachments." else "This cannot be undone.")
+                Text(stringResource(if (withFiles) Res.string.comments_delete_body_files else Res.string.comments_delete_body))
             },
             confirmButton = {
                 TextButton(
@@ -409,10 +436,10 @@ fun TaskCommentsScreen(
                         pendingDelete = 0L
                     },
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(Res.string.common_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = 0L }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pendingDelete = 0L }) { Text(stringResource(Res.string.common_cancel)) } },
         )
     }
 }
@@ -421,7 +448,7 @@ fun TaskCommentsScreen(
 @Composable
 private fun VisibleToRow(members: List<User>, me: Long?) {
     if (members.isEmpty()) return
-    val text = remember(members, me) { Collaboration.visibleToText(members.map { it.toCollabUser() }, me) }
+    val text = visibleToText(members, me)
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
@@ -508,14 +535,17 @@ private fun CommentRow(
     val author = comment.author
     val mine = author != null && me != null && author.id == me
     val name = when {
-        mine -> "You"
+        mine -> stringResource(Res.string.comments_author_you)
         author != null -> Collaboration.displayName(author.toCollabUser())
-        else -> "Someone"
+        else -> stringResource(Res.string.comments_author_someone)
     }
+    val actionsLabel = stringResource(Res.string.comments_show_actions)
+    val editActionLabel = stringResource(Res.string.comments_edit_comment)
+    val deleteActionLabel = stringResource(Res.string.comments_delete_comment)
     val edited = !comment.pending && Collaboration.isCommentEdited(comment.created, comment.updated)
     val status = when {
-        comment.pending -> "Waiting to sync"
-        edited -> "$time · edited"
+        comment.pending -> stringResource(Res.string.comments_waiting_to_sync)
+        edited -> stringResource(Res.string.comments_time_edited, time)
         else -> time
     }
     val canEdit = mine && canWrite && decoded.plain && !comment.pending
@@ -569,12 +599,12 @@ private fun CommentRow(
                         .combinedClickable(
                             onClick = { if (selected) onSelect() },
                             onLongClick = onSelect,
-                            onLongClickLabel = "Show comment actions",
+                            onLongClickLabel = actionsLabel,
                         )
                         .semantics {
                             customActions = buildList {
-                                if (canEdit) add(CustomAccessibilityAction("Edit comment") { onEdit(); true })
-                                if (canDelete) add(CustomAccessibilityAction("Delete comment") { onDelete(); true })
+                                if (canEdit) add(CustomAccessibilityAction(editActionLabel) { onEdit(); true })
+                                if (canDelete) add(CustomAccessibilityAction(deleteActionLabel) { onDelete(); true })
                             }
                         }
                 } else {
@@ -605,7 +635,7 @@ private fun CommentRow(
                     onValueChange = { draft = it },
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     textStyle = MaterialTheme.typography.bodyMedium,
-                    label = { Text("Edit comment") },
+                    label = { Text(stringResource(Res.string.comments_edit_comment)) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
                 // An edit changes the text; the files stay as they are.
@@ -614,12 +644,12 @@ private fun CommentRow(
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 ) {
-                    TextButton(onClick = onCancelEdit) { Text("Cancel") }
+                    TextButton(onClick = onCancelEdit) { Text(stringResource(Res.string.common_cancel)) }
                     Button(
                         onClick = { onSaveEdit(draft.text) },
                         enabled = draft.text.isNotBlank() || decoded.attachments.isNotEmpty(),
                     ) {
-                        Text("Save")
+                        Text(stringResource(Res.string.common_save))
                     }
                 }
             } else {
@@ -646,7 +676,7 @@ private fun CommentRow(
                             modifier = Modifier.heightIn(min = 32.dp),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                         ) {
-                            Text("Edit", style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(Res.string.common_edit), style = MaterialTheme.typography.labelLarge)
                         }
                     }
                     if (canDelete) {
@@ -656,7 +686,7 @@ private fun CommentRow(
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         ) {
-                            Text("Delete", style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(Res.string.common_delete), style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
@@ -787,7 +817,7 @@ private fun Composer(
                     ) {
                         if (text.isEmpty()) {
                             Text(
-                                text = if (shared) "Comment. Type @ to mention" else "Comment",
+                                text = stringResource(if (shared) Res.string.comments_placeholder_shared else Res.string.comments_placeholder),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -808,7 +838,7 @@ private fun Composer(
                     disabledContentColor = scheme.onSurfaceVariant.copy(alpha = 0.5f),
                 ),
             ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send comment")
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.comments_send))
             }
         }
     }

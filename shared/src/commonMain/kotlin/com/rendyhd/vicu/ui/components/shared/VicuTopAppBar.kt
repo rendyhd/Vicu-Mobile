@@ -23,6 +23,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavBackStackEntry
 import com.rendyhd.vicu.voice.TaskDefaults
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_search
+import com.rendyhd.vicu.resources.shared_top_ask
+import com.rendyhd.vicu.resources.shared_top_open_menu
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The scroll of a list screen's top bar: the bar stays put with its title next to the menu button
@@ -68,7 +73,7 @@ fun VicuTopAppBar(
 ) {
     val navigationIcon: @Composable () -> Unit = {
         IconButton(onClick = onOpenDrawer) {
-            Icon(Icons.Default.Menu, contentDescription = "Open menu")
+            Icon(Icons.Default.Menu, contentDescription = stringResource(Res.string.shared_top_open_menu))
         }
     }
     val openAsk = LocalOpenAsk.current
@@ -79,12 +84,12 @@ fun VicuTopAppBar(
         // Ask sits next to Search on the lists, about the list on screen (its + button's defaults).
         if (openAsk != null && onNavigateToSearch != null) {
             IconButton(onClick = { openAsk(fabHost?.specOf(screen)?.taskDefaults) }) {
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = "Ask")
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = stringResource(Res.string.shared_top_ask))
             }
         }
         if (onNavigateToSearch != null) {
             IconButton(onClick = onNavigateToSearch) {
-                Icon(Icons.Default.Search, contentDescription = "Search")
+                Icon(Icons.Default.Search, contentDescription = stringResource(Res.string.common_search))
             }
         }
         trailingActions?.invoke(this)

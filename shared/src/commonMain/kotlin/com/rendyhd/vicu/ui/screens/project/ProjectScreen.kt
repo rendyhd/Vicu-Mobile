@@ -18,6 +18,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -88,12 +89,39 @@ import com.rendyhd.vicu.ui.components.task.AddTaskButton
 import com.rendyhd.vicu.ui.components.task.ReorderableTaskRow
 import com.rendyhd.vicu.ui.components.task.SwipeableTaskItem
 import com.rendyhd.vicu.ui.screens.shared.ProjectActions
+import com.rendyhd.vicu.ui.screens.shared.projectCompletedItems
+import com.rendyhd.vicu.domain.model.TaskOrder
+
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.pro_plan_open
+import com.rendyhd.vicu.ui.components.pro.LocalPro
+import com.rendyhd.vicu.ui.components.pro.ProjectStatusDialog
+import com.rendyhd.vicu.ui.components.pro.ProjectTypeDialog
+import com.rendyhd.vicu.ui.components.pro.proHiddenItem
+import com.rendyhd.vicu.ui.components.workHiddenItem
+
+import com.rendyhd.vicu.resources.work_project_menu
+import androidx.compose.material.icons.outlined.Check
+import com.rendyhd.vicu.ui.components.pro.proViewSwitchItem
+import com.rendyhd.vicu.util.pro.AvailabilityView
 import com.rendyhd.vicu.util.isManuallyOrdered
+import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.util.moveOptions
 import com.rendyhd.vicu.util.parseHexColor
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import com.rendyhd.vicu.resources.common_create
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.project_empty
+import com.rendyhd.vicu.resources.project_empty_subtitle
+import com.rendyhd.vicu.resources.project_options
+import com.rendyhd.vicu.resources.project_pro_status
+import com.rendyhd.vicu.resources.project_pro_type
+import com.rendyhd.vicu.resources.project_title_fallback
+import com.rendyhd.vicu.resources.shared_sort_tasks
+import com.rendyhd.vicu.i18n.load
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,6 +131,8 @@ fun ProjectScreen(
     onOpenDrawer: () -> Unit = {},
     onNavigateToSearch: () -> Unit = {},
     onShowTaskEntry: (Long?, String?) -> Unit = { _, _ -> },
+    /** Opens the project's 90-day plan (contract 21.20); offered only while it has one. */
+    onOpenPlan: (Long) -> Unit = {},
     onProjectClick: (Long) -> Unit = {},
     onProjectGone: () -> Unit = {},
     viewModel: ProjectViewModel = koinViewModel(),
@@ -111,11 +141,29 @@ fun ProjectScreen(
     // A screen navigated to fades in once this is true (ScreenReveal).
     ScreenReady(!state.isLoading)
     val menu by viewModel.menu.collectAsStateWithLifecycle()
+    val completed by viewModel.completed.collectAsStateWithLifecycle()
     val sharedRoutines = rememberSharedRoutineLookup()
     val exit by viewModel.exit.collectAsStateWithLifecycle()
     val reviewUndo by viewModel.reviewUndo.collectAsStateWithLifecycle()
     // The options menu's open dialog, by name so a rotation keeps it.
     var openDialog by rememberSaveable { mutableStateOf<String?>(null) }
+    // The label filter's bar (contract 17.2); the picked labels live in the view model.
+    var labelBarOpen by rememberSaveable { mutableStateOf(false) }
+    // Pro's Type and Status (contract 21.2), while its availability layer is on.
+    val pro = LocalPro.current
+    val proEntries = if (pro.world.availabilityOn) {
+        listOf(
+            stringResource(Res.string.project_pro_type) to { openDialog = ProjectDialog.PRO_TYPE.name },
+            stringResource(Res.string.project_pro_status) to { openDialog = ProjectDialog.PRO_STATUS.name },
+        )
+    } else {
+        emptyList()
+    } + if (pro.world.planOf(projectId) != null) {
+        // A 90-day plan (contract 21.20), shown while the promises layer is on.
+        listOf(stringResource(Res.string.pro_plan_open) to { onOpenPlan(projectId) })
+    } else {
+        emptyList()
+    }
 
     // Rows kept on screen after completing them are let go when the screen is left.
     val snackbarHostState = remember { SnackbarHostState() }
@@ -160,6 +208,7 @@ fun ProjectScreen(
                     onSchedule = { selectionAction = SelectionAction.SCHEDULE },
                     onSetPriority = { selectionAction = SelectionAction.SET_PRIORITY },
                     onMove = { selectionAction = SelectionAction.MOVE_PROJECT },
+                    onMakeSubtask = { selectionAction = SelectionAction.MAKE_SUBTASK },
                     onApplyLabel = { selectionAction = SelectionAction.APPLY_LABEL },
                     onRemove = { selectionAction = SelectionAction.REMOVE },
                     onAssign = selectionVm.assignAction { selectionAction = SelectionAction.ASSIGN },
@@ -168,15 +217,25 @@ fun ProjectScreen(
                 )
             } else {
                 VicuTopAppBar(
-                    title = { Text(state.project?.title ?: "Project") },
+                    title = { Text(state.project?.title ?: stringResource(Res.string.project_title_fallback)) },
                     onOpenDrawer = onOpenDrawer,
                     scroll = topBarScroll,
                     onNavigateToSearch = onNavigateToSearch,
                     // No menu while the project is missing or archived.
                     trailingActions = {
+                        if (state.labelChoices.isNotEmpty()) {
+                            LabelFilterButton(
+                                picked = state.pickedLabels.size,
+                                open = labelBarOpen,
+                                onClick = { labelBarOpen = !labelBarOpen },
+                            )
+                        }
                         if (menu.project != null) {
                             ProjectOptionsMenu(
                                 entries = menu.entries(),
+                                extra = proEntries,
+                                workProject = menu.workProject,
+                                onWorkProject = viewModel::setWorkProject,
                                 onChoose = { entry ->
                                     when (entry) {
                                         ProjectMenuEntry.SORT -> openDialog = ProjectDialog.SORT.name
@@ -212,24 +271,35 @@ fun ProjectScreen(
         floatingActionButtonPosition = if (LocalFabAlignStart.current) FabPosition.Start else FabPosition.End,
         snackbarHost = { VicuSnackbarHost(snackbarHostState) },
     ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        // The label filter's bar sits above the list, so opening it never lands out of view.
+        if (labelBarOpen && state.labelChoices.isNotEmpty() && !selectionActive) {
+            LabelFilterBar(
+                choices = state.labelChoices,
+                picked = state.pickedLabels,
+                onToggle = viewModel::toggleLabel,
+                onClear = viewModel::clearLabels,
+            )
+        }
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
             onRefresh = { viewModel.refresh(showSpinner = true) },
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+                .fillMaxWidth()
+                .weight(1f),
         ) {
             val allEmpty = state.unsectionedTasks.isEmpty() &&
                 state.childProjects.isEmpty() &&
                 !hasAnyTask(state.sections)
 
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize().listScrollbar(listState), contentPadding = PaddingValues(bottom = FabClearance)) {
-                if (allEmpty && !state.isLoading) {
+                proViewSwitchItem(state.proView, viewModel::setProView)
+                if (allEmpty && !state.isLoading && state.proHidden == 0 && state.workHidden.count == 0 && state.labelHidden == 0) {
                     item {
                         EmptyState(
                             icon = Icons.Outlined.Folder,
-                            title = "No tasks",
-                            subtitle = "Add a task to get started",
+                            title = stringResource(Res.string.project_empty),
+                            subtitle = stringResource(Res.string.project_empty_subtitle),
                         )
                     }
                 } else {
@@ -322,18 +392,35 @@ fun ProjectScreen(
                         onAddTask = { pid -> onShowTaskEntry(pid, null) },
                     )
                 }
+                labelHiddenItem(state.labelHidden, viewModel::clearLabels)
+                proHiddenItem(state.proView, state.proHidden) { viewModel.setProView(AvailabilityView.REMAINING) }
+                workHiddenItem(state.workHidden, viewModel::setShowWorkHidden)
+                // The project's own completed tasks, after everything else (contract 12.6).
+                if (state.project != null && state.project?.isArchived != true) {
+                    projectCompletedItems(
+                        state = completed,
+                        projectId = projectId,
+                        onToggle = viewModel::toggleCompleted,
+                        onShowMore = viewModel::showMoreCompleted,
+                        onToggleDone = viewModel::toggleDone,
+                        onTaskClick = onTaskClick,
+                        enabled = !selectionActive,
+                    )
+                }
             }
+        }
         }
     }
 
+    val retryLabel = stringResource(Res.string.common_retry)
     LaunchedEffect(state.error) {
         // Archiving or deleting from here makes the project "archived" or "not found" on its way
         // out; that is not an error to show.
         if (exit != ProjectExit.NONE) return@LaunchedEffect
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
-                actionLabel = "Retry",
+                message = msg.load(),
+                actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {
@@ -349,11 +436,12 @@ fun ProjectScreen(
     }
 
     // "Mark reviewed" offers Undo, the same snackbar as the review screen's.
+    val undoLabel = stringResource(Res.string.common_undo)
     LaunchedEffect(reviewUndo) {
         val previous = reviewUndo ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
-            message = ProjectActions.markedReviewedMessage(previous),
-            actionLabel = "Undo",
+            message = ProjectActions.markedReviewedMessage(previous).load(),
+            actionLabel = undoLabel,
             duration = SnackbarDuration.Long,
         )
         if (result == SnackbarResult.ActionPerformed) viewModel.undoReview() else viewModel.dismissReviewUndo()
@@ -364,7 +452,7 @@ fun ProjectScreen(
     if (menuProject != null) {
         when (openDialog?.let { name -> ProjectDialog.entries.firstOrNull { it.name == name } }) {
             ProjectDialog.SORT -> TaskOrderDialog(
-                title = "Sort tasks",
+                title = stringResource(Res.string.shared_sort_tasks),
                 selected = menu.taskOrder,
                 inheritedOrder = menu.inheritedTaskOrder,
                 onSelect = { order ->
@@ -404,8 +492,8 @@ fun ProjectScreen(
                 onDismiss = dismissDialog,
             )
             ProjectDialog.NEW_CATEGORY -> CategoryNameDialog(
-                title = CategoryLabels.NEW,
-                confirmLabel = "Create",
+                title = stringResource(CategoryLabels.NEW),
+                confirmLabel = stringResource(Res.string.common_create),
                 onConfirm = { name ->
                     viewModel.moveToNewCategory(name)
                     dismissDialog()
@@ -430,6 +518,18 @@ fun ProjectScreen(
                 onDismiss = dismissDialog,
                 sharedRoutineNames = rememberSharedRoutineNames(menuProject.id),
             )
+            ProjectDialog.PRO_TYPE -> ProjectTypeDialog(
+                current = pro.world.projectMode(menuProject.id),
+                orderIsManual = (menu.taskOrder ?: menu.inheritedTaskOrder) == TaskOrder.MANUAL,
+                onChoose = { mode -> pro.actions?.setProjectMode(menuProject.id, mode) },
+                onManual = { viewModel.setTaskOrder(TaskOrder.MANUAL) },
+                onDismiss = dismissDialog,
+            )
+            ProjectDialog.PRO_STATUS -> ProjectStatusDialog(
+                onHold = pro.world.projectOnHold(menuProject.id),
+                onChoose = { held -> pro.actions?.setProjectOnHold(menuProject.id, held) },
+                onDismiss = dismissDialog,
+            )
             null -> Unit
         }
     }
@@ -443,31 +543,55 @@ fun ProjectScreen(
 }
 
 /** The dialogs the options menu opens. */
-private enum class ProjectDialog { SORT, EDIT, SUBPROJECT, MOVE_TO_CATEGORY, NEW_CATEGORY, ARCHIVE, DELETE }
+private enum class ProjectDialog { SORT, EDIT, SUBPROJECT, MOVE_TO_CATEGORY, NEW_CATEGORY, ARCHIVE, DELETE, PRO_TYPE, PRO_STATUS }
 
 /** The top bar's "more" button and the project's options. */
 @Composable
 private fun ProjectOptionsMenu(
     entries: List<ProjectMenuEntry>,
     onChoose: (ProjectMenuEntry) -> Unit,
+    /** Pro's entries (Type, Status), after the project's own. */
+    extra: List<Pair<String, () -> Unit>> = emptyList(),
+    /** The "Work project" tick (contract 22.7): null when Work and Personal is off. */
+    workProject: Boolean? = null,
+    onWorkProject: (Boolean) -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Outlined.MoreVert, contentDescription = "Project options")
+            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(Res.string.project_options))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             entries.forEach { entry ->
                 DropdownMenuItem(
                     text = {
                         Text(
-                            entry.label,
+                            stringResource(entry.label),
                             color = if (entry.destructive) MaterialTheme.colorScheme.error else Color.Unspecified,
                         )
                     },
                     onClick = {
                         open = false
                         onChoose(entry)
+                    },
+                )
+            }
+            if (workProject != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.work_project_menu)) },
+                    leadingIcon = { if (workProject) Icon(Icons.Outlined.Check, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onWorkProject(!workProject)
+                    },
+                )
+            }
+            extra.forEach { (label, onClick) ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        open = false
+                        onClick()
                     },
                 )
             }

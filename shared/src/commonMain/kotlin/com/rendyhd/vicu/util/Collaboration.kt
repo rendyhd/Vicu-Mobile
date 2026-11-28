@@ -86,7 +86,8 @@ object Collaboration {
 
     fun orderPeople(people: List<CollabUser>, me: Long?): List<CollabUser> = orderPeople(people, me) { it.id }
 
-    private fun namesOf(people: List<CollabUser>, me: Long?, you: String): List<String> =
+    /** The names of [people], you first and named [you]; a screen joins them in its own words. */
+    fun namesOf(people: List<CollabUser>, me: Long?, you: String): List<String> =
         orderPeople(people, me).map { if (it.id == me) you else displayName(it) }
 
     /** "You, Maya": the names joined with ", ", you first as "You". */

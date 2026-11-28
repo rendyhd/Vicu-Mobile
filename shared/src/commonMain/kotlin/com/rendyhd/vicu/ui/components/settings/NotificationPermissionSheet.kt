@@ -17,14 +17,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rendyhd.vicu.permission.NotificationPermissionCoordinator
 import com.rendyhd.vicu.permission.NotificationPermissionStep
-
-/** The words of the sheet for each step; kept apart from the UI so they stay one sentence long. */
-internal object NotificationPermissionCopy {
-    const val TITLE = "Get reminders on time"
-    const val RATIONALE = "Vicu needs permission to show notifications so it can remind you when a task is due."
-    const val SETTINGS_TITLE = "Notifications are off"
-    const val SETTINGS_RATIONALE = "Turn notifications on for Vicu in system settings so reminders and summaries can reach you."
-}
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.app_notify_allow
+import com.rendyhd.vicu.resources.app_notify_not_now
+import com.rendyhd.vicu.resources.app_notify_open_settings
+import com.rendyhd.vicu.resources.app_notify_rationale
+import com.rendyhd.vicu.resources.app_notify_settings_rationale
+import com.rendyhd.vicu.resources.app_notify_settings_title
+import com.rendyhd.vicu.resources.app_notify_title
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Explains why Vicu wants to show notifications, before the system prompt (or the settings page
@@ -45,11 +46,13 @@ fun NotificationPermissionSheet(coordinator: NotificationPermissionCoordinator) 
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = if (toSettings) NotificationPermissionCopy.SETTINGS_TITLE else NotificationPermissionCopy.TITLE,
+                text = stringResource(if (toSettings) Res.string.app_notify_settings_title else Res.string.app_notify_title),
                 style = MaterialTheme.typography.titleLarge,
             )
             Text(
-                text = if (toSettings) NotificationPermissionCopy.SETTINGS_RATIONALE else NotificationPermissionCopy.RATIONALE,
+                text = stringResource(
+                    if (toSettings) Res.string.app_notify_settings_rationale else Res.string.app_notify_rationale,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -59,13 +62,13 @@ fun NotificationPermissionSheet(coordinator: NotificationPermissionCoordinator) 
                     .fillMaxWidth()
                     .padding(top = 8.dp),
             ) {
-                Text(if (toSettings) "Open settings" else "Allow notifications")
+                Text(stringResource(if (toSettings) Res.string.app_notify_open_settings else Res.string.app_notify_allow))
             }
             TextButton(
                 onClick = coordinator::dismiss,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Not now")
+                Text(stringResource(Res.string.app_notify_not_now))
             }
         }
     }

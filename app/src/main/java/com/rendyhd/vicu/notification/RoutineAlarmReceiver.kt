@@ -84,13 +84,13 @@ class RoutineAlarmReceiver : BroadcastReceiver(), KoinComponent {
 
         val notification = NotificationCompat.Builder(context, NotificationChannelManager.CHANNEL_ROUTINES)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(if (followUp) "Still time for $title" else title)
-            .setContentText(if (followUp) "Tap Complete when you’ve done it" else "Routine reminder")
+            .setContentTitle(if (followUp) context.getString(R.string.routine_notification_still_time, title) else title)
+            .setContentText(context.getString(if (followUp) R.string.routine_notification_follow_up else R.string.routine_notification_reminder))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openPending)
-            .addAction(0, "Complete", actionPending(RoutineNotificationActionReceiver.ACTION_COMPLETE))
-            .addAction(0, "Skip", actionPending(RoutineNotificationActionReceiver.ACTION_SKIP))
+            .addAction(0, context.getString(R.string.notification_action_complete), actionPending(RoutineNotificationActionReceiver.ACTION_COMPLETE))
+            .addAction(0, context.getString(R.string.notification_action_skip), actionPending(RoutineNotificationActionReceiver.ACTION_SKIP))
             .build()
         try {
             NotificationManagerCompat.from(context).notify("routine:$key".hashCode(), notification)

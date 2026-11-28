@@ -26,6 +26,24 @@ import com.rendyhd.vicu.ui.components.collab.BulkAssign
 import com.rendyhd.vicu.ui.components.collab.LocalCollab
 import com.rendyhd.vicu.ui.components.shared.copyPlainText
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_complete
+import com.rendyhd.vicu.resources.nav_today
+import com.rendyhd.vicu.resources.selection_apply_label
+import com.rendyhd.vicu.resources.selection_assign
+import com.rendyhd.vicu.resources.selection_cancel
+import com.rendyhd.vicu.resources.selection_copy_titles
+import com.rendyhd.vicu.resources.selection_count
+import com.rendyhd.vicu.resources.selection_duplicate
+import com.rendyhd.vicu.resources.selection_more_actions
+import com.rendyhd.vicu.resources.selection_move_project
+import com.rendyhd.vicu.resources.selection_remove
+import com.rendyhd.vicu.resources.selection_schedule
+import com.rendyhd.vicu.resources.selection_set_priority
+import com.rendyhd.vicu.resources.selection_titles_clip
+import com.rendyhd.vicu.resources.task_attach_make_subtask_of
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Contextual app bar shown while multi-select is active. Today and Complete stay one tap away;
@@ -46,6 +64,8 @@ fun SelectionTopBar(
     /** Assign, only while every selected task is in a shared project you may write (semantics 9.2). */
     onAssign: (() -> Unit)? = null,
     onDuplicate: (() -> Unit)? = null,
+    /** "Make subtask of..." (cross-app semantics 24): puts the selected tasks under one task. */
+    onMakeSubtask: (() -> Unit)? = null,
     /** The selected tasks' titles for Copy titles, one per line on the clipboard (semantics 15). */
     copyTitles: (suspend () -> List<String>)? = null,
 ) {
@@ -53,66 +73,73 @@ fun SelectionTopBar(
     val haptic = LocalHapticFeedback.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    val titlesClipLabel = stringResource(Res.string.selection_titles_clip)
 
     TopAppBar(
-        title = { Text("$count selected") },
+        title = { Text(pluralStringResource(Res.plurals.selection_count, count, count)) },
         navigationIcon = {
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, contentDescription = "Cancel selection")
+                Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.selection_cancel))
             }
         },
         actions = {
             IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.Confirm); onToday() }) {
-                Icon(Icons.Default.CalendarToday, contentDescription = "Today")
+                Icon(Icons.Default.CalendarToday, contentDescription = stringResource(Res.string.nav_today))
             }
             IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.Confirm); onComplete() }) {
-                Icon(Icons.Default.Check, contentDescription = "Complete")
+                Icon(Icons.Default.Check, contentDescription = stringResource(Res.string.common_complete))
             }
             IconButton(onClick = { overflowExpanded = true }) {
-                Icon(Icons.Default.MoreVert, contentDescription = "More actions")
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.selection_more_actions))
             }
             DropdownMenu(
                 expanded = overflowExpanded,
                 onDismissRequest = { overflowExpanded = false },
             ) {
-                SelectionMenuItem("Schedule") {
+                SelectionMenuItem(stringResource(Res.string.selection_schedule)) {
                     overflowExpanded = false
                     onSchedule()
                 }
-                SelectionMenuItem("Set priority") {
+                SelectionMenuItem(stringResource(Res.string.selection_set_priority)) {
                     overflowExpanded = false
                     onSetPriority()
                 }
-                SelectionMenuItem("Move project") {
+                SelectionMenuItem(stringResource(Res.string.selection_move_project)) {
                     overflowExpanded = false
                     onMove()
                 }
-                SelectionMenuItem("Apply label") {
+                if (onMakeSubtask != null) {
+                    SelectionMenuItem(stringResource(Res.string.task_attach_make_subtask_of)) {
+                        overflowExpanded = false
+                        onMakeSubtask()
+                    }
+                }
+                SelectionMenuItem(stringResource(Res.string.selection_apply_label)) {
                     overflowExpanded = false
                     onApplyLabel()
                 }
                 if (onAssign != null) {
-                    SelectionMenuItem("Assign") {
+                    SelectionMenuItem(stringResource(Res.string.selection_assign)) {
                         overflowExpanded = false
                         onAssign()
                     }
                 }
                 if (onDuplicate != null) {
-                    SelectionMenuItem("Duplicate") {
+                    SelectionMenuItem(stringResource(Res.string.selection_duplicate)) {
                         overflowExpanded = false
                         onDuplicate()
                     }
                 }
                 if (copyTitles != null) {
-                    SelectionMenuItem(if (count == 1) "Copy title" else "Copy titles") {
+                    SelectionMenuItem(pluralStringResource(Res.plurals.selection_copy_titles, count)) {
                         overflowExpanded = false
                         scope.launch {
                             val titles = copyTitles()
-                            if (titles.isNotEmpty()) clipboard.copyPlainText("Task titles", titles.joinToString("\n"))
+                            if (titles.isNotEmpty()) clipboard.copyPlainText(titlesClipLabel, titles.joinToString("\n"))
                         }
                     }
                 }
-                SelectionMenuItem("Remove") {
+                SelectionMenuItem(stringResource(Res.string.selection_remove)) {
                     overflowExpanded = false
                     onRemove()
                 }

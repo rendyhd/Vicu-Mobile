@@ -20,6 +20,7 @@ import com.rendyhd.vicu.worker.SyncScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
 
 class AndroidSettingsHooks(
     private val context: Context,
@@ -28,6 +29,7 @@ class AndroidSettingsHooks(
 
     override val supportsQuickAddTile: Boolean = true
     override val hasWidgetVoiceButton: Boolean = true
+    override val appIconCountNote: UiText = SettingsHookTexts.appIconCountNoteAndroid
 
     override fun updateWidgets() {
         WidgetUpdateScheduler.enqueueImmediateUpdateAll(context)
@@ -46,7 +48,7 @@ class AndroidSettingsHooks(
         dailySummaryScheduler.scheduleIfEnabled(slot, enabled, hour, minute)
     }
 
-    override fun sendTestNotification(): String? {
+    override fun sendTestNotification(): UiText? {
         val tapIntent = Intent(context, MainActivity::class.java)
         val tapPending = PendingIntent.getActivity(
             context,
@@ -60,8 +62,8 @@ class AndroidSettingsHooks(
             NotificationChannelManager.CHANNEL_TASK_REMINDERS,
         )
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Test Notification")
-            .setContentText("Task reminders are working!")
+            .setContentTitle(context.getString(R.string.notification_test_title))
+            .setContentText(context.getString(R.string.notification_test_text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(tapPending)
@@ -69,15 +71,15 @@ class AndroidSettingsHooks(
 
         return try {
             NotificationManagerCompat.from(context).notify(888_888, notification)
-            "Test notification sent"
+            SettingsHookTexts.testNotificationSent
         } catch (e: SecurityException) {
-            throw Exception("Notification permission not granted")
+            throw NotificationPermissionMissingException()
         }
     }
 
-    override fun requestQuickAddTile(onResult: (String) -> Unit) {
+    override fun requestQuickAddTile(onResult: (UiText) -> Unit) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            onResult("Open Quick Settings, tap Edit, then drag Add task into your active tiles")
+            onResult(SettingsHookTexts.tileHowTo)
             return
         }
 
@@ -90,12 +92,12 @@ class AndroidSettingsHooks(
         ) { result ->
             val message = when (result) {
                 StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
-                    "Quick Add tile added"
+                    SettingsHookTexts.tileAdded
                 StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
-                    "Quick Add tile is already added"
+                    SettingsHookTexts.tileAlreadyAdded
                 StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED ->
-                    "Quick Add tile wasn't added"
-                else -> "Couldn't add the Quick Add tile"
+                    SettingsHookTexts.tileNotAdded
+                else -> SettingsHookTexts.tileFailed
             }
             onResult(message)
         }

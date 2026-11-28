@@ -128,15 +128,15 @@ class ScreenRefresherTest {
 
     @Test
     fun `an offline failure is shown only when the user asked for the refresh`() {
-        assertNull(offline.refreshErrorToShow(manual = false))
-        assertEquals("Can't reach the server", offline.refreshErrorToShow(manual = true))
+        assertNull(offline.refreshErrorShown(manual = false))
+        assertEquals("Can't reach the server", offline.refreshErrorShown(manual = true)?.name)
     }
 
     @Test
     fun `any other failure is shown even when nobody asked`() {
         val serverError = NetworkResult.Error("Server error", code = 500)
 
-        assertEquals("Server error", serverError.refreshErrorToShow(manual = false))
-        assertNull(NetworkResult.Success(Unit).refreshErrorToShow(manual = true))
+        assertEquals("Server error", serverError.refreshErrorShown(manual = false)?.name)
+        assertNull(NetworkResult.Success(Unit).refreshErrorShown(manual = true))
     }
 }

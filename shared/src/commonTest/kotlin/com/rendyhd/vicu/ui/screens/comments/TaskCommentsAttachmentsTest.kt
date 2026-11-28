@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.screens.comments
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.comments_attach_failed
+import com.rendyhd.vicu.resources.comments_task_not_synced
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
 import com.rendyhd.vicu.domain.model.Attachment
 import com.rendyhd.vicu.domain.model.Task
@@ -27,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import com.rendyhd.vicu.resources.attachment_download_failed
 
 /**
  * A file in a comment (cross-app semantics 9.5): it uploads when picked, the comment points at it
@@ -154,7 +159,7 @@ class TaskCommentsAttachmentsTest {
         runCurrent()
 
         assertTrue(rig.viewModel.uiState.value.staged.isEmpty())
-        assertEquals("Could not attach \"shot.png\": too big", rig.messages.messages.first().text)
+        assertEquals(UiText.Res(Res.string.comments_attach_failed, "shot.png", "too big"), rig.messages.messages.first().content)
     }
 
     @Test
@@ -182,7 +187,7 @@ class TaskCommentsAttachmentsTest {
 
         assertTrue(rig.attachments.uploads.isEmpty())
         assertTrue(rig.viewModel.uiState.value.staged.isEmpty())
-        assertTrue(rig.messages.messages.first().text.contains("has not reached the server"))
+        assertEquals(UiText.Res(Res.string.comments_task_not_synced), rig.messages.messages.first().content)
     }
 
     @Test
@@ -277,11 +282,11 @@ class TaskCommentsAttachmentsTest {
         rig.files.saveMessage = "Saved to Downloads"
         runCurrent()
 
-        var heard: String? = null
+        var heard: UiText? = null
         rig.viewModel.saveAttachment(shotSegment) { heard = it }
         runCurrent()
 
-        assertEquals("Saved to Downloads", heard)
+        assertEquals(UiText.Raw("Saved to Downloads"), heard)
         assertEquals(listOf("/cache/attachments/3/shot.png" to "shot.png"), rig.files.savedCopies)
         assertTrue(rig.viewModel.uiState.value.downloading.isEmpty())
     }
@@ -291,11 +296,11 @@ class TaskCommentsAttachmentsTest {
         val rig = rig()
         rig.attachments.downloadResult = { NetworkResult.Error("offline") }
 
-        var heard: String? = null
+        var heard: UiText? = null
         rig.viewModel.shareAttachment(shotSegment) { heard = it }
         runCurrent()
 
-        assertEquals("Could not download \"from the comment\": offline", heard)
+        assertEquals(UiText.Res(Res.string.attachment_download_failed, "from the comment", UiText.Raw("offline")), heard)
         assertTrue(rig.files.sharedPaths.isEmpty())
     }
 

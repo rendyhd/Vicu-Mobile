@@ -1,5 +1,13 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_selected
+import com.rendyhd.vicu.resources.picker_project_in_parent
+import com.rendyhd.vicu.resources.picker_project_no_match
+import com.rendyhd.vicu.resources.picker_project_search
+import com.rendyhd.vicu.resources.picker_project_title
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,20 +58,20 @@ fun ProjectPickerDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Project") },
+        title = { Text(stringResource(Res.string.picker_project_title)) },
         text = {
             Column {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Search projects...") },
+                    placeholder = { Text(stringResource(Res.string.picker_project_search)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 if (rows.isEmpty()) {
                     Text(
-                        text = "No project matches",
+                        text = stringResource(Res.string.picker_project_no_match),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 12.dp),
@@ -107,7 +115,7 @@ fun ProjectPickerDialog(
                                     )
                                     row.parentTitle?.let { parent ->
                                         Text(
-                                            text = "in $parent",
+                                            text = stringResource(Res.string.picker_project_in_parent, parent),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -117,7 +125,7 @@ fun ProjectPickerDialog(
                                 if (isSelected) {
                                     Icon(
                                         Icons.Default.Check,
-                                        contentDescription = "Selected",
+                                        contentDescription = stringResource(Res.string.common_selected),
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -131,7 +139,7 @@ fun ProjectPickerDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(Res.string.common_cancel))
             }
         },
     )

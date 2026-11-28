@@ -49,6 +49,7 @@ import com.rendyhd.vicu.MainActivity
 import com.rendyhd.vicu.putViewTarget
 import com.rendyhd.vicu.ui.navigation.ViewTarget
 import com.rendyhd.vicu.R
+import androidx.glance.LocalContext
 import com.rendyhd.vicu.domain.model.OccurrenceStatus
 import com.rendyhd.vicu.domain.repository.RoutineRepository
 import com.rendyhd.vicu.ui.theme.routineMarkColor
@@ -201,6 +202,7 @@ private class RoutineRingColors(private val schemes: WidgetSchemes) {
 
 @Composable
 private fun CompactRoutineWidget(state: RoutineWidgetState, rings: RoutineRingColors) {
+    val context = LocalContext.current
     val next = state.visibleOccurrences.firstOrNull { it.status == OccurrenceStatus.PENDING }
         ?: state.visibleOccurrences.firstOrNull()
     Row(
@@ -211,15 +213,15 @@ private fun CompactRoutineWidget(state: RoutineWidgetState, rings: RoutineRingCo
     ) {
         Column(modifier = GlanceModifier.defaultWeight()) {
             Text(
-                text = "Routines  ${state.completedCount}/${state.scheduledCount}",
+                text = context.getString(R.string.routine_widget_title_with_count, state.completedCount, state.scheduledCount),
                 style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 14.sp),
                 maxLines = 1,
             )
             Text(
                 text = when {
-                    state.isAllDone -> "All done for today"
+                    state.isAllDone -> context.getString(R.string.routine_widget_all_done)
                     next != null -> next.routineName
-                    else -> "Nothing scheduled"
+                    else -> context.getString(R.string.routine_widget_nothing_scheduled)
                 },
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurfaceVariant,
@@ -234,6 +236,7 @@ private fun CompactRoutineWidget(state: RoutineWidgetState, rings: RoutineRingCo
 
 @Composable
 private fun LargeRoutineWidget(state: RoutineWidgetState, rings: RoutineRingColors) {
+    val context = LocalContext.current
     val visibleOccurrences = state.visibleOccurrences
     Column(
         modifier = GlanceModifier.fillMaxSize().cornerRadius(16.dp)
@@ -244,12 +247,12 @@ private fun LargeRoutineWidget(state: RoutineWidgetState, rings: RoutineRingColo
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Routines",
+                text = context.getString(R.string.routine_widget_title),
                 style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Medium, fontSize = 18.sp),
                 modifier = GlanceModifier.defaultWeight(),
             )
             Text(
-                text = "${state.completedCount}/${state.scheduledCount}",
+                text = "${state.completedCount}/${state.scheduledCount}", // i18n-ignore: a count
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurfaceVariant,
                     fontWeight = FontWeight.Medium,
@@ -261,14 +264,14 @@ private fun LargeRoutineWidget(state: RoutineWidgetState, rings: RoutineRingColo
         when {
             state.occurrences.isEmpty() -> {
                 Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Nothing scheduled", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp))
+                    Text(context.getString(R.string.routine_widget_nothing_scheduled), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp))
                 }
             }
 
             state.isAllDone -> {
                 Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        "All done for today",
+                        context.getString(R.string.routine_widget_all_done),
                         style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp),
                     )
                 }
@@ -308,6 +311,7 @@ private fun LargeRoutineWidget(state: RoutineWidgetState, rings: RoutineRingColo
 
 @Composable
 private fun RoutineWidgetCheckbox(occurrence: RoutineWidgetItem, rings: RoutineRingColors) {
+    val context = LocalContext.current
     val completed = occurrence.status == OccurrenceStatus.COMPLETED
     Box(
         modifier = GlanceModifier.size(36.dp).cornerRadius(18.dp).clickable(
@@ -324,7 +328,7 @@ private fun RoutineWidgetCheckbox(occurrence: RoutineWidgetItem, rings: RoutineR
     ) {
         Image(
             provider = ImageProvider(if (completed) R.drawable.ic_widget_circle_checked else R.drawable.ic_widget_circle_unchecked),
-            contentDescription = if (completed) "Undo" else "Complete",
+            contentDescription = if (completed) context.getString(R.string.widget_undo) else context.getString(R.string.widget_complete),
             modifier = GlanceModifier.size(22.dp),
             colorFilter = if (completed) null else ColorFilter.tint(rings.of(occurrence.color) ?: GlanceTheme.colors.outline),
         )

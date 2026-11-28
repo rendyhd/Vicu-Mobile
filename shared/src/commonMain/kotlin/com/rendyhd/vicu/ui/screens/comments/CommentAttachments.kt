@@ -1,5 +1,20 @@
 package com.rendyhd.vicu.ui.screens.comments
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.comments_attach
+import com.rendyhd.vicu.resources.comments_file_file
+import com.rendyhd.vicu.resources.comments_file_image
+import com.rendyhd.vicu.resources.comments_menu_choose_photo
+import com.rendyhd.vicu.resources.comments_menu_file
+import com.rendyhd.vicu.resources.comments_no_longer_available
+import com.rendyhd.vicu.resources.comments_open_file
+import com.rendyhd.vicu.resources.comments_open_image
+import com.rendyhd.vicu.resources.comments_paste_image
+import com.rendyhd.vicu.resources.comments_save_file
+import com.rendyhd.vicu.resources.comments_share_file
+import com.rendyhd.vicu.resources.comments_show_actions
+import com.rendyhd.vicu.resources.common_remove_named
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,10 +65,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.rendyhd.vicu.domain.model.Attachment
+import com.rendyhd.vicu.ui.components.task.ImageSourceMenu
+import com.rendyhd.vicu.ui.rememberCameraCapture
 import com.rendyhd.vicu.ui.rememberFilePicker
 import com.rendyhd.vicu.ui.rememberImagePicker
 import com.rendyhd.vicu.util.CommentSegment
 import com.rendyhd.vicu.util.formatByteSize
+import com.rendyhd.vicu.i18n.UiText
 
 /** What a comment's attachments need from the screen. */
 internal class CommentFiles(
@@ -62,13 +80,13 @@ internal class CommentFiles(
     private val read: Boolean,
     val downloading: Set<Long>,
     val onOpen: (CommentSegment.Attachment) -> Unit,
-    val onSave: (CommentSegment.Attachment, ((String) -> Unit)?) -> Unit,
-    val onShare: (CommentSegment.Attachment, ((String) -> Unit)?) -> Unit,
+    val onSave: (CommentSegment.Attachment, ((UiText) -> Unit)?) -> Unit,
+    val onShare: (CommentSegment.Attachment, ((UiText) -> Unit)?) -> Unit,
 ) {
     /** The name to show: the file's own when the task's list holds it, else what the comment says. */
-    fun nameOf(segment: CommentSegment.Attachment): String =
+    fun nameOf(segment: CommentSegment.Attachment): String? =
         known[segment.attachmentId]?.fileName?.takeIf { it.isNotBlank() }
-            ?: segment.name.ifBlank { if (segment.image) "Image" else "File" }
+            ?: segment.name.takeIf { it.isNotBlank() }
 
     fun sizeOf(segment: CommentSegment.Attachment): Long? = known[segment.attachmentId]?.fileSize?.takeIf { it > 0 }
 
@@ -98,8 +116,10 @@ internal fun CommentImage(
         CommentFile(segment, files, onLongPress)
         return
     }
-    val name = files.nameOf(segment)
     val shape = RoundedCornerShape(12.dp)
+    val actionsLabel = stringResource(Res.string.comments_show_actions)
+    val openLabel = stringResource(Res.string.comments_open_image)
+    val name = files.nameOf(segment) ?: stringResource(Res.string.comments_file_image)
     val width = if (ratio > 0f) Modifier.aspectRatio(ratio, matchHeightConstraintsFirst = true) else Modifier.fillMaxWidth()
     Box(
         modifier = Modifier
@@ -109,9 +129,9 @@ internal fun CommentImage(
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .combinedClickable(
-                onClickLabel = "Open image",
+                onClickLabel = openLabel,
                 onClick = onOpen,
-                onLongClickLabel = if (onLongPress != null) "Show comment actions" else null,
+                onLongClickLabel = if (onLongPress != null) actionsLabel else null,
                 onLongClick = onLongPress,
             ),
     ) {
@@ -139,12 +159,14 @@ internal fun CommentFile(
     onLongPress: (() -> Unit)?,
 ) {
     val name = files.nameOf(segment)
+        ?: stringResource(if (segment.image) Res.string.comments_file_image else Res.string.comments_file_file)
+    val actionsLabel = stringResource(Res.string.comments_show_actions)
     val gone = files.isGone(segment)
     val downloading = segment.attachmentId in files.downloading
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     val detail = when {
-        gone -> "No longer available"
+        gone -> stringResource(Res.string.comments_no_longer_available)
         else -> files.sizeOf(segment)?.let(::formatByteSize)
     }
     Row(
@@ -156,9 +178,9 @@ internal fun CommentFile(
             .border(1.dp, scheme.outlineVariant, shape)
             .combinedClickable(
                 enabled = !gone && !downloading,
-                onClickLabel = "Open $name",
+                onClickLabel = stringResource(Res.string.comments_open_file, name),
                 onClick = { files.onOpen(segment) },
-                onLongClickLabel = if (onLongPress != null) "Show comment actions" else null,
+                onLongClickLabel = if (onLongPress != null) actionsLabel else null,
                 onLongClick = onLongPress,
             )
             .padding(start = 12.dp, end = 4.dp),
@@ -188,43 +210,57 @@ internal fun CommentFile(
             downloading -> CircularProgressIndicator(modifier = Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
             else -> {
                 IconButton(onClick = { files.onSave(segment, null) }) {
-                    Icon(Icons.Default.Download, contentDescription = "Save $name", modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Download, contentDescription = stringResource(Res.string.comments_save_file, name), modifier = Modifier.size(20.dp))
                 }
                 IconButton(onClick = { files.onShare(segment, null) }) {
-                    Icon(Icons.Default.Share, contentDescription = "Share $name", modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Share, contentDescription = stringResource(Res.string.comments_share_file, name), modifier = Modifier.size(20.dp))
                 }
             }
         }
     }
 }
 
-/** The composer's paperclip: a photo or any file. */
+/** The composer's paperclip: a new photo (on a phone with a camera), a photo or any file. */
 @Composable
 internal fun AttachButton(onPicked: (String) -> Unit) {
     val pickImage = rememberImagePicker(onPicked)
     val pickFile = rememberFilePicker(onPicked)
+    val takePhoto = rememberCameraCapture(onPicked)
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Outlined.AttachFile, contentDescription = "Attach a photo or file")
+            Icon(Icons.Outlined.AttachFile, contentDescription = stringResource(Res.string.comments_attach))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        val fileItem: @Composable () -> Unit = {
             DropdownMenuItem(
-                text = { Text("Photo") },
-                leadingIcon = { Icon(Icons.Outlined.Image, contentDescription = null) },
-                onClick = {
-                    open = false
-                    pickImage()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text("File") },
+                text = { Text(stringResource(Res.string.comments_menu_file)) },
                 leadingIcon = { Icon(Icons.Outlined.AttachFile, contentDescription = null) },
                 onClick = {
                     open = false
                     pickFile()
                 },
             )
+        }
+        if (takePhoto != null) {
+            ImageSourceMenu(
+                expanded = open,
+                onDismiss = { open = false },
+                onTakePhoto = takePhoto,
+                onChoosePhoto = pickImage,
+                more = fileItem,
+            )
+        } else {
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.comments_menu_choose_photo)) },
+                    leadingIcon = { Icon(Icons.Outlined.Image, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        pickImage()
+                    },
+                )
+                fileItem()
+            }
         }
     }
 }
@@ -234,7 +270,7 @@ internal fun AttachButton(onPicked: (String) -> Unit) {
 internal fun PasteImageChip(onClick: () -> Unit) {
     AssistChip(
         onClick = onClick,
-        label = { Text("Paste image") },
+        label = { Text(stringResource(Res.string.comments_paste_image)) },
         leadingIcon = { Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp)) },
         modifier = Modifier.height(32.dp),
     )
@@ -267,7 +303,7 @@ internal fun StagedAttachments(
                     }
                 },
                 trailingIcon = {
-                    Icon(Icons.Default.Close, contentDescription = "Remove ${item.name}", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.common_remove_named, item.name), modifier = Modifier.size(18.dp))
                 },
                 modifier = Modifier.height(32.dp),
             )

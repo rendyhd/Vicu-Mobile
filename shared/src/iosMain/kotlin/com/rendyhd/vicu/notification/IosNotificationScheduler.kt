@@ -16,6 +16,7 @@ import com.rendyhd.vicu.util.LocalNotification
 import com.rendyhd.vicu.util.LocalNotificationPlanner
 import com.rendyhd.vicu.util.Logger
 import com.rendyhd.vicu.util.PlannerNudge
+import com.rendyhd.vicu.util.ReminderOccurrence
 import com.rendyhd.vicu.util.RoutineAlarmPlanner
 import com.rendyhd.vicu.util.SnoozeRules
 import com.rendyhd.vicu.util.TaskReminderNotifications
@@ -131,8 +132,8 @@ class IosNotificationScheduler(
         replan()
     }
 
-    override suspend fun snooze(taskId: Long, taskTitle: String) {
-        snoozeStore.put(SnoozeEntry(taskId, taskTitle, SnoozeRules.triggerAfterSnooze(time.now().toEpochMilliseconds())))
+    override suspend fun snooze(taskId: Long, taskTitle: String, due: String?) {
+        snoozeStore.put(SnoozeEntry(taskId, taskTitle, SnoozeRules.triggerAfterSnooze(time.now().toEpochMilliseconds()), due))
         replan()
     }
 
@@ -161,7 +162,13 @@ class IosNotificationScheduler(
         val now = time.now()
         val zone = time.zone()
         // A snooze rings once: one whose time has passed has been shown.
-        val snoozes = snoozeStore.all()
+        val snoozes = snoozeStore.all().filterNot { entry ->
+            // Snoozed for an occurrence completed since (a repeating task that moved on, ReminderOccurrence).
+            val stale = entry.due != null &&
+                ReminderOccurrence.isStale(taskDao.getByIdSync(entry.taskId)?.let { with(taskMapper) { it.toDomain() } }, entry.due)
+            if (stale) snoozeStore.remove(entry.taskId)
+            stale
+        }
         snoozes.filter { it.triggerAtMillis <= now.toEpochMilliseconds() }.forEach { snoozeStore.remove(it.taskId) }
         val routinesOn = routinePrefs.remindersEnabled.first() && routinePrefs.enabled.first()
         val behavior = behaviorPrefs.getPrefs().first()
@@ -212,7 +219,9 @@ class IosNotificationScheduler(
             when (info[LocalNotification.KEY_KIND] as? String) {
                 LocalNotification.Kind.REMINDER.name, LocalNotification.Kind.SNOOZE.name, IosLocationNotifier.KIND -> {
                     val taskId = (info[LocalNotification.KEY_TASK_ID] as? String)?.toLongOrNull() ?: return@filter false
-                    taskDao.getByIdSync(taskId)?.done ?: true
+                    // Done, deleted, or a repeating task past the occurrence it was shown for.
+                    val task = taskDao.getByIdSync(taskId)?.let { with(taskMapper) { it.toDomain() } }
+                    ReminderOccurrence.isStale(task, info[LocalNotification.KEY_DUE] as? String)
                 }
                 LocalNotification.Kind.ROUTINE.name -> {
                     val date = info[LocalNotification.KEY_DATE] as? String ?: return@filter false

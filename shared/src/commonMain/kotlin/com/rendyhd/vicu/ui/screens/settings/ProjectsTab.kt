@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui.screens.settings
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.work_project_menu
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -49,6 +52,16 @@ import com.rendyhd.vicu.util.moveIdBy
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.common_edit
+import com.rendyhd.vicu.resources.settings_projects_add_subproject
+import com.rendyhd.vicu.resources.settings_projects_archive
+import com.rendyhd.vicu.resources.settings_projects_empty
+import com.rendyhd.vicu.resources.settings_projects_hint
+import com.rendyhd.vicu.resources.settings_projects_restore
+import com.rendyhd.vicu.resources.settings_projects_set_inbox
+import com.rendyhd.vicu.resources.settings_projects_title
+import com.rendyhd.vicu.i18n.UiText
 
 private const val PROJECT_KEY_PREFIX = "settings_project/"
 private const val CATEGORY_KEY_PREFIX = "settings_category/"
@@ -90,6 +103,7 @@ internal fun ProjectsTab(
 ) {
     val haptic = LocalHapticFeedback.current
     val sharedRoutines = rememberSharedRoutineLookup()
+    val work = rememberWorkMarking()
     var liveItems by remember { mutableStateOf<List<ProjectListItem>?>(null) }
     val items = liveItems ?: projectItems
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
@@ -129,6 +143,7 @@ internal fun ProjectsTab(
             viewModel = viewModel,
             openDialog = openDialog,
             sharedRoutines = sharedRoutines,
+            work = work,
         )
         archivedProjectsSection(state, archivedExpanded, onArchivedExpandedChange, viewModel, openDialog, sharedRoutines)
         item(key = "projects_divider") {
@@ -166,6 +181,9 @@ private fun deleteProject(
  * What a project's "more" menu offers. The Inbox can be edited and given subprojects, nothing else.
  * [onMoveToCategory] and [onAddCategoryAbove] are there for a top-level project (section 13).
  */
+/** The "Work project" tick of a project row's menu. */
+internal class WorkProjectChoice(val label: String, val isWork: Boolean, val onToggle: () -> Unit)
+
 internal fun projectMenuItems(
     project: Project,
     isInbox: Boolean,
@@ -176,15 +194,18 @@ internal fun projectMenuItems(
     onDelete: () -> Unit,
     onMoveToCategory: (() -> Unit)? = null,
     onAddCategoryAbove: (() -> Unit)? = null,
+    /** "Work project" (contract 22.7): its label and whether it is ticked, and what a tap does; none while Work and Personal is off. */
+    workProject: WorkProjectChoice? = null,
 ): List<RowMenuItem> = buildList {
-    add(RowMenuItem("Edit", onClick = onEdit))
-    add(RowMenuItem("Add subproject", onClick = onAddSubproject))
-    onMoveToCategory?.let { add(RowMenuItem(CategoryLabels.MOVE_TO, onClick = it)) }
-    onAddCategoryAbove?.let { add(RowMenuItem(CategoryLabels.ADD_ABOVE, onClick = it)) }
+    add(RowMenuItem(UiText.Res(Res.string.common_edit), onClick = onEdit))
+    workProject?.let { add(RowMenuItem(UiText.Raw(it.label), checked = it.isWork, onClick = it.onToggle)) }
+    add(RowMenuItem(UiText.Res(Res.string.settings_projects_add_subproject), onClick = onAddSubproject))
+    onMoveToCategory?.let { add(RowMenuItem(UiText.Res(CategoryLabels.MOVE_TO), onClick = it)) }
+    onAddCategoryAbove?.let { add(RowMenuItem(UiText.Res(CategoryLabels.ADD_ABOVE), onClick = it)) }
     if (!isInbox) {
-        add(RowMenuItem("Set as Inbox", onClick = onSetInbox))
-        add(RowMenuItem("Archive", onClick = onArchive))
-        add(RowMenuItem("Delete", destructive = true, onClick = onDelete))
+        add(RowMenuItem(UiText.Res(Res.string.settings_projects_set_inbox), onClick = onSetInbox))
+        add(RowMenuItem(UiText.Res(Res.string.settings_projects_archive), onClick = onArchive))
+        add(RowMenuItem(UiText.Res(Res.string.common_delete), destructive = true, onClick = onDelete))
     }
 }
 
@@ -198,17 +219,18 @@ private fun LazyListScope.projectsSection(
     viewModel: SettingsViewModel,
     openDialog: (SettingsDialog) -> Unit,
     sharedRoutines: (Long) -> List<String>,
+    work: WorkMarking,
 ) {
     item(key = "projects_header") {
         SectionTitle(
-            title = "Projects",
+            title = stringResource(Res.string.settings_projects_title),
             onAdd = { openDialog(SettingsDialog.ProjectEditor(null)) },
         )
     }
 
     item(key = "projects_hint") {
         Text(
-            text = "Tap a project to edit it, hold it to drag, or use ⋮ for more.",
+            text = stringResource(Res.string.settings_projects_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
@@ -218,7 +240,7 @@ private fun LazyListScope.projectsSection(
     if (items.isEmpty()) {
         item(key = "projects_empty") {
             Text(
-                text = "No projects yet",
+                text = stringResource(Res.string.settings_projects_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -267,6 +289,8 @@ private fun LazyListScope.projectsSection(
                 val isInbox = project.id == state.inboxProjectId
                 val levelIds = siblings[project.id].orEmpty()
                 val topLevel = ProjectCategories.isTopLevel(project, state.projects, state.inboxProjectId)
+                val workLabel = stringResource(Res.string.work_project_menu)
+                val isWork = work.enabled && project.id in work.projects
                 LongPressReorderableRow(
                     reorderState = reorderState,
                     key = settingsProjectKey(project.id),
@@ -277,6 +301,7 @@ private fun LazyListScope.projectsSection(
                         project = project,
                         depth = row.depth,
                         isInbox = isInbox,
+                        isWork = isWork,
                         onEdit = clickGuard.guarded { openDialog(SettingsDialog.ProjectEditor(project.id)) },
                         menuItems = projectMenuItems(
                             project = project,
@@ -289,6 +314,11 @@ private fun LazyListScope.projectsSection(
                             onMoveToCategory = if (topLevel) ({ openDialog(SettingsDialog.MoveToCategory(project.id)) }) else null,
                             onAddCategoryAbove = if (topLevel && ProjectCategories.canSplitAt(groups, project.id)) {
                                 { openDialog(SettingsDialog.AddCategoryAbove(project.id)) }
+                            } else {
+                                null
+                            },
+                            workProject = if (work.enabled && !isInbox) {
+                                WorkProjectChoice(workLabel, isWork) { work.setProject(project.id, !isWork, state.projects) }
                             } else {
                                 null
                             },
@@ -312,7 +342,7 @@ private fun LazyListScope.projectsSection(
         ) {
             Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text(CategoryLabels.NEW)
+            Text(stringResource(CategoryLabels.NEW))
         }
     }
 }
@@ -345,11 +375,11 @@ private fun LazyListScope.archivedProjectsSection(
                 depth = row.depth,
                 onRestore = { viewModel.restoreProject(project) },
                 menuItems = buildList {
-                    add(RowMenuItem("Restore", onClick = { viewModel.restoreProject(project) }))
+                    add(RowMenuItem(UiText.Res(Res.string.settings_projects_restore), onClick = { viewModel.restoreProject(project) }))
                     // An Inbox archived elsewhere is not deleted from here, as before.
                     if (project.id != state.inboxProjectId) {
                         add(
-                            RowMenuItem("Delete", destructive = true, onClick = {
+                            RowMenuItem(UiText.Res(Res.string.common_delete), destructive = true, onClick = {
                                 deleteProject(project, state, viewModel, openDialog, sharedRoutines)
                             }),
                         )

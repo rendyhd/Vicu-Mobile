@@ -1,5 +1,10 @@
 package com.rendyhd.vicu.ui.screens.tag
 
+import com.rendyhd.vicu.ui.components.pro.LabelProMenu
+import com.rendyhd.vicu.ui.components.pro.proHiddenItem
+import com.rendyhd.vicu.ui.components.workHiddenItem
+import com.rendyhd.vicu.ui.components.pro.proViewSwitchItem
+import com.rendyhd.vicu.util.pro.AvailabilityView
 import com.rendyhd.vicu.ui.components.shared.listScrollbar
 import com.rendyhd.vicu.ui.components.shared.VicuSnackbarHost
 import com.rendyhd.vicu.ui.navigation.ScreenReady
@@ -50,6 +55,13 @@ import com.rendyhd.vicu.ui.components.shared.VicuTopAppBar
 import com.rendyhd.vicu.ui.components.shared.rememberVicuTopBarScroll
 import com.rendyhd.vicu.ui.components.task.SwipeableTaskItem
 import com.rendyhd.vicu.ui.components.task.RowView
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.resources.tag_empty
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.resources.tag_title_fallback
+import com.rendyhd.vicu.i18n.load
+import com.rendyhd.vicu.i18n.text
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,6 +71,7 @@ fun TagScreen(
     onOpenDrawer: () -> Unit = {},
     onNavigateToSearch: () -> Unit = {},
     onShowTaskEntry: (Long?, String?) -> Unit = { _, _ -> },
+    onOpenGroup: (Long) -> Unit = {},
     viewModel: TagViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -92,6 +105,7 @@ fun TagScreen(
                     onSchedule = { selectionAction = SelectionAction.SCHEDULE },
                     onSetPriority = { selectionAction = SelectionAction.SET_PRIORITY },
                     onMove = { selectionAction = SelectionAction.MOVE_PROJECT },
+                    onMakeSubtask = { selectionAction = SelectionAction.MAKE_SUBTASK },
                     onApplyLabel = { selectionAction = SelectionAction.APPLY_LABEL },
                     onRemove = { selectionAction = SelectionAction.REMOVE },
                     onAssign = selectionVm.assignAction { selectionAction = SelectionAction.ASSIGN },
@@ -100,10 +114,12 @@ fun TagScreen(
                 )
             } else {
                 VicuTopAppBar(
-                    title = { Text(state.label?.title ?: "Label") },
+                    title = { Text(state.label?.title ?: stringResource(Res.string.tag_title_fallback)) },
                     onOpenDrawer = onOpenDrawer,
                     scroll = topBarScroll,
                     onNavigateToSearch = onNavigateToSearch,
+                    // Pro's label menu: on hold, and marking the label as a person (contract 21.2, 21.5).
+                    trailingActions = { LabelProMenu(labelId, onOpenGroup) },
                 )
             }
         },
@@ -127,22 +143,23 @@ fun TagScreen(
                 .padding(padding),
         ) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize().listScrollbar(listState), contentPadding = PaddingValues(bottom = FabClearance)) {
-                if (state.tasks.isEmpty() && !state.isLoading) {
+                proViewSwitchItem(state.proView, viewModel::setProView)
+                if (state.tasks.isEmpty() && !state.isLoading && state.proHidden == 0 && state.workHidden.count == 0) {
                     item {
                         EmptyState(
                             icon = Icons.AutoMirrored.Outlined.Label,
-                            title = "No tasks with this label",
+                            title = stringResource(Res.string.tag_empty),
                         )
                     }
                 } else {
                     state.groups.forEach { group ->
                         // A group of one task has no header: its project goes on the row's meta line.
                         val hasHeader = showsGroupHeader(group.tasks.size)
-                        val projectMeta = if (hasHeader) null else ProjectMeta(group.title, group.hexColor)
+                        val showsProject = !hasHeader
                         if (hasHeader) {
                             item(key = "group_${group.projectId}", contentType = "header") {
                                 SectionHeader(
-                                    title = group.title,
+                                    title = group.title.text(),
                                     dotColor = parseHexColor(group.hexColor),
                                     count = openCount(group.tasks, state.completedTaskIds),
                                 )
@@ -168,12 +185,14 @@ fun TagScreen(
                                 selected = task.id in selectedIds,
                                 onLongClick = { selectionVm.toggle(task.id) },
                                 modifier = Modifier.animateItem(),
-                                projectMeta = projectMeta,
+                                projectMeta = if (showsProject) ProjectMeta(group.title.text(), group.hexColor) else null,
                                 rowView = RowView(labelId = labelId),
                             )
                         }
                     }
                 }
+                workHiddenItem(state.workHidden, viewModel::setShowWorkHidden)
+                proHiddenItem(state.proView, state.proHidden) { viewModel.setProView(AvailabilityView.REMAINING) }
             }
         }
     }
@@ -185,11 +204,12 @@ fun TagScreen(
         onDismiss = { selectionAction = null },
     )
 
+    val retryLabel = stringResource(Res.string.common_retry)
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
-                actionLabel = "Retry",
+                message = msg.load(),
+                actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {

@@ -34,6 +34,13 @@ import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.ui.theme.rememberReduceMotion
 import com.rendyhd.vicu.voice.VoiceAddState
 import com.rendyhd.vicu.voice.VoicePhase
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_done
+import com.rendyhd.vicu.resources.fab_listening
+import com.rendyhd.vicu.resources.fab_say_a_task
+import com.rendyhd.vicu.resources.fab_turning_into_text
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The card a widget's mic shows over the home screen while local speech hears a task
@@ -44,6 +51,7 @@ import com.rendyhd.vicu.voice.VoicePhase
 fun VoiceAddCard(state: VoiceAddState, onDone: () -> Unit, onCancel: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val listening = state.phase == VoicePhase.LISTENING
+    val cardTitle = stringResource(Res.string.fab_say_a_task)
     Box(
         Modifier
             .fillMaxSize()
@@ -59,7 +67,7 @@ fun VoiceAddCard(state: VoiceAddState, onDone: () -> Unit, onCancel: () -> Unit)
                 .widthIn(max = 560.dp)
                 // Taps on the card stay on it.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                .semantics { paneTitle = "Say a task" },
+                .semantics { paneTitle = cardTitle },
             shape = MaterialTheme.shapes.extraLarge,
             color = scheme.surfaceContainerHigh,
             contentColor = scheme.onSurface,
@@ -71,7 +79,9 @@ fun VoiceAddCard(state: VoiceAddState, onDone: () -> Unit, onCancel: () -> Unit)
                     MicPulse(level = state.level, listening = listening, reduceMotion = rememberReduceMotion())
                     Spacer(Modifier.size(16.dp))
                     Text(
-                        text = state.text.ifBlank { if (listening) "Listening…" else "Turning your words into text…" },
+                        text = state.text.ifBlank {
+                            stringResource(if (listening) Res.string.fab_listening else Res.string.fab_turning_into_text)
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         color = if (state.text.isBlank()) scheme.onSurfaceVariant else scheme.onSurface,
                         modifier = Modifier
@@ -81,9 +91,9 @@ fun VoiceAddCard(state: VoiceAddState, onDone: () -> Unit, onCancel: () -> Unit)
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onCancel) { Text("Cancel") }
+                    TextButton(onClick = onCancel) { Text(stringResource(Res.string.common_cancel)) }
                     Spacer(Modifier.size(8.dp))
-                    Button(onClick = onDone, enabled = listening) { Text("Done") }
+                    Button(onClick = onDone, enabled = listening) { Text(stringResource(Res.string.common_done)) }
                 }
             }
         }

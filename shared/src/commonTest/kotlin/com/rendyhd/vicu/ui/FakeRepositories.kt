@@ -19,6 +19,7 @@ import com.rendyhd.vicu.domain.model.WaitingUpload
 import com.rendyhd.vicu.domain.repository.CollaborationRepository
 import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.repository.LogbookPage
+import com.rendyhd.vicu.domain.repository.ProjectDonePage
 import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.domain.repository.QuickDue
 import com.rendyhd.vicu.domain.repository.TaskRepository
@@ -150,6 +151,14 @@ class FakeTaskRepository : TaskRepository {
     override suspend fun create(task: Task): NetworkResult<Task> {
         created += task
         return createHandler(task)
+    }
+
+    /** The notes base of every [updateWithNotesBase], in call order. */
+    val notesBases = mutableListOf<String?>()
+
+    override suspend fun updateWithNotesBase(task: Task, notesBase: String?): NetworkResult<Task> {
+        notesBases += notesBase
+        return update(task)
     }
 
     override suspend fun update(task: Task): NetworkResult<Task> {
@@ -302,6 +311,20 @@ class FakeTaskRepository : TaskRepository {
         logbookPages += page
         return logbookResult(page)
     }
+
+    override fun getProjectDoneTasks(projectId: Long): Flow<List<Task>> =
+        all.map { tasks -> tasks.filter { it.done && it.projectId == projectId } }
+
+    /** (project id, page) of every [loadProjectDonePage] call; [projectDoneResult] decides the outcome. */
+    val projectDonePages = mutableListOf<Pair<Long, Int>>()
+    var projectDoneResult: (Long, Int) -> NetworkResult<ProjectDonePage> = { _, page ->
+        NetworkResult.Success(ProjectDonePage(page, total = 0, hasMore = false))
+    }
+
+    override suspend fun loadProjectDonePage(projectId: Long, page: Int, pageSize: Int): NetworkResult<ProjectDonePage> {
+        projectDonePages += projectId to page
+        return projectDoneResult(projectId, page)
+    }
 }
 
 class FakeLabelRepository(initial: List<Label> = emptyList()) : LabelRepository {
@@ -433,12 +456,22 @@ class FakeAttachmentRepository : AttachmentRepository {
     val removedWaiting = mutableListOf<Long>()
     val retriedWaiting = mutableListOf<Long>()
 
-    override suspend fun attachPicked(taskId: Long, uriString: String, intoNotes: Boolean): AttachResult {
+    /** Runs while an attach is "on the wire", after [attachPicked] said it is uploading. */
+    var duringUpload: suspend () -> Unit = {}
+
+    override suspend fun attachPicked(
+        taskId: Long,
+        uriString: String,
+        intoNotes: Boolean,
+        onUploading: (fileName: String, size: Long) -> Unit,
+    ): AttachResult {
         if (waitsForServer(taskId)) {
             queued += Triple(taskId, uriString, intoNotes)
             return AttachResult.Queued(uriString.substringAfterLast('/'))
         }
         uploads += taskId to uriString
+        onUploading(uriString.substringAfterLast('/'), 2_400_000)
+        duringUpload()
         return when (val result = uploadResult(taskId, uriString)) {
             is NetworkResult.Success -> AttachResult.Uploaded(result.data)
             is NetworkResult.Error -> AttachResult.Refused(result.message)

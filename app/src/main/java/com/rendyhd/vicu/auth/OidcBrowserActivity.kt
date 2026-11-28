@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import com.rendyhd.vicu.R
 
 /**
  * OIDC sign-in in the system browser, for a provider that signs in with a passkey (the in-app
@@ -41,7 +42,7 @@ class OidcBrowserActivity : ComponentActivity() {
             startActivity(view)
             browserOpened = true
         } catch (_: ActivityNotFoundException) {
-            finishWith(Activity.RESULT_CANCELED, Intent().putExtra(OidcLoginActivity.EXTRA_ERROR, "No browser is installed"))
+            finishWith(Activity.RESULT_CANCELED, Intent().putExtra(OidcLoginActivity.EXTRA_ERROR, getString(R.string.oidc_no_browser)))
         }
     }
 

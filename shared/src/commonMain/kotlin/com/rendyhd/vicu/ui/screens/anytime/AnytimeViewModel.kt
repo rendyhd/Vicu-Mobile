@@ -1,8 +1,16 @@
 package com.rendyhd.vicu.ui.screens.anytime
 
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.inWorkMode
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.auth.AuthManager
+import com.rendyhd.vicu.data.repository.ProActions
+import com.rendyhd.vicu.data.repository.ProListState
+import com.rendyhd.vicu.data.repository.ProWorldSource
+import com.rendyhd.vicu.ui.screens.pro.toListView
+import com.rendyhd.vicu.util.pro.AvailabilityView
+import com.rendyhd.vicu.util.pro.ProListKeys
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.repository.ProjectRepository
@@ -12,15 +20,17 @@ import com.rendyhd.vicu.ui.screens.shared.CompletionHold
 import com.rendyhd.vicu.ui.screens.shared.CompletionToast
 import com.rendyhd.vicu.ui.screens.shared.NoCompletionToast
 import com.rendyhd.vicu.data.sync.ScreenRefresher
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.util.NetworkResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
 
 data class AnytimeUiState(
     val projectGroups: List<AnytimeProjectGroup> = emptyList(),
@@ -28,8 +38,12 @@ data class AnytimeUiState(
     val rows: List<AnytimeRow> = emptyList(),
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val completedTaskIds: Set<Long> = emptySet(),
+    /** Available, Remaining or All while Pro's availability layer is on (contract 21.2); null otherwise. */
+    val proView: AvailabilityView? = null,
+    /** Open tasks the view leaves out. */
+    val proHidden: Int = 0,
 )
 
 class AnytimeViewModel(
@@ -40,6 +54,11 @@ class AnytimeViewModel(
     private val refresher: ScreenRefresher,
     navigationTicker: NavigationTicker = NavigationTicker(),
     completionToast: CompletionToast = NoCompletionToast,
+    /** Pro's Available / Remaining / All (contract 21.2); none in tests. */
+    private val proWorld: ProWorldSource? = null,
+    private val proActions: ProActions? = null,
+    /** Work and Personal (contract 22); none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AnytimeUiState())
@@ -59,18 +78,23 @@ class AnytimeViewModel(
             authManager.inboxProjectId.collectLatest { inboxId ->
                 // With no Inbox chosen yet nothing is left out: no project has id 0.
                 combine(
-                    taskRepository.getAnytimeTasks(inboxId ?: NO_PROJECT_ID),
+                    taskRepository.getAnytimeTasks(inboxId ?: NO_PROJECT_ID).inWorkMode(workMode),
                     projectRepository.getAll(),
                     completions.state,
                     collapsedProjectIds,
-                ) { storedTasks, projects, _, collapsed ->
-                    buildAnytimeGroups(projects, completions.merge(storedTasks), collapsed)
-                }.collect { groups ->
+                    proWorld?.listState(ProListKeys.ANYTIME) ?: flowOf(ProListState.OFF),
+                ) { storedTasks, projects, _, collapsed, pro ->
+                    // With Pro off the filter keeps every task (contract 21.1, O1).
+                    val shown = pro.filter(storedTasks)
+                    Triple(buildAnytimeGroups(projects, completions.merge(shown.tasks), collapsed), pro.view, shown.hidden)
+                }.collect { (groups, view, hidden) ->
                     _uiState.update { current ->
                         current.copy(
                             projectGroups = groups,
                             rows = flattenAnytimeGroups(groups, completions.completedIds),
                             isLoading = false,
+                            proView = view,
+                            proHidden = hidden,
                         )
                     }
                 }
@@ -90,7 +114,7 @@ class AnytimeViewModel(
             val result = refresher.refresh(manual = showSpinner)
             // A failed refresh is shown (an offline one only when the user asked for it) and
             // leaves the app stale, so the next screen tries again.
-            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorToShow(showSpinner) ?: it.error) }
+            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(showSpinner) ?: it.error) }
         }
     }
 
@@ -103,7 +127,7 @@ class AnytimeViewModel(
                     // Hard failure: put the row back to normal along with surfacing the error,
                     // otherwise it stays struck through.
                     completions.release(task.id)
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -117,12 +141,17 @@ class AnytimeViewModel(
             completions.undoing(task.id)
             val result = taskRepository.setDone(task.id, false)
             completions.release(task.id)
-            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.message) }
+            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
         }
     }
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
+    }
+
+    /** What the list shows while Pro's availability layer is on; per device and list. */
+    fun setProView(view: AvailabilityView) {
+        proActions?.setListView(ProListKeys.ANYTIME, view.toListView())
     }
 }
 

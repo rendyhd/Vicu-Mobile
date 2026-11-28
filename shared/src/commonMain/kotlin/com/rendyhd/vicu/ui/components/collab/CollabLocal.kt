@@ -7,7 +7,6 @@ import com.rendyhd.vicu.domain.model.ProjectAccess
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.model.TaskSignal
 import com.rendyhd.vicu.domain.model.User
-import com.rendyhd.vicu.domain.model.toCollabUser
 import com.rendyhd.vicu.util.Collaboration
 
 /**
@@ -42,9 +41,6 @@ data class CollabUi(
         } else {
             emptyList()
         }
-
-    /** "You, Maya" and the like, for [people] already in order. */
-    fun nameList(people: List<User>): String = Collaboration.nameList(people.map { it.toCollabUser() }, state.me)
 }
 
 private val NO_SIGNAL = TaskSignal()

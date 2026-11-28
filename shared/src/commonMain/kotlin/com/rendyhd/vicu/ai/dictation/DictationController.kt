@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ai.dictation
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.dictation_name_projects
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.ai.AiContract
 import com.rendyhd.vicu.ai.provider.LlmException
 import com.rendyhd.vicu.util.AppMessages
@@ -19,6 +22,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.resources.refused_undo_task
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.dictation_add_failed
+import com.rendyhd.vicu.resources.dictation_added_projects
+import com.rendyhd.vicu.resources.dictation_added_projects_and_tasks
+import com.rendyhd.vicu.resources.dictation_added_some_failed
+import com.rendyhd.vicu.resources.dictation_added_tasks
+import com.rendyhd.vicu.resources.dictation_count_projects
+import com.rendyhd.vicu.resources.dictation_count_tasks
 
 enum class DictationPhase {
     /** The microphone is on and nothing went to the model yet (smart dictation's lock, section 4); in a brain dump, the dump grows. */
@@ -347,11 +359,12 @@ class DictationController(
             kept.clear()
             val n = added.taskIds.size
             when {
-                n == 0 -> messages.post(added.firstError ?: "Could not add the tasks.")
+                n == 0 -> messages.post(added.firstError?.let(UiText::Raw) ?: UiText.Res(Res.string.dictation_add_failed))
                 else -> {
-                    val text = (if (n == 1) "Added 1 task" else "Added $n tasks") +
-                        if (added.failed > 0) ", ${added.failed} failed" else ""
-                    messages.post(text, "Undo", openTaskId = added.taskIds.singleOrNull()) { scope.launch { writer.undo(added) } }
+                    val text = withFailed(addedText(0, n), added.failed)
+                    messages.post(text, UiText.Res(Res.string.common_undo), openTaskId = added.taskIds.singleOrNull()) {
+                        scope.launch { writer.undo(added) }
+                    }
                 }
             }
         }
@@ -361,7 +374,7 @@ class DictationController(
     private fun addPlan(current: DictationUi) {
         if (!current.hasPlan || current.adding || current.editing) return
         if (current.projects.any { it.title.isBlank() }) {
-            messages.post("Give every new project a name first.")
+            messages.post(UiText.Res(Res.string.dictation_name_projects))
             return
         }
         _state.value = current.copy(adding = true)
@@ -377,8 +390,8 @@ class DictationController(
             val tasks = added.drafts?.taskIds?.size ?: 0
             val failed = added.drafts?.failed ?: 0
             messages.post(
-                addedText(added.projectIds.size, tasks) + if (failed > 0) ", $failed failed" else "",
-                "Undo",
+                withFailed(addedText(added.projectIds.size, tasks), failed),
+                UiText.Res(Res.string.common_undo),
                 openTaskId = added.drafts?.taskIds?.singleOrNull(),
             ) {
                 scope.launch { planWriter.undo(added) }
@@ -393,8 +406,8 @@ class DictationController(
         scope.launch {
             kept.clear()
             when (val result = textTasks.create(current.transcript, format, current.defaults.projectId, current.defaults.dueDate)) {
-                is TextTaskCreator.Result.Created -> messages.post(result.confirmation, "Undo", openTaskId = result.task.id) {
-                    scope.launch { messages.postIfRefused(tasks.delete(result.task.id), "undo the task") }
+                is TextTaskCreator.Result.Created -> messages.post(UiText.Raw(result.notice), UiText.Res(Res.string.common_undo), openTaskId = result.task.id) {
+                    scope.launch { messages.postIfRefused(tasks.delete(result.task.id), Res.string.refused_undo_task) }
                 }
                 is TextTaskCreator.Result.Failed -> messages.post(result.message)
             }
@@ -427,14 +440,18 @@ class DictationController(
         private val maxDump get() = AiContract.limits.transcriptMaxChars
 
         /** "Added 2 projects and 14 tasks" (section 4.8.5). */
-        fun addedText(projects: Int, tasks: Int): String {
-            val p = if (projects == 1) "1 project" else "$projects projects"
-            val t = if (tasks == 1) "1 task" else "$tasks tasks"
-            return when {
-                projects == 0 -> "Added $t"
-                tasks == 0 -> "Added $p"
-                else -> "Added $p and $t"
-            }
+        fun addedText(projects: Int, tasks: Int): UiText = when {
+            projects == 0 -> UiText.Plural(Res.plurals.dictation_added_tasks, tasks)
+            tasks == 0 -> UiText.Plural(Res.plurals.dictation_added_projects, projects)
+            else -> UiText.Res(
+                Res.string.dictation_added_projects_and_tasks,
+                UiText.Plural(Res.plurals.dictation_count_projects, projects),
+                UiText.Plural(Res.plurals.dictation_count_tasks, tasks),
+            )
         }
+
+        /** "Added 3 tasks, 1 failed" when some of an Add did not go through. */
+        fun withFailed(added: UiText, failed: Int): UiText =
+            if (failed > 0) UiText.Res(Res.string.dictation_added_some_failed, added, failed) else added
     }
 }

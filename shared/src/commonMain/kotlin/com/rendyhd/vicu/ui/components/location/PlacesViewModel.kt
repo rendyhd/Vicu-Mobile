@@ -11,7 +11,10 @@ import com.rendyhd.vicu.location.LocationRepository
 import com.rendyhd.vicu.location.PlaceReminder
 import com.rendyhd.vicu.location.PlaceSearch
 import com.rendyhd.vicu.location.PlaceSuggestion
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.location.SavedPlace
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.location_search_failed
 import com.rendyhd.vicu.util.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
@@ -31,7 +34,7 @@ sealed interface PlaceSearchState {
     data object Idle : PlaceSearchState
     data object Searching : PlaceSearchState
     data class Results(val places: List<PlaceSuggestion>) : PlaceSearchState
-    data class Failed(val message: String) : PlaceSearchState
+    data class Failed(val message: UiText) : PlaceSearchState
 }
 
 /**
@@ -93,7 +96,7 @@ class PlacesViewModel(
                     throw e
                 } catch (e: Exception) {
                     Logger.w(TAG, "Place search failed: ${e.message}")
-                    PlaceSearchState.Failed("Could not search. Check the connection and try again.")
+                    PlaceSearchState.Failed(UiText.Res(Res.string.location_search_failed))
                 }
             }
         }

@@ -57,6 +57,9 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlin.time.Clock
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.network_unreachable
 
 class CollaborationRepositoryImpl(
     private val collaborationDao: CollaborationDao,
@@ -117,6 +120,7 @@ class CollaborationRepositoryImpl(
 
     private fun failure(e: Exception, doing: String): NetworkResult.Error = NetworkResult.Error(
         message = if (isNetworkFailure(e)) "Can't reach the server" else e.message ?: "Could not $doing",
+        text = if (isNetworkFailure(e)) UiText.Res(Res.string.network_unreachable) else null,
         code = (e as? VikunjaApiException)?.httpStatus,
         offline = isNetworkFailure(e),
     )

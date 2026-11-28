@@ -42,6 +42,23 @@ import com.rendyhd.vicu.domain.model.BottomBarSlotType
 import com.rendyhd.vicu.domain.model.CustomList
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.util.parseHexColor
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.common_selected
+import com.rendyhd.vicu.resources.nav_anytime
+import com.rendyhd.vicu.resources.nav_plan
+import com.rendyhd.vicu.resources.nav_today
+import com.rendyhd.vicu.resources.nav_upcoming
+import com.rendyhd.vicu.resources.shared_slot_choose_color
+import com.rendyhd.vicu.resources.shared_slot_choose_icon
+import com.rendyhd.vicu.resources.shared_slot_select_list
+import com.rendyhd.vicu.resources.shared_slot_select_project
+import com.rendyhd.vicu.resources.shared_slot_title
+import com.rendyhd.vicu.resources.shared_slot_type_custom_list
+import com.rendyhd.vicu.resources.shared_slot_type_project
+import com.rendyhd.vicu.resources.shared_slot_view_type
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,12 +79,12 @@ fun BottomBarSlotEditor(
 
     // Plan is offered while the planner is on (Settings, General, Plan); a slot that holds it stays readable.
     val typeOptions = listOfNotNull(
-        BottomBarSlotType.TODAY to "Today",
-        (BottomBarSlotType.PLAN to "Plan").takeIf { plannerEnabled || currentSlot.type == BottomBarSlotType.PLAN },
-        BottomBarSlotType.UPCOMING to "Upcoming",
-        BottomBarSlotType.ANYTIME to "Anytime",
-        BottomBarSlotType.PROJECT to "Project",
-        BottomBarSlotType.CUSTOM_LIST to "Custom List",
+        BottomBarSlotType.TODAY to stringResource(Res.string.nav_today),
+        (BottomBarSlotType.PLAN to stringResource(Res.string.nav_plan)).takeIf { plannerEnabled || currentSlot.type == BottomBarSlotType.PLAN },
+        BottomBarSlotType.UPCOMING to stringResource(Res.string.nav_upcoming),
+        BottomBarSlotType.ANYTIME to stringResource(Res.string.nav_anytime),
+        BottomBarSlotType.PROJECT to stringResource(Res.string.shared_slot_type_project),
+        BottomBarSlotType.CUSTOM_LIST to stringResource(Res.string.shared_slot_type_custom_list),
     )
 
     val isValid = when (selectedType) {
@@ -78,13 +95,13 @@ fun BottomBarSlotEditor(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Bottom Bar Slot ${slotIndex + 1}") },
+        title = { Text(stringResource(Res.string.shared_slot_title, slotIndex + 1)) },
         text = {
             // Scrolls on a short screen: the lists inside have a fixed maximum height.
             Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 // Type dropdown
                 Text(
-                    "View type",
+                    stringResource(Res.string.shared_slot_view_type),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -127,7 +144,7 @@ fun BottomBarSlotEditor(
                 if (selectedType == BottomBarSlotType.PROJECT && projects.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "Select project",
+                        stringResource(Res.string.shared_slot_select_project),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -159,7 +176,7 @@ fun BottomBarSlotEditor(
                                 if (isSelected) {
                                     Icon(
                                         Icons.Outlined.Check,
-                                        contentDescription = "Selected",
+                                        contentDescription = stringResource(Res.string.common_selected),
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -172,7 +189,7 @@ fun BottomBarSlotEditor(
                 if (selectedType == BottomBarSlotType.CUSTOM_LIST && customLists.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "Select list",
+                        stringResource(Res.string.shared_slot_select_list),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -204,7 +221,7 @@ fun BottomBarSlotEditor(
                                 if (isSelected) {
                                     Icon(
                                         Icons.Outlined.Check,
-                                        contentDescription = "Selected",
+                                        contentDescription = stringResource(Res.string.common_selected),
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -221,7 +238,7 @@ fun BottomBarSlotEditor(
                     HorizontalDivider()
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "Choose icon",
+                        stringResource(Res.string.shared_slot_choose_icon),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -234,7 +251,7 @@ fun BottomBarSlotEditor(
 
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "Choose colour",
+                        stringResource(Res.string.shared_slot_choose_color),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -269,12 +286,12 @@ fun BottomBarSlotEditor(
                 },
                 enabled = isValid,
             ) {
-                Text("Save")
+                Text(stringResource(Res.string.common_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(Res.string.common_cancel))
             }
         },
     )

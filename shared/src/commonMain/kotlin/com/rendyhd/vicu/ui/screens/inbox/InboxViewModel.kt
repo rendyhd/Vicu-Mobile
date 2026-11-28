@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.inbox
 
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.inWorkMode
 import com.rendyhd.vicu.util.Logger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,11 +13,13 @@ import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.ui.navigation.NavigationTicker
+import com.rendyhd.vicu.ui.screens.shared.CompletedRowState
 import com.rendyhd.vicu.ui.screens.shared.CompletionHold
+import com.rendyhd.vicu.ui.screens.shared.ProjectCompletedRows
 import com.rendyhd.vicu.ui.screens.shared.CompletionToast
 import com.rendyhd.vicu.ui.screens.shared.NoCompletionToast
 import com.rendyhd.vicu.data.sync.ScreenRefresher
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.moveTaskInList
 import com.rendyhd.vicu.util.neighbourForMove
@@ -28,6 +32,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.inbox_archived
+import com.rendyhd.vicu.resources.inbox_none_selected
 
 data class InboxUiState(
     val tasks: List<Task> = emptyList(),
@@ -37,12 +45,12 @@ data class InboxUiState(
      * A failure to tell the user about once (a snackbar): a refresh, a completion or a reorder the
      * server refused. The Inbox is still usable, so it never takes the add button away.
      */
-    val error: String? = null,
+    val error: UiText? = null,
     /**
      * A standing reason there is no usable Inbox (none chosen, or the chosen one archived). It
      * stays until the Inbox is usable again; it replaces the list and hides the add button.
      */
-    val notice: String? = null,
+    val notice: UiText? = null,
     val completedTaskIds: Set<Long> = emptySet(),
     val inboxProjectId: Long? = null,
     /** The order [tasks] are in: the Inbox project's own, its parent's, or the global one. */
@@ -61,20 +69,36 @@ class InboxViewModel(
     private val taskOrderPreferences: TaskOrderPreferences,
     navigationTicker: NavigationTicker = NavigationTicker(),
     completionToast: CompletionToast = NoCompletionToast,
+    /** Work and Personal (contract 22); none in tests. */
+    private val workMode: WorkModeSource? = null,
+    /** The Completed row at the end of the list (contract 12.6); none in tests, where it is not shown. */
+    completedRows: ProjectCompletedRows? = null,
 ) : ViewModel() {
 
     companion object {
         private const val TAG = "InboxViewModel"
-        private const val ARCHIVED_MESSAGE =
-            "Your Inbox project is archived. Select an active Inbox project in Settings."
-        private const val NO_INBOX_MESSAGE =
-            "No Inbox project is selected. Choose one in Settings."
+        private val ARCHIVED_MESSAGE = UiText.Res(Res.string.inbox_archived)
+        private val NO_INBOX_MESSAGE = UiText.Res(Res.string.inbox_none_selected)
     }
 
     private val _uiState = MutableStateFlow(InboxUiState())
     val uiState: StateFlow<InboxUiState> = _uiState.asStateFlow()
     /** Rows completed on this screen, kept in place for a moment (see [CompletionHold]). */
     val completions = CompletionHold(viewModelScope, navigationTicker = navigationTicker, toast = completionToast)
+
+    /** The Inbox project's own done tasks behind the Completed row (contract 12.6); follows the Inbox chosen. */
+    private val completedRow = completedRows?.create(viewModelScope, authManager.inboxProjectId, completions.heldIds)
+
+    /** What the Completed row draws; hidden while "Show completed tasks" is off. */
+    val completed: StateFlow<CompletedRowState> = completedRow?.state ?: MutableStateFlow(CompletedRowState.HIDDEN)
+
+    fun toggleCompleted() {
+        completedRow?.toggle()
+    }
+
+    fun showMoreCompleted() {
+        completedRow?.showMore()
+    }
 
     init {
         viewModelScope.launch {
@@ -94,7 +118,7 @@ class InboxViewModel(
                     return@collectLatest
                 }
                 combine(
-                    taskRepository.getInboxTasks(inboxId),
+                    taskRepository.getInboxTasks(inboxId).inWorkMode(workMode),
                     projectRepository.getAll(),
                     taskOrderPreferences.settings,
                     completions.state,
@@ -169,8 +193,9 @@ class InboxViewModel(
             val result = refresher.refresh(manual = showSpinner)
             // A failed refresh is shown (an offline one only when the user asked for it) and
             // leaves the app stale, so the next screen tries again.
-            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorToShow(showSpinner) ?: it.error) }
+            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(showSpinner) ?: it.error) }
             if (showSpinner) {
+                completedRow?.refresh()
                 // Another device may have reordered the Inbox.
                 _uiState.value.inboxProjectId?.let { taskRepository.refreshListPositions(it) }
             }
@@ -217,7 +242,7 @@ class InboxViewModel(
             if (result is NetworkResult.Error) {
                 // A drag cannot be replayed: the list is read back as the server has it instead.
                 retryAction = null
-                _uiState.update { it.copy(error = result.message) }
+                _uiState.update { it.copy(error = result.shown) }
                 taskRepository.refreshListPositions(inboxId)
             }
         }
@@ -239,7 +264,7 @@ class InboxViewModel(
                     // otherwise it stays struck through.
                     completions.release(task.id)
                     retryAction = { toggleDone(task) }
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -255,7 +280,7 @@ class InboxViewModel(
             completions.release(task.id)
             if (result is NetworkResult.Error) {
                 retryAction = { undoComplete(task) }
-                _uiState.update { it.copy(error = result.message) }
+                _uiState.update { it.copy(error = result.shown) }
             }
         }
     }

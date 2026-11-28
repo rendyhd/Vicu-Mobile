@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.screens
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.inbox_archived
+import com.rendyhd.vicu.resources.inbox_none_selected
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.auth.FakeNetworkMonitor
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
@@ -114,7 +118,7 @@ class InboxProjectFlowViewModelsTest {
         assertNull(vm.uiState.value.inboxProjectId)
         assertFalse(vm.uiState.value.isLoading, "no Inbox yet is not an endless spinner")
         assertTrue(vm.uiState.value.tasks.isEmpty())
-        assertEquals("No Inbox project is selected. Choose one in Settings.", vm.uiState.value.notice)
+        assertEquals(UiText.Res(Res.string.inbox_none_selected), vm.uiState.value.notice)
         assertNull(vm.uiState.value.error, "a notice is not a failure to be shown in a snackbar")
 
         auth.manager.onInboxProjectSelected(5)
@@ -137,7 +141,7 @@ class InboxProjectFlowViewModelsTest {
         )
         runCurrent()
         assertEquals(
-            "Your Inbox project is archived. Select an active Inbox project in Settings.",
+            UiText.Res(Res.string.inbox_archived),
             vm.uiState.value.notice,
         )
         assertTrue(vm.uiState.value.tasks.isEmpty())
@@ -146,7 +150,7 @@ class InboxProjectFlowViewModelsTest {
         vm.refresh(showSpinner = true)
         runCurrent()
 
-        assertEquals("Server error", vm.uiState.value.error, "the failure is its own message")
+        assertEquals("Server error", vm.uiState.value.error?.name, "the failure is its own message")
         assertNotNull(vm.uiState.value.notice, "the notice about the archived Inbox is still there")
         vm.clearError()
         assertNotNull(vm.uiState.value.notice, "dismissing the failure does not dismiss the notice")
@@ -168,7 +172,7 @@ class InboxProjectFlowViewModelsTest {
 
         vm.toggleDone(vm.uiState.value.tasks.single())
         runCurrent()
-        assertEquals("Offline", vm.uiState.value.error)
+        assertEquals("Offline", vm.uiState.value.error?.name)
         assertNull(vm.uiState.value.notice)
 
         offline = false
@@ -194,7 +198,7 @@ class InboxProjectFlowViewModelsTest {
         fakes.tasks.refreshResult = NetworkResult.Error("Server error")
         vm.refresh(showSpinner = true)
         runCurrent()
-        assertEquals("Server error", vm.uiState.value.error)
+        assertEquals("Server error", vm.uiState.value.error?.name)
         val before = fakes.tasks.completedRefreshes
 
         fakes.tasks.refreshResult = NetworkResult.Success(Unit)
@@ -221,7 +225,7 @@ class InboxProjectFlowViewModelsTest {
         vm.refresh(showSpinner = true)
         runCurrent()
 
-        assertEquals("Server error", vm.uiState.value.error)
+        assertEquals("Server error", vm.uiState.value.error?.name)
         assertNull(vm.uiState.value.notice, "the add button stays: only a notice takes it away")
         assertEquals(listOf(1L), vm.uiState.value.tasks.map { it.id })
         auth.scope.cancel()

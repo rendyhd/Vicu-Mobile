@@ -53,12 +53,33 @@ import com.rendyhd.vicu.util.Guided
 import com.rendyhd.vicu.util.GuidedQueue
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_close
+import com.rendyhd.vicu.resources.common_done
+import com.rendyhd.vicu.resources.guided_group_clear
+import com.rendyhd.vicu.resources.guided_group_creative
+import com.rendyhd.vicu.resources.guided_group_current
+import com.rendyhd.vicu.resources.guided_step_done
+import com.rendyhd.vicu.resources.guided_step_mind
+import com.rendyhd.vicu.resources.guided_step_not_done
+import com.rendyhd.vicu.resources.guided_step_nothing
+import com.rendyhd.vicu.resources.guided_step_projects
+import com.rendyhd.vicu.resources.guided_step_tasks
+import com.rendyhd.vicu.resources.guided_step_upcoming
+import com.rendyhd.vicu.resources.guided_weekly_done_summary
+import com.rendyhd.vicu.resources.guided_weekly_done_title
+import com.rendyhd.vicu.resources.guided_weekly_finish
+import com.rendyhd.vicu.resources.guided_weekly_next
+import com.rendyhd.vicu.resources.review_weekly
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** The GTD part a step belongs to, shown above its first step. */
-private fun groupOf(stepId: String): String = when (stepId) {
-    Guided.STEP_INBOX, Guided.STEP_MIND -> "Get clear"
-    Guided.STEP_WAITING -> "Get creative"
-    else -> "Get current"
+private fun groupOf(stepId: String, clear: String, creative: String, current: String): String = when (stepId) {
+    Guided.STEP_INBOX, Guided.STEP_MIND -> clear
+    Guided.STEP_WAITING -> creative
+    else -> current
 }
 
 /**
@@ -79,6 +100,9 @@ fun WeeklyReviewScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ScreenReady(!state.loading)
     var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val groupClear = stringResource(Res.string.guided_group_clear)
+    val groupCreative = stringResource(Res.string.guided_group_creative)
+    val groupCurrent = stringResource(Res.string.guided_group_current)
 
     fun openStep(id: String) {
         when (id) {
@@ -102,14 +126,15 @@ fun WeeklyReviewScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Weekly review")
-                        if (state.lastDone.isNotEmpty() && !state.finished) {
-                            Text(state.lastDone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(Res.string.review_weekly))
+                        val lastDone = state.lastDone
+                        if (lastDone != null && !state.finished) {
+                            Text(lastDone.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 },
-                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "Close") } },
-                actions = { if (!state.finished && !state.loading) TextButton(onClick = viewModel::finish) { Text("Finish") } },
+                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.common_close)) } },
+                actions = { if (!state.finished && !state.loading) TextButton(onClick = viewModel::finish) { Text(stringResource(Res.string.guided_weekly_finish)) } },
             )
         },
         bottomBar = {
@@ -119,9 +144,9 @@ fun WeeklyReviewScreen(
                         Spacer(Modifier.weight(1f))
                         val next = state.next
                         if (next == null) {
-                            Button(onClick = viewModel::finish) { Text("Finish") }
+                            Button(onClick = viewModel::finish) { Text(stringResource(Res.string.guided_weekly_finish)) }
                         } else {
-                            Button(onClick = { openStep(next.step.id) }) { Text("Next: ${next.step.title}") }
+                            Button(onClick = { openStep(next.step.id) }) { Text(stringResource(Res.string.guided_weekly_next, next.step.title)) }
                         }
                     }
                 }
@@ -132,8 +157,8 @@ fun WeeklyReviewScreen(
             when {
                 state.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 state.finished -> FinishedPane(
-                    title = "Weekly review done",
-                    summary = "${state.steps.count { it.done }} of ${state.steps.size} steps done. Ask will offer the next one in a week.",
+                    title = stringResource(Res.string.guided_weekly_done_title),
+                    summary = stringResource(Res.string.guided_weekly_done_summary, state.steps.count { it.done }, state.steps.size),
                     canUndo = false,
                     busy = false,
                     onUndo = {},
@@ -142,7 +167,7 @@ fun WeeklyReviewScreen(
                 else -> LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
                     var group: String? = null
                     for (item in state.steps) {
-                        val heading = groupOf(item.step.id)
+                        val heading = groupOf(item.step.id, groupClear, groupCreative, groupCurrent)
                         if (heading != group) {
                             group = heading
                             item(key = "h-$heading") {
@@ -173,13 +198,15 @@ fun WeeklyReviewScreen(
 @Composable
 private fun StepRow(item: WeeklyStepUi, expanded: Boolean, onClick: () -> Unit) {
     val step = item.step
+    val count = step.count ?: 0
     val detail = when {
-        step.id == Guided.STEP_MIND -> "Talk or type out whatever is on your mind"
-        step.count == 0 -> "Nothing here"
-        step.id == Guided.STEP_DONE -> "${step.count} completed this week"
-        step.id == Guided.STEP_UPCOMING -> "${step.count} due in the next ${Guided.LOOK_AHEAD_DAYS} days"
-        step.id == Guided.STEP_REVIEW -> if (step.count == 1) "1 project due" else "${step.count} projects due"
-        else -> if (step.count == 1) "1 task" else "${step.count} tasks"
+        step.id == Guided.STEP_MIND -> stringResource(Res.string.guided_step_mind)
+        step.count == 0 -> stringResource(Res.string.guided_step_nothing)
+        step.id == Guided.STEP_DONE -> pluralStringResource(Res.plurals.guided_step_done, count, count)
+        step.id == Guided.STEP_UPCOMING ->
+            pluralStringResource(Res.plurals.guided_step_upcoming, count, count, Guided.LOOK_AHEAD_DAYS)
+        step.id == Guided.STEP_REVIEW -> pluralStringResource(Res.plurals.guided_step_projects, count, count)
+        else -> pluralStringResource(Res.plurals.guided_step_tasks, count, count)
     }
     val looks = step.id == Guided.STEP_DONE || step.id == Guided.STEP_UPCOMING
     Row(
@@ -188,7 +215,7 @@ private fun StepRow(item: WeeklyStepUi, expanded: Boolean, onClick: () -> Unit) 
     ) {
         Icon(
             if (item.done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-            contentDescription = if (item.done) "Done" else "Not done",
+            contentDescription = stringResource(if (item.done) Res.string.common_done else Res.string.guided_step_not_done),
             tint = if (item.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Column(Modifier.weight(1f).padding(start = 16.dp)) {

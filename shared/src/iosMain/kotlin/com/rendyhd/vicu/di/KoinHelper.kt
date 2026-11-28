@@ -1,10 +1,14 @@
 package com.rendyhd.vicu.di
 
+import com.rendyhd.vicu.calendar.DeviceCalendars
+import com.rendyhd.vicu.calendar.IosDeviceCalendars
 import com.rendyhd.vicu.voice.IosSpeechBridgeHolder
 import com.rendyhd.vicu.voice.IosSpeechInput
 import com.rendyhd.vicu.voice.SpeechInput
 import com.rendyhd.vicu.ai.AiKeyStore
 import com.rendyhd.vicu.ai.IosAiKeyStore
+import com.rendyhd.vicu.ai.notes.IosNotesFiles
+import com.rendyhd.vicu.ai.notes.NotesFiles
 import com.rendyhd.vicu.speech.AudioRecorder
 import com.rendyhd.vicu.speech.IosAudioRecorder
 import com.rendyhd.vicu.speech.IosSpeechEngineNative
@@ -41,6 +45,7 @@ import com.rendyhd.vicu.location.LocationPermissionPlatform
 import com.rendyhd.vicu.location.PlaceSearch
 import com.rendyhd.vicu.location.PlatformGeofencer
 import com.rendyhd.vicu.notification.IosNotificationScheduler
+import com.rendyhd.vicu.notification.IosTodayBadge
 import com.rendyhd.vicu.permission.IosNotificationPermissionPlatform
 import com.rendyhd.vicu.permission.NotificationPermissionPlatform
 import com.rendyhd.vicu.share.IosShareInbox
@@ -114,6 +119,7 @@ val iosModule = module {
             widgets = { get() },
             shareInbox = { get() },
             appScope = get(),
+            imageLoader = { get() },
         )
     }
     single {
@@ -126,8 +132,10 @@ val iosModule = module {
             dayClock = get(),
             syncRequester = { get() },
             appScope = get(),
+            todayBadge = get(),
         )
     }
+    single { IosTodayBadge(count = get(), time = get()) }
     single {
         IosShareInbox(
             taskRepository = get(),
@@ -136,6 +144,7 @@ val iosModule = module {
             networkMonitor = get(),
             appMessages = get(),
             syncRequester = { get() },
+            workMode = get(),
         )
     }
     single {
@@ -173,6 +182,7 @@ val iosModule = module {
     }
     single { IosNotificationPermissionPlatform() }
     single { IosLocationBridgeHolder() }
+    single<DeviceCalendars> { IosDeviceCalendars() }
     single { IosSpeechBridgeHolder() }
     single<SpeechInput> { IosSpeechInput(get()) }
     // Local speech (docs/ai-assistant-v1.md, section 3) and the AI provider keys (7.2). None of
@@ -182,6 +192,7 @@ val iosModule = module {
     single<SpeechOutput> { IosSpeechOutput() }
     single<SpeechStorage> { IosSpeechStorage() }
     single<AiKeyStore> { IosAiKeyStore() }
+    single<NotesFiles> { IosNotesFiles() }
     single { IosLocationPermissionPlatform(get()) }
     single<LocationPermissionPlatform> { get<IosLocationPermissionPlatform>() }
     single<PlatformGeofencer> { IosGeofencer(get()) }

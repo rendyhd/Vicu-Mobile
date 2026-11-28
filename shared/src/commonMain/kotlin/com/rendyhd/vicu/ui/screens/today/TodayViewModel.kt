@@ -1,8 +1,12 @@
 package com.rendyhd.vicu.ui.screens.today
 
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.inWorkMode
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.auth.AuthManager
+import com.rendyhd.vicu.data.repository.ProWorld
+import com.rendyhd.vicu.data.repository.ProWorldSource
 import com.rendyhd.vicu.data.local.RoutinePrefsStore
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.model.OccurrenceStatus
@@ -23,7 +27,7 @@ import com.rendyhd.vicu.util.DayClock
 import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.TimeBlocks
 import com.rendyhd.vicu.data.sync.ScreenRefresher
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +40,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
 
 data class TodayUiState(
     /** Open tasks whose local due date is before today, grouped by project; shown above Today. */
@@ -44,7 +49,7 @@ data class TodayUiState(
     val projectGroups: List<TaskProjectGroup> = emptyList(),
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val completedTaskIds: Set<Long> = emptySet(),
     /** Today's routines; empty when routines or their Today section are turned off. The screen plans the rows (TodayRoutines). */
     val routineDay: RoutineDay = RoutineDay("", emptyList()),
@@ -53,6 +58,11 @@ data class TodayUiState(
     val routinesFolded: Boolean = false,
     /** The next open task due after today; what an emptied Today offers (see [nextUpcomingTask]). */
     val nextUpcoming: Task? = null,
+    /**
+     * Pro (contract 21.6, decision 10): promises of theirs due a verdict, shown before the other
+     * tasks and taken out of Overdue and Today, then done ones asked about once. Empty with Pro off.
+     */
+    val promisesDue: List<Task> = emptyList(),
 )
 
 class TodayViewModel(
@@ -66,6 +76,10 @@ class TodayViewModel(
     private val dayClock: DayClock,
     navigationTicker: NavigationTicker = NavigationTicker(),
     completionToast: CompletionToast = NoCompletionToast,
+    /** Pro's promises; none in tests. */
+    private val proWorld: ProWorldSource? = null,
+    /** Work and Personal (contract 22); none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TodayUiState())
@@ -78,6 +92,7 @@ class TodayViewModel(
         /** [CompletionHold] list scopes: a row keeps its place within its own section. */
         const val TODAY_SCOPE = 0L
         const val OVERDUE_SCOPE = 1L
+        const val PROMISES_SCOPE = 2L
     }
 
     /**
@@ -113,24 +128,40 @@ class TodayViewModel(
             }
         }
         viewModelScope.launch {
-            combine(taskRepository.getUpcomingTasks(), projectRepository.getAll(), dayClock.day) { tasks, projects, day ->
+            combine(taskRepository.getUpcomingTasks().inWorkMode(workMode), projectRepository.getAll(), dayClock.day) { tasks, projects, day ->
                 nextUpcomingTask(tasks, projects, day.date, day.zone)
             }.distinctUntilChanged().collect { next -> _uiState.update { it.copy(nextUpcoming = next) } }
         }
         viewModelScope.launch {
             authManager.inboxProjectId.collectLatest { inboxId ->
                 combine(
-                    taskRepository.getTodayTasks(),
+                    taskRepository.getTodayTasks().inWorkMode(workMode),
                     projectRepository.getAll(),
                     completions.state,
                     // The sections follow the day: a task due today is overdue once it is tomorrow.
                     dayClock.day,
-                ) { tasks, projects, _, day ->
+                    proWorld?.world ?: flowOf(ProWorld.OFF),
+                ) { tasks, projects, _, day, world ->
                     val split = TimeBlocks.splitToday(tasks, day.date, day.zone)
-                    buildTaskProjectGroups(completions.merge(split.overdue, OVERDUE_SCOPE), projects, inboxId) to
-                        buildTaskProjectGroups(completions.merge(split.today, TODAY_SCOPE), projects, inboxId)
-                }.collect { (overdueGroups, todayGroups) ->
-                    _uiState.update { it.copy(overdueGroups = overdueGroups, projectGroups = todayGroups, isLoading = false) }
+                    // With Pro off nothing is asked and the sections are as before (contract 21.1, O1).
+                    val due = if (world.promisesOn) (split.overdue + split.today).filter(world::needsVerdict) else emptyList()
+                    val asked = due.mapTo(HashSet()) { it.id }
+                    val promiseRows = completions.merge(due, PROMISES_SCOPE)
+                    val shownIds = promiseRows.mapTo(HashSet()) { it.id }
+                    TodaySections(
+                        overdue = buildTaskProjectGroups(completions.merge(split.overdue.filter { it.id !in asked }, OVERDUE_SCOPE), projects, inboxId),
+                        today = buildTaskProjectGroups(completions.merge(split.today.filter { it.id !in asked }, TODAY_SCOPE), projects, inboxId),
+                        promises = promiseRows + world.completedElsewhere.filter { it.id !in shownIds },
+                    )
+                }.collect { sections ->
+                    _uiState.update {
+                        it.copy(
+                            overdueGroups = sections.overdue,
+                            projectGroups = sections.today,
+                            promisesDue = sections.promises,
+                            isLoading = false,
+                        )
+                    }
                 }
             }
         }
@@ -143,7 +174,7 @@ class TodayViewModel(
             val result = refresher.refresh(manual = showSpinner)
             // A failed refresh is shown (an offline one only when the user asked for it) and
             // leaves the app stale, so the next screen tries again.
-            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorToShow(showSpinner) ?: it.error) }
+            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(showSpinner) ?: it.error) }
         }
     }
 
@@ -156,7 +187,7 @@ class TodayViewModel(
                     // Hard failure: put the row back to normal along with surfacing the error,
                     // otherwise it stays struck through.
                     completions.release(task.id)
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -170,7 +201,7 @@ class TodayViewModel(
             completions.undoing(task.id)
             val result = taskRepository.setDone(task.id, false)
             completions.release(task.id)
-            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.message) }
+            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
         }
     }
 
@@ -191,7 +222,7 @@ class TodayViewModel(
                 occurrence.slot.id,
                 status,
             )) {
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> Unit
             }
         }
@@ -214,9 +245,15 @@ class TodayViewModel(
                 occurrence.slot.id,
                 OccurrenceStatus.SKIPPED,
             )) {
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> Unit
             }
         }
     }
 }
+
+private class TodaySections(
+    val overdue: List<TaskProjectGroup>,
+    val today: List<TaskProjectGroup>,
+    val promises: List<Task>,
+)

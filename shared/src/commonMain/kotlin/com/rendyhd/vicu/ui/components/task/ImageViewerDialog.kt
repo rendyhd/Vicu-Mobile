@@ -1,5 +1,14 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_close
+import com.rendyhd.vicu.resources.editor_image_of
+import com.rendyhd.vicu.resources.editor_image_one
+import com.rendyhd.vicu.resources.editor_image_save
+import com.rendyhd.vicu.resources.editor_image_share
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -44,8 +53,8 @@ import com.rendyhd.vicu.util.ImageTokens
 import kotlinx.coroutines.delay
 
 /** What a screen reader says for the image on page [index] (from 0) of [total]. */
-internal fun imageViewerDescription(index: Int, total: Int): String =
-    if (total <= 1) "Image" else "Image ${index + 1} of $total"
+internal fun imageViewerDescription(index: Int, total: Int): UiText =
+    if (total <= 1) UiText.Res(Res.string.editor_image_one) else UiText.Res(Res.string.editor_image_of, index + 1, total)
 
 /**
  * The images full screen, swipe between them and pinch to zoom. With [onSave] and [onShare] it offers
@@ -58,15 +67,15 @@ fun ImageViewerDialog(
     images: List<ImageTokens.ImageRef.Image>,
     initialIndex: Int,
     onDismiss: () -> Unit,
-    onSave: ((Long, (String) -> Unit) -> Unit)? = null,
-    onShare: ((Long, (String) -> Unit) -> Unit)? = null,
+    onSave: ((Long, (UiText) -> Unit) -> Unit)? = null,
+    onShare: ((Long, (UiText) -> Unit) -> Unit)? = null,
     busyIds: Set<Long> = emptySet(),
 ) {
     if (images.isEmpty()) return
     val safeInitial = initialIndex.coerceIn(0, images.lastIndex)
     val pagerState = rememberPagerState(initialPage = safeInitial) { images.size }
     var transform by remember { mutableStateOf(ImageTransform.Identity) }
-    var note by remember { mutableStateOf<String?>(null) }
+    var note by remember { mutableStateOf<UiText?>(null) }
 
     LaunchedEffect(pagerState.currentPage) {
         transform = ImageTransform.Identity
@@ -101,7 +110,7 @@ fun ImageViewerDialog(
                 val isCurrentPage = page == pagerState.currentPage
                 AsyncImage(
                     model = "http://localhost/tasks/$taskId/attachments/$attId",
-                    contentDescription = imageViewerDescription(page, images.size),
+                    contentDescription = imageViewerDescription(page, images.size).text(),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
@@ -135,19 +144,19 @@ fun ImageViewerDialog(
                 } else if (current != null) {
                     if (onSave != null) {
                         IconButton(onClick = { onSave(current) { note = it } }) {
-                            Icon(Icons.Default.Download, contentDescription = "Save image", tint = Color.White)
+                            Icon(Icons.Default.Download, contentDescription = stringResource(Res.string.editor_image_save), tint = Color.White)
                         }
                     }
                     if (onShare != null) {
                         IconButton(onClick = { onShare(current) { note = it } }) {
-                            Icon(Icons.Default.Share, contentDescription = "Share image", tint = Color.White)
+                            Icon(Icons.Default.Share, contentDescription = stringResource(Res.string.editor_image_share), tint = Color.White)
                         }
                     }
                 }
                 IconButton(onClick = onDismiss) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Close",
+                        contentDescription = stringResource(Res.string.common_close),
                         tint = Color.White,
                     )
                 }
@@ -155,7 +164,7 @@ fun ImageViewerDialog(
 
             note?.let { text ->
                 Text(
-                    text = text,
+                    text = text.text(),
                     color = Color.White,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier

@@ -22,6 +22,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.rendyhd.vicu.permission.NotificationPermissionCoordinator
 import com.rendyhd.vicu.permission.NotificationPermissionPlatform
 import org.koin.compose.koinInject
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.app_notify_off_message
+import com.rendyhd.vicu.resources.app_notify_off_title
+import com.rendyhd.vicu.resources.app_notify_turn_on
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Shown when system notifications are disabled for the app: reminders and summaries cannot
@@ -56,17 +61,17 @@ fun NotificationsDisabledBanner() {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Notifications are turned off",
+                text = stringResource(Res.string.app_notify_off_title),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )
             Text(
-                text = "Reminders and daily summaries cannot be shown until notifications are allowed for Vicu.",
+                text = stringResource(Res.string.app_notify_off_message),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )
             TextButton(onClick = permission::requestFromSettings) {
-                Text("Turn on")
+                Text(stringResource(Res.string.app_notify_turn_on))
             }
         }
     }

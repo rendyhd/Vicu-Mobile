@@ -32,6 +32,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
+import com.rendyhd.vicu.R
 
 /**
  * Adds a task by voice without opening the app (the Quick add widget's mic, the task list widget's
@@ -137,9 +138,9 @@ class VoiceAddActivity : ComponentActivity() {
             recording = recording,
             scope = appScope,
             onWords = { text ->
-                if (text.isBlank()) toast(app, "Didn't catch that. Try again.") else add(app, creator, text, format)
+                if (text.isBlank()) toast(app, app.getString(R.string.voice_add_not_caught)) else add(app, creator, text, format)
             },
-            onFailed = { toast(app, "Could not listen. Try again.") },
+            onFailed = { toast(app, app.getString(R.string.voice_add_failed)) },
         ).also { it.start() }
     }
 
@@ -147,7 +148,7 @@ class VoiceAddActivity : ComponentActivity() {
         held.begun = true
         val listen = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, "What's the task?")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_add_prompt))
         try {
             systemSpeech.launch(listen)
         } catch (_: ActivityNotFoundException) {

@@ -40,6 +40,12 @@ import com.rendyhd.vicu.ui.theme.VicuMotion
 import com.rendyhd.vicu.util.DateContext
 import com.rendyhd.vicu.util.DateDisplay
 import com.rendyhd.vicu.util.DueDates
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.today_all_clear
+import com.rendyhd.vicu.resources.today_all_clear_subtitle
+import com.rendyhd.vicu.resources.today_next_up
+import com.rendyhd.vicu.resources.today_open_upcoming
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Today with nothing left (card 4.11b). When the last task was just done ([justCleared]) the empty
@@ -63,7 +69,7 @@ internal fun TodayAllClear(
     val iconTint by animateColorAsState(
         targetValue = if (warmed) identity else grey,
         animationSpec = tween(VicuMotion.moveExpressiveMs, delayMillis = VicuMotion.fadeFastMs),
-        label = "allClearSun",
+        label = "allClearSun", // i18n-ignore: an animation name
     )
     AnimatedVisibility(
         visibleState = enter,
@@ -72,8 +78,8 @@ internal fun TodayAllClear(
     ) {
         EmptyState(
             icon = SmartListIdentity.TODAY.icon,
-            title = "All clear",
-            subtitle = "Nothing is due today",
+            title = stringResource(Res.string.today_all_clear),
+            subtitle = stringResource(Res.string.today_all_clear_subtitle),
             iconTint = iconTint,
             extra = nextUpcoming?.let { next -> { NextUpOffer(next, onOpenUpcoming) } },
         )
@@ -90,14 +96,14 @@ private fun NextUpOffer(task: Task, onOpenUpcoming: () -> Unit) {
     Row(
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .clickable(onClickLabel = "Open Upcoming", role = Role.Button, onClick = onOpenUpcoming)
+            .clickable(onClickLabel = stringResource(Res.string.today_open_upcoming), role = Role.Button, onClick = onOpenUpcoming)
             .padding(horizontal = 12.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = "Next up",
+            text = stringResource(Res.string.today_next_up),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

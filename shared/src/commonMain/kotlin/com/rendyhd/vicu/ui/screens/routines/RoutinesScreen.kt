@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,7 +30,6 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -75,12 +73,12 @@ import com.rendyhd.vicu.domain.model.Routine
 import com.rendyhd.vicu.domain.model.RoutineDay
 import com.rendyhd.vicu.domain.model.RoutineDraft
 import com.rendyhd.vicu.domain.model.RoutineOccurrence
-import com.rendyhd.vicu.domain.model.RoutineOccurrenceRecord
 import com.rendyhd.vicu.domain.model.RoutinePeriod
 import com.rendyhd.vicu.domain.model.RoutineSchedule
 import com.rendyhd.vicu.domain.model.RoutineSlot
 import com.rendyhd.vicu.ui.components.shared.EmptyState
 import com.rendyhd.vicu.ui.components.shared.IconColorPicker
+import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalFabAlignStart
 import com.rendyhd.vicu.ui.components.shared.VicuSnackbarHost
 import com.rendyhd.vicu.ui.components.shared.copyPlainText
@@ -89,10 +87,8 @@ import com.rendyhd.vicu.ui.components.shared.ScreenFab
 import com.rendyhd.vicu.ui.components.shared.VicuTopAppBar
 import org.koin.compose.viewmodel.koinViewModel
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
-import com.rendyhd.vicu.util.DateContext
 import com.rendyhd.vicu.util.DateDisplay
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Close
@@ -123,6 +119,121 @@ import com.rendyhd.vicu.domain.model.User
 import com.rendyhd.vicu.domain.model.toCollabUser
 import com.rendyhd.vicu.ui.components.collab.LocalCollab
 import com.rendyhd.vicu.util.Collaboration
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.load
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_archive
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_complete
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.common_done
+import com.rendyhd.vicu.resources.common_edit
+import com.rendyhd.vicu.resources.common_name
+import com.rendyhd.vicu.resources.common_ok
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.nav_routines
+import com.rendyhd.vicu.resources.routines_actions
+import com.rendyhd.vicu.resources.routines_add_time
+import com.rendyhd.vicu.resources.routines_after_completion
+import com.rendyhd.vicu.resources.routines_after_completion_hint
+import com.rendyhd.vicu.resources.routines_all_header
+import com.rendyhd.vicu.resources.routines_archived_header
+import com.rendyhd.vicu.resources.routines_can_view_only
+import com.rendyhd.vicu.resources.routines_choose_project
+import com.rendyhd.vicu.resources.routines_color_label
+import com.rendyhd.vicu.resources.routines_copy_csv
+import com.rendyhd.vicu.resources.routines_daily
+import com.rendyhd.vicu.resources.routines_damaged
+import com.rendyhd.vicu.resources.routines_days_after_complete
+import com.rendyhd.vicu.resources.routines_delete_text
+import com.rendyhd.vicu.resources.routines_delete_title
+import com.rendyhd.vicu.resources.routines_edit_title
+import com.rendyhd.vicu.resources.routines_empty_none
+import com.rendyhd.vicu.resources.routines_empty_today
+import com.rendyhd.vicu.resources.routines_every_day
+import com.rendyhd.vicu.resources.routines_every_weeks
+import com.rendyhd.vicu.resources.routines_follow_up
+import com.rendyhd.vicu.resources.routines_follow_up_15
+import com.rendyhd.vicu.resources.routines_follow_up_30
+import com.rendyhd.vicu.resources.routines_follow_up_60
+import com.rendyhd.vicu.resources.routines_follow_up_minutes
+import com.rendyhd.vicu.resources.routines_follow_up_off
+import com.rendyhd.vicu.resources.routines_hide_for_me
+import com.rendyhd.vicu.resources.routines_history_clip_label
+import com.rendyhd.vicu.resources.routines_history_copied
+import com.rendyhd.vicu.resources.routines_history_copied_partial
+import com.rendyhd.vicu.resources.routines_keep_in_cd
+import com.rendyhd.vicu.resources.routines_keep_in_cd_selected
+import com.rendyhd.vicu.resources.routines_keep_in_cd_yours
+import com.rendyhd.vicu.resources.routines_keep_in_cd_yours_selected
+import com.rendyhd.vicu.resources.routines_keep_in_label
+import com.rendyhd.vicu.resources.routines_kept_in
+import com.rendyhd.vicu.resources.routines_name_hint
+import com.rendyhd.vicu.resources.routines_new
+import com.rendyhd.vicu.resources.routines_newer_version
+import com.rendyhd.vicu.resources.routines_not_done
+import com.rendyhd.vicu.resources.routines_not_logged
+import com.rendyhd.vicu.resources.routines_off_subtitle
+import com.rendyhd.vicu.resources.routines_off_title
+import com.rendyhd.vicu.resources.routines_on_schedule
+import com.rendyhd.vicu.resources.routines_options
+import com.rendyhd.vicu.resources.routines_pause_reminders
+import com.rendyhd.vicu.resources.routines_progress
+import com.rendyhd.vicu.resources.routines_project_yours
+import com.rendyhd.vicu.resources.routines_ready
+import com.rendyhd.vicu.resources.routines_reminder_off
+import com.rendyhd.vicu.resources.routines_reminder_on
+import com.rendyhd.vicu.resources.routines_reminders_off_mine
+import com.rendyhd.vicu.resources.routines_reminders_on_mine
+import com.rendyhd.vicu.resources.routines_remove_time
+import com.rendyhd.vicu.resources.routines_repeat_label
+import com.rendyhd.vicu.resources.routines_restore
+import com.rendyhd.vicu.resources.routines_resume_reminders
+import com.rendyhd.vicu.resources.routines_rhythm
+import com.rendyhd.vicu.resources.routines_saving
+import com.rendyhd.vicu.resources.routines_schedule_hint
+import com.rendyhd.vicu.resources.routines_share_about
+import com.rendyhd.vicu.resources.routines_share_label
+import com.rendyhd.vicu.resources.routines_share_only_you
+import com.rendyhd.vicu.resources.routines_share_project_first
+import com.rendyhd.vicu.resources.routines_share_with_cd
+import com.rendyhd.vicu.resources.routines_sharing_explanation
+import com.rendyhd.vicu.resources.routines_sharing_title
+import com.rendyhd.vicu.resources.routines_show_again
+import com.rendyhd.vicu.resources.routines_skip
+import com.rendyhd.vicu.resources.routines_skipped
+import com.rendyhd.vicu.resources.routines_summary_after_days
+import com.rendyhd.vicu.resources.routines_summary_every_weeks
+import com.rendyhd.vicu.resources.routines_time_set
+import com.rendyhd.vicu.resources.routines_time_title
+import com.rendyhd.vicu.resources.routines_times_label
+import com.rendyhd.vicu.resources.routines_visible_kept_in
+import com.rendyhd.vicu.resources.routines_weekday_1
+import com.rendyhd.vicu.resources.routines_weekday_2
+import com.rendyhd.vicu.resources.routines_weekday_3
+import com.rendyhd.vicu.resources.routines_weekday_4
+import com.rendyhd.vicu.resources.routines_weekday_5
+import com.rendyhd.vicu.resources.routines_weekday_6
+import com.rendyhd.vicu.resources.routines_weekday_7
+import com.rendyhd.vicu.resources.routines_weekday_letter_1
+import com.rendyhd.vicu.resources.routines_weekday_letter_2
+import com.rendyhd.vicu.resources.routines_weekday_letter_3
+import com.rendyhd.vicu.resources.routines_weekday_letter_4
+import com.rendyhd.vicu.resources.routines_weekday_letter_5
+import com.rendyhd.vicu.resources.routines_weekday_letter_6
+import com.rendyhd.vicu.resources.routines_weekday_letter_7
+import com.rendyhd.vicu.resources.routines_weekday_short_1
+import com.rendyhd.vicu.resources.routines_weekday_short_2
+import com.rendyhd.vicu.resources.routines_weekday_short_3
+import com.rendyhd.vicu.resources.routines_weekday_short_4
+import com.rendyhd.vicu.resources.routines_weekday_short_5
+import com.rendyhd.vicu.resources.routines_weekday_short_6
+import com.rendyhd.vicu.resources.routines_weekday_short_7
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.ui.components.collab.visibleToText
 
 @Composable
 fun RoutinesScreen(
@@ -150,17 +261,23 @@ fun RoutinesScreen(
     Scaffold(
         topBar = {
             VicuTopAppBar(
-                title = { Text("Routines") },
+                title = { Text(stringResource(Res.string.nav_routines)) },
                 onOpenDrawer = onOpenDrawer,
                 onNavigateToSearch = onNavigateToSearch,
                 extraActions = {
                     Box {
                         IconButton(onClick = { pageMenuOpen = true }) {
-                            Icon(Icons.Outlined.MoreVert, "Routine options")
+                            Icon(Icons.Outlined.MoreVert, stringResource(Res.string.routines_options))
                         }
                         DropdownMenu(expanded = pageMenuOpen, onDismissRequest = { pageMenuOpen = false }) {
                             DropdownMenuItem(
-                                text = { Text(if (remindersEnabled) "Pause all reminders" else "Resume reminders") },
+                                text = {
+                                    Text(
+                                        stringResource(
+                                            if (remindersEnabled) Res.string.routines_pause_reminders else Res.string.routines_resume_reminders,
+                                        ),
+                                    )
+                                },
                                 trailingIcon = {
                                     Switch(
                                         checked = remindersEnabled,
@@ -173,18 +290,20 @@ fun RoutinesScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("Copy history as CSV") },
+                                text = { Text(stringResource(Res.string.routines_copy_csv)) },
                                 onClick = {
                                     pageMenuOpen = false
                                     viewModel.exportCsv { export ->
                                         scope.launch {
-                                            clipboard.copyPlainText("Routine history", export.csv)
+                                            clipboard.copyPlainText(UiText.Res(Res.string.routines_history_clip_label).load(), export.csv)
                                             snackbar.showSnackbar(
-                                                if (export.complete) {
-                                                    "Routine history copied"
-                                                } else {
-                                                    "Routine history copied, without older history that could not be loaded"
-                                                },
+                                                UiText.Res(
+                                                    if (export.complete) {
+                                                        Res.string.routines_history_copied
+                                                    } else {
+                                                        Res.string.routines_history_copied_partial
+                                                    },
+                                                ).load(),
                                             )
                                         }
                                     }
@@ -201,7 +320,7 @@ fun RoutinesScreen(
                     editorRoutine = null
                     showEditor = true
                 },
-                label = "New routine",
+                label = stringResource(Res.string.routines_new),
                 // It adds a routine, not a task: holding it does not listen.
                 taskDefaults = null,
             )
@@ -225,11 +344,9 @@ fun RoutinesScreen(
             if (state.day.occurrences.isEmpty()) {
                 item(key = "empty_today", contentType = "empty") {
                     Text(
-                        text = if (state.active.isEmpty()) {
-                            "Add something you do regularly, like taking vitamins or watering the plants."
-                        } else {
-                            "Nothing scheduled for today."
-                        },
+                        text = stringResource(
+                            if (state.active.isEmpty()) Res.string.routines_empty_none else Res.string.routines_empty_today,
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
@@ -247,7 +364,7 @@ fun RoutinesScreen(
             }
 
             if (state.active.isNotEmpty()) {
-                item(key = "all_header", contentType = "header") { SectionLabel("ALL ROUTINES") }
+                item(key = "all_header", contentType = "header") { SectionLabel(stringResource(Res.string.routines_all_header)) }
             }
             items(state.active, key = { it.definition.id }, contentType = { "routine" }) { routine ->
                 RoutineDefinitionCard(
@@ -267,7 +384,7 @@ fun RoutinesScreen(
             }
 
             if (state.archived.isNotEmpty()) {
-                item(key = "archived_header", contentType = "header") { SectionLabel("ARCHIVED") }
+                item(key = "archived_header", contentType = "header") { SectionLabel(stringResource(Res.string.routines_archived_header)) }
                 items(state.archived, key = { "archived_${it.definition.id}" }, contentType = { "routine" }) { routine ->
                     RoutineDefinitionCard(
                         routine = routine,
@@ -288,7 +405,7 @@ fun RoutinesScreen(
             if (newer.isNotEmpty()) {
                 item(key = "issues-newer", contentType = "notice") {
                     Text(
-                        text = "${newer.size} ${if (newer.size == 1) "routine was" else "routines were"} saved by a newer version of Vicu. Update Vicu to see ${if (newer.size == 1) "it" else "them"}.",
+                        text = pluralStringResource(Res.plurals.routines_newer_version, newer.size, newer.size),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(16.dp),
@@ -298,7 +415,7 @@ fun RoutinesScreen(
             if (damaged.isNotEmpty()) {
                 item(key = "issues", contentType = "notice") {
                     Text(
-                        text = "${damaged.size} routine ${if (damaged.size == 1) "record needs" else "records need"} repair",
+                        text = pluralStringResource(Res.plurals.routines_damaged, damaged.size, damaged.size),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(16.dp),
@@ -336,15 +453,15 @@ fun RoutinesScreen(
     pendingDelete?.let { routine ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Delete ${routine.definition.name}?") },
-            text = { Text("Its synced and local history will be permanently removed.") },
+            title = { Text(stringResource(Res.string.routines_delete_title, routine.definition.name)) },
+            text = { Text(stringResource(Res.string.routines_delete_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deletePermanently(routine)
                     pendingDelete = null
-                }) { Text("Delete") }
+                }) { Text(stringResource(Res.string.common_delete)) }
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(stringResource(Res.string.common_cancel)) } },
         )
     }
 
@@ -370,7 +487,11 @@ fun RoutinesScreen(
 
 @Composable
 fun RoutineDaySummary(day: RoutineDay, modifier: Modifier = Modifier) {
-    val progress = if (day.scheduledCount == 0) "Ready when you are" else "${day.completedCount} of ${day.scheduledCount} done"
+    val progress = if (day.scheduledCount == 0) {
+        stringResource(Res.string.routines_ready)
+    } else {
+        stringResource(Res.string.routines_progress, day.completedCount, day.scheduledCount)
+    }
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp)) {
             CircularProgressIndicator(
@@ -382,7 +503,7 @@ fun RoutineDaySummary(day: RoutineDay, modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.width(14.dp))
         Column {
-            Text("Today’s rhythm", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(Res.string.routines_rhythm), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(progress, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -418,11 +539,11 @@ fun RoutineOccurrenceRow(
             val checkTint = if (complete) MaterialTheme.colorScheme.primary else routineTint(occurrence.routine.definition)
             if (canLog) {
                 IconButton(onClick = onToggle) {
-                    Icon(checkIcon, contentDescription = if (complete) "Undo" else "Complete", tint = checkTint)
+                    Icon(checkIcon, contentDescription = stringResource(if (complete) Res.string.common_undo else Res.string.common_complete), tint = checkTint)
                 }
             } else {
                 Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    Icon(checkIcon, contentDescription = if (complete) "Done" else "Not done", tint = checkTint)
+                    Icon(checkIcon, contentDescription = stringResource(if (complete) Res.string.common_done else Res.string.routines_not_done), tint = checkTint)
                 }
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -432,19 +553,22 @@ fun RoutineOccurrenceRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val notLoggedText = stringResource(Res.string.routines_not_logged)
+                val skippedText = stringResource(Res.string.routines_skipped)
+                val loggedByText = loggedBy?.text()
                 val detail = buildList {
                     add(timeText(occurrence.slot.reminderMinutes, LocalDateFormat.current))
                     progress?.let { add(it) }
-                    if (occurrence.status == OccurrenceStatus.NOT_LOGGED) add("Not logged")
+                    if (occurrence.status == OccurrenceStatus.NOT_LOGGED) add(notLoggedText)
                     when {
-                        loggedBy != null -> add(loggedBy)
-                        skipped -> add("Skipped")
+                        loggedByText != null -> add(loggedByText)
+                        skipped -> add(skippedText)
                     }
                 }.joinToString(" · ")
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!complete && !skipped && canLog) {
-                TextButton(onClick = onSkip) { Text("Skip") }
+                TextButton(onClick = onSkip) { Text(stringResource(Res.string.routines_skip)) }
             }
         }
     }
@@ -453,7 +577,7 @@ fun RoutineOccurrenceRow(
 /** What the user may do with a routine's card, and its shared line (cross-app semantics 6.9). */
 internal data class RoutineCardAccess(
     /** "Shared with Maya" or "Shared by Maya"; null while private. */
-    val sharedLine: String? = null,
+    val sharedLine: UiText? = null,
     /** The user owns it: share, archive and delete are theirs. */
     val owner: Boolean = true,
     /** The user can write to its project: edit and tick it off. */
@@ -522,7 +646,7 @@ private fun RoutineDefinitionCard(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            line,
+                            line.text(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -532,18 +656,18 @@ private fun RoutineDefinitionCard(
                 }
             }
             Box {
-                IconButton(onClick = { menuOpen = true }) { Icon(Icons.Outlined.MoreVert, "Routine actions") }
+                IconButton(onClick = { menuOpen = true }) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.routines_actions)) }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     if (!archived && access.canWrite) {
                         DropdownMenuItem(
-                            text = { Text("Edit") },
+                            text = { Text(stringResource(Res.string.common_edit)) },
                             leadingIcon = { Icon(Icons.Outlined.Edit, null) },
                             onClick = { menuOpen = false; onEdit() },
                         )
                     }
                     if (access.sharedWithMe && access.canWrite && !archived) {
                         DropdownMenuItem(
-                            text = { Text(if (access.myRemindersOn) "Turn off my reminders" else "Turn on my reminders") },
+                            text = { Text(stringResource(if (access.myRemindersOn) Res.string.routines_reminders_off_mine else Res.string.routines_reminders_on_mine)) },
                             leadingIcon = {
                                 Icon(if (access.myRemindersOn) Icons.Outlined.NotificationsOff else Icons.Outlined.NotificationsActive, null)
                             },
@@ -552,19 +676,19 @@ private fun RoutineDefinitionCard(
                     }
                     if (access.sharedWithMe) {
                         DropdownMenuItem(
-                            text = { Text("Hide for me") },
+                            text = { Text(stringResource(Res.string.routines_hide_for_me)) },
                             leadingIcon = { Icon(Icons.Outlined.VisibilityOff, null) },
                             onClick = { menuOpen = false; onHideForMe() },
                         )
                     }
                     if (access.owner) {
                         DropdownMenuItem(
-                            text = { Text(if (archived) "Restore" else "Archive") },
+                            text = { Text(stringResource(if (archived) Res.string.routines_restore else Res.string.common_archive)) },
                             leadingIcon = { Icon(if (archived) Icons.Outlined.Restore else Icons.Outlined.Archive, null) },
                             onClick = { menuOpen = false; onArchive() },
                         )
                         DropdownMenuItem(
-                            text = { Text("Delete") },
+                            text = { Text(stringResource(Res.string.common_delete)) },
                             leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null) },
                             onClick = { menuOpen = false; onDelete() },
                         )
@@ -577,74 +701,10 @@ private fun RoutineDefinitionCard(
 
 /** The colour of a routine's ring and icon on its card: its own colour, or the Routines colour without one. */
 @Composable
-private fun routineTint(definition: RoutineDefinition): Color {
+internal fun routineTint(definition: RoutineDefinition): Color {
     val scheme = MaterialTheme.colorScheme
     return routineMarkColor(definition.color, scheme.onSurface, listOf(scheme.surfaceContainerLow))
         ?: SmartListIdentity.ROUTINES.color(LocalVicuColors.current.identity)
-}
-
-@Composable
-private fun RoutineHistoryDialog(
-    routine: Routine,
-    history: List<RoutineOccurrenceRecord>,
-    onDismiss: () -> Unit,
-) {
-    val logged = history.filter { it.status != OccurrenceStatus.PENDING }
-    val completed = logged.count { it.status == OccurrenceStatus.COMPLETED }
-    val adherence = if (logged.isEmpty()) 0 else (completed * 100 / logged.size)
-    val historyToday = LocalToday.current
-    val dateFormat = LocalDateFormat.current
-    val collab = LocalCollab.current
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            modifier = Modifier.fillMaxWidth().heightIn(max = 620.dp),
-            shape = RoundedCornerShape(28.dp),
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(routine.definition.name, style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    if (logged.isEmpty()) "No history yet" else "$adherence% completed · $completed of ${logged.size} logged",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                if (logged.isEmpty()) {
-                    Text("Daily activity will appear here as you complete or skip it.")
-                } else {
-                    LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                        items(logged.take(30), key = { it.key }, contentType = { "record" }) { record ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    if (record.status == OccurrenceStatus.COMPLETED) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                                    contentDescription = null,
-                                    tint = if (record.status == OccurrenceStatus.COMPLETED) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        runCatching { DateDisplay.formatDay(DateContext.CHIP, LocalDate.parse(record.scheduledDate), historyToday, dateFormat) }
-                                            .getOrDefault(record.scheduledDate),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
-                                    Text(
-                                        RoutineSharing.loggedText(routine, record.status, record.loggedByUserId, collab.state)
-                                            ?: record.status.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                Text(timeText(record.scheduledMinutes, dateFormat), style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
-                    }
-                }
-                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Done") }
-            }
-        }
-    }
 }
 
 /** One time of a routine in the editor; [slot] is the stored slot it edits (null for a new time). */
@@ -656,10 +716,16 @@ private data class EditorTime(
     val slot: RoutineSlot?,
 )
 
-private val FollowUpOptions = listOf(0 to "Off", 15 to "15 min", 30 to "30 min", 60 to "1 hour")
+private val FollowUpMinutes = listOf(0, 15, 30, 60)
 
-private fun followUpText(minutes: Int): String =
-    FollowUpOptions.firstOrNull { it.first == minutes }?.second ?: "$minutes min"
+@Composable
+private fun followUpText(minutes: Int): String = when (minutes) {
+    0 -> stringResource(Res.string.routines_follow_up_off)
+    15 -> stringResource(Res.string.routines_follow_up_15)
+    30 -> stringResource(Res.string.routines_follow_up_30)
+    60 -> stringResource(Res.string.routines_follow_up_60)
+    else -> stringResource(Res.string.routines_follow_up_minutes, minutes)
+}
 
 /**
  * The routine editor: a name, one to five times (each with its reminder and follow-up), how it
@@ -713,21 +779,21 @@ private fun RoutineEditorDialog(
             shape = RoundedCornerShape(28.dp),
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
-                Text(if (routine == null) "New routine" else "Edit routine", style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(if (routine == null) Res.string.routines_new else Res.string.routines_edit_title), style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(12.dp))
                 Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Name") },
-                        placeholder = { Text("e.g. Take vitamins") },
+                        label = { Text(stringResource(Res.string.common_name)) },
+                        placeholder = { Text(stringResource(Res.string.routines_name_hint)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.fillMaxWidth(),
                     )
 
                     Spacer(Modifier.height(18.dp))
-                    EditorLabel("TIMES")
+                    EditorLabel(stringResource(Res.string.routines_times_label))
                     times.forEach { time ->
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = { pickingTime = time.key }) {
@@ -738,7 +804,7 @@ private fun RoutineEditorDialog(
                             }) {
                                 Icon(
                                     if (time.remind) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff,
-                                    contentDescription = if (time.remind) "Reminder on" else "Reminder off",
+                                    contentDescription = stringResource(if (time.remind) Res.string.routines_reminder_on else Res.string.routines_reminder_off),
                                     tint = if (time.remind) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
@@ -746,16 +812,16 @@ private fun RoutineEditorDialog(
                                 var followUpMenu by remember { mutableStateOf(false) }
                                 TextButton(onClick = { followUpMenu = true }, enabled = time.remind) {
                                     Text(
-                                        "Follow up: ${followUpText(time.followUpMinutes)}",
+                                        stringResource(Res.string.routines_follow_up, followUpText(time.followUpMinutes)),
                                         style = MaterialTheme.typography.bodySmall,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                                 DropdownMenu(expanded = followUpMenu, onDismissRequest = { followUpMenu = false }) {
-                                    FollowUpOptions.forEach { (minutes, label) ->
+                                    FollowUpMinutes.forEach { minutes ->
                                         DropdownMenuItem(
-                                            text = { Text(label) },
+                                            text = { Text(followUpText(minutes)) },
                                             onClick = {
                                                 followUpMenu = false
                                                 times = times.map { if (it.key == time.key) it.copy(followUpMinutes = minutes) else it }
@@ -766,7 +832,7 @@ private fun RoutineEditorDialog(
                             }
                             if (times.size > 1) {
                                 IconButton(onClick = { times = times.filterNot { it.key == time.key } }) {
-                                    Icon(Icons.Outlined.Close, contentDescription = "Remove ${timeText(time.minutes, dateFormat)}")
+                                    Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.routines_remove_time, timeText(time.minutes, dateFormat)))
                                 }
                             }
                         }
@@ -781,29 +847,27 @@ private fun RoutineEditorDialog(
                         }) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Add time")
+                            Text(stringResource(Res.string.routines_add_time))
                         }
                     }
 
                     Spacer(Modifier.height(14.dp))
-                    EditorLabel("REPEAT")
+                    EditorLabel(stringResource(Res.string.routines_repeat_label))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = !afterCompletion, onClick = { afterCompletion = false }, label = { Text("On a schedule") })
-                        FilterChip(selected = afterCompletion, onClick = { afterCompletion = true }, label = { Text("After completion") })
+                        FilterChip(selected = !afterCompletion, onClick = { afterCompletion = false }, label = { Text(stringResource(Res.string.routines_on_schedule)) })
+                        FilterChip(selected = afterCompletion, onClick = { afterCompletion = true }, label = { Text(stringResource(Res.string.routines_after_completion)) })
                     }
                     Text(
-                        if (afterCompletion) {
-                            "Comes back a set number of days after you complete it."
-                        } else {
-                            "Repeats on the days you pick, whether or not you did it last time."
-                        },
+                        stringResource(
+                            if (afterCompletion) Res.string.routines_after_completion_hint else Res.string.routines_schedule_hint,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(8.dp))
                     if (afterCompletion) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Show again", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(Res.string.routines_show_again), style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.width(8.dp))
                             OutlinedTextField(
                                 value = interval,
@@ -815,18 +879,23 @@ private fun RoutineEditorDialog(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                if (intervalDays == 1) "day after I complete it" else "days after I complete it",
+                                pluralStringResource(Res.plurals.routines_days_after_complete, intervalDays ?: 0),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
                     } else {
                         val daily = weekdays.isEmpty()
+                        // The days in the order of the account's week (contract section 2.1); what is saved is unchanged.
+                        val weekOrder = LocalClockDay.current.weekStart.weekdays
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            FilterChip(selected = daily, onClick = { weekdays = emptySet() }, label = { Text("Daily") })
-                            WeekdayLetters.forEachIndexed { index, letter ->
+                            FilterChip(selected = daily, onClick = { weekdays = emptySet() }, label = { Text(stringResource(Res.string.routines_daily)) })
+                            weekOrder.forEach { weekday ->
+                                val index = weekday.ordinal
+                                val letter = weekdayLetter(index)
+                                val dayName = weekdayName(index)
                                 val day = index + 1
                                 val selected = daily || day in weekdays
                                 FilterChip(
@@ -838,7 +907,7 @@ private fun RoutineEditorDialog(
                                         if (next.isNotEmpty()) weekdays = if (next.size == 7) emptySet() else next
                                     },
                                     label = { Text(letter) },
-                                    modifier = Modifier.semantics { contentDescription = WeekdayNames[index] },
+                                    modifier = Modifier.semantics { contentDescription = dayName },
                                 )
                             }
                         }
@@ -848,14 +917,14 @@ private fun RoutineEditorDialog(
                                 FilterChip(
                                     selected = weekInterval == weeks,
                                     onClick = { weekInterval = weeks },
-                                    label = { Text(if (weeks == 1) "Every week" else "Every $weeks weeks") },
+                                    label = { Text(pluralStringResource(Res.plurals.routines_every_weeks, weeks, weeks)) },
                                 )
                             }
                         }
                     }
 
                     Spacer(Modifier.height(14.dp))
-                    EditorLabel("COLOR")
+                    EditorLabel(stringResource(Res.string.routines_color_label))
                     IconColorPicker(selectedHex = color, onSelect = { color = it })
 
                     Spacer(Modifier.height(14.dp))
@@ -870,7 +939,7 @@ private fun RoutineEditorDialog(
                 }
                 HorizontalDivider(Modifier.padding(vertical = 12.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") }
+                    TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(Res.string.common_cancel)) }
                     Spacer(Modifier.width(8.dp))
                     Button(
                         enabled = valid && !saving,
@@ -912,7 +981,7 @@ private fun RoutineEditorDialog(
                                 share,
                             )
                         },
-                    ) { Text(if (saving) "Saving…" else "Save") }
+                    ) { Text(stringResource(if (saving) Res.string.routines_saving else Res.string.common_save)) }
                 }
             }
         }
@@ -930,16 +999,16 @@ private fun RoutineEditorDialog(
             )
             AlertDialog(
                 onDismissRequest = { pickingTime = null },
-                title = { Text("Time") },
+                title = { Text(stringResource(Res.string.routines_time_title)) },
                 text = { TimePicker(state = pickerState) },
                 confirmButton = {
                     TextButton(onClick = {
                         val minutes = pickerState.hour * 60 + pickerState.minute
                         times = times.map { if (it.key == key) it.copy(minutes = minutes) else it }.sortedBy { it.minutes }
                         pickingTime = null
-                    }) { Text("Set") }
+                    }) { Text(stringResource(Res.string.routines_time_set)) }
                 },
-                dismissButton = { TextButton(onClick = { pickingTime = null }) { Text("Cancel") } },
+                dismissButton = { TextButton(onClick = { pickingTime = null }) { Text(stringResource(Res.string.common_cancel)) } },
             )
         }
     }
@@ -961,23 +1030,23 @@ private fun ShareWithField(
     val state = collab.state
     var explaining by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        EditorLabel("SHARE WITH")
+        EditorLabel(stringResource(Res.string.routines_share_label))
         IconButton(onClick = { explaining = true }) {
-            Icon(Icons.Outlined.Info, contentDescription = "About sharing a routine", modifier = Modifier.size(18.dp))
+            Icon(Icons.Outlined.Info, contentDescription = stringResource(Res.string.routines_share_about), modifier = Modifier.size(18.dp))
         }
     }
     if (explaining) {
         AlertDialog(
             onDismissRequest = { explaining = false },
-            title = { Text("Sharing a routine") },
-            text = { Text(RoutineSharing.EXPLANATION) },
-            confirmButton = { TextButton(onClick = { explaining = false }) { Text("OK") } },
+            title = { Text(stringResource(Res.string.routines_sharing_title)) },
+            text = { Text(stringResource(Res.string.routines_sharing_explanation)) },
+            confirmButton = { TextButton(onClick = { explaining = false }) { Text(stringResource(Res.string.common_ok)) } },
         )
     }
 
     if (routine != null && !RoutineSharing.isOwn(routine, state.me)) {
         // A member: who shared it and who sees it, nothing to change.
-        Text(RoutineSharing.sharedByText(routine, state), style = MaterialTheme.typography.bodyMedium)
+        Text(RoutineSharing.sharedByText(routine, state).text(), style = MaterialTheme.typography.bodyMedium)
         VisibleToLine(state.access(routine.projectId).members, state.me)
         return
     }
@@ -1015,22 +1084,25 @@ private fun ShareWithField(
     }
 
     var menuOpen by remember { mutableStateOf(false) }
+    val onlyYou = stringResource(Res.string.routines_share_only_you)
+    val shareChoice = person?.let { Collaboration.displayName(it.person.toCollabUser()) } ?: onlyYou
+    val shareDescription = stringResource(Res.string.routines_share_with_cd, shareChoice)
     Box {
         OutlinedButton(
             onClick = { menuOpen = true },
             modifier = Modifier.fillMaxWidth().semantics {
-                contentDescription = "Share with: ${person?.let { Collaboration.displayName(it.person.toCollabUser()) } ?: "Only you"}"
+                contentDescription = shareDescription
             },
         ) {
             Text(
-                person?.let { Collaboration.displayName(it.person.toCollabUser()) } ?: "Only you",
+                shareChoice,
                 modifier = Modifier.weight(1f),
             )
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             DropdownMenuItem(
-                text = { Text("Only you") },
+                text = { Text(onlyYou) },
                 onClick = {
                     menuOpen = false
                     touched = true
@@ -1045,7 +1117,7 @@ private fun ShareWithField(
                         Column {
                             Text(Collaboration.displayName(option.person.toCollabUser()))
                             if (!option.canPick) {
-                                Text("Can view only", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(Res.string.routines_can_view_only), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     },
@@ -1063,7 +1135,7 @@ private fun ShareWithField(
     }
     if (people.isEmpty()) {
         Text(
-            "Share a project with someone first; then you can share routines with them.",
+            stringResource(Res.string.routines_share_project_first),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1075,9 +1147,10 @@ private fun ShareWithField(
         VisibleToLine(offered.single().members, state.me, keptIn = offered.single().project.title)
     } else {
         Spacer(Modifier.height(8.dp))
-        EditorLabel("KEEP IN")
+        EditorLabel(stringResource(Res.string.routines_keep_in_label))
         offered.forEach { option ->
             val selected = option.project.id == projectId
+            val keepInDescription = keepInLabel(option, state.me, selected)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1087,18 +1160,18 @@ private fun ShareWithField(
                         pickedPerson = picked.person.id
                         pickedProject = option.project.id
                     }
-                    .semantics { contentDescription = keepInLabel(option, state.me, selected) },
+                    .semantics { contentDescription = keepInDescription },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected = selected, onClick = null)
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        if (option.yours) "${option.project.title} · Yours" else option.project.title,
+                        if (option.yours) stringResource(Res.string.routines_project_yours, option.project.title) else option.project.title,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        Collaboration.visibleToText(option.members.map { it.toCollabUser() }, state.me),
+                        visibleToText(option.members, state.me),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1107,7 +1180,7 @@ private fun ShareWithField(
         }
         if (chosen == null) {
             Text(
-                "Choose the project to keep it in",
+                stringResource(Res.string.routines_choose_project),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -1115,19 +1188,27 @@ private fun ShareWithField(
     }
 }
 
-private fun keepInLabel(option: ShareProjectOption, me: Long?, selected: Boolean): String = buildString {
-    append(option.project.title)
-    if (option.yours) append(", yours")
-    append(", ")
-    append(Collaboration.visibleToText(option.members.map { it.toCollabUser() }, me))
-    if (selected) append(", selected")
+@Composable
+private fun keepInLabel(option: ShareProjectOption, me: Long?, selected: Boolean): String {
+    val visible = visibleToText(option.members, me)
+    val id = when {
+        option.yours && selected -> Res.string.routines_keep_in_cd_yours_selected
+        option.yours -> Res.string.routines_keep_in_cd_yours
+        selected -> Res.string.routines_keep_in_cd_selected
+        else -> Res.string.routines_keep_in_cd
+    }
+    return stringResource(id, option.project.title, visible)
 }
 
 @Composable
 private fun VisibleToLine(members: List<User>, me: Long?, keptIn: String? = null) {
-    val visible = Collaboration.visibleToText(members.map { it.toCollabUser() }, me)
+    val visible = visibleToText(members, me)
     Text(
-        listOfNotNull(visible.takeIf { it.isNotEmpty() }, keptIn?.let { "Kept in $it" }).joinToString(" · "),
+        when {
+            visible.isNotEmpty() && keptIn != null -> stringResource(Res.string.routines_visible_kept_in, visible, keptIn)
+            keptIn != null -> stringResource(Res.string.routines_kept_in, keptIn)
+            else -> visible
+        },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -1152,26 +1233,65 @@ private fun SectionLabel(text: String) {
 /** A new routine starts at 09:00, every day. */
 private const val NEW_ROUTINE_MINUTES = 9 * 60
 
-private val WeekdayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
-private val WeekdayNames = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-private val WeekdayShortNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+/** The initial on a weekday chip; [index] 0 is Monday. */
+@Composable
+private fun weekdayLetter(index: Int): String = stringResource(
+    when (index) {
+        0 -> Res.string.routines_weekday_letter_1
+        1 -> Res.string.routines_weekday_letter_2
+        2 -> Res.string.routines_weekday_letter_3
+        3 -> Res.string.routines_weekday_letter_4
+        4 -> Res.string.routines_weekday_letter_5
+        5 -> Res.string.routines_weekday_letter_6
+        else -> Res.string.routines_weekday_letter_7
+    },
+)
 
-private fun timeText(minutes: Int, format: DateDisplayFormat): String =
+/** The full day name a screen reader says; [index] 0 is Monday. */
+@Composable
+private fun weekdayName(index: Int): String = stringResource(
+    when (index) {
+        0 -> Res.string.routines_weekday_1
+        1 -> Res.string.routines_weekday_2
+        2 -> Res.string.routines_weekday_3
+        3 -> Res.string.routines_weekday_4
+        4 -> Res.string.routines_weekday_5
+        5 -> Res.string.routines_weekday_6
+        else -> Res.string.routines_weekday_7
+    },
+)
+
+/** The short day name in a schedule line; [day] 1 is Monday. */
+@Composable
+private fun weekdayShortName(day: Int): String = stringResource(
+    when (day) {
+        1 -> Res.string.routines_weekday_short_1
+        2 -> Res.string.routines_weekday_short_2
+        3 -> Res.string.routines_weekday_short_3
+        4 -> Res.string.routines_weekday_short_4
+        5 -> Res.string.routines_weekday_short_5
+        6 -> Res.string.routines_weekday_short_6
+        else -> Res.string.routines_weekday_short_7
+    },
+)
+
+internal fun timeText(minutes: Int, format: DateDisplayFormat): String =
     DateDisplay.formatTime(LocalTime(minutes / 60, minutes % 60), format)
 
 /** "Every day · 08:00, 20:00", "Mon, Thu, every 2 weeks · 09:00", "14 days after completion · 18:00". */
+@Composable
 internal fun routineSummary(definition: RoutineDefinition, format: DateDisplayFormat): String {
     val schedule = when (val value = definition.schedule) {
         is RoutineSchedule.Calendar -> {
             val days = if (value.weekdays.isEmpty() || value.weekdays.size == 7) {
-                "Every day"
+                stringResource(Res.string.routines_every_day)
             } else {
-                value.weekdays.sorted().mapNotNull { WeekdayShortNames.getOrNull(it - 1) }.joinToString(", ")
+                value.weekdays.sorted().filter { it in 1..7 }.map { weekdayShortName(it) }.joinToString(", ")
             }
-            if (value.weekInterval > 1) "$days, every ${value.weekInterval} weeks" else days
+            if (value.weekInterval > 1) stringResource(Res.string.routines_summary_every_weeks, days, value.weekInterval) else days
         }
         is RoutineSchedule.AfterCompletion ->
-            if (value.intervalDays == 1) "1 day after completion" else "${value.intervalDays} days after completion"
+            pluralStringResource(Res.plurals.routines_summary_after_days, value.intervalDays, value.intervalDays)
     }
     val times = definition.slots.sortedBy { it.reminderMinutes }.joinToString(", ") { timeText(it.reminderMinutes, format) }
     return listOf(schedule, times).filter { it.isNotBlank() }.joinToString(" · ")
@@ -1183,7 +1303,7 @@ private fun RoutinesTurnedOff(onOpenDrawer: () -> Unit, onNavigateToSearch: () -
     Scaffold(
         topBar = {
             VicuTopAppBar(
-                title = { Text("Routines") },
+                title = { Text(stringResource(Res.string.nav_routines)) },
                 onOpenDrawer = onOpenDrawer,
                 onNavigateToSearch = onNavigateToSearch,
             )
@@ -1191,8 +1311,8 @@ private fun RoutinesTurnedOff(onOpenDrawer: () -> Unit, onNavigateToSearch: () -
     ) { padding ->
         EmptyState(
             icon = SmartListIdentity.ROUTINES.icon,
-            title = "Routines are turned off",
-            subtitle = "Turn them on in Settings to keep track of what you do regularly",
+            title = stringResource(Res.string.routines_off_title),
+            subtitle = stringResource(Res.string.routines_off_subtitle),
             modifier = Modifier.padding(padding),
         )
     }

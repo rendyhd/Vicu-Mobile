@@ -16,28 +16,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.location_always_hint
+import com.rendyhd.vicu.resources.location_continue
+import com.rendyhd.vicu.resources.location_disclosure
+import com.rendyhd.vicu.resources.location_not_now
+import com.rendyhd.vicu.resources.location_privacy
+import com.rendyhd.vicu.resources.location_title
+import org.jetbrains.compose.resources.stringResource
 
 /**
- * The words about location. The disclosure is what Google Play asks for before an app requests
- * background location: it names the data, that it is used while the app is closed, and why.
+ * Explains the location permission before the system asks; shown while the view model says so.
+ * The disclosure is what Google Play asks for before an app requests background location: it names
+ * the data, that it is used while the app is closed, and why.
  */
-internal object LocationCopy {
-    const val TITLE = "Remind you at a place"
-    const val DISCLOSURE =
-        "Vicu uses your location to remind you when you arrive at or leave a place you chose, " +
-            "even when the app is closed or not in use."
-    const val PRIVACY =
-        "Your location, and where your places are, stay on this device. Only the names of your places " +
-            "and your location reminders sync through your Vikunja server, so your other devices can use them."
-    const val ALWAYS = "On the next screen, allow location access all the time (Always)."
-    const val ACCESS_NEEDED = "Location reminders need location access set to Always, so they work while Vicu is closed."
-    const val NOT_SET = "Not set on this phone"
-
-    fun notOnThisPhone(name: String) =
-        "This phone does not know where $name is yet, so it will not remind you there. Set it in Settings > Notifications > Places."
-}
-
-/** Explains the location permission before the system asks; shown while the view model says so. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LocationDisclosureSheet(viewModel: PlacesViewModel) {
@@ -52,18 +44,18 @@ fun LocationDisclosureSheet(viewModel: PlacesViewModel) {
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(LocationCopy.TITLE, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(Res.string.location_title), style = MaterialTheme.typography.titleLarge)
             Text(
-                LocationCopy.DISCLOSURE,
+                stringResource(Res.string.location_disclosure),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                LocationCopy.PRIVACY,
+                stringResource(Res.string.location_privacy),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                LocationCopy.ALWAYS,
+                stringResource(Res.string.location_always_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -73,13 +65,13 @@ fun LocationDisclosureSheet(viewModel: PlacesViewModel) {
                     .fillMaxWidth()
                     .padding(top = 8.dp),
             ) {
-                Text("Continue")
+                Text(stringResource(Res.string.location_continue))
             }
             TextButton(
                 onClick = viewModel::dismissDisclosure,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Not now")
+                Text(stringResource(Res.string.location_not_now))
             }
         }
     }

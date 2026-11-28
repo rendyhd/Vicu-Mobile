@@ -1,7 +1,7 @@
 # The planner on phones
 
 Give tasks a time on a timeline, and plan a day from what you have. It is off until you turn it on in
-Settings, General, Plan, per device. The times you set show on every device either way, because they
+Settings, General, Plan (right after Pro), per device. The times you set show on every device either way, because they
 are the task's own start and end dates.
 
 ## Time blocks
@@ -25,8 +25,9 @@ One day at a time, with a strip of seven days above it.
   moves a week. A swipe on the strip itself goes a week.
 - **No time**, the row above the hours, holds the day's tasks without a time. Tap one and then a
   time to place it, press and hold it to drag it, or tick it.
-- **The tab at the right edge** opens the tasks to plan: the selected day, the Inbox, Next 7 days,
-  No date or a project, each a chip with its count. Tap a task and then a time to place it, or press
+- **The tab at the right edge** opens the tasks to plan. Its header names the list on show with its
+  count ("Today 8"); tap it for the others: the selected day, the Inbox, Next 7 days, No date or a
+  project. The search button filters the list by name. Tap a task and then a time to place it, or press
   and hold it and drag it onto the timeline. It takes the default length (the gear; 30 minutes to
   start, synced to your other devices). A due date before that time moves to that day, and the
   message says so, with Undo; a later one stays as a deadline.
@@ -43,6 +44,38 @@ off in the gear.
 
 Today has a List and a Day switch while the planner is on. Day shows the timeline and opens and ticks
 tasks; changing them happens on Plan.
+
+## Events and calendars
+
+Plan also shows what takes your time that is not a task. Events and calendars are on Plan and in Plan
+my day only, never on Today, in lists or in reminders.
+
+- **Your events.** Press and hold an empty time and choose Event: a weekly manager call, a monthly
+  review, a month-end close. Pick how it repeats (the choices fit the day you pressed). Events have
+  nothing to tick, sync to your other devices through your Vikunja server, and count as busy time
+  unless you turn that off. The gear lists them and has New event.
+- **Import a calendar file.** The gear's Import calendar file opens an `.ics` file (a school timetable,
+  public holidays, an exported work schedule) and shows what it becomes: how many repeating and single
+  events, and each one. A series whose repeat Vicu has (daily, weekly, monthly on a date or a weekday,
+  yearly, with its end and skipped days) becomes one repeating event; anything else becomes single
+  events for the next 12 months. Times with a time zone become your local time. "Busy only" makes
+  every title Busy, or Free for a free event. Import adds them all at once, with Undo; afterwards they
+  are your own events, synced and changeable, and nothing stays linked to the file.
+- **Change an Event** by tapping it: title, all day, time and length, the day, how it repeats, when it
+  ends and whether it counts as busy, then Save. Press and hold it to move it, or drag its handle to
+  change its length, like a block. A repeating Event asks whether the change is for this time only,
+  this and following, or all times. Skip this one and Delete are there too; each has Undo.
+- **The phone's calendars.** The gear's Calendars asks to read your calendars and lists the ones the
+  phone has, grouped by account: on Android what it syncs (Google, Exchange through Outlook, iCloud or
+  other CalDAV through DAVx5, subscribed links through ICSx5), on an iPhone the accounts in Settings,
+  Calendar (iCloud, Google, Exchange, CalDAV, subscriptions; full access, asked once). Each can be shown
+  or hidden, take its own colour or one you pick, count as busy time or not, and show only Busy instead
+  of titles. Vicu never changes these calendars and never asks to write to them, and nothing about them
+  leaves the phone; refusing access leaves your own Events working. Pulling down on the timeline reads
+  them again at once, with your tasks.
+- **Busy time.** Timed, busy events of calendars that count are busy for free time, Next free, the
+  load bars under the strip's days and Plan my day; all-day and free events are not. The assistant only gets your free time, never an
+  event's title.
 
 ## Plan my day
 

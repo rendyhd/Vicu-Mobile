@@ -2,6 +2,7 @@ package com.rendyhd.vicu.ui.screens.guided
 
 import androidx.lifecycle.SavedStateHandle
 import com.rendyhd.vicu.ai.ask.Proposals
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.ai.dictation.DraftWriter
 import com.rendyhd.vicu.ai.organize.OrganizeResult
 import com.rendyhd.vicu.ai.organize.OrganizeSession
@@ -156,7 +157,7 @@ class GuidedSortViewModelTest {
         runCurrent()
         val end = vm.uiState.value
         assertTrue(end.finished)
-        assertEquals("Sorted 2: 1 scheduled, 1 completed", end.summary)
+        assertEquals(GuidedCounts(sorted = 2, scheduled = 1, completed = 1).summary, end.summary)
         assertTrue(end.canUndo)
         assertTrue(Guided.STEP_INBOX in rig.progress.finished.value)
 

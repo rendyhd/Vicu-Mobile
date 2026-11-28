@@ -1,5 +1,63 @@
 package com.rendyhd.vicu.ui.screens.ask
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.ask_change_add_labels
+import com.rendyhd.vicu.resources.ask_change_add_notes
+import com.rendyhd.vicu.resources.ask_change_due
+import com.rendyhd.vicu.resources.ask_change_priority
+import com.rendyhd.vicu.resources.ask_change_project
+import com.rendyhd.vicu.resources.ask_change_remove_labels
+import com.rendyhd.vicu.resources.ask_change_title
+import com.rendyhd.vicu.resources.ask_confirm_big_body
+import com.rendyhd.vicu.resources.ask_confirm_big_title
+import com.rendyhd.vicu.resources.ask_conversation_default
+import com.rendyhd.vicu.resources.ask_decline
+import com.rendyhd.vicu.resources.ask_earlier_conversations
+import com.rendyhd.vicu.resources.ask_hello_ask
+import com.rendyhd.vicu.resources.ask_hello_talk
+import com.rendyhd.vicu.resources.ask_input_placeholder
+import com.rendyhd.vicu.resources.ask_mic_listening
+import com.rendyhd.vicu.resources.ask_mic_off
+import com.rendyhd.vicu.resources.ask_mic_on
+import com.rendyhd.vicu.resources.ask_mic_speaking
+import com.rendyhd.vicu.resources.ask_mic_stop_answer
+import com.rendyhd.vicu.resources.ask_new_chat
+import com.rendyhd.vicu.resources.ask_no_date
+import com.rendyhd.vicu.resources.ask_not_set_up_body
+import com.rendyhd.vicu.resources.ask_not_set_up_title
+import com.rendyhd.vicu.resources.ask_outcome_applied
+import com.rendyhd.vicu.resources.ask_outcome_declined
+import com.rendyhd.vicu.resources.ask_outcome_not_applied
+import com.rendyhd.vicu.resources.ask_outcome_partly_applied
+import com.rendyhd.vicu.resources.ask_priority_high
+import com.rendyhd.vicu.resources.ask_priority_low
+import com.rendyhd.vicu.resources.ask_priority_medium
+import com.rendyhd.vicu.resources.ask_priority_none
+import com.rendyhd.vicu.resources.ask_priority_urgent
+import com.rendyhd.vicu.resources.ask_proposal_add
+import com.rendyhd.vicu.resources.ask_proposal_change
+import com.rendyhd.vicu.resources.ask_proposal_complete
+import com.rendyhd.vicu.resources.ask_proposal_open_again
+import com.rendyhd.vicu.resources.ask_send
+import com.rendyhd.vicu.resources.ask_set_up
+import com.rendyhd.vicu.resources.ask_skipped
+import com.rendyhd.vicu.resources.ask_skipped_line
+import com.rendyhd.vicu.resources.ask_skipped_not_found
+import com.rendyhd.vicu.resources.ask_skipped_nothing
+import com.rendyhd.vicu.resources.ask_skipped_read_only
+import com.rendyhd.vicu.resources.ask_stop
+import com.rendyhd.vicu.resources.ask_stopped
+import com.rendyhd.vicu.resources.ask_task_complete
+import com.rendyhd.vicu.resources.ask_task_number
+import com.rendyhd.vicu.resources.ask_task_open_again
+import com.rendyhd.vicu.resources.ask_thinking
+import com.rendyhd.vicu.resources.ask_title
+import com.rendyhd.vicu.resources.ask_title_talk
+import com.rendyhd.vicu.resources.common_apply
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_retry
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -102,6 +160,7 @@ fun AskScreen(
     val session = state.session
     val ready = state.settings.askReady
     var historyOpen by remember { mutableStateOf(false) }
+    val conversationName = stringResource(Res.string.ask_conversation_default)
     // The microphone never stays on behind another app or screen.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.micOff() }
     DisposableEffect(viewModel) { onDispose { viewModel.micOff() } }
@@ -110,17 +169,17 @@ fun AskScreen(
     Scaffold(
         topBar = {
             VicuTopAppBar(
-                title = { Text(if (state.talkMode) "Talk" else "Ask") },
+                title = { Text(stringResource(if (state.talkMode) Res.string.ask_title_talk else Res.string.ask_title)) },
                 onOpenDrawer = onOpenDrawer,
                 extraActions = {
                     Box {
                         IconButton(onClick = { historyOpen = true }, enabled = state.history.isNotEmpty()) {
-                            Icon(Icons.Outlined.History, contentDescription = "Earlier conversations")
+                            Icon(Icons.Outlined.History, contentDescription = stringResource(Res.string.ask_earlier_conversations))
                         }
                         DropdownMenu(expanded = historyOpen, onDismissRequest = { historyOpen = false }) {
                             for (c in state.history) {
                                 DropdownMenuItem(
-                                    text = { Text(c.title.ifBlank { "Conversation" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    text = { Text(c.title.ifBlank { conversationName }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     onClick = {
                                         historyOpen = false
                                         viewModel.open(c)
@@ -129,7 +188,7 @@ fun AskScreen(
                             }
                         }
                     }
-                    IconButton(onClick = viewModel::newChat) { Icon(Icons.Outlined.AddComment, contentDescription = "New chat") }
+                    IconButton(onClick = viewModel::newChat) { Icon(Icons.Outlined.AddComment, contentDescription = stringResource(Res.string.ask_new_chat)) }
                 },
             )
         },
@@ -163,15 +222,14 @@ private fun NotSetUp(onOpenSettings: () -> Unit, modifier: Modifier) {
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
-        Text("Ask your tasks anything", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
+        Text(stringResource(Res.string.ask_not_set_up_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
         Text(
-            "Connect a model you bring (a key for OpenAI, Anthropic, Gemini or OpenRouter, or your own Ollama or Open WebUI), " +
-                "test it and switch Ask on.",
+            stringResource(Res.string.ask_not_set_up_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
         )
-        Button(onClick = onOpenSettings, modifier = Modifier.padding(top = 16.dp)) { Text("Set up the assistant") }
+        Button(onClick = onOpenSettings, modifier = Modifier.padding(top = 16.dp)) { Text(stringResource(Res.string.ask_set_up)) }
     }
 }
 
@@ -196,8 +254,7 @@ internal fun Conversation(state: AskUiState, viewModel: AskViewModel, onTaskClic
         if (conversation.messages.isEmpty()) {
             item(key = "hello") {
                 Text(
-                    if (state.talkMode) "Just talk, for example: “What's on today?”"
-                    else "Ask about your tasks, for example “What is overdue?” or “Move everything for the trip to Friday”.",
+                    stringResource(if (state.talkMode) Res.string.ask_hello_talk else Res.string.ask_hello_ask),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -238,15 +295,15 @@ internal fun Conversation(state: AskUiState, viewModel: AskViewModel, onTaskClic
             item(key = "busy") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Text(session.activity ?: "Thinking", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+                    Text(session.activity ?: stringResource(Res.string.ask_thinking), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
                 }
             }
         }
         if (session.stopped) {
             item(key = "stopped") {
                 Column {
-                    Text("Stopped.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = viewModel::retry) { Text("Retry") }
+                    Text(stringResource(Res.string.ask_stopped), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = viewModel::retry) { Text(stringResource(Res.string.common_retry)) }
                 }
             }
         }
@@ -254,7 +311,7 @@ internal fun Conversation(state: AskUiState, viewModel: AskViewModel, onTaskClic
             item(key = "error") {
                 Column {
                     Text(error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = viewModel::retry) { Text("Retry") }
+                    TextButton(onClick = viewModel::retry) { Text(stringResource(Res.string.common_retry)) }
                 }
             }
         }
@@ -264,10 +321,10 @@ internal fun Conversation(state: AskUiState, viewModel: AskViewModel, onTaskClic
         val n = (session.pending ?: session.lingering)?.proposal?.size ?: 0
         AlertDialog(
             onDismissRequest = { confirmBig = false },
-            title = { Text("Change $n tasks?") },
-            text = { Text("This card changes more than ${AiContract.limits.proposalConfirmTwiceAbove} tasks at once. You can undo it right after.") },
-            confirmButton = { TextButton(onClick = { confirmBig = false; viewModel.apply() }) { Text("Apply") } },
-            dismissButton = { TextButton(onClick = { confirmBig = false }) { Text("Cancel") } },
+            title = { Text(pluralStringResource(Res.plurals.ask_confirm_big_title, n, n)) },
+            text = { Text(stringResource(Res.string.ask_confirm_big_body, AiContract.limits.proposalConfirmTwiceAbove)) },
+            confirmButton = { TextButton(onClick = { confirmBig = false; viewModel.apply() }) { Text(stringResource(Res.string.common_apply)) } },
+            dismissButton = { TextButton(onClick = { confirmBig = false }) { Text(stringResource(Res.string.common_cancel)) } },
         )
     }
 }
@@ -312,7 +369,7 @@ private fun TaskMarkRow(task: Task, onClick: () -> Unit, onToggle: () -> Unit) {
             IconButton(onClick = onToggle) {
                 Icon(
                     if (task.done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                    contentDescription = if (task.done) "Open ${task.title} again" else "Complete ${task.title}",
+                    contentDescription = if (task.done) stringResource(Res.string.ask_task_open_again, task.title) else stringResource(Res.string.ask_task_complete, task.title),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -333,14 +390,14 @@ private fun TaskMarkRow(task: Task, onClick: () -> Unit, onToggle: () -> Unit) {
 
 @Composable
 private fun OutcomeLine(outcome: ProposalOutcome) {
-    val text = when (outcome.status) {
-        "applied" -> "Applied"
-        "partly_applied" -> "Partly applied"
-        "declined" -> "Declined"
-        else -> "Not applied"
-    }
+    val summary = outcome.summary
     Text(
-        "$text: ${outcome.summary}",
+        when (outcome.status) {
+            "applied" -> stringResource(Res.string.ask_outcome_applied, summary)
+            "partly_applied" -> stringResource(Res.string.ask_outcome_partly_applied, summary)
+            "declined" -> stringResource(Res.string.ask_outcome_declined, summary)
+            else -> stringResource(Res.string.ask_outcome_not_applied, summary)
+        },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 2,
@@ -353,6 +410,13 @@ private fun OutcomeLine(outcome: ProposalOutcome) {
 private fun ProposalCard(pending: PendingProposal, onApply: () -> Unit, onDecline: () -> Unit, onEdit: (Proposal) -> Unit) {
     val proposal = pending.proposal
     val snapshot = pending.snapshot
+    val priorityNames = listOf(
+        stringResource(Res.string.ask_priority_none),
+        stringResource(Res.string.ask_priority_low),
+        stringResource(Res.string.ask_priority_medium),
+        stringResource(Res.string.ask_priority_high),
+        stringResource(Res.string.ask_priority_urgent),
+    )
     val day = LocalClockDay.current
     val format = LocalDateFormat.current
     // The date being changed: the task's id on an update card, the draft's ref on an add card.
@@ -362,9 +426,14 @@ private fun ProposalCard(pending: PendingProposal, onApply: () -> Unit, onDeclin
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 when (proposal) {
-                    is Proposal.Create -> if (proposal.size == 1) "Add 1 task" else "Add ${proposal.size} tasks"
-                    is Proposal.Update -> if (proposal.size == 1) "Change 1 task" else "Change ${proposal.size} tasks"
-                    is Proposal.Complete -> (if (proposal.done) "Complete " else "Open again ") + if (proposal.size == 1) "1 task" else "${proposal.size} tasks"
+                    is Proposal.Create -> pluralStringResource(Res.plurals.ask_proposal_add, proposal.size, proposal.size)
+                    is Proposal.Update -> pluralStringResource(Res.plurals.ask_proposal_change, proposal.size, proposal.size)
+                    is Proposal.Complete ->
+                        if (proposal.done) {
+                            pluralStringResource(Res.plurals.ask_proposal_complete, proposal.size, proposal.size)
+                        } else {
+                            pluralStringResource(Res.plurals.ask_proposal_open_again, proposal.size, proposal.size)
+                        }
                 },
                 style = MaterialTheme.typography.titleSmall,
             )
@@ -385,18 +454,18 @@ private fun ProposalCard(pending: PendingProposal, onApply: () -> Unit, onDeclin
                     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)).padding(8.dp)) {
                         Text(change.before.title, style = MaterialTheme.typography.bodyMedium)
                         val lines = buildList {
-                            change.title?.let { add("Title: $it") }
-                            change.projectId?.let { add("Project: " + snapshot.path(it)) }
-                            if (change.labelsAdd.isNotEmpty()) add("Add labels: " + change.labelsAdd.joinToString(", "))
-                            if (change.labelsRemove.isNotEmpty()) add("Remove labels: " + change.labelsRemove.joinToString(", ") { it.title })
-                            change.priority?.let { add("Priority: " + listOf("none", "low", "medium", "high", "urgent")[it]) }
-                            change.appendNotes?.let { add("Add to notes: $it") }
+                            change.title?.let { add(stringResource(Res.string.ask_change_title, it)) }
+                            change.projectId?.let { add(stringResource(Res.string.ask_change_project, snapshot.path(it))) }
+                            if (change.labelsAdd.isNotEmpty()) add(stringResource(Res.string.ask_change_add_labels, change.labelsAdd.joinToString(", ")))
+                            if (change.labelsRemove.isNotEmpty()) add(stringResource(Res.string.ask_change_remove_labels, change.labelsRemove.joinToString(", ") { it.title }))
+                            change.priority?.let { add(stringResource(Res.string.ask_change_priority, priorityNames[it])) }
+                            change.appendNotes?.let { add(stringResource(Res.string.ask_change_add_notes, it)) }
                         }
                         if (change.due != null || change.clearDue) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Due", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(Res.string.ask_change_due), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 DraftChip(
-                                    text = change.due?.let { (local, hasTime) -> DateDisplay.format(DateContext.CHIP, local, day.date, !hasTime, format) } ?: "No date",
+                                    text = change.due?.let { (local, hasTime) -> DateDisplay.format(DateContext.CHIP, local, day.date, !hasTime, format) } ?: stringResource(Res.string.ask_no_date),
                                     guessed = false,
                                     changed = change.dueEdited,
                                     onClick = { editingTask = change.before.id },
@@ -407,24 +476,24 @@ private fun ProposalCard(pending: PendingProposal, onApply: () -> Unit, onDeclin
                     }
                 }
                 is Proposal.Complete -> for (task in proposal.tasks) {
-                    Text("• ${task.title}", style = MaterialTheme.typography.bodyMedium)
+                    Text("• ${task.title}", style = MaterialTheme.typography.bodyMedium) // i18n-ignore: bullet and task title
                 }
             }
             if (proposal.skipped.isNotEmpty()) {
-                Text("Skipped:", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(Res.string.ask_skipped), style = MaterialTheme.typography.labelMedium)
                 for (s in proposal.skipped) {
                     val why = when (s.reason) {
-                        "not_found" -> "not found"
-                        "read_only" -> "you cannot change it"
-                        else -> "nothing to change"
+                        "not_found" -> stringResource(Res.string.ask_skipped_not_found)
+                        "read_only" -> stringResource(Res.string.ask_skipped_read_only)
+                        else -> stringResource(Res.string.ask_skipped_nothing)
                     }
-                    Text("• ${s.title ?: "Task ${s.taskId}"}: $why", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(Res.string.ask_skipped_line, s.title ?: stringResource(Res.string.ask_task_number, s.taskId), why), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Spacer(Modifier.weight(1f))
-                OutlinedButton(onClick = onDecline) { Text("Decline") }
-                Button(onClick = onApply) { Text("Apply") }
+                OutlinedButton(onClick = onDecline) { Text(stringResource(Res.string.ask_decline)) }
+                Button(onClick = onApply) { Text(stringResource(Res.string.common_apply)) }
             }
         }
     }
@@ -462,13 +531,20 @@ internal fun InputBar(state: AskUiState, viewModel: AskViewModel) {
     var text by rememberSaveable { mutableStateOf("") }
     val busy = state.session?.busy == true && state.session.pending == null
     val mic = state.talk
+    val micDescription = stringResource(
+        when {
+            mic.speaking -> Res.string.ask_mic_stop_answer
+            mic.on -> Res.string.ask_mic_on
+            else -> Res.string.ask_mic_off
+        },
+    )
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
         if (mic.on) {
             Text(
                 when {
-                    mic.speaking -> "Speaking. Tap the microphone to talk."
+                    mic.speaking -> stringResource(Res.string.ask_mic_speaking)
                     mic.words.isNotBlank() -> mic.words
-                    else -> "Listening. Just talk; a pause sends it."
+                    else -> stringResource(Res.string.ask_mic_listening)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
@@ -483,11 +559,7 @@ internal fun InputBar(state: AskUiState, viewModel: AskViewModel) {
                     color = if (mic.on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = if (mic.on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.size(48.dp).semantics {
-                        contentDescription = when {
-                            mic.speaking -> "Stop the answer and talk"
-                            mic.on -> "Microphone on. Tap to stop listening"
-                            else -> "Talk: turn the microphone on"
-                        }
+                        contentDescription = micDescription
                     },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -499,13 +571,13 @@ internal fun InputBar(state: AskUiState, viewModel: AskViewModel) {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
-                placeholder = { Text("Ask about your tasks") },
+                placeholder = { Text(stringResource(Res.string.ask_input_placeholder)) },
                 modifier = Modifier.weight(1f),
                 maxLines = 5,
             )
             if (busy) {
                 IconButton(onClick = viewModel::stop) {
-                    Icon(Icons.Outlined.Stop, contentDescription = "Stop")
+                    Icon(Icons.Outlined.Stop, contentDescription = stringResource(Res.string.ask_stop))
                 }
             } else {
                 IconButton(
@@ -515,7 +587,7 @@ internal fun InputBar(state: AskUiState, viewModel: AskViewModel) {
                     },
                     enabled = text.isNotBlank(),
                 ) {
-                    Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Send")
+                    Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(Res.string.ask_send))
                 }
             }
         }

@@ -124,7 +124,7 @@ internal fun EditorOverlay(
                 else -> EnterTransition.None togetherWith ExitTransition.None
             }.using(SizeTransform(clip = false) { _, _ -> snap() })
         },
-        label = "taskEditor",
+        label = "taskEditor", // i18n-ignore: animation name
     ) { id ->
         if (id != null) {
             // Once the exit is over (or the editor is replaced) the next opening starts at rest.

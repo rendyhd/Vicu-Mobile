@@ -1,0 +1,1 @@
+# Hardcoded texts per file (HardcodedTextTest). Written with -Pi18nBaseline; a file may only go down.
