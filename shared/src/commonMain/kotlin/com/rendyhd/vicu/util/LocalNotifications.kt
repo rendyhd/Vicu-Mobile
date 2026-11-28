@@ -50,6 +50,9 @@ data class LocalNotification(
         const val KEY_DATE = "date"
         const val KEY_SLOT_ID = "slotId"
         const val KEY_OCCURRENCE_KEY = "occurrenceKey"
+
+        /** A task reminder's occurrence: the due date it was set for ("" for none; ReminderOccurrence). */
+        const val KEY_DUE = "due"
     }
 }
 
@@ -149,7 +152,7 @@ object LocalNotificationPlanner {
                     trigger = LocalNotification.Trigger.Absolute(Instant.fromEpochMilliseconds(alarm.triggerAtMillis)),
                     sound = input.prefs.soundEnabled,
                     priority = NotificationBudget.Priority.NORMAL,
-                    data = taskData(LocalNotification.Kind.REMINDER, task.id, task.title),
+                    data = taskData(LocalNotification.Kind.REMINDER, task.id, task.title, ReminderOccurrence.dueOf(task)),
                 )
             }
         }
@@ -169,7 +172,7 @@ object LocalNotificationPlanner {
                     trigger = LocalNotification.Trigger.Absolute(Instant.fromEpochMilliseconds(entry.triggerAtMillis)),
                     sound = input.prefs.soundEnabled,
                     priority = NotificationBudget.Priority.REQUIRED,
-                    data = taskData(LocalNotification.Kind.SNOOZE, entry.taskId, entry.title),
+                    data = taskData(LocalNotification.Kind.SNOOZE, entry.taskId, entry.title, entry.due),
                 )
             }
     }
@@ -268,9 +271,10 @@ object LocalNotificationPlanner {
         }
     }
 
-    private fun taskData(kind: LocalNotification.Kind, taskId: Long, title: String) = mapOf(
-        LocalNotification.KEY_KIND to kind.name,
-        LocalNotification.KEY_TASK_ID to taskId.toString(),
-        LocalNotification.KEY_TITLE to title,
-    )
+    private fun taskData(kind: LocalNotification.Kind, taskId: Long, title: String, due: String?) = buildMap {
+        put(LocalNotification.KEY_KIND, kind.name)
+        put(LocalNotification.KEY_TASK_ID, taskId.toString())
+        put(LocalNotification.KEY_TITLE, title)
+        if (due != null) put(LocalNotification.KEY_DUE, due)
+    }
 }

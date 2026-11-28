@@ -20,7 +20,10 @@ import kotlin.test.assertEquals
 class NotificationActionsTest {
 
     private val doneCalls = mutableListOf<Pair<Long, Boolean>>()
+    private val stored = mutableMapOf<Long, Task>()
     private val tasks = object : TaskRepository by FakeTaskRepository() {
+        override suspend fun getByIds(ids: Set<Long>): List<Task> = ids.mapNotNull { stored[it] }
+
         override suspend fun setDoneInBackground(taskId: Long, done: Boolean): NetworkResult<Task> {
             doneCalls += taskId to done
             return NetworkResult.Error("not stored")
@@ -59,8 +62,8 @@ class NotificationActionsTest {
             reminderCalls += "cancel $taskId"
         }
 
-        override suspend fun snooze(taskId: Long, taskTitle: String) {
-            reminderCalls += "snooze $taskId $taskTitle"
+        override suspend fun snooze(taskId: Long, taskTitle: String, due: String?) {
+            reminderCalls += "snooze $taskId $taskTitle $due"
         }
     }
 
@@ -77,9 +80,31 @@ class NotificationActionsTest {
     }
 
     @Test
+    fun markCompleteOnANotificationLeftFromACompletedOccurrenceDoesNothing() = runTest {
+        // Completed in the app since the reminder rang: the daily task moved on to the next day.
+        stored[42] = Task(id = 42, title = "Stretch", dueDate = "2026-11-21T11:08:00Z", repeatAfter = 86_400)
+        actions.completeTask(42, notifiedDue = "2026-11-20T11:08:00Z")
+        assertEquals(emptyList(), doneCalls)
+        assertEquals(emptyList(), reminderCalls)
+    }
+
+    @Test
+    fun markCompleteForTheOccurrenceStillDueCompletesIt() = runTest {
+        stored[42] = Task(id = 42, title = "Stretch", dueDate = "2026-11-20T11:08:00Z", repeatAfter = 86_400)
+        actions.completeTask(42, notifiedDue = "2026-11-20T11:08:00Z")
+        assertEquals(listOf(42L to true), doneCalls)
+    }
+
+    @Test
+    fun snoozingRemembersTheOccurrence() = runTest {
+        actions.snoozeTask(42, "Stretch", notifiedDue = "2026-11-20T11:08:00Z")
+        assertEquals(listOf("snooze 42 Stretch 2026-11-20T11:08:00Z"), reminderCalls)
+    }
+
+    @Test
     fun snoozingGoesToThePlatformReminders() = runTest {
         actions.snoozeTask(42, "Call the plumber")
-        assertEquals(listOf("snooze 42 Call the plumber"), reminderCalls)
+        assertEquals(listOf("snooze 42 Call the plumber null"), reminderCalls)
         assertEquals(emptyList(), doneCalls)
     }
 

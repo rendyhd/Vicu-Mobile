@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.notification
 
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -15,6 +16,7 @@ import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.util.ReminderAlarmBackend
 import com.rendyhd.vicu.util.ReminderAlarmCoordinator
 import com.rendyhd.vicu.util.ReminderAlarmSpec
+import com.rendyhd.vicu.util.ReminderOccurrence
 import com.rendyhd.vicu.util.SnoozeRules
 import com.rendyhd.vicu.util.TaskReminderNotifications
 import com.rendyhd.vicu.util.TimeSource
@@ -53,7 +55,10 @@ class AlarmScheduler(
     )
 
     /** Replaces the alarms of [task] with the ones its reminders call for right now. */
-    suspend fun scheduleForTask(task: Task) = coordinator.scheduleForTask(task)
+    suspend fun scheduleForTask(task: Task) {
+        coordinator.scheduleForTask(task)
+        dismissStaleReminders(mapOf(task.id to task))
+    }
 
     suspend fun rescheduleAll() {
         Log.d(TAG, "rescheduleAll() start")
@@ -79,12 +84,39 @@ class AlarmScheduler(
         coordinator.reconcileTasks(changed, removedTaskIds)
         changed.filter { it.done }.forEach { cancelSnooze(it.id) }
         removedTaskIds.forEach { cancelSnooze(it) }
+        dismissStaleReminders(changed.associateBy { it.id } + removedTaskIds.associateWith { null })
     }
 
     /** Cancels everything for a task, including a pending snooze (task done/deleted). */
     override suspend fun cancelForTask(taskId: Long) {
         coordinator.cancelForTask(taskId)
         cancelSnooze(taskId)
+        val task = taskDao.getByIdSync(taskId)?.let { entity -> with(taskMapper) { entity.toDomain() } }
+        dismissStaleReminders(mapOf(taskId to task))
+    }
+
+    /**
+     * Takes away the reminder notifications on screen of [tasks] (id to the task as stored now,
+     * null when gone) that no longer belong to their task: completed or deleted, here, in a widget
+     * or on another device, or a repeating task that moved on to its next occurrence
+     * (Vicu-Mobile#113). A notification for the occurrence still due stays.
+     */
+    private fun dismissStaleReminders(tasks: Map<Long, Task?>) {
+        if (tasks.isEmpty()) return
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val shown = try {
+            manager.activeNotifications.filter {
+                it.tag == null && it.notification.channelId == NotificationChannelManager.CHANNEL_TASK_REMINDERS
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read the notifications on screen", e)
+            return
+        }
+        for (entry in shown) {
+            val taskId = tasks.keys.firstOrNull { it.toInt() == entry.id } ?: continue
+            val notifiedDue = entry.notification.extras.getString(TaskReminderNotification.EXTRA_OCCURRENCE_DUE)
+            if (ReminderOccurrence.isStale(tasks[taskId], notifiedDue)) manager.cancel(entry.id)
+        }
     }
 
     /** Sign-out: cancels every reminder alarm and every pending snooze. */
@@ -94,12 +126,12 @@ class AlarmScheduler(
     }
 
     /** The "Snooze" notification action: fires the reminder again one snooze period from now. */
-    override suspend fun snooze(taskId: Long, taskTitle: String) {
-        scheduleSnooze(taskId, taskTitle, SnoozeRules.triggerAfterSnooze(time.now().toEpochMilliseconds()))
+    override suspend fun snooze(taskId: Long, taskTitle: String, due: String?) {
+        scheduleSnooze(taskId, taskTitle, SnoozeRules.triggerAfterSnooze(time.now().toEpochMilliseconds()), due)
     }
 
-    suspend fun scheduleSnooze(taskId: Long, taskTitle: String, triggerAtMillis: Long) {
-        snoozeStore.put(SnoozeEntry(taskId, taskTitle, triggerAtMillis))
+    suspend fun scheduleSnooze(taskId: Long, taskTitle: String, triggerAtMillis: Long, due: String?) {
+        snoozeStore.put(SnoozeEntry(taskId, taskTitle, triggerAtMillis, due))
         registerSnoozeAlarm(taskId, taskTitle, triggerAtMillis)
     }
 

@@ -9,8 +9,13 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
+/**
+ * A pending snooze. [due] is the occurrence it was snoozed for (ReminderOccurrence): a repeating
+ * task completed in the meantime is past it, and the snooze then stays quiet. Null on snoozes
+ * stored by older versions.
+ */
 @Serializable
-data class SnoozeEntry(val taskId: Long, val title: String, val triggerAtMillis: Long)
+data class SnoozeEntry(val taskId: Long, val title: String, val triggerAtMillis: Long, val due: String? = null)
 
 /**
  * Persists pending snoozes so they survive reboots and are independent of the reminder

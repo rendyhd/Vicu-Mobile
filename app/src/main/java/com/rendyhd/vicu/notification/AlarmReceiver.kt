@@ -10,6 +10,7 @@ import com.rendyhd.vicu.data.local.dao.TaskDao
 import com.rendyhd.vicu.data.mapper.TaskMapper
 import com.rendyhd.vicu.util.ReminderAlarms
 import com.rendyhd.vicu.util.ReminderFireDecision
+import com.rendyhd.vicu.util.ReminderOccurrence
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
@@ -44,14 +45,26 @@ class AlarmReceiver : BroadcastReceiver(), KoinComponent {
         }
         Log.d(TAG, "Alarm fired for taskId=$taskId")
 
-        if (isSnooze) {
-            runBlocking { snoozeStore.remove(taskId) }
+        // A snooze remembers the occurrence it was snoozed for.
+        val snoozedDue = if (isSnooze) {
+            runBlocking {
+                val entry = snoozeStore.all().firstOrNull { it.taskId == taskId }
+                snoozeStore.remove(taskId)
+                entry?.due
+            }
+        } else {
+            null
         }
 
         // The task may have been completed, deleted or re-timed on another device since this
         // alarm was set; show nothing unless it still has the reminder that fired.
         val task = runBlocking {
             taskDao.getByIdSync(taskId)?.let { entity -> with(taskMapper) { entity.toDomain() } }
+        }
+        // A repeating task completed since the snooze has moved on to its next occurrence.
+        if (isSnooze && ReminderOccurrence.isStale(task, snoozedDue)) {
+            Log.d(TAG, "Snooze of taskId=$taskId is for an occurrence completed since, showing nothing")
+            return
         }
         val taskTitle = when (val decision = ReminderAlarms.decideFire(task, triggerAtMillis, isSnooze)) {
             is ReminderFireDecision.Show -> decision.title.ifBlank { scheduledTitle }
@@ -68,6 +81,14 @@ class AlarmReceiver : BroadcastReceiver(), KoinComponent {
             return
         }
 
-        TaskReminderNotification.post(context, taskId, taskTitle, context.getString(R.string.notification_task_reminder_text), prefs.soundEnabled)
+        val occurrenceDue = snoozedDue ?: task?.let { ReminderOccurrence.dueOf(it) }
+        TaskReminderNotification.post(
+            context,
+            taskId,
+            taskTitle,
+            context.getString(R.string.notification_task_reminder_text),
+            prefs.soundEnabled,
+            occurrenceDue,
+        )
     }
 }
