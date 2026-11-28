@@ -105,6 +105,8 @@ import com.rendyhd.vicu.resources.settings_filter_window_this_month
 import com.rendyhd.vicu.resources.settings_filter_window_this_week
 import com.rendyhd.vicu.resources.settings_filter_window_today
 import com.rendyhd.vicu.resources.settings_filter_with_comments
+import com.rendyhd.vicu.resources.settings_filter_with_reminder
+import com.rendyhd.vicu.resources.settings_filter_without_reminder
 
 @Composable
 internal fun SectionHeader(
@@ -700,6 +702,10 @@ internal fun filterSummaryParts(list: CustomList): List<UiText> {
         "any" -> parts.add(UiText.Res(Res.string.settings_filter_with_comments))
     }
     if (f.sharedOnly) parts.add(UiText.Res(Res.string.settings_filter_shared_only))
+    when (f.reminder) {
+        "any" -> parts.add(UiText.Res(Res.string.settings_filter_with_reminder))
+        "none" -> parts.add(UiText.Res(Res.string.settings_filter_without_reminder))
+    }
     when (val days = f.changedDays) {
         null -> {}
         1 -> parts.add(UiText.Res(Res.string.settings_filter_changed_today))

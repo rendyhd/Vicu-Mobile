@@ -32,6 +32,7 @@ import com.rendyhd.vicu.domain.repository.CustomListRepository
 import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.domain.repository.TaskRepository
+import com.rendyhd.vicu.location.LocationRepository
 import com.rendyhd.vicu.speech.SpeechEngineHost
 import com.rendyhd.vicu.speech.SpeechModelManager
 import com.rendyhd.vicu.util.AppDispatchers
@@ -56,6 +57,8 @@ class RepositoryAskBackend(
     private val dictation: DictationService,
     /** The mode the tools answer by (contract 22.4); none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** The location reminders, for a list's reminder condition (semantics 3.2); none in tests. */
+    private val locations: LocationRepository? = null,
 ) : AskBackend {
     override suspend fun snapshot(): AskSnapshot {
         dayClock.refresh()
@@ -77,6 +80,7 @@ class RepositoryAskBackend(
             reviewExcludeInbox = review.excludeInbox,
             weekStart = day.weekStart,
             work = workMode.stateOrOff().first(),
+            locatedTaskIds = locations?.allReminders()?.mapTo(HashSet()) { it.taskId }.orEmpty(),
         )
     }
 
@@ -181,6 +185,7 @@ val aiModule = module {
             dayClock = get(),
             dictation = get(),
             workMode = get(),
+            locations = get(),
         )
     }
 }

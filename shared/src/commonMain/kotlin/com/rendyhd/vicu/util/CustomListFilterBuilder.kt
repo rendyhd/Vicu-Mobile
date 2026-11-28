@@ -8,6 +8,7 @@ import com.rendyhd.vicu.domain.model.TaskSignal
 import com.rendyhd.vicu.util.pro.ListConditions
 import com.rendyhd.vicu.util.pro.ProListContext
 import kotlinx.datetime.DateTimeUnit
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -27,6 +28,8 @@ data class CustomListContext(
     val pro: ProListContext? = null,
     /** The day weeks start on (section 2.1): where `this_week` ends and what `/w` rounds to. */
     val weekStart: WeekStart = WeekStart.DEFAULT,
+    /** The tasks with a location reminder, synced or on this phone (section 11.7); read by `reminder`. */
+    val locatedTaskIds: Set<Long> = emptySet(),
 ) {
     companion object {
         val NONE = CustomListContext()
@@ -145,11 +148,23 @@ object CustomListFilterBuilder {
 
         if (filter.labelIds.isNotEmpty() && task.labels.none { it.id in filter.labelIds }) return false
 
+        when (filter.reminder) {
+            "any" -> if (!hasAnyReminder(task, context)) return false
+            "none" -> if (hasAnyReminder(task, context)) return false
+        }
+
         if (!matchesActivity(task, filter, today, zone, context)) return false
 
         // Pro's conditions (section 3.8), evaluated Pro on or off.
         return ListConditions.matches(task, filter.pro, context.pro)
     }
+
+    /**
+     * Whether [task] has a reminder: one of Vikunja's (a time, or relative to a date whether or not
+     * that date is set), or a location reminder (section 3.2). The tasks whose rows show the bell.
+     */
+    fun hasAnyReminder(task: Task, context: CustomListContext): Boolean =
+        task.reminders.isNotEmpty() || task.id in context.locatedTaskIds
 
     /** The assigned, comments, shared and changed conditions (section 3.3). */
     private fun matchesActivity(
@@ -350,8 +365,28 @@ object CustomListFilterBuilder {
     /** The sort keys [sortTasks] understands (section 3.6), in the order the editor offers them. */
     val SORT_KEYS: List<String> = listOf(
         "due_date", "start_date", "end_date", "created", "updated", "done_at", "priority",
-        "percent_done", "title", "done", "id", "position",
+        "percent_done", "title", "done", "id", "position", "reminder",
     )
+
+    /**
+     * The task's earliest reminder, or null when no reminder has a time (section 3.6). A relative
+     * reminder is its date plus its period, and has no time while that date is not set; the
+     * `reminder` the server stores next to it goes stale when the date moves, so it is not read.
+     */
+    fun earliestReminder(task: Task): Instant? =
+        task.reminders.mapNotNull { entry ->
+            if (entry.relativeTo.isNotBlank()) {
+                val base = when (entry.relativeTo) {
+                    "due_date" -> task.dueDate
+                    "start_date" -> task.startDate
+                    "end_date" -> task.endDate
+                    else -> null
+                }
+                DateUtils.parseIsoDate(base)?.plus(entry.relativePeriod.seconds)
+            } else {
+                DateUtils.parseIsoDate(entry.reminder)
+            }
+        }.minOrNull()
 
     /**
      * Orders tasks by a date field as instants (not as strings: "...:00.500Z" sorts before
@@ -359,12 +394,14 @@ object CustomListFilterBuilder {
      * sorts last whichever way the list is ordered, so tasks without a due date never lead a
      * descending list.
      */
-    private fun byDate(descending: Boolean, date: (Task) -> String): Comparator<Task> {
+    private fun byDate(descending: Boolean, date: (Task) -> String): Comparator<Task> =
+        byInstant(descending) { DateUtils.parseIsoDate(date(it)) }
+
+    /** Orders by an instant; a task without one sorts last whichever way the list is ordered. */
+    private fun byInstant(descending: Boolean, instant: (Task) -> Instant?): Comparator<Task> {
         val order: Comparator<Instant> = if (descending) reverseOrder() else naturalOrder()
         val datedFirst = nullsLast(order)
-        return Comparator { a, b ->
-            datedFirst.compare(DateUtils.parseIsoDate(date(a)), DateUtils.parseIsoDate(date(b)))
-        }
+        return Comparator { a, b -> datedFirst.compare(instant(a), instant(b)) }
     }
 
     private fun <T : Comparable<T>> byKey(descending: Boolean, key: (Task) -> T): Comparator<Task> =
@@ -403,6 +440,7 @@ object CustomListFilterBuilder {
             "done" -> byKey(descending) { it.done }
             "id" -> byKey(descending) { it.id }
             "position" -> byKey(descending) { it.position }
+            "reminder" -> byInstant(descending, ::earliestReminder)
             else -> null
         }
     }

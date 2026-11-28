@@ -763,6 +763,10 @@
     <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
     <string name="settings_filter_with_comments">with comments</string>
     <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
+    <string name="settings_filter_with_reminder">with a reminder</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
+    <string name="settings_filter_without_reminder">without a reminder</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
     <string name="settings_filter_shared_only">shared only</string>
     <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
     <string name="settings_filter_changed_today">changed today</string>
@@ -2701,6 +2705,37 @@
     <string name="editor_subtask_title">Subtask title</string>
     <!-- Button under the subtasks in the task editor that shows the new subtask field. -->
     <string name="editor_add_subtask">Add subtask</string>
+    <!-- Heading of the subtasks in the task editor. %1$d is how many are done, %2$d how many there are. -->
+    <string name="editor_subtasks_heading">Subtasks · %1$d of %2$d</string>
+    <!-- Screen reader label of the button at the end of that heading that opens the sort menu. -->
+    <string name="editor_subtasks_sort">Sort subtasks</string>
+    <!-- Item in the subtasks' sort menu: puts the subtasks in alphabetical order, for everyone who sees the list. -->
+    <string name="editor_subtasks_sort_az">Sort A to Z</string>
+    <!-- Item in the subtasks' sort menu: moves the completed subtasks after the open ones, for everyone who sees the list. -->
+    <string name="editor_subtasks_done_to_end">Done to the end</string>
+    <!-- Checkable item in the subtasks' sort menu: completed subtasks are shown after the open ones, under a heading. -->
+    <string name="editor_subtasks_keep_done_end">Keep done at the end</string>
+    <!-- Checkable item in the subtasks' sort menu: completed subtasks are hidden behind a line. -->
+    <string name="editor_subtasks_hide_done">Hide done</string>
+    <!-- Heading over the completed subtasks when they are kept at the end. -->
+    <string name="editor_subtasks_done_heading">Done</string>
+    <!-- Line after the open subtasks when completed ones are hidden; tapping it shows them. %1$d is how many are hidden. -->
+    <plurals name="editor_subtasks_hidden_done">
+        <item quantity="one">%1$d done</item>
+        <item quantity="other">%1$d done</item>
+    </plurals>
+    <!-- Button on a completed subtask that the new subtask field found: makes it open again. -->
+    <string name="editor_subtask_untick">Untick</string>
+    <!-- Shown on an open subtask that the new subtask field found: it is already there. -->
+    <string name="editor_subtask_on_list">on the list</string>
+    <!-- Item in a subtask's menu (long press): moves it to the top of the list. -->
+    <string name="editor_subtask_move_top">Move to top</string>
+    <!-- Item in a subtask's menu (long press): moves it to the bottom of the list. -->
+    <string name="editor_subtask_move_bottom">Move to bottom</string>
+    <!-- Screen reader action on a subtask row that opens its menu. -->
+    <string name="editor_subtask_options">Subtask options</string>
+    <!-- Screen reader text after a subtask someone else added while the task was open. %1$s is their name. -->
+    <string name="editor_subtask_added_by">Added by %1$s</string>
     <!-- Small heading above the related tasks in the task editor. -->
     <string name="editor_relations">Relations</string>
     <!-- Screen reader label of the button that removes a relation to another task. -->
@@ -2891,6 +2926,8 @@
     <string name="custom_list_sort_done">Done</string>
     <string name="custom_list_sort_id">Order created</string>
     <string name="custom_list_sort_position">Position</string>
+    <!-- List editor: a sort choice, by each task's earliest reminder time. -->
+    <string name="custom_list_sort_reminder">Reminder</string>
     <!-- List editor, Order: the two directions of a date field. -->
     <string name="custom_list_order_soonest">Soonest first</string>
     <string name="custom_list_order_latest">Latest first</string>
@@ -2927,6 +2964,10 @@
     <string name="custom_list_assigned_nobody">To nobody</string>
     <string name="custom_list_comments_unread">Unread comments</string>
     <string name="custom_list_comments_any">Has comments</string>
+    <!-- List editor: a choice of the reminder condition (tasks with a time or place reminder). -->
+    <string name="custom_list_reminder_has">Has a reminder</string>
+    <!-- List editor: a choice of the reminder condition (tasks without any reminder). -->
+    <string name="custom_list_reminder_none">No reminder</string>
     <!-- Title of the list editor for an existing custom list. -->
     <string name="custom_list_edit_title">Edit List</string>
     <!-- Title of the list editor for a new custom list. -->
@@ -2959,6 +3000,8 @@
     <string name="custom_list_include_overdue">Include overdue tasks</string>
     <!-- List editor: label of the changed-within choice. -->
     <string name="custom_list_changed">Changed</string>
+    <!-- List editor: label of the reminder choice. -->
+    <string name="custom_list_reminder">Reminder</string>
     <!-- List editor: heading of the section about shared projects. -->
     <string name="custom_list_shared_heading">Shared projects</string>
     <!-- List editor: label of the assigned choice. -->

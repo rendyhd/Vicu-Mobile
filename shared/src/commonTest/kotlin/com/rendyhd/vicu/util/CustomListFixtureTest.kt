@@ -3,6 +3,7 @@ package com.rendyhd.vicu.util
 import com.rendyhd.vicu.domain.model.CustomListWire
 import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.domain.model.TaskReminder
 import com.rendyhd.vicu.domain.model.TaskSignal
 import com.rendyhd.vicu.domain.model.User
 import com.rendyhd.vicu.domain.model.toDomain
@@ -125,6 +126,48 @@ class CustomListFixtureTest {
 
             val shown = CustomListFilterBuilder.applyClientSideFilters(all, roundTripped.filter, date(vector.today), zone, vector.context)
             assertEquals(vector.expect, shown.map { it.id }, vector.name)
+        }
+    }
+
+    // --- customListReminders (section 3.2) ----------------------------------------------------
+
+    @Test
+    fun `every customListReminders vector in every zone`() {
+        val block = fixture.customListReminders
+        assertTrue(block.vectors.isNotEmpty())
+        for (zone in zones) {
+            val all = block.tasks.map {
+                Task(
+                    id = it.id,
+                    title = "Task ${it.id}",
+                    done = it.done,
+                    projectId = 20,
+                    dueDate = it.due?.let { due -> local(due, zone).toString() } ?: Constants.NULL_DATE_STRING,
+                    reminders = it.reminders.map { entry ->
+                        TaskReminder(
+                            reminder = entry.reminder?.let { at -> local(at, zone).toString() }.orEmpty(),
+                            relativePeriod = entry.relativePeriod,
+                            relativeTo = entry.relativeTo.orEmpty(),
+                        )
+                    },
+                )
+            }
+            for (vector in block.vectors) {
+                // Through the wire and back, so the synced field is what the evaluator reads.
+                val filter = CustomListWire(id = "v", name = vector.name, filter = vector.filter).toDomain().toWire().toDomain().filter
+                val context = CustomListContext(locatedTaskIds = (vector.located ?: block.located).toSet())
+                val shown = CustomListFilterBuilder.applyClientSideFilters(all, filter, date(vector.today), zone, context)
+                assertEquals(vector.expect, shown.map { it.id }, "${vector.name} in $zone")
+
+                // No server clause: the server filter keeps every task the condition accepts.
+                val serverFilter = CustomListFilterBuilder.buildFilterString(filter, date(vector.today), zone)
+                for (task in shown) {
+                    assertTrue(
+                        ServerFilterEval.matches(serverFilter, ServerFilterEval.Row(task.done, task.projectId, task.dueDate, task.updated)),
+                        "task ${task.id} of ${vector.name} in $zone is dropped by: $serverFilter",
+                    )
+                }
+            }
         }
     }
 

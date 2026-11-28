@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.customlist
 
+import com.rendyhd.vicu.location.LocationRepository
 import com.rendyhd.vicu.data.repository.ProActions
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.stateOrOff
@@ -94,6 +95,8 @@ class CustomListViewModel(
     private val proActions: ProActions? = null,
     /** Work and Personal (contract 22); none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** The location reminders, for the reminder condition (semantics 3.2); none in tests. */
+    private val locations: LocationRepository? = null,
 ) : ViewModel() {
 
     private val listId: String = savedStateHandle["listId"]!!
@@ -110,9 +113,12 @@ class CustomListViewModel(
     val labels: StateFlow<List<Label>> = labelRepository.getAll()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    private val collabContext = collaboration
-        ?.let { repo -> combine(repo.state, repo.signals) { state, signals -> CustomListContext.of(state, signals) } }
-        ?: flowOf(CustomListContext.NONE)
+    private val collabContext = combine(
+        collaboration
+            ?.let { repo -> combine(repo.state, repo.signals) { state, signals -> CustomListContext.of(state, signals) } }
+            ?: flowOf(CustomListContext.NONE),
+        locations?.reminders?.map { reminders -> reminders.mapTo(HashSet()) { it.taskId } } ?: flowOf(emptySet()),
+    ) { context, located -> context.copy(locatedTaskIds = located) }
 
     private val readHere = ReadKeeper()
 

@@ -180,6 +180,7 @@ val repositoryModule = module {
             writeGate = get(),
             messages = get(),
             workMode = get(),
+            subtaskPlacer = get(),
         )
     }
     single<ProjectRepository> {
@@ -258,6 +259,17 @@ val repositoryModule = module {
     single { ProjectCategoryPreferences(synced = get<SyncedPreferences>()) }
     single { ProjectIconPreferences(synced = get<SyncedPreferences>()) }
     single { SubtaskOrderPreferences(synced = get<SyncedPreferences>()) }
+    // The positions of a subtask list in its order view, the moves and reading the open task again (section 19).
+    single<SubtaskPositions> { ApiSubtaskPositions(api = get(), refresher = get(), pendingActionDao = get()) }
+    single {
+        SubtaskPlacer(
+            api = get(),
+            positions = get(),
+            // Resolved when first needed: the synced preferences sit above the repositories.
+            orderPreferences = { getOrNull<SubtaskOrderPreferences>() },
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+    }
     single { WeeklyReviewPreferences(synced = get<SyncedPreferences>()) }
     // The app start makes DayClock follow it (VicuApplication, IosApp), so every ClockDay carries it.
     single { WeekStartPreferences(synced = get<SyncedPreferences>()) }
@@ -367,6 +379,7 @@ val repositoryModule = module {
             dayClock = get(),
             time = get(),
             workMode = get(),
+            subtaskPositions = get(),
         )
     }
     single {
@@ -469,7 +482,9 @@ val commonModule = module {
             time = get(),
             collaborationContext = {
                 val collaboration: CollaborationRepository = get()
-                CustomListContext.of(collaboration.state.first(), collaboration.signals.first())
+                // A location reminder counts for a list's reminder condition (semantics 3.2).
+                val located = get<LocationRepository>().allReminders().mapTo(HashSet()) { it.taskId }
+                CustomListContext.of(collaboration.state.first(), collaboration.signals.first()).copy(locatedTaskIds = located)
             },
             taskOrders = get(),
             weekStart = { get<WeekStartPreferences>().current() },
@@ -641,6 +656,7 @@ val commonModule = module {
             attachmentSync = get(),
             proLedger = get(),
             messages = get(),
+            subtaskPlacer = get(),
         )
     }
 }

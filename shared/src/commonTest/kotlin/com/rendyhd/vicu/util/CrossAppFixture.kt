@@ -8,6 +8,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -133,6 +134,31 @@ object CrossAppFixture {
         val expect: ReviewExpect,
     )
 
+    /** A reminder of the `customListReminders` block, in Vikunja's shape. */
+    @Serializable
+    data class ReminderEntry(
+        val reminder: String? = null,
+        @SerialName("relative_to") val relativeTo: String? = null,
+        @SerialName("relative_period") val relativePeriod: Long = 0,
+    )
+
+    @Serializable
+    data class ReminderTask(val id: Long, val due: String? = null, val done: Boolean, val reminders: List<ReminderEntry>)
+
+    @Serializable
+    data class ReminderVector(
+        val name: String,
+        val today: String,
+        /** Replaces the block's [ReminderBlock.located] when present. */
+        val located: List<Long>? = null,
+        val filter: CustomListWireFilter,
+        val expect: List<Long>,
+    )
+
+    /** Section 3.2, the reminder condition: the tasks with a location reminder, the tasks and the vectors. */
+    @Serializable
+    data class ReminderBlock(val located: List<Long>, val tasks: List<ReminderTask>, val vectors: List<ReminderVector>)
+
     @Serializable
     data class Fixture(
         val contractVersion: Int,
@@ -142,6 +168,7 @@ object CrossAppFixture {
         val smartLists: List<SmartList>,
         val customLists: List<CustomListVector>,
         val customListActivity: ActivityBlock,
+        val customListReminders: ReminderBlock,
         val review: List<Review>,
     )
 

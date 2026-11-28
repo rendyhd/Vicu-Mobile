@@ -69,6 +69,11 @@ data class CustomListFilter(
     val sharedOnly: Boolean = false,
     /** Only tasks changed on the last N local days, today included; null or below 1 is no condition. */
     val changedWithinDays: Int? = null,
+    /**
+     * "any" (has a reminder) or "none" (cross-app semantics 3.2); null is no condition. Another
+     * string, from a newer app, is kept and is no condition either.
+     */
+    val reminder: String? = null,
     /** A condition in Vikunja's filter language (cross-app semantics 3.5); null or blank is none. */
     val rule: String? = null,
     /** Whether the rule's terms also match a task without a value for their field. */
@@ -91,6 +96,9 @@ data class CustomListFilter(
     val hasCollaborationCondition: Boolean
         get() = assigned in ASSIGNED_VALUES || comments in COMMENTS_VALUES || sharedOnly
 
+    /** Whether a condition reads the location reminders. */
+    val hasReminderCondition: Boolean get() = reminder in REMINDER_VALUES
+
     /** Whether the list needs comment counts or unread marks. */
     val needsCommentSignals: Boolean get() = comments in COMMENTS_VALUES
 
@@ -100,5 +108,8 @@ data class CustomListFilter(
 
         /** The [comments] values this version knows, in the order the editor offers them. */
         val COMMENTS_VALUES: List<String> = listOf("unread", "any")
+
+        /** The [reminder] values this version knows, in the order the editor offers them. */
+        val REMINDER_VALUES: List<String> = listOf("any", "none")
     }
 }

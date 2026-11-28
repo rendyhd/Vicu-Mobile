@@ -101,6 +101,8 @@ class TaskRepositoryImpl(
     private val messages: AppMessages? = null,
     /** Work and Personal (contract 22): narrows the Logbook's server listing to the mode; none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** Moves a new subtask to the end of its parent's list (cross-app semantics 19.1); none in tests. */
+    private val subtaskPlacer: SubtaskPlacer? = null,
 ) : TaskRepository {
 
     private val carrierWriter = RoutineCarrierWriter(api, json)
@@ -868,6 +870,8 @@ class TaskRepositoryImpl(
             platformHooks.scheduleAlarm(createdSubtask)
             if (!HiddenTasks.isHidden(subtask.description)) {
                 positioner.anchorAtEndInBackground(subtask.projectId, createdSubtask.id)
+                // Vikunja puts a new task first in every view: the subtask goes to the end of its list.
+                subtaskPlacer?.placeAtEndInBackground(parentTaskId, createdSubtask.id)
             }
             platformHooks.updateWidgets()
             NetworkResult.Success(createdSubtask)

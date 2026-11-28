@@ -46,6 +46,8 @@ data class CustomListWireFilter(
     @SerialName("comments") @EncodeDefault(EncodeDefault.Mode.NEVER) val comments: String? = null,
     @SerialName("shared_only") @EncodeDefault(EncodeDefault.Mode.NEVER) val sharedOnly: Boolean? = null,
     @SerialName("changed_within_days") @EncodeDefault(EncodeDefault.Mode.NEVER) val changedWithinDays: Int? = null,
+    // The reminder condition (section 3.2), written only when set.
+    @SerialName("reminder") @EncodeDefault(EncodeDefault.Mode.NEVER) val reminder: String? = null,
     // The rule and the further sort keys (sections 3.5 and 3.6), written only when set.
     @SerialName("rule") @EncodeDefault(EncodeDefault.Mode.NEVER) val rule: String? = null,
     @SerialName("rule_include_nulls") @EncodeDefault(EncodeDefault.Mode.NEVER) val ruleIncludeNulls: Boolean? = null,
@@ -252,6 +254,7 @@ fun CustomList.toWire(preserving: CustomListWire? = null): CustomListWire = Cust
         comments = filter.comments?.takeIf { it.isNotEmpty() },
         sharedOnly = if (filter.sharedOnly) true else null,
         changedWithinDays = filter.changedDays,
+        reminder = filter.reminder?.takeIf { it.isNotEmpty() },
         rule = filter.ruleText,
         ruleIncludeNulls = if (filter.ruleIncludeNulls) true else null,
         thenBy = filter.thenBy.takeIf { it.isNotEmpty() }?.map {
@@ -285,6 +288,7 @@ fun CustomListWire.toDomain(): CustomList = CustomList(
         comments = filter.comments?.takeIf { it.isNotEmpty() },
         sharedOnly = filter.sharedOnly == true,
         changedWithinDays = filter.changedWithinDays,
+        reminder = filter.reminder?.takeIf { it.isNotEmpty() },
         rule = filter.rule?.takeIf { it.isNotBlank() },
         ruleIncludeNulls = filter.ruleIncludeNulls == true,
         thenBy = filter.thenBy.orEmpty().map { ListSortKey(it.sortBy, if (it.orderBy == "desc") "desc" else "asc") },

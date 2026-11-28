@@ -7,6 +7,7 @@ import com.rendyhd.vicu.resources.custom_list_newer_version
 import com.rendyhd.vicu.domain.model.CustomList
 import com.rendyhd.vicu.domain.model.CustomListFilter
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.domain.model.TaskReminder
 import com.rendyhd.vicu.domain.model.toWire
 import com.rendyhd.vicu.util.CustomListFilterBuilder
 import kotlin.test.Test
@@ -69,6 +70,7 @@ class CustomListEditorTest {
                 percentDone = n / 10.0,
                 priority = n.toInt(),
                 position = n.toDouble(),
+                reminders = listOf(TaskReminder(reminder = "2026-01-0${n}T10:00:00Z")),
             )
         }
         // Done has two values; it is checked on its own below.

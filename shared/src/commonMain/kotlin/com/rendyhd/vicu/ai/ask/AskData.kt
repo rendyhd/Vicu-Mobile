@@ -71,6 +71,8 @@ class AskSnapshot(
      * overview's counts and the list views follow it, `find_tasks` and `get_task` search across both.
      */
     val work: WorkState = WorkState.OFF,
+    /** The tasks with a location reminder: a list's reminder condition counts them (semantics 3.2). */
+    val locatedTaskIds: Set<Long> = emptySet(),
 ) {
     val tasks: List<Task> = tasks.filterNot { HiddenTasks.isHidden(it.description) }
     val byId: Map<Long, Task> = this.tasks.associateBy { it.id }
@@ -256,7 +258,7 @@ class AskSnapshot(
             priorityFilter = priorityMin?.let { min -> (min.coerceIn(0, 5)..5).toList() }.orEmpty(),
             assigned = assigned,
         )
-        val context = CustomListContext.of(collab, signals, weekStart)
+        val context = CustomListContext.of(collab, signals, weekStart).copy(locatedTaskIds = locatedTaskIds)
         val allowed = if (projectIds.isNullOrEmpty()) activeProjectIds else activeProjectIds + projectIds
         val words = text?.lowercase()?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty()
         val matches = CustomListFilterBuilder.applyClientSideFilters(tasks, filter, today, zone, context)
@@ -311,7 +313,7 @@ class AskSnapshot(
             "custom_list" -> {
                 val id = (args["custom_list_id"] as? JsonPrimitive)?.contentOrNull ?: return invalid("custom_list_id is missing")
                 val list = customLists.firstOrNull { it.id == id } ?: return error("not_found", "No custom list $id.")
-                CustomListFilterBuilder.visibleTasks(inMode(tasks), list.filter, today, zone, activeProjectIds, CustomListContext.of(collab, signals, weekStart))
+                CustomListFilterBuilder.visibleTasks(inMode(tasks), list.filter, today, zone, activeProjectIds, CustomListContext.of(collab, signals, weekStart).copy(locatedTaskIds = locatedTaskIds))
             }
             else -> return invalid("unknown view $view")
         }
