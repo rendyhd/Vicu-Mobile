@@ -3,6 +3,7 @@ package com.rendyhd.vicu.ui.components.selection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.data.repository.Duplicated
+import com.rendyhd.vicu.data.repository.SubtaskAttacher
 import com.rendyhd.vicu.data.repository.TaskDuplicator
 import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Project
@@ -82,6 +83,8 @@ class SelectionViewModel(
     /** Where completed rows that no screen holds go: the app-wide "Completed, Undo" toast. */
     private val completionToast: CompletionToast = NoCompletionToast,
     private val taskDuplicator: TaskDuplicator? = null,
+    /** "Make subtask of..." (cross-app semantics 24); none in tests. */
+    private val subtaskAttacher: SubtaskAttacher? = null,
 ) : ViewModel() {
 
     init {
@@ -289,6 +292,17 @@ class SelectionViewModel(
             }
             finishBulk(BulkVerb.DUPLICATE, outcomes)
         }
+    }
+
+    /**
+     * Puts [taskIds] (the selection, in the order it was made) under [parentId] (cross-app
+     * semantics 24.2). The attacher says what moved, with Undo; the selection ends at once.
+     */
+    fun attachTo(taskIds: List<Long>, parentId: Long) {
+        val attacher = subtaskAttacher ?: return
+        if (taskIds.isEmpty()) return
+        attacher.attachInBackground(taskIds, parentId)
+        clear()
     }
 
     /** The selected tasks' titles in the order they were selected, for Copy titles. */

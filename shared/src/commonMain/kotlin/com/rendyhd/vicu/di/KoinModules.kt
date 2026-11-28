@@ -356,6 +356,7 @@ val repositoryModule = module {
         )
     }
     single { TaskDuplicator(tasks = get(), labels = get(), collaboration = get()) }
+    single { SubtaskAttacher(tasks = get(), projects = get(), appMessages = get(), appScope = get()) }
     single {
         TaskTemplateStore(
             synced = get<SyncedPreferences>(),

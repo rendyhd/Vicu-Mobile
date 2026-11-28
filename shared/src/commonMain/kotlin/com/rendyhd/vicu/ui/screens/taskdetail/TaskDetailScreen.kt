@@ -27,6 +27,8 @@ import com.rendyhd.vicu.resources.editor_files_count
 import com.rendyhd.vicu.resources.editor_footer
 import com.rendyhd.vicu.resources.editor_footer_created
 import com.rendyhd.vicu.resources.editor_menu_add_relation
+import com.rendyhd.vicu.resources.task_attach_make_subtask_of
+import com.rendyhd.vicu.resources.task_attach_remove_from_parent
 import com.rendyhd.vicu.resources.editor_menu_break_into_steps
 import com.rendyhd.vicu.resources.editor_menu_copy_notes
 import com.rendyhd.vicu.resources.editor_menu_delete
@@ -285,6 +287,7 @@ import com.rendyhd.vicu.ui.components.picker.LabelPickerDialog
 import com.rendyhd.vicu.ui.components.picker.PriorityPickerDialog
 import com.rendyhd.vicu.ui.components.picker.ProjectPickerDialog
 import com.rendyhd.vicu.ui.components.picker.RelationTaskPickerDialog
+import com.rendyhd.vicu.ui.components.picker.SubtaskParentPicker
 import com.rendyhd.vicu.ui.components.picker.ReminderPickerDialog
 import com.rendyhd.vicu.ui.components.picker.RecurrencePickerDialog
 import com.rendyhd.vicu.ui.components.picker.WhenSheet
@@ -389,6 +392,7 @@ fun TaskDetailScreen(
     var showSubtaskInput by remember { mutableStateOf(false) }
     var subtaskFieldFocused by remember { mutableStateOf(false) }
     var showRelationPicker by remember { mutableStateOf(false) }
+    var showParentPicker by remember { mutableStateOf(false) }
     // The property whose presets are open in place ("date", "priority", "reminder", "repeat").
     var openRow by rememberSaveable(taskId) { mutableStateOf<String?>(null) }
     var titleFocused by remember { mutableStateOf(false) }
@@ -560,6 +564,12 @@ fun TaskDetailScreen(
                 },
                 onDelete = viewModel::requestDeleteTask,
                 onDuplicate = viewModel::duplicateTask,
+                // Make subtask of... (cross-app semantics 24.6): puts the task under another task.
+                onMakeSubtask = if (viewModel.canAttachSubtask) {
+                    { showParentPicker = true }
+                } else {
+                    null
+                },
                 onSaveAsTemplate = {
                     // The answer offers Edit on the snackbar, which the keyboard would cover.
                     focusManager.clearFocus()
@@ -1282,6 +1292,15 @@ fun TaskDetailScreen(
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
+                            } else if (viewModel.canAttachSubtask) {
+                                // Remove from parent (cross-app semantics 24.4): the task stays where it is.
+                                IconButton(onClick = { viewModel.removeFromParent(related.id) }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(Res.string.task_attach_remove_from_parent),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -1661,6 +1680,19 @@ fun TaskDetailScreen(
         )
     }
 
+    if (showParentPicker) {
+        state.task?.let { task ->
+            SubtaskParentPicker(
+                attaching = listOf(task.id),
+                onPick = { parentId ->
+                    showParentPicker = false
+                    viewModel.attachTo(parentId)
+                },
+                onDismiss = { showParentPicker = false },
+            )
+        }
+    }
+
     if (showRelationPicker) {
         val projectTitles = remember(state.allProjects) { state.allProjects.associate { it.id to it.title } }
         RelationTaskPickerDialog(
@@ -1750,6 +1782,7 @@ private fun EditorHeader(
     onDelete: () -> Unit,
     onDuplicate: () -> Unit,
     onSaveAsTemplate: () -> Unit,
+    onMakeSubtask: (() -> Unit)? = null,
     menuEnabled: Boolean,
     modifier: Modifier = Modifier,
     onBreakIntoSteps: (() -> Unit)? = null,
@@ -1778,6 +1811,15 @@ private fun EditorHeader(
                         onAddRelation()
                     },
                 )
+                if (onMakeSubtask != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.task_attach_make_subtask_of)) },
+                        onClick = {
+                            showMore = false
+                            onMakeSubtask()
+                        },
+                    )
+                }
                 if (onBreakIntoSteps != null) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.editor_menu_break_into_steps)) },

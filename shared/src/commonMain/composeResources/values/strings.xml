@@ -2742,6 +2742,51 @@
     <string name="editor_menu_save_template">Save as template</string>
     <!-- Item in the editor's task menu. -->
     <string name="editor_menu_delete">Delete task</string>
+
+    <!-- ===== Making a task a subtask (contract section 24) ===== -->
+    <!-- Item in the selection's menu and the editor's task menu: puts the task under another task. -->
+    <string name="task_attach_make_subtask_of">Make subtask of…</string>
+    <!-- Button on the parent task in the editor: takes the task out of that parent. -->
+    <string name="task_attach_remove_from_parent">Remove from parent</string>
+    <!-- Title of the picker that chooses the task to go under. -->
+    <string name="task_attach_pick_parent">Choose the parent task</string>
+    <!-- Label of the search field in that picker. -->
+    <string name="task_attach_search">Find a task</string>
+    <!-- Under the search field while nothing is typed: the list shows the task's own project. -->
+    <string name="task_attach_search_hint">Type to find a task in another project.</string>
+    <!-- The picker when nothing is typed and the project has no task to choose. -->
+    <string name="task_attach_no_tasks">No tasks in this project to choose.</string>
+    <!-- The picker when no task matches what was typed. -->
+    <string name="task_attach_no_matches">No task matches.</string>
+    <!-- Line under a task in the picker that is in another project. %1$s is the project. -->
+    <string name="task_attach_in_project">in %1$s</string>
+    <!-- Message after tasks went under another task. %1$d is how many, %2$s the parent's title. -->
+    <plurals name="task_attach_moved">
+        <item quantity="one">Moved under “%2$s”</item>
+        <item quantity="other">%1$d tasks moved under “%2$s”</item>
+    </plurals>
+    <!-- Message after tasks went under a task of another project. %1$d is how many, %2$s the parent's title, %3$s its project. -->
+    <plurals name="task_attach_moved_to_project">
+        <item quantity="one">Moved under “%2$s” in %3$s</item>
+        <item quantity="other">%1$d tasks moved under “%2$s” in %3$s</item>
+    </plurals>
+    <!-- Message when some tasks could not go under the chosen task. %1$d is how many. -->
+    <plurals name="task_attach_not_moved">
+        <item quantity="one">%1$d task could not go there</item>
+        <item quantity="other">%1$d tasks could not go there</item>
+    </plurals>
+    <!-- Message when the chosen task is below the task: it cannot go under it. -->
+    <string name="task_attach_loop">A task cannot go under its own subtask.</string>
+    <!-- Message when the task already is the only subtask of the chosen task. %1$s is the parent's title. -->
+    <string name="task_attach_already">It is already a subtask of “%1$s”.</string>
+    <!-- Message after a task was taken out of its parent. %1$s is the task's title. -->
+    <string name="task_attach_removed">“%1$s” is a task of its own again</string>
+    <!-- Action on those messages that puts things back. -->
+    <string name="task_attach_undo">Undo</string>
+    <!-- Message when a task could not go under another. %1$s is the reason. -->
+    <string name="task_attach_failed">Could not move the task under another: %1$s</string>
+    <!-- Message when a task could not be taken out of its parent. %1$s is the reason. -->
+    <string name="task_attach_remove_failed">Could not remove the task from its parent: %1$s</string>
     <!-- Name of the Promise row in the task editor (Pro). -->
     <string name="editor_pro_promise">Promise</string>
     <!-- Name of the Start row in the task editor (Pro). -->

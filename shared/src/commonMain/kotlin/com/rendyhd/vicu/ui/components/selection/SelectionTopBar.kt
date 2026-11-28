@@ -41,6 +41,7 @@ import com.rendyhd.vicu.resources.selection_remove
 import com.rendyhd.vicu.resources.selection_schedule
 import com.rendyhd.vicu.resources.selection_set_priority
 import com.rendyhd.vicu.resources.selection_titles_clip
+import com.rendyhd.vicu.resources.task_attach_make_subtask_of
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,6 +64,8 @@ fun SelectionTopBar(
     /** Assign, only while every selected task is in a shared project you may write (semantics 9.2). */
     onAssign: (() -> Unit)? = null,
     onDuplicate: (() -> Unit)? = null,
+    /** "Make subtask of..." (cross-app semantics 24): puts the selected tasks under one task. */
+    onMakeSubtask: (() -> Unit)? = null,
     /** The selected tasks' titles for Copy titles, one per line on the clipboard (semantics 15). */
     copyTitles: (suspend () -> List<String>)? = null,
 ) {
@@ -104,6 +107,12 @@ fun SelectionTopBar(
                 SelectionMenuItem(stringResource(Res.string.selection_move_project)) {
                     overflowExpanded = false
                     onMove()
+                }
+                if (onMakeSubtask != null) {
+                    SelectionMenuItem(stringResource(Res.string.task_attach_make_subtask_of)) {
+                        overflowExpanded = false
+                        onMakeSubtask()
+                    }
                 }
                 SelectionMenuItem(stringResource(Res.string.selection_apply_label)) {
                     overflowExpanded = false

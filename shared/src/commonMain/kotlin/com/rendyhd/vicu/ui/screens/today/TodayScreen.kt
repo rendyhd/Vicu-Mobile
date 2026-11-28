@@ -198,6 +198,7 @@ fun TodayScreen(
                     onSchedule = { selectionAction = SelectionAction.SCHEDULE },
                     onSetPriority = { selectionAction = SelectionAction.SET_PRIORITY },
                     onMove = { selectionAction = SelectionAction.MOVE_PROJECT },
+                    onMakeSubtask = { selectionAction = SelectionAction.MAKE_SUBTASK },
                     onApplyLabel = { selectionAction = SelectionAction.APPLY_LABEL },
                     onRemove = { selectionAction = SelectionAction.REMOVE },
                     onAssign = selectionVm.assignAction { selectionAction = SelectionAction.ASSIGN },

@@ -18,6 +18,7 @@ import com.rendyhd.vicu.ui.components.picker.LabelPickerDialog
 import com.rendyhd.vicu.ui.components.picker.PriorityPickerDialog
 import com.rendyhd.vicu.ui.components.picker.ProjectPickerDialog
 import com.rendyhd.vicu.ui.components.picker.WhenSheet
+import com.rendyhd.vicu.ui.components.picker.SubtaskParentPicker
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.common_cancel
 import com.rendyhd.vicu.resources.common_close
@@ -41,6 +42,8 @@ enum class SelectionAction {
     APPLY_LABEL,
     REMOVE,
     ASSIGN,
+    /** "Make subtask of..." (cross-app semantics 24). */
+    MAKE_SUBTASK,
 }
 
 @Composable
@@ -94,6 +97,21 @@ fun SelectionPickers(
                     },
                 )
             }
+        }
+
+        SelectionAction.MAKE_SUBTASK -> {
+            val ids by selectionVm.selectedIds.collectAsStateWithLifecycle()
+            // Kept while the picker is open: the selection ends once the tasks have gone.
+            val attaching = remember { ids.toList() }
+            SubtaskParentPicker(
+                attaching = attaching,
+                onPick = { parentId ->
+                    confirm()
+                    selectionVm.attachTo(attaching, parentId)
+                    onDismiss()
+                },
+                onDismiss = onDismiss,
+            )
         }
 
         SelectionAction.SCHEDULE -> WhenSheet(
