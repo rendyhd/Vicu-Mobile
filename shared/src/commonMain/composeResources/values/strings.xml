@@ -2705,6 +2705,37 @@
     <string name="editor_subtask_title">Subtask title</string>
     <!-- Button under the subtasks in the task editor that shows the new subtask field. -->
     <string name="editor_add_subtask">Add subtask</string>
+    <!-- Heading of the subtasks in the task editor. %1$d is how many are done, %2$d how many there are. -->
+    <string name="editor_subtasks_heading">Subtasks · %1$d of %2$d</string>
+    <!-- Screen reader label of the button at the end of that heading that opens the sort menu. -->
+    <string name="editor_subtasks_sort">Sort subtasks</string>
+    <!-- Item in the subtasks' sort menu: puts the subtasks in alphabetical order, for everyone who sees the list. -->
+    <string name="editor_subtasks_sort_az">Sort A to Z</string>
+    <!-- Item in the subtasks' sort menu: moves the completed subtasks after the open ones, for everyone who sees the list. -->
+    <string name="editor_subtasks_done_to_end">Done to the end</string>
+    <!-- Checkable item in the subtasks' sort menu: completed subtasks are shown after the open ones, under a heading. -->
+    <string name="editor_subtasks_keep_done_end">Keep done at the end</string>
+    <!-- Checkable item in the subtasks' sort menu: completed subtasks are hidden behind a line. -->
+    <string name="editor_subtasks_hide_done">Hide done</string>
+    <!-- Heading over the completed subtasks when they are kept at the end. -->
+    <string name="editor_subtasks_done_heading">Done</string>
+    <!-- Line after the open subtasks when completed ones are hidden; tapping it shows them. %1$d is how many are hidden. -->
+    <plurals name="editor_subtasks_hidden_done">
+        <item quantity="one">%1$d done</item>
+        <item quantity="other">%1$d done</item>
+    </plurals>
+    <!-- Button on a completed subtask that the new subtask field found: makes it open again. -->
+    <string name="editor_subtask_untick">Untick</string>
+    <!-- Shown on an open subtask that the new subtask field found: it is already there. -->
+    <string name="editor_subtask_on_list">on the list</string>
+    <!-- Item in a subtask's menu (long press): moves it to the top of the list. -->
+    <string name="editor_subtask_move_top">Move to top</string>
+    <!-- Item in a subtask's menu (long press): moves it to the bottom of the list. -->
+    <string name="editor_subtask_move_bottom">Move to bottom</string>
+    <!-- Screen reader action on a subtask row that opens its menu. -->
+    <string name="editor_subtask_options">Subtask options</string>
+    <!-- Screen reader text after a subtask someone else added while the task was open. %1$s is their name. -->
+    <string name="editor_subtask_added_by">Added by %1$s</string>
     <!-- Small heading above the related tasks in the task editor. -->
     <string name="editor_relations">Relations</string>
     <!-- Screen reader label of the button that removes a relation to another task. -->

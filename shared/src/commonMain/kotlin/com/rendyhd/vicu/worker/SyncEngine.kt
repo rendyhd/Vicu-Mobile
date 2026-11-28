@@ -27,6 +27,7 @@ import com.rendyhd.vicu.data.remote.BaseUrlHolder
 import com.rendyhd.vicu.data.repository.ListPositioner
 import com.rendyhd.vicu.data.repository.ProLedgerRepository
 import com.rendyhd.vicu.data.repository.RoutineCarrierWriter
+import com.rendyhd.vicu.data.repository.SubtaskPlacer
 import com.rendyhd.vicu.data.repository.TaskSendCheck
 import com.rendyhd.vicu.data.repository.TaskWriteGate
 import com.rendyhd.vicu.util.AppMessages
@@ -120,6 +121,8 @@ class SyncEngine(
     private val proLedger: ProLedgerRepository? = null,
     /** Says once that notes changed on two devices were merged. */
     private val messages: AppMessages? = null,
+    /** Moves a subtask created offline to the end of its parent's list once it is linked (section 19.1). */
+    private val subtaskPlacer: SubtaskPlacer? = null,
 ) {
     private val missing = MissingResourceCheck(api)
     private val carrierWriter = RoutineCarrierWriter(api, json)
@@ -848,6 +851,7 @@ class SyncEngine(
                 // 409: the pair is already linked (an earlier attempt got this far).
                 if (e.httpStatus != 409) throw e
             }
+            subtaskPlacer?.placeAtEndInBackground(parentId, childId)
         }
     }
 

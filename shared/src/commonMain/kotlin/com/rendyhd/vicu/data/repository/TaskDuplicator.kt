@@ -38,6 +38,23 @@ class TaskDuplicator(
     }
 
     /**
+     * Duplicate in a subtask's menu (section 19.4): the copy is made as section 15 copies a task,
+     * but as a subtask of [parentId], the same parent. Placing it after the original is the
+     * caller's (it needs the copy's server id).
+     */
+    suspend fun duplicateAsSubtask(task: Task, parentId: Long): NetworkResult<Duplicated> {
+        val shared = collaboration.state.first().access(task.projectId).shared
+        val copy = when (val created = tasks.createSubtask(parentId, copyOf(task))) {
+            is NetworkResult.Success -> created.data
+            is NetworkResult.Error -> return created
+            is NetworkResult.Loading -> return NetworkResult.Error("Could not duplicate the task")
+        }
+        val made = mutableListOf(copy.id)
+        val complete = followUp(task, copy, shared, visited = mutableSetOf(task.id, parentId), made = made)
+        return NetworkResult.Success(Duplicated(copy, complete, made))
+    }
+
+    /**
      * Undo of Duplicate: deletes every task the copies made, subtasks before their parents, so the
      * originals' subtasks are never touched. Works offline like any delete (a delete of a queued
      * create drops the create). Returns the first refusal, or success.

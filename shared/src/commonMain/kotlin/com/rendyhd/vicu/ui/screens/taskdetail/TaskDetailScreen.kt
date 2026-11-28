@@ -329,6 +329,15 @@ import com.rendyhd.vicu.util.ReminderFormat
 import com.rendyhd.vicu.util.parseHexColor
 import com.rendyhd.vicu.util.parser.getPrefixes
 import sh.calvin.reorderable.ReorderableItem
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.rendyhd.vicu.resources.editor_subtask_added_by
+import com.rendyhd.vicu.resources.editor_subtask_options
+import com.rendyhd.vicu.util.SubtaskOrder
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.when_choices_move_by_step
@@ -391,6 +400,11 @@ fun TaskDetailScreen(
     var subtaskInput by remember { mutableStateOf("") }
     var showSubtaskInput by remember { mutableStateOf(false) }
     var subtaskFieldFocused by remember { mutableStateOf(false) }
+    // Armed by Done in the add field: the next new row brings the field back into view, once.
+    var keepAddFieldInView by remember { mutableStateOf(false) }
+    // The subtask whose menu is open (long press, 19.4).
+    var subtaskMenuFor by remember { mutableStateOf<Long?>(null) }
+    val collabUi = LocalCollab.current
     var showRelationPicker by remember { mutableStateOf(false) }
     var showParentPicker by remember { mutableStateOf(false) }
     // The property whose presets are open in place ("date", "priority", "reminder", "repeat").
@@ -398,11 +412,12 @@ fun TaskDetailScreen(
     var titleFocused by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val haptic = LocalHapticFeedback.current
-    val canMoveSubtasks = viewModel.canMoveSubtasks()
     val subtaskReorder = rememberReorderableLazyListState(listState) { from, to ->
         val fromId = (from.key as? String)?.removePrefix("subtask_")?.toLongOrNull() ?: return@rememberReorderableLazyListState
         val toId = (to.key as? String)?.removePrefix("subtask_")?.toLongOrNull() ?: return@rememberReorderableLazyListState
         viewModel.moveSubtask(fromId, toId)
+        // Moving past another row: the long press became a drag, so its menu goes.
+        subtaskMenuFor = null
     }
     var listHeightPx by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -462,10 +477,36 @@ fun TaskDetailScreen(
     }
 
     // Adding several subtasks in a row: each new row pushes the field down, so it is brought back
-    // to just above the keyboard.
+    // to just above the keyboard. Only for the row Done just added (armed there, used up here): a
+    // count that changes for another reason (a sync, the server's id for a new row, someone else's
+    // subtask) must not pull the list back to the field while the person is reading further up.
     LaunchedEffect(state.subtasks.size) {
-        if (subtaskFieldFocused) {
-            listState.keepItemInView(ADD_SUBTASK_KEY, addSubtaskItemIndex(state.subtasks.size))
+        if (keepAddFieldInView) {
+            keepAddFieldInView = false
+            if (subtaskFieldFocused) listState.keepItemInView(ADD_SUBTASK_KEY, addSubtaskItemIndex(state.subtaskMain.size))
+        }
+    }
+
+    // The person scrolls the list themselves: the add field lets go of the focus and the keyboard,
+    // or Compose would keep bringing the focused field back into view (issue 119). Only a finger on
+    // the list starts a drag interaction; the scrolls above are programmatic.
+    LaunchedEffect(listState) {
+        listState.interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start && subtaskFieldFocused) {
+                keepAddFieldInView = false
+                focusManager.clearFocus()
+                titleKeyboard?.hide()
+            }
+        }
+    }
+
+    // The open list is read again every 15 s while the editor is on screen and the app in front
+    // (19.5); coming back to the foreground starts the loop again, which reads at once.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val editorBusy by rememberUpdatedState(subtaskInput.isNotBlank() || descriptionEditorController.isEditorFocused)
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.keepSubtasksFresh { editorBusy }
         }
     }
 
@@ -647,6 +688,7 @@ fun TaskDetailScreen(
                     // The tallest it has been: the keyboard must not change where long notes fold.
                     .onSizeChanged { listHeightPx = maxOf(listHeightPx, it.height) }
                     .listScrollbar(listState)
+                    .closeMenuWhenFingerMoves(menuOpen = { subtaskMenuFor != null }, close = { subtaskMenuFor = null })
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -1141,76 +1183,135 @@ fun TaskDetailScreen(
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
-            // Subtasks: listed when there are some, or once "+ Subtasks" asked for the input
+            // Subtasks (cross-app semantics 19): listed when there are some, or once "+ Subtasks" asked for the input
             if (state.subtasks.isNotEmpty() || showSubtaskInput) {
                 item(key = "divider_subtasks") {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    Text(stringResource(Res.string.entry_subtasks), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.height(4.dp))
+                    SubtaskHeading(
+                        done = state.subtasks.count { it.done },
+                        total = state.subtasks.size,
+                        canSort = state.canMoveSubtasks,
+                        canChooseDone = state.subtasks.isNotEmpty() && task.id > 0L,
+                        doneSetting = state.subtaskDone,
+                        onSortAToZ = viewModel::sortSubtasksAToZ,
+                        onDoneToEnd = viewModel::moveDoneSubtasksToEnd,
+                        onDoneSetting = viewModel::setSubtaskDone,
+                    )
                 }
 
-                // Subtasks: press and hold a row to move it (section 19).
-                itemsIndexed(state.subtasks, key = { _, it -> "subtask_${it.id}" }, contentType = { _, _ -> "subtask" }) { index, subtask ->
-                    ReorderableItem(subtaskReorder, key = "subtask_${subtask.id}", enabled = canMoveSubtasks) { isDragging ->
+                // A row: press and hold for its menu, keep holding and move to drag it (19.4).
+                val subtaskRow: @Composable LazyItemScope.(Task) -> Unit = { subtask ->
+                    ReorderableItem(subtaskReorder, key = "subtask_${subtask.id}", enabled = state.canMoveSubtasks) { isDragging ->
                         val clickGuard = remember { DragClickGuard() }
                         val moveUpLabel = stringResource(Res.string.common_move_up)
                         val moveDownLabel = stringResource(Res.string.common_move_down)
+                        val optionsLabel = stringResource(Res.string.editor_subtask_options)
                         val elevation by animateDpAsState(if (isDragging) 4.dp else 0.dp, label = "subtaskDragElevation") // i18n-ignore: animation name
-                        Surface(
-                            modifier = Modifier.dragClickGuardPresses(clickGuard),
-                            shadowElevation = elevation,
-                            color = if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .then(
-                                        if (canMoveSubtasks) {
-                                            Modifier.longPressDraggableHandle(
-                                                onDragStarted = {
-                                                    clickGuard.dragStarted()
-                                                    viewModel.onSubtaskDragStarted()
-                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                },
-                                                onDragStopped = viewModel::onSubtaskDragStopped,
-                                            ).semantics {
-                                                customActions = buildList {
-                                                    if (index > 0) {
-                                                        add(CustomAccessibilityAction(moveUpLabel) { viewModel.moveSubtaskBy(subtask.id, -1); true })
-                                                    }
-                                                    if (index < state.subtasks.lastIndex) {
-                                                        add(CustomAccessibilityAction(moveDownLabel) { viewModel.moveSubtaskBy(subtask.id, 1); true })
-                                                    }
-                                                }
-                                            }
-                                        } else {
-                                            Modifier
-                                        },
-                                    )
-                                    .clickable(onClickLabel = stringResource(Res.string.editor_open_subtask), onClick = clickGuard.guarded { openSubtask(subtask.id) })
-                                    .padding(vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                        val openMenu = {
+                            subtaskMenuFor = subtask.id
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        }
+                        val arrival = state.subtaskArrivals[subtask.id]
+                            ?.takeIf { collabUi.access(task.projectId).shared && it.id != collabUi.state.me }
+                            ?.let { person -> person.name.trim().ifEmpty { person.username } }
+                        Box {
+                            Surface(
+                                modifier = Modifier.dragClickGuardPresses(clickGuard),
+                                shadowElevation = elevation,
+                                color = if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
                             ) {
-                                Checkbox(
-                                    checked = subtask.done,
-                                    onCheckedChange = { viewModel.requestToggleSubtaskDone(subtask) },
-                                    modifier = Modifier.semantics { contentDescription = subtask.title },
-                                )
-                                Text(
-                                    text = subtask.title,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    textDecoration = if (subtask.done) TextDecoration.LineThrough else null,
-                                    color = if (subtask.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 2,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .then(
+                                            if (state.canMoveSubtasks) {
+                                                Modifier
+                                                    .longPressDraggableHandle(
+                                                        onDragStarted = {
+                                                            clickGuard.dragStarted()
+                                                            viewModel.onSubtaskDragStarted(subtask.id)
+                                                            openMenu()
+                                                        },
+                                                        onDragStopped = viewModel::onSubtaskDragStopped,
+                                                    )
+                                                    .clickable(onClickLabel = stringResource(Res.string.editor_open_subtask), onClick = clickGuard.guarded { openSubtask(subtask.id) })
+                                            } else {
+                                                Modifier.combinedClickable(
+                                                    onClickLabel = stringResource(Res.string.editor_open_subtask),
+                                                    onLongClickLabel = optionsLabel,
+                                                    onLongClick = openMenu,
+                                                    onClick = { openSubtask(subtask.id) },
+                                                )
+                                            },
+                                        )
+                                        .semantics {
+                                            customActions = buildList {
+                                                if (viewModel.canMoveSubtask(subtask.id, -1)) {
+                                                    add(CustomAccessibilityAction(moveUpLabel) { viewModel.moveSubtaskBy(subtask.id, -1); true })
+                                                }
+                                                if (viewModel.canMoveSubtask(subtask.id, 1)) {
+                                                    add(CustomAccessibilityAction(moveDownLabel) { viewModel.moveSubtaskBy(subtask.id, 1); true })
+                                                }
+                                                add(CustomAccessibilityAction(optionsLabel) { subtaskMenuFor = subtask.id; true })
+                                            }
+                                        }
+                                        .padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Checkbox(
+                                        checked = subtask.done,
+                                        onCheckedChange = { viewModel.requestToggleSubtaskDone(subtask) },
+                                        modifier = Modifier.semantics { contentDescription = subtask.title },
+                                    )
+                                    Text(
+                                        text = subtask.title,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        textDecoration = if (subtask.done) TextDecoration.LineThrough else null,
+                                        color = if (subtask.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = arrival == null),
+                                    )
+                                    // Someone else added it while the task was open (19.5): their name, until the editor is left.
+                                    if (arrival != null) {
+                                        val addedBy = stringResource(Res.string.editor_subtask_added_by, arrival)
+                                        Text(
+                                            text = arrival,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .widthIn(max = 160.dp)
+                                                .padding(start = 8.dp, end = 8.dp)
+                                                .semantics { contentDescription = addedBy },
+                                        )
+                                    }
+                                }
                             }
+                            SubtaskRowMenu(
+                                expanded = subtaskMenuFor == subtask.id,
+                                onDismiss = { if (subtaskMenuFor == subtask.id) subtaskMenuFor = null },
+                                actions = SubtaskMenuActions(
+                                    moveToTop = { viewModel.moveSubtaskToTop(subtask.id) }
+                                        .takeIf { viewModel.canMoveSubtask(subtask.id, TaskDetailViewModel.MOVE_TO_TOP) },
+                                    moveToBottom = { viewModel.moveSubtaskToBottom(subtask.id) }
+                                        .takeIf { viewModel.canMoveSubtask(subtask.id, TaskDetailViewModel.MOVE_TO_BOTTOM) },
+                                    duplicate = { viewModel.duplicateSubtask(subtask) }
+                                        .takeIf { state.canChangeSubtasks && subtask.id > 0L },
+                                    open = { openSubtask(subtask.id) },
+                                    removeFromParent = { viewModel.removeSubtaskFromParent(subtask) }
+                                        .takeIf { state.canChangeSubtasks && viewModel.canAttachSubtask && subtask.id > 0L },
+                                    delete = { viewModel.requestDeleteSubtask(subtask) }.takeIf { state.canChangeSubtasks },
+                                ),
+                            )
                         }
                     }
                 }
 
-                // Add subtask
+                items(state.subtaskMain, key = { "subtask_${it.id}" }, contentType = { "subtask" }) { subtaskRow(this, it) }
+
+                // Add subtask; while it has text it also finds subtasks (19.3)
                 item(key = ADD_SUBTASK_KEY) {
                     if (showSubtaskInput) {
                         OutlinedTextField(
@@ -1220,7 +1321,10 @@ fun TaskDetailScreen(
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .onFocusChanged { subtaskFieldFocused = it.isFocused },
+                                .onFocusChanged {
+                                    subtaskFieldFocused = it.isFocused
+                                    if (!it.isFocused) keepAddFieldInView = false
+                                },
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Sentences,
                                 imeAction = ImeAction.Done,
@@ -1230,6 +1334,8 @@ fun TaskDetailScreen(
                                     if (subtaskInput.isNotBlank()) {
                                         viewModel.createSubtask(subtaskInput.trim())
                                         subtaskInput = ""
+                                        // The new row pushes the field down: it is brought back once, for this row only.
+                                        keepAddFieldInView = true
                                     }
                                 },
                             ),
@@ -1248,6 +1354,34 @@ fun TaskDetailScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(stringResource(Res.string.editor_add_subtask))
                         }
+                    }
+                }
+                if (showSubtaskInput) {
+                    val byId = state.subtasks.associateBy { it.id }
+                    val matches = SubtaskOrder.findSubtasks(
+                        state.subtasks.map { SubtaskOrder.FindItem(it.id, it.title, it.done) },
+                        subtaskInput,
+                    ).mapNotNull(byId::get)
+                    items(matches, key = { "subtask_match_${it.id}" }, contentType = { "subtask_match" }) { match ->
+                        SubtaskMatchRow(match) {
+                            viewModel.requestToggleSubtaskDone(match)
+                            subtaskInput = ""
+                        }
+                    }
+                }
+
+                // Done subtasks after the open ones (19.2): under a heading, or behind a line.
+                if (state.subtaskRest.isNotEmpty()) {
+                    val hidden = state.subtaskDone == SubtaskOrder.SubtaskDoneSetting.HIDE && !state.showHiddenDone
+                    if (hidden) {
+                        item(key = "subtask_hidden_done") {
+                            SubtaskHiddenDoneLine(state.subtaskRest.size, viewModel::showHiddenDoneSubtasks)
+                        }
+                    } else {
+                        if (state.subtaskDone == SubtaskOrder.SubtaskDoneSetting.END) {
+                            item(key = "subtask_done_heading") { SubtaskDoneHeading() }
+                        }
+                        items(state.subtaskRest, key = { "subtask_${it.id}" }, contentType = { "subtask" }) { subtaskRow(this, it) }
                     }
                 }
             }
@@ -1516,6 +1650,14 @@ fun TaskDetailScreen(
             dismissButton = {
                 TextButton(onClick = viewModel::dismissCompletion) { Text(stringResource(Res.string.common_cancel)) }
             },
+        )
+    }
+
+    state.pendingSubtaskDelete?.let { subtask ->
+        DeleteTaskDialog(
+            descendantCount = subtask.descendantsDepthFirst().size,
+            onDelete = { deleteSubtasks -> viewModel.confirmDeleteSubtask(deleteSubtasks) },
+            onDismiss = viewModel::dismissDeleteSubtask,
         )
     }
 
