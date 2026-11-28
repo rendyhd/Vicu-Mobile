@@ -84,6 +84,21 @@ class TranslationsTest {
         assertTrue("values/strings.xml:\n" + problems.joinToString("\n"), problems.isEmpty())
     }
 
+    /**
+     * Compose resources read only `\n`, `\t`, `\uXXXX` and `\\` as escapes: an Android-style `\'`
+     * or `\"` shows its backslash on screen ("Can\'t reach the server").
+     */
+    @Test
+    fun `no catalog escapes quotes`() {
+        val problems = (listOf("values") + translations.keys).flatMap { folder ->
+            File(resources, "$folder/strings.xml").readLines().mapIndexedNotNull { index, line ->
+                val text = line.replace(Regex("<!--.*?-->"), "")
+                if ("\\'" in text || "\\\"" in text) "$folder/strings.xml:${index + 1}: write ' and \" without a backslash" else null
+            }
+        }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
     @Test
     fun `every translation fits the source`() {
         val problems = mutableListOf<String>()

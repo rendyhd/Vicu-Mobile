@@ -667,7 +667,7 @@
     <!-- Settings, General, Drawer: the Pro view of people. -->
     <string name="settings_drawer_people">People</string>
     <!-- Settings, Input, Gestures: the text under the Swipes header. -->
-    <string name="settings_gestures_swipe_intro">Choose what swiping a task does. A swipe needs a drag of half the row\'s width.</string>
+    <string name="settings_gestures_swipe_intro">Choose what swiping a task does. A swipe needs a drag of half the row's width.</string>
     <!-- Settings, Input, Gestures: what dragging does, for the Long Press and Drag row. TalkBack is Android's screen reader; Move up and Move down are the names of actions on the rows. -->
     <string name="settings_gestures_drag_text">Reorder tasks in the Inbox and in projects ordered by hand, and the projects, lists and labels in the menu. With TalkBack, use the Move up and Move down actions of the row instead.</string>
     <!-- Settings, Input, Gestures: the tip at the end. -->
@@ -826,8 +826,8 @@
     <string name="settings_pro_start_dates_none">With Pro, a task with a start date waits until that day. None of your open tasks has one yet.</string>
     <!-- Settings, General, Pro: the note when open tasks already have a start date; %1$d is how many. -->
     <plurals name="settings_pro_start_dates_some">
-        <item quantity="one">With Pro, a task with a start date waits until that day. %1$d open task has one already, set in Vikunja\'s web app or another device.</item>
-        <item quantity="other">With Pro, a task with a start date waits until that day. %1$d open tasks have one already, set in Vikunja\'s web app or another device.</item>
+        <item quantity="one">With Pro, a task with a start date waits until that day. %1$d open task has one already, set in Vikunja's web app or another device.</item>
+        <item quantity="other">With Pro, a task with a start date waits until that day. %1$d open tasks have one already, set in Vikunja's web app or another device.</item>
     </plurals>
     <!-- Settings, General, Pro: the button that lists the tasks with a start date. -->
     <string name="settings_pro_show_them">Show them</string>
@@ -867,7 +867,7 @@
     <!-- Settings, Projects, Custom Lists, import of saved filters: the row under the custom lists, and the title of the review sheet. -->
     <string name="settings_import_row">Import saved filters and views</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: under the title of the review sheet. -->
-    <string name="settings_import_sheet_intro">Each becomes a custom list in Vicu. Changes you make to these lists won\'t change anything on your server.</string>
+    <string name="settings_import_sheet_intro">Each becomes a custom list in Vicu. Changes you make to these lists won't change anything on your server.</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: a heading in the review sheet. -->
     <string name="settings_import_saved_filters">Saved filters</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: a heading in the review sheet. -->
@@ -881,13 +881,13 @@
     <!-- Settings, Projects, Custom Lists, import of saved filters: the button of the review sheet; %1$d is how many are ticked. -->
     <string name="settings_import_button_count">Import %1$d</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: an error in the review sheet. -->
-    <string name="settings_import_views_error">Vicu couldn\'t read the project views.</string>
+    <string name="settings_import_views_error">Vicu couldn't read the project views.</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: an error in the review sheet. -->
-    <string name="settings_import_filters_error">Vicu couldn\'t read the saved filters. Check the connection and try again.</string>
+    <string name="settings_import_filters_error">Vicu couldn't read the saved filters. Check the connection and try again.</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: the title of the question about a list that was imported before; %1$s is the list's name. -->
-    <string name="settings_import_update_title">Update \"%1$s\"?</string>
+    <string name="settings_import_update_title">Update "%1$s"?</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: a note in that question. -->
-    <string name="settings_import_kept">Kept either way: the icon, its place, widgets and the list\'s other conditions.</string>
+    <string name="settings_import_kept">Kept either way: the icon, its place, widgets and the list's other conditions.</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: a checkbox in that question; %1$d is how many questions are left. -->
     <plurals name="settings_import_same_for_others">
         <item quantity="one">Same for the other one</item>
@@ -920,7 +920,7 @@
     <!-- Settings, Projects, Custom Lists, import of saved filters: the name of a part of a list. -->
     <string name="settings_import_part_sort">Sort</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
-    <string name="settings_import_status_cannot">Can\'t import: Vicu can\'t read this yet</string>
+    <string name="settings_import_status_cannot">Can't import: Vicu can't read this yet</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
     <string name="settings_import_status_same">Same as your list</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
@@ -928,7 +928,7 @@
     <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
     <string name="settings_import_status_both">Changed in Vikunja and in Vicu</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
-    <string name="settings_import_status_vicu">Your list differs from Vikunja\'s</string>
+    <string name="settings_import_status_vicu">Your list differs from Vikunja's</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
     <string name="settings_import_status_differs">Differs from Vikunja</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: what importing a saved filter will do, under its name.  -->
@@ -946,27 +946,27 @@
     <!-- A part of a saved filter that Vicu leaves out, used in "Leaves out ...". -->
     <string name="settings_import_reason_kanban">the kanban column</string>
     <!-- A part of a saved filter that Vicu leaves out, used in "Leaves out ...". -->
-    <string name="settings_import_reason_other">a condition Vicu can\'t check</string>
+    <string name="settings_import_reason_other">a condition Vicu can't check</string>
     <!-- A part of a saved filter that Vicu leaves out, used in "Leaves out ...". -->
     <string name="settings_import_reason_manual">the manual order</string>
     <!-- A part of a saved filter that Vicu leaves out, used in "Leaves out ...". -->
     <string name="settings_import_reason_sort">a sort order</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before. %1$s is the filter's name. -->
-    <string name="settings_import_q_filter_vikunja">The saved filter \"%1$s\" changed in Vikunja since you imported it.</string>
+    <string name="settings_import_q_filter_vikunja">The saved filter "%1$s" changed in Vikunja since you imported it.</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before.  -->
-    <string name="settings_import_q_filter_both">The saved filter \"%1$s\" changed in Vikunja, and the list changed in Vicu.</string>
+    <string name="settings_import_q_filter_both">The saved filter "%1$s" changed in Vikunja, and the list changed in Vicu.</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before.  -->
-    <string name="settings_import_q_filter_vicu">Your list differs from the saved filter \"%1$s\". Overwrite puts Vikunja\'s version back.</string>
+    <string name="settings_import_q_filter_vicu">Your list differs from the saved filter "%1$s". Overwrite puts Vikunja's version back.</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before.  -->
-    <string name="settings_import_q_filter_unknown">Your list differs from the saved filter \"%1$s\". Vicu can\'t tell which side changed.</string>
+    <string name="settings_import_q_filter_unknown">Your list differs from the saved filter "%1$s". Vicu can't tell which side changed.</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before. %1$s is the view's name. -->
-    <string name="settings_import_q_view_vikunja">The project view \"%1$s\" changed in Vikunja since you imported it.</string>
+    <string name="settings_import_q_view_vikunja">The project view "%1$s" changed in Vikunja since you imported it.</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before.  -->
-    <string name="settings_import_q_view_both">The project view \"%1$s\" changed in Vikunja, and the list changed in Vicu.</string>
+    <string name="settings_import_q_view_both">The project view "%1$s" changed in Vikunja, and the list changed in Vicu.</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before.  -->
-    <string name="settings_import_q_view_vicu">Your list differs from the project view \"%1$s\". Overwrite puts Vikunja\'s version back.</string>
+    <string name="settings_import_q_view_vicu">Your list differs from the project view "%1$s". Overwrite puts Vikunja's version back.</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: the words in the question about a list imported before.  -->
-    <string name="settings_import_q_view_unknown">Your list differs from the project view \"%1$s\". Vicu can\'t tell which side changed.</string>
+    <string name="settings_import_q_view_unknown">Your list differs from the project view "%1$s". Vicu can't tell which side changed.</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: who changed a part of a list, in the chip of the question.  -->
     <string name="settings_import_change_vikunja">Changed in Vikunja</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: who changed a part of a list, in the chip of the question.  -->
@@ -1014,7 +1014,7 @@
     <!-- Settings, General, Appearance: a switch. -->
     <string name="settings_appearance_device_colors">Use device colours</string>
     <!-- Settings, General, Appearance: under that switch. -->
-    <string name="settings_appearance_device_colors_description">Follow your wallpaper\'s Material You palette instead of the Vicu colours (Android 12 and later)</string>
+    <string name="settings_appearance_device_colors_description">Follow your wallpaper's Material You palette instead of the Vicu colours (Android 12 and later)</string>
     <!-- Settings, General, Appearance: a label. -->
     <string name="settings_appearance_task_rows">Task rows</string>
     <!-- Settings, General, Appearance: under that label. -->
@@ -1130,11 +1130,11 @@
     <!-- Settings, dialogs: the title of the question about deleting a label. -->
     <string name="settings_dialog_delete_label">Delete Label</string>
     <!-- Settings, dialogs: the question about deleting a label; %1$s is the label's name. -->
-    <string name="settings_dialog_delete_label_message">Delete \"%1$s\"? It will be removed from all tasks.</string>
+    <string name="settings_dialog_delete_label_message">Delete "%1$s"? It will be removed from all tasks.</string>
     <!-- Settings, dialogs: the title of the question about deleting a custom list. -->
     <string name="settings_dialog_delete_list">Delete List</string>
     <!-- Settings, dialogs: the question about deleting a custom list; %1$s is the list's name. -->
-    <string name="settings_dialog_delete_list_message">Delete \"%1$s\"?</string>
+    <string name="settings_dialog_delete_list_message">Delete "%1$s"?</string>
     <!-- Settings, dialogs: the button that makes a new category. -->
     <string name="settings_dialog_create">Create</string>
     <!-- Settings, dialogs: the title of the choice of how tasks are ordered. -->
@@ -1148,7 +1148,7 @@
     <!-- Settings, dialogs: what a screen reader says for the tick on the chosen project. -->
     <string name="settings_dialog_selected">Selected</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen: the Play button next to the completion sound. -->
-    <string name="settings_msg_sound_cannot_play">This sound can\'t be played. Pick another file.</string>
+    <string name="settings_msg_sound_cannot_play">This sound can't be played. Pick another file.</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen: signing out is refused while changes have not reached the server; %1$d is how many. -->
     <plurals name="settings_msg_unsynced_would_be_lost">
         <item quantity="one">%1$d unsynced change would be lost. Discard it to sign out.</item>
@@ -1189,11 +1189,11 @@
     <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
     <string name="settings_msg_tile_already">Quick Add tile is already added</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
-    <string name="settings_msg_tile_not_added">Quick Add tile wasn\'t added</string>
+    <string name="settings_msg_tile_not_added">Quick Add tile wasn't added</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
-    <string name="settings_msg_tile_failed">Couldn\'t add the Quick Add tile</string>
+    <string name="settings_msg_tile_failed">Couldn't add the Quick Add tile</string>
     <!-- Settings, Notifications (iOS): how to add the quick add control, under Add task control. -->
-    <string name="settings_quick_add_hint_ios">Add a task from Control Center, the Lock Screen or the Action Button: open Control Center, tap +, then Add a Control, and search for Vicu. You can also ask Siri to \"Add a task in Vicu\".</string>
+    <string name="settings_quick_add_hint_ios">Add a task from Control Center, the Lock Screen or the Action Button: open Control Center, tap +, then Add a Control, and search for Vicu. You can also ask Siri to "Add a task in Vicu".</string>
     <!-- Settings, Notifications (Android): under Count on app icon. -->
     <string name="settings_app_icon_note_android">Shows as a silent notification. Some launchers show a dot instead of a number.</string>
     <!-- Settings, Notifications: the default reminder: no reminder. -->
@@ -1307,7 +1307,7 @@
     <!-- Settings, General: Widget: a switch. -->
     <string name="settings_widget_smart_add">Smart add button</string>
     <!-- Settings, General: Widget: under that switch. -->
-    <string name="settings_widget_smart_add_description">Add tasks to the widget\'s project or list target</string>
+    <string name="settings_widget_smart_add_description">Add tasks to the widget's project or list target</string>
     <!-- Settings, General: Widget: a switch. -->
     <string name="settings_widget_context_nav">Context navigation</string>
     <!-- Settings, General: Widget: under that switch. -->
@@ -1442,7 +1442,7 @@
     <!-- Settings, Projects: Review: a switch. -->
     <string name="settings_review_exclude_inbox">Exclude Inbox from review</string>
     <!-- Settings, Projects: Review: under that switch. -->
-    <string name="settings_review_exclude_inbox_description">Don\'t track the inbox project</string>
+    <string name="settings_review_exclude_inbox_description">Don't track the inbox project</string>
     <!-- Settings, Projects: Review: a row; the projects follow under it. -->
     <string name="settings_review_excluded">Excluded from review</string>
     <!-- Settings, Projects: Review: under that row when several projects are excluded; %1$d is how many. -->
@@ -1534,7 +1534,7 @@
     <!-- Settings, Assistant: the result of Test connection: what a screen reader says for the cross. -->
     <string name="settings_assistant_result_fails">Does not work</string>
     <!-- Settings, Assistant: shown when the provider returns an empty list of models. -->
-    <string name="settings_assistant_models_none">The provider lists no models. Type the model\'s name.</string>
+    <string name="settings_assistant_models_none">The provider lists no models. Type the model's name.</string>
     <!-- Settings, Assistant: a message. -->
     <string name="settings_assistant_choose_model_first">Choose a model first</string>
     <!-- Settings, Assistant: a message when a feature is switched on without a model. -->
@@ -1558,7 +1558,7 @@
     <!-- Settings, Assistant: Features: a switch. -->
     <string name="settings_assistant_dictation">Smart dictation</string>
     <!-- Settings, Assistant: Features: under that switch. Break into steps and Make tasks are names of menu entries. -->
-    <string name="settings_assistant_dictation_description">Hold +, slide up to the sparkle and keep talking: your tasks appear as cards while you talk, with dates, projects and labels, for you to check before adding. Holding + and letting go still adds one task at once. Also Break into steps in a task\'s menu, and Make tasks when you share text to Vicu.</string>
+    <string name="settings_assistant_dictation_description">Hold +, slide up to the sparkle and keep talking: your tasks appear as cards while you talk, with dates, projects and labels, for you to check before adding. Holding + and letting go still adds one task at once. Also Break into steps in a task's menu, and Make tasks when you share text to Vicu.</string>
     <!-- Settings, Assistant: Features: a switch. -->
     <string name="settings_assistant_brain_dump">Brain dump</string>
     <!-- Settings, Assistant: Features: under that switch. -->
@@ -1580,9 +1580,9 @@
     <!-- Settings, Assistant: Hearing: the section title. -->
     <string name="settings_assistant_hearing">Hearing</string>
     <!-- Settings, Assistant: Hearing: under the title. -->
-    <string name="settings_assistant_hearing_local">Turns your voice into text on this phone, before anything goes to the model; audio never leaves the device. Download a speech model for better accuracy with your project and label names; without one, the system\'s speech recognition is used.</string>
+    <string name="settings_assistant_hearing_local">Turns your voice into text on this phone, before anything goes to the model; audio never leaves the device. Download a speech model for better accuracy with your project and label names; without one, the system's speech recognition is used.</string>
     <!-- Settings, Assistant: Hearing: under the title when this device cannot do local speech. -->
-    <string name="settings_assistant_hearing_system">Local speech is not available on this device; the system\'s speech recognition is used.</string>
+    <string name="settings_assistant_hearing_system">Local speech is not available on this device; the system's speech recognition is used.</string>
     <!-- Settings, Assistant: Hearing: a choice. -->
     <string name="settings_assistant_system_speech">System speech recognition</string>
     <!-- Settings, Assistant: Hearing: under that choice. -->
@@ -1614,7 +1614,7 @@
     <!-- Settings, Assistant: What is sent: the section title. -->
     <string name="settings_assistant_privacy_title">What is sent</string>
     <!-- Settings, Assistant: What is sent: the text under the title. -->
-    <string name="settings_assistant_privacy">Dictation sends the text of what you said and the names of your projects, labels and places. Ask and Talk send your messages and the tasks the model looks up. Audio stays on this phone unless you choose your provider for speech. Hidden tasks, comments, attachments, your Vikunja token and your server address are never sent. The key is kept in this device\'s secure storage and never syncs.</string>
+    <string name="settings_assistant_privacy">Dictation sends the text of what you said and the names of your projects, labels and places. Ask and Talk send your messages and the tasks the model looks up. Audio stays on this phone unless you choose your provider for speech. Hidden tasks, comments, attachments, your Vikunja token and your server address are never sent. The key is kept in this device's secure storage and never syncs.</string>
     <!-- Settings, Assistant: What is sent: a button. -->
     <string name="settings_assistant_delete_data">Delete assistant data</string>
     <!-- Settings, Assistant: What is sent: the title of its question. -->
@@ -1632,9 +1632,9 @@
     <!-- Settings, Assistant: the question before the assistant is used for the first time:  -->
     <string name="settings_assistant_consent_ask">Ask and Talk: your messages, counts and names of your projects, labels and lists, and the tasks the model looks up, including names of the people they are shared with.</string>
     <!-- Settings, Assistant: the question before the assistant is used for the first time:  -->
-    <string name="settings_assistant_consent_never">Never: your Vikunja password or token, your server\'s address, comments, attachments, or where your places are.</string>
+    <string name="settings_assistant_consent_never">Never: your Vikunja password or token, your server's address, comments, attachments, or where your places are.</string>
     <!-- Settings, Assistant: the question before the assistant is used for the first time:  -->
-    <string name="settings_assistant_consent_terms">Your provider\'s terms decide what happens to it there, and you pay them for what you use.</string>
+    <string name="settings_assistant_consent_terms">Your provider's terms decide what happens to it there, and you pay them for what you use.</string>
     <!-- Settings, Assistant: the question before the assistant is used for the first time: the button. -->
     <string name="settings_assistant_consent_agree">Agree</string>
     <!-- Settings, Assistant: the address of a provider you typed: the field when a second address is added. -->
@@ -1710,11 +1710,11 @@
     <!-- Plan, gear and the calendars sheet: the name of the phone calendars section. -->
     <string name="plan_calendars_title">Calendars</string>
     <!-- Plan, gear: the Calendars row, under its name. -->
-    <string name="plan_calendars_subtitle">Show the phone\'s calendars on Plan, read only</string>
+    <string name="plan_calendars_subtitle">Show the phone's calendars on Plan, read only</string>
     <!-- Plan, calendars sheet: what Vicu does with the phone's calendars. -->
     <string name="plan_calendars_intro">Vicu reads the calendars this phone already syncs and shows their events on Plan, where they count as busy time. It never changes them, and nothing about them leaves this phone.</string>
     <!-- Plan, calendars sheet: shown after the person refused calendar access. -->
-    <string name="plan_calendars_access_off">Calendar access is off. Your own events still work; to show the phone\'s calendars, allow it in the system settings.</string>
+    <string name="plan_calendars_access_off">Calendar access is off. Your own events still work; to show the phone's calendars, allow it in the system settings.</string>
     <!-- Plan, calendars sheet: shown before calendar access is given. -->
     <string name="plan_calendars_access_ask">Allow calendar access to choose which calendars Plan shows.</string>
     <!-- Plan, calendars sheet: button that asks for calendar access. -->
@@ -1741,8 +1741,8 @@
     <string name="plan_calendar_show_on_plan">Show %1$s on Plan</string>
     <!-- Plan, calendars sheet: label above the colour choices of a calendar. -->
     <string name="plan_calendar_colour_title">Colour</string>
-    <!-- Plan, calendars sheet: what a screen reader says for the swatch that is the calendar\'s own colour. -->
-    <string name="plan_calendar_colour_own">The calendar\'s own colour</string>
+    <!-- Plan, calendars sheet: what a screen reader says for the swatch that is the calendar's own colour. -->
+    <string name="plan_calendar_colour_own">The calendar's own colour</string>
     <!-- Plan, calendars sheet: what a screen reader says for a colour swatch; %1$d is its number in the row. -->
     <string name="plan_calendar_colour_n">Colour %1$d</string>
     <!-- Plan, calendars sheet: what a screen reader says for the swatch that is picked. -->
@@ -1960,7 +1960,7 @@
     <!-- Plan my day, Choose: the item that clears the project picked. -->
     <string name="plan_day_none">None</string>
     <!-- Plan my day, Arrange: choice that lays the draft out in the assistant's order. -->
-    <string name="plan_day_assistant_order">Assistant\'s order</string>
+    <string name="plan_day_assistant_order">Assistant's order</string>
     <!-- Plan my day, Arrange: choice that lays the draft out in the first free slots. -->
     <string name="plan_day_first_free">First free slots</string>
     <!-- Plan my day, Arrange: explanation above the timeline; %1$d is how many blocks the draft has. -->
@@ -2109,7 +2109,7 @@
     <!-- Shown in the label picker when the search matches no label. -->
     <string name="picker_labels_no_match">No label matches</string>
     <!-- Row in the label picker that creates a label with the searched name. %1$s is the name. -->
-    <string name="picker_labels_create_named">Create \"%1$s\"</string>
+    <string name="picker_labels_create_named">Create "%1$s"</string>
     <!-- Heading of the new label section and the button that opens it, in the label picker. -->
     <string name="picker_labels_new">New label</string>
     <!-- Placeholder of the name field of a new label. -->
@@ -2627,9 +2627,9 @@
     <!-- The subtask count on a task row and in the editor. %1$d is how many subtasks are done, %2$d how many there are. -->
     <string name="task_row_progress">%1$d of %2$d</string>
     <!-- Screen reader label of the link icon on a task row that opens an Obsidian note. %1$s is the note name. -->
-    <string name="task_link_open_obsidian">Open \"%1$s\" in Obsidian</string>
+    <string name="task_link_open_obsidian">Open "%1$s" in Obsidian</string>
     <!-- Screen reader label of the link icon on a task row that opens a web page. %1$s is the page name. -->
-    <string name="task_link_open">Open \"%1$s\"</string>
+    <string name="task_link_open">Open "%1$s"</string>
     <!-- Priority name for level 5, the highest Vikunja has. -->
     <string name="picker_priority_do_now">Do now</string>
     <!-- Screen reader state of an editor row whose choices are open. -->
@@ -2676,7 +2676,7 @@
     <!-- Chip in the editor's Repeat row that opens the full repeat picker. -->
     <string name="editor_repeat_custom">Custom…</string>
     <!-- Chip in the editor's Repeat row that makes the task stop repeating. -->
-    <string name="editor_repeat_none">Don\'t repeat</string>
+    <string name="editor_repeat_none">Don't repeat</string>
     <!-- Value of the Attachments row in the task editor. %1$d is how many files. -->
     <plurals name="editor_files_count">
         <item quantity="one">%1$d file</item>
@@ -2718,7 +2718,7 @@
     <!-- Title of the question before an attached file is deleted. -->
     <string name="editor_delete_attachment_title">Delete attachment?</string>
     <!-- Text of that question. %1$s is the file name. -->
-    <string name="editor_delete_attachment_body">\"%1$s\" will be removed from this task. This cannot be undone.</string>
+    <string name="editor_delete_attachment_body">"%1$s" will be removed from this task. This cannot be undone.</string>
     <!-- Text of the question before a task with open subtasks is completed in the editor. %1$d is how many subtasks are open. -->
     <plurals name="editor_complete_confirm_body">
         <item quantity="one">This will also complete %1$d unfinished subtask.</item>
@@ -2779,11 +2779,11 @@
     <!-- Message after a task was saved as a template. -->
     <string name="editor_template_saved">Saved as a template</string>
     <!-- Message when a label typed in the title could not be created. %1$s is the label name, %2$s the reason. -->
-    <string name="editor_label_create_failed">Could not create label \"%1$s\": %2$s</string>
+    <string name="editor_label_create_failed">Could not create label "%1$s": %2$s</string>
     <!-- Message when a label typed in the title could not be added to the task. %1$s is the label name, %2$s the reason. -->
-    <string name="editor_label_add_failed">Could not add label \"%1$s\": %2$s</string>
+    <string name="editor_label_add_failed">Could not add label "%1$s": %2$s</string>
     <!-- Message when the task could not be saved. %1$s is the task title, %2$s the reason. -->
-    <string name="editor_save_failed">Could not save \"%1$s\": %2$s</string>
+    <string name="editor_save_failed">Could not save "%1$s": %2$s</string>
     <!-- Message when the title was emptied: the old title stays. -->
     <string name="editor_title_kept_blank">A task needs a title, so the previous title was kept.</string>
     <!-- Message when the title holds only quick-add words: the old title stays. -->
@@ -2812,11 +2812,11 @@
     <!-- Title of the question before a project is archived. -->
     <string name="shared_project_archive_title">Archive Project</string>
     <!-- Question before a project is archived. %1$s is the project name. -->
-    <string name="shared_project_archive_message">Archive \"%1$s\"? Its tasks will be kept, but the project will disappear from normal views. You can restore it from Settings.</string>
+    <string name="shared_project_archive_message">Archive "%1$s"? Its tasks will be kept, but the project will disappear from normal views. You can restore it from Settings.</string>
     <!-- Title of the question before a project is deleted. -->
     <string name="shared_project_delete_title">Delete Project</string>
     <!-- Question before a project is deleted. %1$s is the project name. -->
-    <string name="shared_project_delete_message">Delete \"%1$s\"? All tasks in this project will be deleted.</string>
+    <string name="shared_project_delete_message">Delete "%1$s"? All tasks in this project will be deleted.</string>
     <!-- Review cadence dialog: label of the field. -->
     <string name="shared_cadence_label">Cadence in days</string>
     <!-- Review cadence dialog: shown while the number is not valid. -->
@@ -2923,7 +2923,7 @@
     <!-- List editor: label of the rule field, also read out by a screen reader. -->
     <string name="custom_list_rule">Rule</string>
     <!-- List editor: help under the rule field. -->
-    <string name="custom_list_rule_help">Tasks must also match this. It is written as in Vikunja\'s saved filters.</string>
+    <string name="custom_list_rule_help">Tasks must also match this. It is written as in Vikunja's saved filters.</string>
     <!-- List editor: switch under the rule field. -->
     <string name="custom_list_rule_nulls">Include tasks without a value</string>
     <!-- List editor: label. -->
@@ -2954,9 +2954,9 @@
     <!-- List editor: switch. -->
     <string name="custom_list_include_today">Include today from all projects</string>
     <!-- List editor: note on a list imported from a project view. -->
-    <string name="custom_list_imported_view">Imported from a Vikunja project view. Changes here stay in Vicu and won\'t update the view on your server.</string>
+    <string name="custom_list_imported_view">Imported from a Vikunja project view. Changes here stay in Vicu and won't update the view on your server.</string>
     <!-- List editor: note on a list imported from a saved filter. -->
-    <string name="custom_list_imported_filter">Imported from a Vikunja saved filter. Changes here stay in Vicu and won\'t update the saved filter on your server.</string>
+    <string name="custom_list_imported_filter">Imported from a Vikunja saved filter. Changes here stay in Vicu and won't update the saved filter on your server.</string>
     <!-- Title of the dialog that edits a project. -->
     <string name="shared_project_edit_title">Edit Project</string>
     <!-- Title of the dialog that makes a project. -->
@@ -3012,7 +3012,7 @@
     <!-- Banner at the top while the phone has no network. -->
     <string name="shared_sync_offline">Offline</string>
     <!-- Banner at the top while the phone has a network but the server does not answer. -->
-    <string name="shared_sync_unreachable">Can\'t reach the server</string>
+    <string name="shared_sync_unreachable">Can't reach the server</string>
     <!-- Banner at the top while offline with changes waiting. %1$d is how many. -->
     <plurals name="shared_sync_offline_pending">
         <item quantity="one">Offline — %1$d change pending</item>
@@ -3020,8 +3020,8 @@
     </plurals>
     <!-- Banner at the top while the server does not answer, with changes waiting. %1$d is how many. -->
     <plurals name="shared_sync_unreachable_pending">
-        <item quantity="one">Can\'t reach the server — %1$d change pending</item>
-        <item quantity="other">Can\'t reach the server — %1$d changes pending</item>
+        <item quantity="one">Can't reach the server — %1$d change pending</item>
+        <item quantity="other">Can't reach the server — %1$d changes pending</item>
     </plurals>
     <!-- Banner at the top: changes the server refused. %1$d is how many. -->
     <plurals name="shared_sync_failed">
@@ -3169,7 +3169,7 @@
     <!-- Voice card: while the speech is turned into text. -->
     <string name="fab_turning_into_text">Turning your words into text…</string>
     <!-- Voice card: nothing was understood. -->
-    <string name="fab_not_caught">Didn\'t catch that</string>
+    <string name="fab_not_caught">Didn't catch that</string>
     <!-- Voice card, hold to talk: shown while the finger is in the cancel zone. -->
     <string name="fab_let_go_cancel">Let go to cancel</string>
     <!-- Voice card, hold to talk: instruction while holding. -->
@@ -3264,7 +3264,7 @@
     <!-- Category name dialog: shown when the name is empty. -->
     <string name="category_name_error">Enter a name</string>
     <!-- Title of the dialog that picks the category of a project. %1$s is the project name. -->
-    <string name="category_move_dialog_title">Move \"%1$s\" to</string>
+    <string name="category_move_dialog_title">Move "%1$s" to</string>
     <!-- Project screen, options menu. -->
     <string name="project_menu_edit">Edit project</string>
     <!-- Project screen, options menu. -->
@@ -3472,9 +3472,9 @@
     <!-- Custom list screen: title of the note on a list that was imported from Vikunja. -->
     <string name="custom_list_imported_title">Imported from your server</string>
     <!-- Custom list screen: note on a list imported from a project view. %1$s is the view name. -->
-    <string name="custom_list_imported_view_note">This list is a copy of the project view \"%1$s\". Changes you make here stay in Vicu and won\'t update it on your server.</string>
+    <string name="custom_list_imported_view_note">This list is a copy of the project view "%1$s". Changes you make here stay in Vicu and won't update it on your server.</string>
     <!-- Custom list screen: note on a list imported from a saved filter. %1$s is the filter name. -->
-    <string name="custom_list_imported_filter_note">This list is a copy of the saved filter \"%1$s\". Changes you make here stay in Vicu and won\'t update it on your server.</string>
+    <string name="custom_list_imported_filter_note">This list is a copy of the saved filter "%1$s". Changes you make here stay in Vicu and won't update it on your server.</string>
     <!-- Custom list screen: button that closes the note about an imported list. -->
     <string name="custom_list_got_it">Got it</string>
     <!-- Top bar title of the custom list screen while the list is not loaded. -->
@@ -3490,7 +3490,7 @@
     <!-- Title of the question before a custom list is deleted. -->
     <string name="custom_list_delete_title">Delete List</string>
     <!-- Question before a custom list is deleted. %1$s is its name. -->
-    <string name="custom_list_delete_message">Delete \"%1$s\"?</string>
+    <string name="custom_list_delete_message">Delete "%1$s"?</string>
     <!-- Search filter, Date: no date filter. -->
     <string name="search_date_any">Any</string>
     <!-- Search filter, Date. -->
@@ -3559,11 +3559,11 @@
         <item quantity="other">Could not reopen %1$d of %2$d tasks</item>
     </plurals>
     <!-- Quick add: message when an image is added while a template is edited. -->
-    <string name="taskentry_template_no_images">A template can\'t hold images</string>
+    <string name="taskentry_template_no_images">A template can't hold images</string>
     <!-- Quick add: message after a task was made from a template, but not everything was added. -->
     <string name="taskentry_template_partial">Made the task, but some labels or subtasks could not be added</string>
     <!-- Quick add: message after a template was removed, with Undo. %1$s is its name. -->
-    <string name="taskentry_template_removed">Removed \"%1$s\"</string>
+    <string name="taskentry_template_removed">Removed "%1$s"</string>
     <!-- Quick add: message when an edited template does not fit. -->
     <string name="taskentry_template_too_long">This template is too long to save</string>
     <!-- Label of the + button on the lists; also its name for a screen reader. -->
@@ -3726,7 +3726,7 @@
     <!-- Accessibility action on a person's mark that opens the verdicts. -->
     <string name="pro_verdict_give">Give a verdict</string>
     <!-- Accessibility label of a person's mark on a promise of theirs. %1$s is their name. -->
-    <string name="pro_promise_of">%1$s\'s promise</string>
+    <string name="pro_promise_of">%1$s's promise</string>
     <!-- Accessibility label of the label menu button. -->
     <string name="pro_label_options">Label options</string>
     <!-- Label menu item: take a label off hold. -->
@@ -3758,7 +3758,7 @@
     <!-- Field label for a promise of theirs: what they said. -->
     <string name="pro_words_theirs">In their words</string>
     <!-- Field label in quick add: how you will see the promise is done. -->
-    <string name="pro_capture_done_when">We\'ll see it\'s done when</string>
+    <string name="pro_capture_done_when">We'll see it's done when</string>
     <!-- Question on the verdict sheet for a task that is already done. %1$s is the person. -->
     <string name="pro_verdict_done_ask">Delivered by %1$s, or did you do it?</string>
     <!-- Verdict button: the person delivered. %1$s is the person. -->
@@ -3808,7 +3808,7 @@
     <!-- Title of the promise sheet. -->
     <string name="pro_promise_title">Promise</string>
     <!-- Button that turns a Confirm with task into a promise. %1$s is the person. -->
-    <string name="pro_promise_make_theirs">Make it %1$s\'s promise</string>
+    <string name="pro_promise_make_theirs">Make it %1$s's promise</string>
     <!-- Choice chip: someone promised you. -->
     <string name="pro_promise_they_promised">They promised me</string>
     <!-- Choice chip: you promised someone. -->
@@ -3830,7 +3830,7 @@
     <!-- Project type: unrelated single actions. -->
     <string name="pro_type_single">Single actions</string>
     <!-- Note in the project type dialog for a sequential project that is not ordered by hand. -->
-    <string name="pro_type_sequential_note">A sequential project makes its first task available, in the project\'s order.</string>
+    <string name="pro_type_sequential_note">A sequential project makes its first task available, in the project's order.</string>
     <!-- Button that switches the project's task order to Manual. -->
     <string name="pro_type_manual">Order tasks by hand (Manual)</string>
     <!-- Title of the project status dialog. -->
@@ -3903,7 +3903,7 @@
 
     <!-- Review screen -->
     <!-- Snackbar after a project was marked reviewed. %1$s is the project name. -->
-    <string name="review_marked_reviewed">Marked \"%1$s\" reviewed</string>
+    <string name="review_marked_reviewed">Marked "%1$s" reviewed</string>
     <!-- Button that starts the guided project review. -->
     <string name="review_start">Start review</string>
     <!-- Button that starts the weekly review. -->
@@ -3913,7 +3913,7 @@
     <!-- Tab of every tracked project. %1$d is how many. -->
     <string name="review_tab_all">All tracked (%1$d)</string>
     <!-- Empty state of the Due tab. -->
-    <string name="review_caught_up">You\'re caught up.</string>
+    <string name="review_caught_up">You're caught up.</string>
     <!-- Empty state of the All tracked tab. -->
     <string name="review_no_tracked">No tracked projects.</string>
     <!-- Accessibility label of a project row's collapse icon. -->
@@ -4168,7 +4168,7 @@
     <!-- Who skipped a time, when it was you. -->
     <string name="routines_skipped_by_you">Skipped by you</string>
     <!-- Added to the archive question of a project that holds shared routines. -->
-    <string name="routines_archive_project_note">Shared routines in it can\'t be ticked off until it is restored.</string>
+    <string name="routines_archive_project_note">Shared routines in it can't be ticked off until it is restored.</string>
     <!-- Added to the delete question of a project that holds one shared routine. %1$s is its name in quotes. -->
     <string name="routines_delete_project_note_one">It also holds the shared routine %1$s. Deleting the project deletes the routine and its history for everyone.</string>
     <!-- Added to the delete question of a project that holds several shared routines. %1$s are the first names in quotes, %2$s the last. -->
@@ -4236,7 +4236,7 @@
     <!-- Button that goes on from a step. -->
     <string name="setup_continue">Continue</string>
     <!-- The sign-up line under the server step. %1$s is the link text, which opens the registration page. -->
-    <string name="setup_sign_up_line">Don\'t have an account? %1$s</string>
+    <string name="setup_sign_up_line">Don't have an account? %1$s</string>
     <!-- The link text inside the sign-up line. -->
     <string name="setup_sign_up_link">Sign up</string>
     <!-- Heading of the sign-in steps. -->
@@ -4266,7 +4266,7 @@
     <!-- Heading of the browser sign-in step. -->
     <string name="setup_browser_title">Sign in with your browser</string>
     <!-- Explanation after the web view met a passkey prompt. %1$s is the provider name. -->
-    <string name="setup_browser_passkey_prompted">%1$s asked for a passkey. Passkeys can\'t be used in the in-app sign-in, so sign in through your browser instead.</string>
+    <string name="setup_browser_passkey_prompted">%1$s asked for a passkey. Passkeys can't be used in the in-app sign-in, so sign in through your browser instead.</string>
     <!-- Advice on Android about the browser sign-in. -->
     <string name="setup_browser_android_note">Browser sign-in is meant for passkeys; without one, the in-app sign-in is the safer choice.</string>
     <!-- Explains the redirect address. %1$s is the provider name. -->
@@ -4349,7 +4349,7 @@
     <!-- Summary after Undo all. -->
     <string name="guided_everything_back">Everything is back as it was</string>
     <!-- Title of the question before deleting a task. %1$s is the task title. -->
-    <string name="guided_delete_title">Delete \"%1$s\"?</string>
+    <string name="guided_delete_title">Delete "%1$s"?</string>
     <!-- Body of that question. -->
     <string name="guided_delete_text">Deleting cannot be undone.</string>
     <!-- Label of the title field on a card. -->
@@ -4385,11 +4385,11 @@
     <!-- Button that puts back everything a session changed. -->
     <string name="guided_undo_all">Undo all</string>
     <!-- Message: a card change was not saved. %1$s is the task title. -->
-    <string name="guided_could_not_change">Could not change \"%1$s\"</string>
+    <string name="guided_could_not_change">Could not change "%1$s"</string>
     <!-- Message: a task could not be completed. %1$s is the task title. -->
-    <string name="guided_could_not_complete">Could not complete \"%1$s\"</string>
+    <string name="guided_could_not_complete">Could not complete "%1$s"</string>
     <!-- Message: a task could not be deleted. %1$s is the task title. -->
-    <string name="guided_could_not_delete">Could not delete \"%1$s\"</string>
+    <string name="guided_could_not_delete">Could not delete "%1$s"</string>
     <!-- Message: the model gave no suggestions. %1$s is the reason. -->
     <string name="guided_no_suggestions">No suggestions: %1$s</string>
     <!-- Message: the model gave no suggestions and said nothing. -->
@@ -4440,9 +4440,9 @@
     <!-- Note on an untouched task that was deleted. -->
     <string name="guided_note_deleted">Deleted</string>
     <!-- Message after adding a next step. %1$s is the task, %2$s the project. -->
-    <string name="guided_added_task">Added \"%1$s\" to %2$s</string>
+    <string name="guided_added_task">Added "%1$s" to %2$s</string>
     <!-- Message: a next step could not be added. %1$s is the title. -->
-    <string name="guided_could_not_add">Could not add \"%1$s\"</string>
+    <string name="guided_could_not_add">Could not add "%1$s"</string>
     <!-- Review summary: projects marked reviewed. %1$d is how many. -->
     <string name="guided_summary_reviewed">%1$d reviewed</string>
     <!-- Review summary: projects archived. %1$d is how many. -->
@@ -4512,7 +4512,7 @@
     <!-- Snackbar after the microphone was allowed for the first time. -->
     <string name="voice_mic_allowed">Microphone allowed. Hold + and say the task.</string>
     <!-- Snackbar when nothing was heard while holding the +. -->
-    <string name="voice_nothing_heard">Didn\'t catch that. Hold + and say the task.</string>
+    <string name="voice_nothing_heard">Didn't catch that. Hold + and say the task.</string>
     <!-- Snackbar when the microphone is not allowed; it has a Settings action. -->
     <string name="voice_mic_denied">Vicu needs the microphone to hear a task. Allow it in Settings.</string>
     <!-- Snackbar when speech recognition has no connection. -->
@@ -4548,7 +4548,7 @@
         <item quantity="other">Imported %1$d lists</item>
     </plurals>
 
-    <!-- Pro: snackbar after a verdict on a promise, with Undo. %1$s is the task\'s title. -->
+    <!-- Pro: snackbar after a verdict on a promise, with Undo. %1$s is the task's title. -->
     <string name="pro_verdict_toast_delivered">Delivered: %1$s</string>
     <string name="pro_verdict_toast_late">Late: %1$s</string>
     <string name="pro_verdict_toast_not_yet">Not yet: %1$s</string>
@@ -4556,7 +4556,7 @@
     <string name="pro_verdict_toast_dropped">Dropped: %1$s</string>
     <string name="pro_verdict_toast_i_did_it">I did it: %1$s</string>
 
-    <!-- Ask (the assistant\'s chat). -->
+    <!-- Ask (the assistant's chat). -->
     <!-- Title of the Ask sheet and screen. -->
     <string name="ask_title">Ask</string>
     <!-- Title of the Ask sheet and screen while the microphone is the way to talk. -->
@@ -4580,7 +4580,7 @@
     <!-- Hint at the top of the Ask sheet when it was not opened from a list. -->
     <string name="ask_sheet_prompt">Ask about your tasks, or tap the microphone and talk</string>
     <!-- Empty conversation: what to say with the microphone, and what to type. -->
-    <string name="ask_hello_talk">Just talk, for example: “What\'s on today?”</string>
+    <string name="ask_hello_talk">Just talk, for example: “What's on today?”</string>
     <string name="ask_hello_ask">Ask about your tasks, for example “What is overdue?” or “Move everything for the trip to Friday”.</string>
     <!-- Shown while the assistant works and has said nothing about it yet. -->
     <string name="ask_thinking">Thinking</string>
@@ -4593,7 +4593,7 @@
     </plurals>
     <!-- Body of that question. %1$d is the number above which the question is asked. -->
     <string name="ask_confirm_big_body">This card changes more than %1$d tasks at once. You can undo it right after.</string>
-    <!-- Accessibility labels of the check on a task the assistant named. %1$s is the task\'s title. -->
+    <!-- Accessibility labels of the check on a task the assistant named. %1$s is the task's title. -->
     <string name="ask_task_open_again">Open %1$s again</string>
     <string name="ask_task_complete">Complete %1$s</string>
     <!-- Line after a proposal was answered. %1$s is the summary of what the proposal was. -->
@@ -4672,7 +4672,7 @@
     <!-- Question before a brain dump is thrown away. -->
     <string name="dictation_discard_title">Discard this brain dump?</string>
     <string name="dictation_discard_body">What you said and the plan made from it are gone.</string>
-    <!-- Name of the brain dump mode: the sheet\'s title and its switch. -->
+    <!-- Name of the brain dump mode: the sheet's title and its switch. -->
     <string name="dictation_brain_dump">Brain dump</string>
     <!-- Titles of the sheet in each phase. -->
     <string name="dictation_title_listening">Say your tasks</string>
@@ -4765,7 +4765,7 @@
     <string name="comments_empty">No comments yet.</string>
     <!-- Question before a comment is deleted. -->
     <string name="comments_delete_title">Delete comment?</string>
-    <string name="comments_delete_body_files">This cannot be undone. Its files stay in the task\'s attachments.</string>
+    <string name="comments_delete_body_files">This cannot be undone. Its files stay in the task's attachments.</string>
     <string name="comments_delete_body">This cannot be undone.</string>
     <!-- Who wrote a comment when it is you, and when it is not known. -->
     <string name="comments_author_you">You</string>
@@ -4789,7 +4789,7 @@
     <string name="comments_file_file">File</string>
     <!-- Line under a file whose attachment was removed from the task. -->
     <string name="comments_no_longer_available">No longer available</string>
-    <!-- Accessibility labels on a file in a comment. %1$s is the file\'s name. -->
+    <!-- Accessibility labels on a file in a comment. %1$s is the file's name. -->
     <string name="comments_open_file">Open %1$s</string>
     <string name="comments_save_file">Save %1$s</string>
     <string name="comments_share_file">Share %1$s</string>
@@ -4800,8 +4800,8 @@
     <string name="comments_paste_image">Paste image</string>
     <!-- Snackbars. %1$s is a file name, %2$s the reason. -->
     <string name="comments_task_not_synced">This task has not reached the server yet. You can attach files once it has.</string>
-    <string name="comments_attach_failed">Could not attach \"%1$s\": %2$s</string>
-    <string name="comments_remove_failed">Could not remove \"%1$s\": %2$s</string>
+    <string name="comments_attach_failed">Could not attach "%1$s": %2$s</string>
+    <string name="comments_remove_failed">Could not remove "%1$s": %2$s</string>
     <string name="comments_notifications_failed">Could not change notifications for the task: %1$s</string>
 
     <!-- ===== Refused writes and errors the app words itself ===== -->
@@ -4811,7 +4811,7 @@
     <string name="refused_reopen_task">Could not reopen the task: %1$s</string>
     <string name="refused_move_due_date">Could not move the due date: %1$s</string>
     <string name="refused_restore_due_date">Could not put the due date back: %1$s</string>
-    <string name="refused_add_person_label">Could not add the person\'s label: %1$s</string>
+    <string name="refused_add_person_label">Could not add the person's label: %1$s</string>
     <string name="refused_rename_task">Could not rename the task: %1$s</string>
     <string name="refused_add_waiting_on">Could not add the task to wait on: %1$s</string>
     <string name="refused_remove_waiting_on">Could not remove the task to wait on: %1$s</string>
@@ -4840,13 +4840,13 @@
     <string name="refused_schedule_task">Could not schedule the task: %1$s</string>
     <string name="refused_mark_urgent">Could not mark the task urgent: %1$s</string>
     <!-- An error: the phone has no connection to the Vikunja server. -->
-    <string name="network_unreachable">Can\'t reach the server</string>
+    <string name="network_unreachable">Can't reach the server</string>
     <!-- An error after the user dragged a task or a project to a new place in a list. -->
     <string name="network_order_not_saved">Could not save the new order</string>
     <!-- An error after a drag: the list's order on the server could not be read first. -->
     <string name="network_drop_not_read">Could not read the order of this list, so the task stayed where it was</string>
     <!-- An error after a drag while the server cannot be reached. -->
-    <string name="network_drop_offline">Can\'t reach the server, so the task stayed where it was</string>
+    <string name="network_drop_offline">Can't reach the server, so the task stayed where it was</string>
     <!-- An error: a task made offline was removed before it reached the server, so it cannot be changed. -->
     <string name="network_task_gone_here">This task is no longer on this device</string>
     <!-- An error: a change was refused because the task was deleted on another device. -->
@@ -4866,17 +4866,17 @@
     <string name="project_restored">Project restored</string>
     <string name="project_deleted">Project deleted</string>
     <!-- %1$s is the project's name. -->
-    <string name="project_included_in_review">Included \"%1$s\" in review</string>
+    <string name="project_included_in_review">Included "%1$s" in review</string>
     <!-- %1$s is the project's name, %2$s a person's name. -->
-    <string name="project_shared_with">Shared \"%1$s\" with %2$s</string>
+    <string name="project_shared_with">Shared "%1$s" with %2$s</string>
     <!-- Beside Undo, after taking a person's access to a project away; %1$s is their name. -->
     <string name="project_no_longer_has_access">%1$s no longer has access.</string>
     <!-- %1$s is the project's name, %2$s the category's. -->
-    <string name="project_moved_to_category">Moved \"%1$s\" to %2$s</string>
+    <string name="project_moved_to_category">Moved "%1$s" to %2$s</string>
     <!-- %1$s is the project's name, %2$s the category it left. -->
-    <string name="project_moved_out_of_category">Moved \"%1$s\" out of %2$s</string>
+    <string name="project_moved_out_of_category">Moved "%1$s" out of %2$s</string>
     <!-- Beside Undo; %1$s is the category's name. -->
-    <string name="project_deleted_category">Deleted category \"%1$s\"</string>
+    <string name="project_deleted_category">Deleted category "%1$s"</string>
     <!-- An error: the project categories could not be read on this device. -->
     <string name="project_categories_unavailable">Categories are not available</string>
     <!-- An error: sharing a project is not possible in this build of the app. -->
@@ -4890,7 +4890,7 @@
     <!-- The project screen, when the project it was opened for no longer exists. -->
     <string name="project_screen_not_found">Project not found</string>
     <!-- An error when an attachment could not be fetched to open, save or share it; %1$s is the file's name, %2$s the reason. -->
-    <string name="attachment_download_failed">Could not download \"%1$s\": %2$s</string>
+    <string name="attachment_download_failed">Could not download "%1$s": %2$s</string>
     <!-- An error when a custom list could not be deleted. -->
     <string name="custom_list_delete_failed">Failed to delete list</string>
     <!-- An error in the new-task sheet when the task could not be saved. -->
@@ -4979,9 +4979,9 @@
     <string name="sync_settings_offline">Settings sync is offline</string>
     <string name="sync_settings_failed">Settings sync failed</string>
     <!-- Under the rule field of the list editor: the rule names a label that does not exist; %1$s is the name. -->
-    <string name="custom_list_rule_no_label">There is no label named \"%1$s\".</string>
+    <string name="custom_list_rule_no_label">There is no label named "%1$s".</string>
     <!-- Under the rule field of the list editor: the rule names a project that does not exist; %1$s is the name. -->
-    <string name="custom_list_rule_no_project">There is no project named \"%1$s\".</string>
+    <string name="custom_list_rule_no_project">There is no project named "%1$s".</string>
 
     <!-- ===== Collaboration ===== -->
     <!-- A task row's comment count (and its screen reader label). -->
