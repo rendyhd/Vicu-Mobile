@@ -12,7 +12,7 @@ import com.rendyhd.vicu.data.local.RoutinePrefsStore
 import com.rendyhd.vicu.data.repository.PlannerPreferences
 import com.rendyhd.vicu.data.repository.TaskOrderPreferences
 import com.rendyhd.vicu.data.sync.ScreenRefresher
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.domain.model.CollabState
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.RoutineDay
@@ -97,6 +97,16 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import com.rendyhd.vicu.resources.refused_add_block
+import com.rendyhd.vicu.resources.refused_change_length
+import com.rendyhd.vicu.resources.refused_complete_task
+import com.rendyhd.vicu.resources.refused_move_block
+import com.rendyhd.vicu.resources.refused_place_task
+import com.rendyhd.vicu.resources.refused_remove_time
+import com.rendyhd.vicu.resources.refused_reopen_task
+import com.rendyhd.vicu.resources.refused_undo_move
+import com.rendyhd.vicu.resources.refused_undo_new_task
+import org.jetbrains.compose.resources.StringResource
 
 /** A project of the drawer's list with how far down the tree it sits. */
 data class PlanProjectRow(val project: Project, val depth: Int)
@@ -448,7 +458,7 @@ class PlanViewModel(
             appMessages.post(it)
             return
         }
-        write(task.id, "place the task", announceDue = true) { current ->
+        write(task.id, Res.string.refused_place_task, announceDue = true) { current ->
             val length = TimeBlocks.blockOf(current, state.zone)?.minutes ?: state.defaultLength
             TimeBlocks.placeBlock(current.dueDate, TimeBlocks.atClock(day, minute, state.zone), length, state.zone)
         }
@@ -478,7 +488,7 @@ class PlanViewModel(
     /** A block to [startMinute] on its own day, the same length. */
     fun move(task: Task, startMinute: Int) {
         val zone = uiState.value.zone
-        write(task.id, "move the block") { current ->
+        write(task.id, Res.string.refused_move_block) { current ->
             val block = TimeBlocks.blockOf(current, zone) ?: return@write null
             TimeBlocks.placeBlock(current.dueDate, TimeBlocks.atClock(block.day, startMinute, zone), block.minutes, zone)
         }
@@ -494,7 +504,7 @@ class PlanViewModel(
             appMessages.post(PAST_DAY)
             return
         }
-        write(task.id, "move the block", announceDue = true) { current ->
+        write(task.id, Res.string.refused_move_block, announceDue = true) { current ->
             val block = TimeBlocks.blockOf(current, state.zone) ?: return@write null
             TimeBlocks.placeBlock(current.dueDate, TimeBlocks.atClock(day, startMinute, state.zone), block.minutes, state.zone)
         }
@@ -519,7 +529,7 @@ class PlanViewModel(
             val block = TimeBlocks.blockOf(current, state.zone) ?: return@launch
             if (block.day == day) return@launch
             val result = taskRepository.update(TimeBlocks.moveToDay(current.dueDate, block, day, state.zone).applyTo(current))
-            if (appMessages.postIfRefused(result, "move the block")) return@launch
+            if (appMessages.postIfRefused(result, Res.string.refused_move_block)) return@launch
             showDay(day)
             val today = state.today ?: day
             appMessages.post(
@@ -536,13 +546,13 @@ class PlanViewModel(
             appMessages.post(PAST_DAY)
             return
         }
-        write(task.id, "remove the time") { current -> TimeBlocks.planForDay(current.reminders, day, state.zone) }
+        write(task.id, Res.string.refused_remove_time) { current -> TimeBlocks.planForDay(current.reminders, day, state.zone) }
     }
 
     /** The block's end to [endMinute] of its day. */
     fun resize(task: Task, endMinute: Int) {
         val zone = uiState.value.zone
-        write(task.id, "change the length") { current ->
+        write(task.id, Res.string.refused_change_length) { current ->
             val block = TimeBlocks.blockOf(current, zone) ?: return@write null
             TimeBlocks.resizeEnd(block, TimeBlocks.atClock(block.day, endMinute, zone), zone)
         }
@@ -551,7 +561,7 @@ class PlanViewModel(
     /** An exact length. */
     fun setLength(task: Task, minutes: Int) {
         val zone = uiState.value.zone
-        write(task.id, "change the length") { current ->
+        write(task.id, Res.string.refused_change_length) { current ->
             val block = TimeBlocks.blockOf(current, zone) ?: return@write null
             TimeBlocks.resizeEnd(block, block.start + minutes.minutes, zone)
         }
@@ -560,7 +570,7 @@ class PlanViewModel(
     /** Earlier or later by [step] minutes, inside its day. */
     fun nudge(task: Task, step: Int) {
         val zone = uiState.value.zone
-        write(task.id, "move the block") { current ->
+        write(task.id, Res.string.refused_move_block) { current ->
             val block = TimeBlocks.blockOf(current, zone) ?: return@write null
             val start = (TimeBlocks.minutesOfDay(block.start, zone) + step)
                 .coerceIn(0, PlannerTimeline.DAY_MINUTES - block.minutes)
@@ -570,13 +580,13 @@ class PlanViewModel(
 
     /** Both dates go, and the reminders that followed them. The due date stays. */
     fun removeTime(task: Task) {
-        write(task.id, "remove the time") { current -> TimeBlocks.removeTime(current.reminders) }
+        write(task.id, Res.string.refused_remove_time) { current -> TimeBlocks.removeTime(current.reminders) }
     }
 
     /** A task with only a due time gets a block from that time (the marker's sheet). */
     fun addBlockAtDueTime(task: Task) {
         val state = uiState.value
-        write(task.id, "add the block") { current ->
+        write(task.id, Res.string.refused_add_block) { current ->
             val due: Instant = com.rendyhd.vicu.util.DateUtils.parseIsoDate(current.dueDate) ?: return@write null
             val day = DueDates.localDateOf(due, state.zone)
             if (state.today != null && !PlannerTimeline.canPlaceOn(day, state.today)) return@write null
@@ -589,7 +599,7 @@ class PlanViewModel(
      * Writes [change] on the task as it is stored. With [announceDue], a block that moved the due date
      * to another day says so, with Undo: the due rule (16.2) is the one change nobody dragged.
      */
-    private fun write(taskId: Long, doing: String, announceDue: Boolean = false, change: (Task) -> BlockChanges?) {
+    private fun write(taskId: Long, doing: StringResource, announceDue: Boolean = false, change: (Task) -> BlockChanges?) {
         viewModelScope.launch {
             // On the task as it is stored now, so a row composed earlier cannot write old values.
             val current = taskRepository.getById(taskId).first() ?: return@launch
@@ -628,7 +638,7 @@ class PlanViewModel(
                 dueDate = before.dueDate.ifEmpty { TimeBlocks.CLEARED },
                 reminders = before.reminders,
             )
-            appMessages.postIfRefused(taskRepository.update(back.applyTo(current)), "undo the move")
+            appMessages.postIfRefused(taskRepository.update(back.applyTo(current)), Res.string.refused_undo_move)
         }
     }
 
@@ -674,7 +684,7 @@ class PlanViewModel(
                     UiText.Res(Res.string.plan_msg_added_inbox),
                     UiText.Res(Res.string.common_undo),
                     openTaskId = made.data.id,
-                ) { viewModelScope.launch { appMessages.postIfRefused(taskRepository.delete(made.data.id), "undo the new task") } }
+                ) { viewModelScope.launch { appMessages.postIfRefused(taskRepository.delete(made.data.id), Res.string.refused_undo_new_task) } }
                 is NetworkResult.Error -> appMessages.post(made.message)
                 is NetworkResult.Loading -> Unit
             }
@@ -790,14 +800,14 @@ class PlanViewModel(
                     completions.undoing(task.id)
                     val result = taskRepository.setDone(task.id, false)
                     completions.release(task.id)
-                    appMessages.postIfRefused(result, "reopen the task")
+                    appMessages.postIfRefused(result, Res.string.refused_reopen_task)
                 }
-                task.done -> appMessages.postIfRefused(taskRepository.setDone(task.id, false), "reopen the task")
+                task.done -> appMessages.postIfRefused(taskRepository.setDone(task.id, false), Res.string.refused_reopen_task)
                 else -> {
                     completions.hold(task)
                     val result = taskRepository.toggleDone(task)
                     if (result is NetworkResult.Error) completions.release(task.id)
-                    appMessages.postIfRefused(result, "complete the task")
+                    appMessages.postIfRefused(result, Res.string.refused_complete_task)
                 }
             }
         }
@@ -811,9 +821,9 @@ class PlanViewModel(
         }
         viewModelScope.launch {
             if (task.done) {
-                appMessages.postIfRefused(taskRepository.setDone(task.id, false), "reopen the task")
+                appMessages.postIfRefused(taskRepository.setDone(task.id, false), Res.string.refused_reopen_task)
             } else {
-                appMessages.postIfRefused(taskRepository.toggleDone(task), "complete the task")
+                appMessages.postIfRefused(taskRepository.toggleDone(task), Res.string.refused_complete_task)
             }
         }
     }
@@ -838,7 +848,7 @@ class PlanViewModel(
                 val day = selectedDay.first()
                 val result = refresher.refresh(manual = true)
                 taskRepository.refreshPlanDay(day)
-                result.refreshErrorToShow(manual = true)?.let { appMessages.post(it) }
+                result.refreshErrorShown(manual = true)?.let { appMessages.post(it) }
             } finally {
                 _refreshing.value = false
             }

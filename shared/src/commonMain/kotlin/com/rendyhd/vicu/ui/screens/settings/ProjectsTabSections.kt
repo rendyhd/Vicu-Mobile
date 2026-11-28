@@ -69,6 +69,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.ui.components.shared.taskOrderLabel
 
 // The sections of the Projects tab other than the project tree itself (ProjectsTab).
 
@@ -149,7 +150,7 @@ internal fun LazyListScope.displaySection(
     item(key = "task_order") {
         SettingsValueRow(
             label = stringResource(Res.string.settings_display_task_order),
-            value = state.taskOrders.global.label,
+            value = taskOrderLabel(state.taskOrders.global),
             onClick = { openDialog(SettingsDialog.TaskOrderPicker) },
         )
     }
@@ -381,9 +382,9 @@ internal fun LazyListScope.customListsSection(
                 CustomListSyncStatus.Idle -> ""
                 CustomListSyncStatus.Syncing -> stringResource(Res.string.settings_lists_syncing)
                 CustomListSyncStatus.Pending -> stringResource(Res.string.settings_lists_pending)
-                is CustomListSyncStatus.Offline -> status.message
-                is CustomListSyncStatus.Error -> status.message
-                is CustomListSyncStatus.UpdateRequired -> status.message
+                is CustomListSyncStatus.Offline -> status.message.text()
+                is CustomListSyncStatus.Error -> status.message.text()
+                is CustomListSyncStatus.UpdateRequired -> status.message.text()
             }
             val canRetry = status is CustomListSyncStatus.Pending ||
                 status is CustomListSyncStatus.Offline ||

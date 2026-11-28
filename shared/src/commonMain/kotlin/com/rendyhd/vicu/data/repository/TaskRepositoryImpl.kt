@@ -62,6 +62,15 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlin.time.Instant
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.network_drop_not_read
+import com.rendyhd.vicu.resources.network_drop_offline
+import com.rendyhd.vicu.resources.network_order_not_saved
+import com.rendyhd.vicu.resources.network_subtasks_not_moved
+import com.rendyhd.vicu.resources.network_task_deleted_elsewhere
+import com.rendyhd.vicu.resources.network_task_gone_here
+import com.rendyhd.vicu.resources.network_unreachable
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TaskRepositoryImpl(
@@ -100,6 +109,17 @@ class TaskRepositoryImpl(
         private const val ORDER_NOT_SAVED = "Could not save the new order"
         private const val DROP_NOT_READ = "Could not read the order of this list, so the task stayed where it was"
         private const val DROP_OFFLINE = "Can't reach the server, so the task stayed where it was"
+
+        /** The new order was refused; the same in the catalog. */
+        private fun orderNotSaved() = NetworkResult.Error(ORDER_NOT_SAVED, text = UiText.Res(Res.string.network_order_not_saved))
+
+        /** The task stays where it was; the same in the catalog. */
+        private fun taskGoneHere() = NetworkResult.Error(TASK_GONE_HERE, text = UiText.Res(Res.string.network_task_gone_here))
+
+        private fun deletedElsewhere() =
+            NetworkResult.Error(TASK_DELETED_ELSEWHERE, text = UiText.Res(Res.string.network_task_deleted_elsewhere))
+
+        private const val TASK_GONE_HERE = "This task is no longer on this device"
 
         /** Completed tasks fetched per Logbook page. */
         const val LOGBOOK_PAGE_SIZE = 50
@@ -222,17 +242,20 @@ class TaskRepositoryImpl(
         } catch (e: Exception) {
             Logger.w(TAG, "Could not read the order of list $projectId for a drop: ${e.message}")
             val failure = refreshFailure(e, DROP_NOT_READ)
-            return@withLock failure.copy(message = if (failure.offline) DROP_OFFLINE else DROP_NOT_READ)
+            return@withLock failure.copy(
+                message = if (failure.offline) DROP_OFFLINE else DROP_NOT_READ,
+                text = UiText.Res(if (failure.offline) Res.string.network_drop_offline else Res.string.network_drop_not_read),
+            )
         }
         val read = if (listed == null) displayed else withListedPositions(displayed, listed)
-        val plan = planDrop(read, taskId, order) ?: return@withLock NetworkResult.Error(ORDER_NOT_SAVED)
+        val plan = planDrop(read, taskId, order) ?: return@withLock orderNotSaved()
         val before = read.associate { it.id to it.position }
         // One transaction, so the list is drawn once: in the order the user just gave it.
         taskDao.updatePositions(before + plan.updates.associate { it.id to it.position })
         if (sendPositions(projectId, plan.updates)) return@withLock NetworkResult.Success(Unit)
         // Some of a renumbering may have arrived: what the server holds now is the order to show.
         if (refreshListPositions(projectId) is NetworkResult.Error) taskDao.updatePositions(before)
-        NetworkResult.Error(ORDER_NOT_SAVED)
+        orderNotSaved()
     }
 
     override suspend fun applyPositions(projectId: Long, updates: List<PositionUpdate>): NetworkResult<Unit> {
@@ -244,7 +267,7 @@ class TaskRepositoryImpl(
         // Refused, as in [dropInListView]: some of the moves may have arrived, so what the server
         // holds now is the order to show; when it cannot be read, the order from before comes back.
         if (refreshListPositions(projectId) is NetworkResult.Error) taskDao.updatePositions(before)
-        return NetworkResult.Error(ORDER_NOT_SAVED)
+        return orderNotSaved()
     }
 
     /** Sends [updates] one after the other, stopping at the first the server refuses; false when one was. */
@@ -608,7 +631,7 @@ class TaskRepositoryImpl(
             },
             refused = { e ->
                 if (dropIfDeleted(task.id, e)) {
-                    NetworkResult.Error(TASK_DELETED_ELSEWHERE)
+                    deletedElsewhere()
                 } else {
                     previous?.let { taskDao.upsert(it) }
                     NetworkResult.Error(e.message ?: "Failed to update task")
@@ -622,7 +645,7 @@ class TaskRepositoryImpl(
         // Gone without having been created (deleted here, or its create was discarded): writing
         // it would bring back a task nobody can sync.
         val previous = taskDao.getByIdSync(edited.id)
-            ?: return NetworkResult.Error("This task is no longer on this device")
+            ?: return taskGoneHere()
         val task = withDueRules(with(taskMapper) { previous.toDomain() }, edited)
         taskDao.upsert(optimisticEntity(previous, task))
         if (previous.projectId != task.projectId) {
@@ -729,6 +752,11 @@ class TaskRepositoryImpl(
         } else {
             NetworkResult.Error(
                 "The task was moved, but $failed of ${descendants.size} subtasks could not be: $firstError",
+                text = UiText.Plural(
+                    Res.plurals.network_subtasks_not_moved,
+                    descendants.size,
+                    listOf(failed, descendants.size, firstError.orEmpty()),
+                ),
             )
         }
     }
@@ -1050,7 +1078,7 @@ class TaskRepositoryImpl(
             queue = queue,
             refused = { e ->
                 if (dropIfDeleted(subtask.id, e)) {
-                    NetworkResult.Error(TASK_DELETED_ELSEWHERE)
+                    deletedElsewhere()
                 } else {
                     cached?.let { taskDao.upsert(it) }
                     updateParentDoneReferences(current, current.done, parentTaskId)
@@ -1323,7 +1351,7 @@ class TaskRepositoryImpl(
             val outcome = changeLocalTask(task.id) {
                 // Read again under the lock: a row the sync has just replaced must not come back.
                 val local = taskDao.getByIdSync(task.id)
-                    ?: return@changeLocalTask NetworkResult.Error("This task is no longer on this device")
+                    ?: return@changeLocalTask taskGoneHere()
                 taskDao.upsert(optimisticDoneEntity(local, toggled))
                 queueTaskAction(
                     task.id,
@@ -1383,7 +1411,7 @@ class TaskRepositoryImpl(
             queue = queue,
             refused = { e ->
                 if (dropIfDeleted(task.id, e)) {
-                    NetworkResult.Error(TASK_DELETED_ELSEWHERE)
+                    deletedElsewhere()
                 } else {
                     NetworkResult.Error(e.message ?: "Failed to toggle task")
                 }
@@ -1439,6 +1467,7 @@ class TaskRepositoryImpl(
         val offline = isNetworkFailure(e)
         return NetworkResult.Error(
             message = if (offline) "Can't reach the server" else e.message?.takeIf { it.isNotBlank() } ?: fallback,
+            text = if (offline) UiText.Res(Res.string.network_unreachable) else null,
             code = (e as? VikunjaApiException)?.httpStatus,
             offline = offline,
         )

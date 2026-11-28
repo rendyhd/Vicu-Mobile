@@ -100,6 +100,7 @@ import com.rendyhd.vicu.resources.today_routines_manage
 import com.rendyhd.vicu.resources.today_routines_show_less
 import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.i18n.load
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -413,7 +414,7 @@ fun TodayScreen(
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
+                message = msg.load(),
                 actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
@@ -442,13 +443,13 @@ private fun LazyListScope.taskGroupItems(
     groups.forEach { group ->
         // A group of one task has no header: its project goes on the row's meta line.
         val hasHeader = showsGroupHeader(group.tasks.size)
-        val projectMeta = if (hasHeader) null else ProjectMeta(group.title, group.hexColor)
+        val showsProject = !hasHeader
         if (hasHeader) {
             item(key = "${keyPrefix}_header_${group.projectId}", contentType = "header") {
                 val day = LocalClockDay.current
                 val projectId = group.projectId.takeIf { it > 0 }
                 SectionHeader(
-                    title = group.title,
+                    title = group.title.text(),
                     level = level,
                     dotColor = parseHexColor(group.hexColor),
                     count = openCount(group.tasks, state.completedTaskIds),
@@ -483,7 +484,7 @@ private fun LazyListScope.taskGroupItems(
                 selected = task.id in selectedIds,
                 onLongClick = { selectionVm.toggle(task.id) },
                 modifier = Modifier.animateItem(),
-                projectMeta = projectMeta,
+                projectMeta = if (showsProject) ProjectMeta(group.title.text(), group.hexColor) else null,
                 rowView = TodayRowView,
             )
         }

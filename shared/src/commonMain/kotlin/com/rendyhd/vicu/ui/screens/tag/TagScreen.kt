@@ -60,6 +60,8 @@ import com.rendyhd.vicu.resources.common_retry
 import com.rendyhd.vicu.resources.tag_empty
 import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.resources.tag_title_fallback
+import com.rendyhd.vicu.i18n.load
+import com.rendyhd.vicu.i18n.text
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -152,11 +154,11 @@ fun TagScreen(
                     state.groups.forEach { group ->
                         // A group of one task has no header: its project goes on the row's meta line.
                         val hasHeader = showsGroupHeader(group.tasks.size)
-                        val projectMeta = if (hasHeader) null else ProjectMeta(group.title, group.hexColor)
+                        val showsProject = !hasHeader
                         if (hasHeader) {
                             item(key = "group_${group.projectId}", contentType = "header") {
                                 SectionHeader(
-                                    title = group.title,
+                                    title = group.title.text(),
                                     dotColor = parseHexColor(group.hexColor),
                                     count = openCount(group.tasks, state.completedTaskIds),
                                 )
@@ -182,7 +184,7 @@ fun TagScreen(
                                 selected = task.id in selectedIds,
                                 onLongClick = { selectionVm.toggle(task.id) },
                                 modifier = Modifier.animateItem(),
-                                projectMeta = projectMeta,
+                                projectMeta = if (showsProject) ProjectMeta(group.title.text(), group.hexColor) else null,
                                 rowView = RowView(labelId = labelId),
                             )
                         }
@@ -205,7 +207,7 @@ fun TagScreen(
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
+                message = msg.load(),
                 actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )

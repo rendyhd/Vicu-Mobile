@@ -77,7 +77,7 @@ data class GuidedReviewUiState(
     val archivedCount: Int = 0,
     val addedCount: Int = 0,
     /** The contract's counts line of the task changes (English, pinned). */
-    val taskSummary: String = "",
+    val taskSummary: UiText? = null,
     /** Undo all put everything back: the end says so instead of the counts. */
     val undone: Boolean = false,
     val canUndo: Boolean = false,
@@ -330,7 +330,7 @@ class GuidedReviewViewModel(
                 reviewedCount = reviewedBefore.size,
                 archivedCount = archivedBefore.size,
                 addedCount = created.size,
-                taskSummary = log.counts().text,
+                taskSummary = log.counts().summary,
                 canUndo = log.all.any { e -> !e.deleted } || reviewedBefore.isNotEmpty() || archivedBefore.isNotEmpty() || created.isNotEmpty(),
             )
         }
@@ -354,7 +354,7 @@ class GuidedReviewViewModel(
             created.clear()
             reviewedBefore.clear()
             archivedBefore.clear()
-            _uiState.update { it.copy(busy = false, canUndo = false, undone = true, taskSummary = "") }
+            _uiState.update { it.copy(busy = false, canUndo = false, undone = true, taskSummary = null) }
         }
     }
 }

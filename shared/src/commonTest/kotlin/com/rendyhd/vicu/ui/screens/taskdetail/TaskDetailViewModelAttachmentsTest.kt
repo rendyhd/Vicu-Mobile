@@ -42,6 +42,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.rendyhd.vicu.resources.attachment_download_failed
 
 /** Uploading, opening, sharing and deleting attachments from the task editor. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -205,7 +206,7 @@ class TaskDetailViewModelAttachmentsTest {
         rig.viewModel.openAttachment(pdf)
         runCurrent()
 
-        assertEquals(listOf("Could not download \"plan.pdf\": offline"), rig.received)
+        assertEquals(listOf<UiText>(UiText.Res(Res.string.attachment_download_failed, "plan.pdf", UiText.Raw("offline"))), rig.contents)
         assertTrue(rig.files.openedPaths.isEmpty())
         assertEquals(emptySet<Long>(), rig.viewModel.uiState.value.downloadingAttachmentIds)
         rig.close()

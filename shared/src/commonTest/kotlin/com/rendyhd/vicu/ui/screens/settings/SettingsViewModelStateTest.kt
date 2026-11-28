@@ -45,6 +45,10 @@ import com.rendyhd.vicu.data.repository.RecordingRepositoryHooks
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.settings_msg_sound_cannot_play
 import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.project_archive_inbox_refused
+import com.rendyhd.vicu.resources.project_inbox_updated
+import com.rendyhd.vicu.resources.project_order_not_saved_because
+import com.rendyhd.vicu.resources.project_included_in_review
 
 /**
  * What the Settings screen reads: every source the view model watches reaches [SettingsUiState]
@@ -211,14 +215,14 @@ class SettingsViewModelStateTest {
         awaitUntil { r.vm.uiState.value.username == "rendy" }
 
         r.vm.setInboxProject(6)
-        awaitUntil { r.vm.uiState.value.successMessage == UiText.Raw("Inbox project updated") }
+        awaitUntil { r.vm.uiState.value.successMessage == UiText.Res(Res.string.project_inbox_updated) }
         assertEquals(6L, r.vm.uiState.value.inboxProjectId)
         assertNull(r.vm.uiState.value.error)
 
         r.vm.archiveProject(Project(6, "Work"))
-        awaitUntil { r.vm.uiState.value.error != null || r.vm.uiState.value.successMessage != UiText.Raw("Inbox project updated") }
+        awaitUntil { r.vm.uiState.value.error != null || r.vm.uiState.value.successMessage != UiText.Res(Res.string.project_inbox_updated) }
         assertEquals(
-            UiText.Raw("Select another Inbox project before archiving this project"),
+            UiText.Res(Res.string.project_archive_inbox_refused),
             r.vm.uiState.value.error,
         )
 
@@ -323,7 +327,7 @@ class SettingsViewModelStateTest {
         r.vm.reorderProject(movedId = 8, idsInNewOrder = listOf(8, 5, 6))
         awaitUntil { r.vm.uiState.value.error != null }
 
-        assertEquals(UiText.Raw("Could not save the new order: Server said no"), r.vm.uiState.value.error)
+        assertEquals(UiText.Res(Res.string.project_order_not_saved_because, UiText.Raw("Server said no")), r.vm.uiState.value.error)
         awaitUntil { r.vm.projectRows.value.map { it.project.id } == listOf(5L, 6L, 10L, 8L) }
         collector.cancel()
         r.harness.close()
@@ -355,7 +359,7 @@ class SettingsViewModelStateTest {
         r.vm.includeInReview(someday)
         awaitUntil { r.vm.uiState.value.successMessage != null }
 
-        assertEquals(UiText.Raw("Included \"Someday\" in review"), r.vm.uiState.value.successMessage)
+        assertEquals(UiText.Res(Res.string.project_included_in_review, "Someday"), r.vm.uiState.value.successMessage)
         assertEquals("Later\n\n---\n**Vicu review**: never", r.projects.updates.single().description)
         collector.cancel()
         r.harness.close()
@@ -370,7 +374,7 @@ class SettingsViewModelStateTest {
         r.vm.setInboxProject(6)
         awaitUntil { r.vm.uiState.value.inboxProjectId == 6L && r.vm.uiState.value.successMessage != null }
 
-        assertEquals(UiText.Raw("Inbox project updated"), r.vm.uiState.value.successMessage)
+        assertEquals(UiText.Res(Res.string.project_inbox_updated), r.vm.uiState.value.successMessage)
         assertEquals(6L, r.harness.authManager.getInboxProjectId())
         collector.cancel()
         r.harness.close()

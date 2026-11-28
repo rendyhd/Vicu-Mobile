@@ -26,6 +26,9 @@ import kotlinx.datetime.toInstant
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.network_unreachable
 
 /**
  * What quick add takes from Pro (docs/cross-app-semantics-v1.md sections 5.5 and 21): whether the
@@ -227,11 +230,11 @@ internal suspend fun makePersonLabel(
         when (val made = labelRepository.create(Label(id = 0L, title = title, hexColor = ""))) {
             is NetworkResult.Success -> {
                 // A label kept on the device for later (no connection) has no id to mark yet.
-                if (made.data.id <= 0) return NetworkResult.Error("Can't reach the server", offline = true)
+                if (made.data.id <= 0) return NetworkResult.Error("Can't reach the server", offline = true, text = UiText.Res(Res.string.network_unreachable))
                 Person(made.data.id, made.data.title)
             }
             is NetworkResult.Error -> return made
-            NetworkResult.Loading -> return NetworkResult.Error("Can't reach the server", offline = true)
+            NetworkResult.Loading -> return NetworkResult.Error("Can't reach the server", offline = true, text = UiText.Res(Res.string.network_unreachable))
         }
     }
     proPreferences.setPerson(person.id, true)

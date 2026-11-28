@@ -33,6 +33,14 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import com.rendyhd.vicu.resources.refused_add_person_label
+import com.rendyhd.vicu.resources.refused_add_waiting_on
+import com.rendyhd.vicu.resources.refused_complete_task
+import com.rendyhd.vicu.resources.refused_move_due_date
+import com.rendyhd.vicu.resources.refused_remove_waiting_on
+import com.rendyhd.vicu.resources.refused_rename_task
+import com.rendyhd.vicu.resources.refused_reopen_task
+import com.rendyhd.vicu.resources.refused_restore_due_date
 
 /**
  * What the Pro screens change (docs/cross-app-semantics-v1.md section 21), the desktop's
@@ -80,10 +88,10 @@ class ProActions(
             val newDueValue = (change.taskPatch?.get("due_date") as? JsonPrimitive)?.content
             val oldDue = task.dueDate
             when {
-                completes -> appMessages.postIfRefused(taskRepository.setDone(task.id, true), "complete the task")
+                completes -> appMessages.postIfRefused(taskRepository.setDone(task.id, true), Res.string.refused_complete_task)
                 newDueValue != null -> appMessages.postIfRefused(
                     taskRepository.update(current(task).copy(dueDate = newDueValue)),
-                    "move the due date",
+                    Res.string.refused_move_due_date,
                 )
             }
             appMessages.post(verdictMessage(kind, task.title), UiText.Res(Res.string.common_undo)) {
@@ -92,10 +100,10 @@ class ProActions(
                         proLedger.setRecord("promises", task.id.toString(), Promises.withVerdictUndone(now, verdictId))
                     }
                     when {
-                        completes -> appMessages.postIfRefused(taskRepository.setDone(task.id, false), "reopen the task")
+                        completes -> appMessages.postIfRefused(taskRepository.setDone(task.id, false), Res.string.refused_reopen_task)
                         newDueValue != null -> appMessages.postIfRefused(
                             taskRepository.update(current(task).copy(dueDate = oldDue.ifBlank { Constants.NULL_DATE_STRING })),
-                            "put the due date back",
+                            Res.string.refused_restore_due_date,
                         )
                     }
                 }
@@ -120,10 +128,10 @@ class ProActions(
             val person = (value?.get("person") as? JsonPrimitive)?.content?.toLongOrNull()
             // The task carries the person's label, so devices without Pro still see who it is about.
             if (person != null && task.labels.none { it.id == person }) {
-                appMessages.postIfRefused(labelRepository.addToTask(task.id, person), "add the person's label")
+                appMessages.postIfRefused(labelRepository.addToTask(task.id, person), Res.string.refused_add_person_label)
             }
             if (retitle != null && retitle.isNotBlank() && retitle != task.title) {
-                appMessages.postIfRefused(taskRepository.update(current(task).copy(title = retitle)), "rename the task")
+                appMessages.postIfRefused(taskRepository.update(current(task).copy(title = retitle)), Res.string.refused_rename_task)
             }
         }
     }
@@ -141,7 +149,7 @@ class ProActions(
             } else {
                 taskRepository.deleteRelation(task.id, RelationKind.BLOCKED, otherId)
             }
-            appMessages.postIfRefused(result, if (add) "add the task to wait on" else "remove the task to wait on")
+            appMessages.postIfRefused(result, if (add) Res.string.refused_add_waiting_on else Res.string.refused_remove_waiting_on)
         }
     }
 

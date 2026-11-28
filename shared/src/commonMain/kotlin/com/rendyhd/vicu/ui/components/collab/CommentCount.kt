@@ -31,6 +31,9 @@ import com.rendyhd.vicu.util.Collaboration
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.collab_open_comments
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.resources.collab_comment_count
+import com.rendyhd.vicu.resources.collab_comment_count_new
+import org.jetbrains.compose.resources.pluralStringResource
 
 /**
  * The comment icon with the unread dot (cross-app semantics 9.4): a [dotSize] dot in `primary` with a
@@ -79,7 +82,7 @@ fun RowCommentCount(
     modifier: Modifier = Modifier,
 ) {
     val color = if (unread) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-    val label = Collaboration.commentCountLabel(count, unread)
+    val label = commentCountText(count, unread)
     val openLabel = stringResource(Res.string.collab_open_comments)
     Row(
         modifier = modifier
@@ -107,3 +110,11 @@ fun RowCommentCount(
         )
     }
 }
+
+/**
+ * "3 comments" or "3 comments, new" in the reader's language. The contract's English is
+ * [Collaboration.commentCountLabel] (pinned by the `collaboration.countLabel` vectors).
+ */
+@Composable
+internal fun commentCountText(count: Int, unread: Boolean): String =
+    pluralStringResource(if (unread) Res.plurals.collab_comment_count_new else Res.plurals.collab_comment_count, count, count)

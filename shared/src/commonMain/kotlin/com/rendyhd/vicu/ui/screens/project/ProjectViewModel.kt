@@ -49,7 +49,7 @@ import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.util.neighbourForMove
 import com.rendyhd.vicu.util.sortProjectTasks
 import com.rendyhd.vicu.data.sync.ScreenRefresher
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -71,6 +71,9 @@ import com.rendyhd.vicu.resources.project_menu_edit
 import com.rendyhd.vicu.resources.project_menu_mark_reviewed
 import com.rendyhd.vicu.resources.project_menu_set_inbox
 import com.rendyhd.vicu.resources.shared_sort_tasks
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.project_screen_archived
+import com.rendyhd.vicu.resources.project_screen_not_found
 
 data class ProjectUiState(
     val project: Project? = null,
@@ -79,7 +82,7 @@ data class ProjectUiState(
     val unsectionedTasks: List<Task> = emptyList(),
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val completedTaskIds: Set<Long> = emptySet(),
     /** The order of [unsectionedTasks] (each section carries its own). */
     val taskOrder: TaskOrder = TaskOrder.DEFAULT,
@@ -229,7 +232,7 @@ class ProjectViewModel(
     val completions = CompletionHold(viewModelScope, navigationTicker = navigationTicker, toast = completionToast)
 
     /** The "not found" or "archived" message of the last project state, told apart from action errors. */
-    private var projectError: String? = null
+    private var projectError: UiText? = null
 
     /** Lists whose positions have been read on this screen, and tasks asked about (see [readPositionsOfNewLists]). */
     private val listsRead = HashSet<Long>()
@@ -288,9 +291,9 @@ class ProjectViewModel(
                             project = project,
                             isLoading = false,
                             error = if (project?.isArchived == true) {
-                                "This project is archived. Restore it from Settings to view its tasks."
+                                UiText.Res(Res.string.project_screen_archived)
                             } else {
-                                "Project not found"
+                                UiText.Res(Res.string.project_screen_not_found)
                             },
                         ),
                     )
@@ -526,7 +529,7 @@ class ProjectViewModel(
         viewModelScope.launch {
             val result = taskRepository.dropInListView(groupProjectId, tasks, taskId, order)
             if (result is NetworkResult.Error) {
-                _uiState.update { it.copy(error = result.message) }
+                _uiState.update { it.copy(error = result.shown) }
                 redraw.update { it + 1 }
             }
         }
@@ -584,7 +587,7 @@ class ProjectViewModel(
             val result = refresher.refresh(manual = showSpinner)
             // A failed refresh is shown (an offline one only when the user asked for it) and
             // leaves the app stale, so the next screen tries again.
-            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorToShow(showSpinner) ?: it.error) }
+            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(showSpinner) ?: it.error) }
             if (showSpinner) {
                 // Another device may have reordered these lists.
                 shownLists(_uiState.value)
@@ -603,7 +606,7 @@ class ProjectViewModel(
                     // Hard failure: put the row back to normal along with surfacing the error,
                     // otherwise it stays struck through.
                     completions.release(task.id)
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -617,7 +620,7 @@ class ProjectViewModel(
             completions.undoing(task.id)
             val result = taskRepository.setDone(task.id, false)
             completions.release(task.id)
-            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.message) }
+            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
         }
     }
 

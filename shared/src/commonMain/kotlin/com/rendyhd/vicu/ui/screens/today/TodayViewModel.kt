@@ -27,7 +27,7 @@ import com.rendyhd.vicu.util.DayClock
 import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.TimeBlocks
 import com.rendyhd.vicu.data.sync.ScreenRefresher
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
 
 data class TodayUiState(
     /** Open tasks whose local due date is before today, grouped by project; shown above Today. */
@@ -48,7 +49,7 @@ data class TodayUiState(
     val projectGroups: List<TaskProjectGroup> = emptyList(),
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val completedTaskIds: Set<Long> = emptySet(),
     /** Today's routines; empty when routines or their Today section are turned off. The screen plans the rows (TodayRoutines). */
     val routineDay: RoutineDay = RoutineDay("", emptyList()),
@@ -173,7 +174,7 @@ class TodayViewModel(
             val result = refresher.refresh(manual = showSpinner)
             // A failed refresh is shown (an offline one only when the user asked for it) and
             // leaves the app stale, so the next screen tries again.
-            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorToShow(showSpinner) ?: it.error) }
+            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(showSpinner) ?: it.error) }
         }
     }
 
@@ -186,7 +187,7 @@ class TodayViewModel(
                     // Hard failure: put the row back to normal along with surfacing the error,
                     // otherwise it stays struck through.
                     completions.release(task.id)
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -200,7 +201,7 @@ class TodayViewModel(
             completions.undoing(task.id)
             val result = taskRepository.setDone(task.id, false)
             completions.release(task.id)
-            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.message) }
+            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
         }
     }
 
@@ -221,7 +222,7 @@ class TodayViewModel(
                 occurrence.slot.id,
                 status,
             )) {
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> Unit
             }
         }
@@ -244,7 +245,7 @@ class TodayViewModel(
                 occurrence.slot.id,
                 OccurrenceStatus.SKIPPED,
             )) {
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> Unit
             }
         }

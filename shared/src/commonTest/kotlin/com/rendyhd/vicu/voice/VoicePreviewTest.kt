@@ -13,6 +13,9 @@ import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.entry_place_arrive
 
 /** The voice card reads the words the way the task will be added. */
 class VoicePreviewTest {
@@ -30,7 +33,7 @@ class VoicePreviewTest {
     fun theDateAndProjectBecomePills() {
         val result = preview("call mom tomorrow #Work")
         assertEquals(listOf(TokenType.DATE, TokenType.PROJECT), result.pills.map { it.type })
-        assertEquals("Work", result.pills[1].label)
+        assertEquals(UiText.Raw("Work"), result.pills[1].label)
         assertEquals(setOf(TokenType.DATE, TokenType.PROJECT), result.tokens.map { it.type }.toSet())
     }
 
@@ -39,7 +42,7 @@ class VoicePreviewTest {
         val result = preview("call mom tomorrow at 3pm for 30 minutes")
         assertEquals(listOf(TokenType.DATE, TokenType.LENGTH), result.pills.map { it.type })
         assertEquals(setOf(TokenType.DATE, TokenType.LENGTH), result.tokens.map { it.type }.toSet())
-        assertTrue(result.pills[1].label.contains('–'), result.pills[1].label)
+        assertTrue(result.pills[1].label.name.contains('–'), result.pills[1].label.name)
     }
 
     @Test
@@ -61,7 +64,7 @@ class VoicePreviewTest {
         val today = DueDates.today(LocalDate(2026, 10, 20), zone).toString()
         val result = preview("", defaults = TaskDefaults(projectId = 2, dueDate = today))
         assertEquals(listOf(TokenType.DATE, TokenType.PROJECT), result.pills.map { it.type })
-        assertEquals("Work", result.pills[1].label)
+        assertEquals(UiText.Raw("Work"), result.pills[1].label)
         assertTrue(result.tokens.isEmpty())
     }
 
@@ -82,7 +85,7 @@ class VoicePreviewTest {
             format = format,
             places = listOf(SavedPlace("h", "Home")),
         )
-        assertEquals(listOf(VoicePill(TokenType.PLACE, "Arrive: Home")), result.pills)
+        assertEquals(listOf(VoicePill(TokenType.PLACE, UiText.Res(Res.string.entry_place_arrive, "Home"))), result.pills)
         assertTrue(result.tokens.any { it.type == TokenType.PLACE })
     }
 }

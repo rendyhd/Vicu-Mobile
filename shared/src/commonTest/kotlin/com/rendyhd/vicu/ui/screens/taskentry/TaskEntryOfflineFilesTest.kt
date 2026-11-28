@@ -107,7 +107,7 @@ class TaskEntryOfflineFilesTest {
         assertFalse(notes.contains("image-pending"))
         val confirmation = said.single()
         assertTrue(confirmation.text.endsWith(". 1 file uploads when you're back online."), confirmation.text)
-        assertEquals("Undo", confirmation.actionLabel)
+        assertEquals("common_undo", confirmation.actionLabel)
     }
 
     @Test

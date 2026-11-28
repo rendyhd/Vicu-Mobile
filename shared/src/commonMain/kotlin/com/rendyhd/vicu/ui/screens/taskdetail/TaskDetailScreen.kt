@@ -12,7 +12,6 @@ import com.rendyhd.vicu.resources.common_move_up
 import com.rendyhd.vicu.resources.common_none
 import com.rendyhd.vicu.resources.editor_add_file
 import com.rendyhd.vicu.resources.editor_add_label
-import com.rendyhd.vicu.resources.editor_add_property
 import com.rendyhd.vicu.resources.editor_add_subtask
 import com.rendyhd.vicu.resources.editor_arrive_named
 import com.rendyhd.vicu.resources.editor_assign
@@ -331,6 +330,24 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.when_choices_move_by_step
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.ui.components.picker.labelText
+import com.rendyhd.vicu.resources.editor_add_description_after
+import com.rendyhd.vicu.resources.editor_add_description_assign
+import com.rendyhd.vicu.resources.editor_add_description_comments
+import com.rendyhd.vicu.resources.editor_add_description_estimate
+import com.rendyhd.vicu.resources.editor_add_description_file
+import com.rendyhd.vicu.resources.editor_add_description_flag
+import com.rendyhd.vicu.resources.editor_add_description_labels
+import com.rendyhd.vicu.resources.editor_add_description_priority
+import com.rendyhd.vicu.resources.editor_add_description_promise
+import com.rendyhd.vicu.resources.editor_add_description_remind
+import com.rendyhd.vicu.resources.editor_add_description_repeat
+import com.rendyhd.vicu.resources.editor_add_description_start
+import com.rendyhd.vicu.resources.editor_add_description_subtasks
+import com.rendyhd.vicu.resources.editor_add_description_when
+import com.rendyhd.vicu.ui.components.collab.assignChipText
+import com.rendyhd.vicu.ui.components.collab.collabNameList
+import com.rendyhd.vicu.resources.editor_notes_clip_label
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -385,6 +402,7 @@ fun TaskDetailScreen(
     }
     var listHeightPx by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    val notesClipLabel = stringResource(Res.string.editor_notes_clip_label)
     val relationSearchResults by viewModel.relationSearchResults.collectAsStateWithLifecycle()
     val isDarkTheme = isSystemInDarkTheme()
     var titleFieldValue by remember(taskId) {
@@ -555,7 +573,7 @@ fun TaskDetailScreen(
                         descriptionEditorController.flush()
                         val notes = viewModel.uiState.value.task?.description
                         val text = AiText.htmlToPlain(ImageTokens.parseValue(notes.orEmpty()).first)
-                        if (text.isNotEmpty()) scope.launch { clipboard.copyPlainText("Task notes", text) }
+                        if (text.isNotEmpty()) scope.launch { clipboard.copyPlainText(notesClipLabel, text) }
                     }
                 },
                 // Break into steps (docs/ai-assistant-v1.md, section 4): the model's tasks become subtasks.
@@ -786,7 +804,7 @@ fun TaskDetailScreen(
                 }
 
                 val entries = listOf(
-                    EditorEntry("date", set = hasDueDate, addLabel = Res.string.entry_chip_when, addIcon = Icons.Outlined.CalendarMonth, onAdd = { toggle("date") }) {
+                    EditorEntry("date", set = hasDueDate, addLabel = Res.string.entry_chip_when, addDescription = Res.string.editor_add_description_when, addIcon = Icons.Outlined.CalendarMonth, onAdd = { toggle("date") }) {
                         PropertyRow(
                             icon = Icons.Outlined.CalendarMonth,
                             name = stringResource(Res.string.entry_chip_when),
@@ -806,7 +824,7 @@ fun TaskDetailScreen(
                                 .distinctBy { it.date to it.time }
                                 .forEach { choice ->
                                     PresetChip(
-                                        label = choice.id.label,
+                                        label = choice.id.labelText().text(),
                                         selected = dueValue.date == choice.date && (choice.time == null || choice.time == dueValue.time),
                                         onClick = {
                                             val due = choice.time?.let { WhenLogic.dueOf(WhenValue(choice.date, it), clockDay.zone)?.toString() }
@@ -821,7 +839,7 @@ fun TaskDetailScreen(
                                 choices.moveBy.forEach { step ->
                                     val day = WhenChoices.moveDay(DueDates.localDateOf(due, clockDay.zone), step, clockDay.date)
                                     PresetChip(
-                                        label = stringResource(Res.string.when_choices_move_by_step, step.label, DateDisplay.formatWeekdayDay(day, LocalDateFormat.current)),
+                                        label = stringResource(Res.string.when_choices_move_by_step, step.labelText().text(), DateDisplay.formatWeekdayDay(day, LocalDateFormat.current)),
                                         onClick = {
                                             viewModel.setDueDate(WhenChoices.moveBy(due, step, clockDay.date, clockDay.zone).toString())
                                             openRow = null
@@ -838,7 +856,7 @@ fun TaskDetailScreen(
                             }
                         }
                     },
-                    EditorEntry("priority", set = priorityLabel != null, addLabel = Res.string.entry_chip_priority, addIcon = Icons.Outlined.Flag, onAdd = { toggle("priority") }) {
+                    EditorEntry("priority", set = priorityLabel != null, addLabel = Res.string.entry_chip_priority, addDescription = Res.string.editor_add_description_priority, addIcon = Icons.Outlined.Flag, onAdd = { toggle("priority") }) {
                         PropertyRow(
                             icon = Icons.Outlined.Flag,
                             name = stringResource(Res.string.entry_chip_priority),
@@ -871,7 +889,7 @@ fun TaskDetailScreen(
                             }
                         }
                     },
-                    EditorEntry("label", set = task.labels.isNotEmpty(), addLabel = Res.string.entry_chips_labels, addIcon = Icons.AutoMirrored.Outlined.Label, onAdd = { showLabelPicker = true }) {
+                    EditorEntry("label", set = task.labels.isNotEmpty(), addLabel = Res.string.entry_chips_labels, addDescription = Res.string.editor_add_description_labels, addIcon = Icons.AutoMirrored.Outlined.Label, onAdd = { showLabelPicker = true }) {
                         LabelsPropertyRow(
                             icon = Icons.AutoMirrored.Outlined.Label,
                             name = stringResource(Res.string.entry_chips_labels),
@@ -883,7 +901,7 @@ fun TaskDetailScreen(
                             }
                         }
                     },
-                    EditorEntry("subtasks", set = totalSubtasks > 0, addLabel = Res.string.entry_subtasks, addIcon = Icons.Outlined.Checklist, onAdd = openSubtasks) {
+                    EditorEntry("subtasks", set = totalSubtasks > 0, addLabel = Res.string.entry_subtasks, addDescription = Res.string.editor_add_description_subtasks, addIcon = Icons.Outlined.Checklist, onAdd = openSubtasks) {
                         PropertyRow(
                             icon = Icons.Outlined.Checklist,
                             name = stringResource(Res.string.entry_subtasks),
@@ -892,7 +910,7 @@ fun TaskDetailScreen(
                             onClick = openSubtasks,
                         )
                     },
-                    EditorEntry("reminder", set = hasReminder, addLabel = Res.string.entry_chip_remind, addIcon = Icons.Outlined.Notifications, onAdd = { toggle("reminder") }) {
+                    EditorEntry("reminder", set = hasReminder, addLabel = Res.string.entry_chip_remind, addDescription = Res.string.editor_add_description_remind, addIcon = Icons.Outlined.Notifications, onAdd = { toggle("reminder") }) {
                         PropertyRow(
                             icon = Icons.Outlined.Notifications,
                             name = stringResource(Res.string.entry_chip_remind),
@@ -961,7 +979,7 @@ fun TaskDetailScreen(
                             PresetChip(label = stringResource(Res.string.entry_tray_pick_time), onClick = { showReminderPicker = true })
                         }
                     },
-                    EditorEntry("repeat", set = recurrence.isRecurring, addLabel = Res.string.entry_chips_repeat, addIcon = Icons.Outlined.Repeat, onAdd = { toggle("repeat") }) {
+                    EditorEntry("repeat", set = recurrence.isRecurring, addLabel = Res.string.entry_chips_repeat, addDescription = Res.string.editor_add_description_repeat, addIcon = Icons.Outlined.Repeat, onAdd = { toggle("repeat") }) {
                         PropertyRow(
                             icon = Icons.Outlined.Repeat,
                             name = stringResource(Res.string.entry_chips_repeat),
@@ -1006,7 +1024,7 @@ fun TaskDetailScreen(
                         "assign",
                         set = assignees.isNotEmpty(),
                         present = access.shared,
-                        addLabel = Res.string.editor_assign,
+                        addLabel = Res.string.editor_assign, addDescription = Res.string.editor_add_description_assign,
                         addIcon = Icons.Outlined.Person,
                         addable = access.canWrite,
                         onAdd = { showAssignSheet = true },
@@ -1015,14 +1033,14 @@ fun TaskDetailScreen(
                         PropertyRow(
                             icon = Icons.Outlined.Person,
                             name = stringResource(Res.string.editor_assign),
-                            value = collab.nameList(assignees),
-                            description = Collaboration.assignChipLabel(assignees.map { it.toCollabUser() }, collab.state.me),
+                            value = collabNameList(assignees, collab.state.me),
+                            description = assignChipText(assignees, collab.state.me),
                             onClick = { showAssignSheet = true },
                             enabled = access.canWrite,
                             trailing = {
                                 AvatarStack(people = assignees, size = 20.dp, ringColor = MaterialTheme.colorScheme.surfaceContainer, max = 3)
                                 Text(
-                                    text = collab.nameList(assignees),
+                                    text = collabNameList(assignees, collab.state.me),
                                     style = MaterialTheme.typography.bodyMedium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -1030,7 +1048,7 @@ fun TaskDetailScreen(
                             },
                         )
                     },
-                    EditorEntry("attachments", set = state.attachments.isNotEmpty() || state.waitingUploads.isNotEmpty() || state.uploadingFiles.isNotEmpty(), addLabel = Res.string.editor_add_file, addIcon = Icons.Outlined.AttachFile, onAdd = filePickerLauncher) {
+                    EditorEntry("attachments", set = state.attachments.isNotEmpty() || state.waitingUploads.isNotEmpty() || state.uploadingFiles.isNotEmpty(), addLabel = Res.string.editor_add_file, addDescription = Res.string.editor_add_description_file, addIcon = Icons.Outlined.AttachFile, onAdd = filePickerLauncher) {
                         val count = state.attachments.size + state.waitingUploads.size + state.uploadingFiles.size
                         PropertyRow(
                             icon = Icons.Outlined.AttachFile,
@@ -1043,7 +1061,7 @@ fun TaskDetailScreen(
                     EditorEntry(
                         "comments",
                         set = signal.commentCount > 0,
-                        addLabel = Res.string.editor_comments,
+                        addLabel = Res.string.editor_comments, addDescription = Res.string.editor_add_description_comments,
                         addIcon = Icons.Outlined.ChatBubbleOutline,
                         onAdd = { collab.openComments(task.id) },
                     ) {
@@ -1103,7 +1121,7 @@ fun TaskDetailScreen(
                                 AddPropertyChip(
                                     label = addName,
                                     icon = entry.addIcon,
-                                    description = stringResource(Res.string.editor_add_property, addName.lowercase()),
+                                    description = stringResource(entry.addDescription),
                                     onClick = entry.onAdd,
                                 )
                             }
@@ -1406,7 +1424,7 @@ fun TaskDetailScreen(
             if (state.error != null) {
                 item(key = "error") {
                     Text(
-                        text = state.error ?: "",
+                        text = state.error?.text().orEmpty(),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = 8.dp),
@@ -1713,6 +1731,8 @@ private class EditorEntry(
     val set: Boolean,
     val present: Boolean = true,
     val addLabel: StringResource = Res.string.common_add,
+    /** What a screen reader says for the chip in the Add row: "Add when". */
+    val addDescription: StringResource = Res.string.common_add,
     val addIcon: ImageVector = Icons.Outlined.Add,
     val addable: Boolean = true,
     val onAdd: () -> Unit = {},
@@ -1862,7 +1882,7 @@ private fun proEditorEntries(
             "pro_promise",
             set = promiseText != null,
             present = world.promisesOn,
-            addLabel = Res.string.editor_pro_promise,
+            addLabel = Res.string.editor_pro_promise, addDescription = Res.string.editor_add_description_promise,
             addIcon = Icons.Outlined.Handshake,
             onAdd = { openSheet(PRO_PROMISE) },
         ) {
@@ -1878,7 +1898,7 @@ private fun proEditorEntries(
             "pro_start",
             set = start != null,
             present = world.availabilityOn && TimeBlocks.blockOf(task, zone) == null,
-            addLabel = Res.string.editor_pro_start,
+            addLabel = Res.string.editor_pro_start, addDescription = Res.string.editor_add_description_start,
             addIcon = Icons.Outlined.EventAvailable,
             onAdd = { openSheet(PRO_START) },
         ) {
@@ -1900,7 +1920,7 @@ private fun proEditorEntries(
             "pro_estimate",
             set = estimate != null,
             present = world.availabilityOn,
-            addLabel = Res.string.editor_pro_estimate,
+            addLabel = Res.string.editor_pro_estimate, addDescription = Res.string.editor_add_description_estimate,
             addIcon = Icons.Outlined.Timer,
             onAdd = { openSheet(PRO_ESTIMATE) },
         ) {
@@ -1917,7 +1937,7 @@ private fun proEditorEntries(
             "pro_after",
             set = afterText != null,
             present = world.availabilityOn,
-            addLabel = Res.string.editor_pro_after,
+            addLabel = Res.string.editor_pro_after, addDescription = Res.string.editor_add_description_after,
             addIcon = Icons.Outlined.Link,
             onAdd = { openSheet(PRO_AFTER) },
         ) {
@@ -1933,7 +1953,7 @@ private fun proEditorEntries(
             "pro_flag",
             set = task.isFavorite,
             present = world.availabilityOn,
-            addLabel = Res.string.editor_pro_flag,
+            addLabel = Res.string.editor_pro_flag, addDescription = Res.string.editor_add_description_flag,
             addIcon = Icons.Filled.Flag,
             onAdd = { setFlag(true) },
         ) {

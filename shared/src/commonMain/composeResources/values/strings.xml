@@ -27,6 +27,8 @@
     <string name="common_copy">Copy</string>
     <string name="common_clear">Clear</string>
     <string name="common_change">Change</string>
+    <!-- Two whole sentences of one message, one after the other: %1$s and %2$s are each a sentence (with its full stop). -->
+    <string name="common_two_sentences">%1$s %2$s</string>
     <!-- Screen reader label of the check mark that shows a row is the chosen one. -->
     <string name="common_selected">Selected</string>
     <!-- The choice that means nothing is set. -->
@@ -2646,8 +2648,21 @@
     <string name="editor_add_file">File</string>
     <!-- Small word before the chips of the properties a task does not have yet, in the task editor. -->
     <string name="editor_add_label">Add</string>
-    <!-- Screen reader label of a chip in the editor's Add row. %1$s is the property in lower case, for example when. -->
-    <string name="editor_add_property">Add %1$s</string>
+    <!-- Screen reader labels of the chips in the editor's Add row, one per property the task does not have yet. -->
+    <string name="editor_add_description_when">Add when</string>
+    <string name="editor_add_description_priority">Add priority</string>
+    <string name="editor_add_description_labels">Add labels</string>
+    <string name="editor_add_description_subtasks">Add subtasks</string>
+    <string name="editor_add_description_remind">Add remind</string>
+    <string name="editor_add_description_repeat">Add repeat</string>
+    <string name="editor_add_description_assign">Add assign</string>
+    <string name="editor_add_description_file">Add file</string>
+    <string name="editor_add_description_comments">Add comments</string>
+    <string name="editor_add_description_promise">Add promise</string>
+    <string name="editor_add_description_start">Add start</string>
+    <string name="editor_add_description_estimate">Add estimate</string>
+    <string name="editor_add_description_after">Add after</string>
+    <string name="editor_add_description_flag">Add flag</string>
     <!-- Value a screen reader says for the Repeat row when the task does not repeat. -->
     <string name="editor_row_none_never">never</string>
     <!-- Value of the Project row when the task's project is not known. -->
@@ -4788,4 +4803,333 @@
     <string name="comments_attach_failed">Could not attach \"%1$s\": %2$s</string>
     <string name="comments_remove_failed">Could not remove \"%1$s\": %2$s</string>
     <string name="comments_notifications_failed">Could not change notifications for the task: %1$s</string>
+
+    <!-- ===== Refused writes and errors the app words itself ===== -->
+    <!-- The app-wide snackbar when the server refused a change the user made; %1$s is the reason (often the server's own words). The change has been put back. -->
+    <string name="refused_undo_task">Could not undo the task: %1$s</string>
+    <string name="refused_complete_task">Could not complete the task: %1$s</string>
+    <string name="refused_reopen_task">Could not reopen the task: %1$s</string>
+    <string name="refused_move_due_date">Could not move the due date: %1$s</string>
+    <string name="refused_restore_due_date">Could not put the due date back: %1$s</string>
+    <string name="refused_add_person_label">Could not add the person\'s label: %1$s</string>
+    <string name="refused_rename_task">Could not rename the task: %1$s</string>
+    <string name="refused_add_waiting_on">Could not add the task to wait on: %1$s</string>
+    <string name="refused_remove_waiting_on">Could not remove the task to wait on: %1$s</string>
+    <!-- %1$s is a person's name, %2$s the reason. -->
+    <string name="refused_assign">Could not assign %1$s: %2$s</string>
+    <!-- %1$s is a person's name, %2$s the reason. -->
+    <string name="refused_unassign">Could not unassign %1$s: %2$s</string>
+    <string name="refused_undo_duplicate">Could not undo the duplicate: %1$s</string>
+    <string name="refused_post_comment">Could not post the comment: %1$s</string>
+    <string name="refused_save_comment">Could not save the comment: %1$s</string>
+    <string name="refused_delete_comment">Could not delete the comment: %1$s</string>
+    <string name="refused_put_task_back">Could not put the task back: %1$s</string>
+    <string name="refused_move_task">Could not move the task: %1$s</string>
+    <string name="refused_move_subtasks">Could not move the subtasks: %1$s</string>
+    <!-- The day planner: a block is a task's time on the timeline. -->
+    <string name="refused_move_block">Could not move the block: %1$s</string>
+    <string name="refused_change_length">Could not change the length: %1$s</string>
+    <string name="refused_remove_time">Could not remove the time: %1$s</string>
+    <string name="refused_plan_task">Could not plan the task: %1$s</string>
+    <string name="refused_change_reminder">Could not change the reminder: %1$s</string>
+    <string name="refused_place_task">Could not place the task: %1$s</string>
+    <string name="refused_add_block">Could not add the block: %1$s</string>
+    <string name="refused_undo_move">Could not undo the move: %1$s</string>
+    <string name="refused_undo_new_task">Could not undo the new task: %1$s</string>
+    <string name="refused_delete_task">Could not delete the task: %1$s</string>
+    <string name="refused_schedule_task">Could not schedule the task: %1$s</string>
+    <string name="refused_mark_urgent">Could not mark the task urgent: %1$s</string>
+    <!-- An error: the phone has no connection to the Vikunja server. -->
+    <string name="network_unreachable">Can\'t reach the server</string>
+    <!-- An error after the user dragged a task or a project to a new place in a list. -->
+    <string name="network_order_not_saved">Could not save the new order</string>
+    <!-- An error after a drag: the list's order on the server could not be read first. -->
+    <string name="network_drop_not_read">Could not read the order of this list, so the task stayed where it was</string>
+    <!-- An error after a drag while the server cannot be reached. -->
+    <string name="network_drop_offline">Can\'t reach the server, so the task stayed where it was</string>
+    <!-- An error: a task made offline was removed before it reached the server, so it cannot be changed. -->
+    <string name="network_task_gone_here">This task is no longer on this device</string>
+    <!-- An error: a change was refused because the task was deleted on another device. -->
+    <string name="network_task_deleted_elsewhere">This task was deleted on another device</string>
+    <!-- An error after moving a task to another project: %1$d of its %2$d subtasks stayed behind; %3$s is the first reason. -->
+    <plurals name="network_subtasks_not_moved">
+        <item quantity="one">The task was moved, but %1$d of %2$d subtask could not be: %3$s</item>
+        <item quantity="other">The task was moved, but %1$d of %2$d subtasks could not be: %3$s</item>
+    </plurals>
+
+    <!-- ===== Project actions (Settings, the drawer, the project screen) ===== -->
+    <!-- The snackbar after a project action. -->
+    <string name="project_created">Project created</string>
+    <string name="project_updated">Project updated</string>
+    <string name="project_inbox_updated">Inbox project updated</string>
+    <string name="project_archived">Project archived</string>
+    <string name="project_restored">Project restored</string>
+    <string name="project_deleted">Project deleted</string>
+    <!-- %1$s is the project's name. -->
+    <string name="project_included_in_review">Included \"%1$s\" in review</string>
+    <!-- %1$s is the project's name, %2$s a person's name. -->
+    <string name="project_shared_with">Shared \"%1$s\" with %2$s</string>
+    <!-- Beside Undo, after taking a person's access to a project away; %1$s is their name. -->
+    <string name="project_no_longer_has_access">%1$s no longer has access.</string>
+    <!-- %1$s is the project's name, %2$s the category's. -->
+    <string name="project_moved_to_category">Moved \"%1$s\" to %2$s</string>
+    <!-- %1$s is the project's name, %2$s the category it left. -->
+    <string name="project_moved_out_of_category">Moved \"%1$s\" out of %2$s</string>
+    <!-- Beside Undo; %1$s is the category's name. -->
+    <string name="project_deleted_category">Deleted category \"%1$s\"</string>
+    <!-- An error: the project categories could not be read on this device. -->
+    <string name="project_categories_unavailable">Categories are not available</string>
+    <!-- An error: sharing a project is not possible in this build of the app. -->
+    <string name="project_sharing_unavailable">Sharing is not available</string>
+    <!-- An error when someone tries to archive the project that is the Inbox. -->
+    <string name="project_archive_inbox_refused">Select another Inbox project before archiving this project</string>
+    <!-- An error after a drag of a project; %1$s is the reason. -->
+    <string name="project_order_not_saved_because">Could not save the new order: %1$s</string>
+    <!-- The project screen, when the project it was opened for is archived. -->
+    <string name="project_screen_archived">This project is archived. Restore it from Settings to view its tasks.</string>
+    <!-- The project screen, when the project it was opened for no longer exists. -->
+    <string name="project_screen_not_found">Project not found</string>
+    <!-- An error when an attachment could not be fetched to open, save or share it; %1$s is the file's name, %2$s the reason. -->
+    <string name="attachment_download_failed">Could not download \"%1$s\": %2$s</string>
+    <!-- An error when a custom list could not be deleted. -->
+    <string name="custom_list_delete_failed">Failed to delete list</string>
+    <!-- An error in the new-task sheet when the task could not be saved. -->
+    <string name="task_entry_save_failed">Failed to save task</string>
+
+    <!-- ===== When choices, quick add and the editor ===== -->
+    <!-- The day choices of the When tray, the When sheet and the editor (Settings, Input, When choices). -->
+    <string name="when_choice_today">Today</string>
+    <string name="when_choice_this_evening">This evening</string>
+    <string name="when_choice_tomorrow">Tomorrow</string>
+    <string name="when_choice_tomorrow_morning">Tomorrow morning</string>
+    <string name="when_choice_this_weekend">This weekend</string>
+    <string name="when_choice_next_week">Next week</string>
+    <string name="when_choice_in_2_days">In 2 days</string>
+    <string name="when_choice_in_3_days">In 3 days</string>
+    <string name="when_choice_next_month">Next month</string>
+    <!-- Move by: moves a task's date later by this many days. -->
+    <plurals name="when_move_days">
+        <item quantity="one">+%1$d day</item>
+        <item quantity="other">+%1$d days</item>
+    </plurals>
+    <!-- Move by: moves a task's date later by this many weeks. -->
+    <plurals name="when_move_weeks">
+        <item quantity="one">+%1$d week</item>
+        <item quantity="other">+%1$d weeks</item>
+    </plurals>
+    <!-- Move by: moves a task's date later by this many months. -->
+    <plurals name="when_move_months">
+        <item quantity="one">+%1$d month</item>
+        <item quantity="other">+%1$d months</item>
+    </plurals>
+    <!-- The last tile of quick add's When tray: the task gets no date. -->
+    <string name="entry_when_no_date">No date</string>
+    <!-- The project chip of quick add when the typed #project does not exist; %1$s is the typed name. -->
+    <string name="entry_chip_no_such_project">%1$s (no such project)</string>
+    <!-- The labels chip of quick add when more than two labels are picked. -->
+    <plurals name="entry_chip_labels_count">
+        <item quantity="one">%1$d label</item>
+        <item quantity="other">%1$d labels</item>
+    </plurals>
+    <!-- A location reminder: on arriving at a place; %1$s is the place's name. -->
+    <string name="entry_place_arrive">Arrive: %1$s</string>
+    <!-- A location reminder: on leaving a place; %1$s is the place's name. -->
+    <string name="entry_place_leave">Leave: %1$s</string>
+    <!-- The header of a group of tasks (Today, Upcoming) whose project is not known on this device. -->
+    <string name="list_group_no_project">No project</string>
+
+    <!-- ===== Custom lists and saved filters ===== -->
+    <!-- A list's order as it reads after the field's name, in lower case, in the summary of a saved filter's sort (Settings, Import saved filters): "Due date, soonest first". -->
+    <string name="custom_list_phrase_soonest">soonest first</string>
+    <string name="custom_list_phrase_latest">latest first</string>
+    <string name="custom_list_phrase_oldest">oldest first</string>
+    <string name="custom_list_phrase_newest">newest first</string>
+    <string name="custom_list_phrase_lowest">lowest first</string>
+    <string name="custom_list_phrase_highest">highest first</string>
+    <string name="custom_list_phrase_least_done">least done first</string>
+    <string name="custom_list_phrase_most_done">most done first</string>
+    <string name="custom_list_phrase_a_to_z">a to z</string>
+    <string name="custom_list_phrase_z_to_a">z to a</string>
+    <string name="custom_list_phrase_open_first">open first</string>
+    <string name="custom_list_phrase_done_first">done first</string>
+    <string name="custom_list_phrase_ascending">ascending</string>
+    <string name="custom_list_phrase_descending">descending</string>
+    <!-- One sort key of a list: %1$s is the field ("Due date"), %2$s its order ("soonest first"). -->
+    <string name="settings_import_sort_key">%1$s, %2$s</string>
+    <!-- A list's sort with a further key: %1$s is the sort so far, %2$s the next key ("Priority, highest first, then Due date, soonest first"). -->
+    <string name="settings_import_sort_then">%1$s, then %2$s</string>
+
+    <!-- ===== Sync of the lists, settings and Pro data ===== -->
+    <!-- Settings, Projects, Custom Lists: how the custom lists' sync went. -->
+    <string name="sync_custom_lists_update_required">Update Vicu to sync custom lists</string>
+    <string name="sync_custom_lists_malformed">A malformed custom-list carrier was ignored; valid data was preserved</string>
+    <string name="sync_custom_lists_no_inbox">Choose an Inbox project before syncing custom lists</string>
+    <string name="sync_custom_lists_offline">Custom-list sync is offline</string>
+    <string name="sync_custom_lists_failed">Custom-list sync failed</string>
+    <!-- How the sync of Pro's data went. -->
+    <string name="sync_pro_update_required">Update Vicu to sync Pro</string>
+    <string name="sync_pro_malformed">A damaged Pro ledger was ignored; your Pro data was kept</string>
+    <string name="sync_pro_no_inbox">Choose an Inbox project before syncing Pro</string>
+    <string name="sync_pro_offline">Pro sync is offline</string>
+    <string name="sync_pro_failed">Pro sync failed</string>
+    <!-- How the sync of the settings that reach every device went. -->
+    <string name="sync_settings_update_required">Update Vicu to sync your settings</string>
+    <string name="sync_settings_malformed">A damaged settings carrier was ignored; your settings were kept</string>
+    <string name="sync_settings_no_inbox">Choose an Inbox project before syncing settings</string>
+    <string name="sync_settings_offline">Settings sync is offline</string>
+    <string name="sync_settings_failed">Settings sync failed</string>
+    <!-- Under the rule field of the list editor: the rule names a label that does not exist; %1$s is the name. -->
+    <string name="custom_list_rule_no_label">There is no label named \"%1$s\".</string>
+    <!-- Under the rule field of the list editor: the rule names a project that does not exist; %1$s is the name. -->
+    <string name="custom_list_rule_no_project">There is no project named \"%1$s\".</string>
+
+    <!-- ===== Collaboration ===== -->
+    <!-- A task row's comment count (and its screen reader label). -->
+    <plurals name="collab_comment_count">
+        <item quantity="one">%1$d comment</item>
+        <item quantity="other">%1$d comments</item>
+    </plurals>
+    <!-- A task row's comment count when some are unread. -->
+    <plurals name="collab_comment_count_new">
+        <item quantity="one">%1$d comment, new</item>
+        <item quantity="other">%1$d comments, new</item>
+    </plurals>
+    <!-- You, among the names of people at the start of a list: "You, Maya". -->
+    <string name="collab_you">You</string>
+    <!-- You, among the names of people inside a sentence: "Assigned to you, Maya". -->
+    <string name="collab_you_in_sentence">you</string>
+    <!-- Screen reader label of a task row's avatars; %1$s is the names ("you, Maya"). -->
+    <string name="collab_assigned_to">Assigned to %1$s</string>
+    <!-- Screen reader label of the editor's Assign row; %1$s is the names ("You, Maya"). -->
+    <string name="collab_assigned_list">Assigned: %1$s</string>
+    <!-- Who can read a project or a comment; %1$s is one name ("you"). -->
+    <string name="collab_visible_to_one">Visible to %1$s</string>
+    <!-- Who can read a project or a comment; %1$s is all names but the last ("you, Maya"), %2$s the last ("Sam"). -->
+    <string name="collab_visible_to_many">Visible to %1$s and %2$s</string>
+    <!-- The snackbar after Import with answers about lists that changed in Vikunja; one sentence per part. -->
+    <plurals name="import_lists_answer_imported">
+        <item quantity="one">Imported %1$d list.</item>
+        <item quantity="other">Imported %1$d lists.</item>
+    </plurals>
+    <plurals name="import_lists_answer_updated">
+        <item quantity="one">Updated %1$d list.</item>
+        <item quantity="other">Updated %1$d lists.</item>
+    </plurals>
+    <plurals name="import_lists_answer_skipped">
+        <item quantity="one">Skipped %1$d list.</item>
+        <item quantity="other">Skipped %1$d lists.</item>
+    </plurals>
+    <!-- Settings, Assistant, Hearing: the languages local speech can listen for, in the reader's language. -->
+    <string name="settings_speech_language_en">English</string>
+    <string name="settings_speech_language_nl">Dutch</string>
+    <string name="settings_speech_language_de">German</string>
+    <string name="settings_speech_language_fr">French</string>
+    <string name="settings_speech_language_es">Spanish</string>
+    <string name="settings_speech_language_it">Italian</string>
+    <string name="settings_speech_language_pt">Portuguese</string>
+    <string name="settings_speech_language_pl">Polish</string>
+    <string name="settings_speech_language_sv">Swedish</string>
+    <string name="settings_speech_language_da">Danish</string>
+    <string name="settings_speech_language_no">Norwegian</string>
+    <string name="settings_speech_language_fi">Finnish</string>
+    <string name="settings_speech_language_cs">Czech</string>
+    <string name="settings_speech_language_uk">Ukrainian</string>
+    <string name="settings_speech_language_ru">Russian</string>
+    <string name="settings_speech_language_tr">Turkish</string>
+    <string name="settings_speech_language_el">Greek</string>
+    <string name="settings_speech_language_hu">Hungarian</string>
+    <string name="settings_speech_language_ro">Romanian</string>
+    <string name="settings_speech_language_ja">Japanese</string>
+    <string name="settings_speech_language_zh">Chinese</string>
+    <string name="settings_speech_language_ko">Korean</string>
+    <string name="settings_speech_language_hi">Hindi</string>
+    <string name="settings_speech_language_ar">Arabic</string>
+    <string name="settings_speech_language_id">Indonesian</string>
+
+    <!-- ===== Guided sessions: the summary of a card session ===== -->
+    <!-- The end of a card session when nothing changed. -->
+    <string name="guided_counts_nothing">Nothing changed</string>
+    <!-- The end of a card session: %1$d is how many tasks were sorted, %2$s what happened to them ("1 scheduled, 2 moved"). -->
+    <plurals name="guided_counts_sorted">
+        <item quantity="one">Sorted %1$d: %2$s</item>
+        <item quantity="other">Sorted %1$d: %2$s</item>
+    </plurals>
+    <!-- Two parts of the session summary one after the other: "1 scheduled, 2 moved". -->
+    <string name="guided_counts_list">%1$s, %2$s</string>
+    <!-- Parts of the session summary; the quantity is how many tasks. -->
+    <plurals name="guided_counts_scheduled">
+        <item quantity="one">%1$d scheduled</item>
+        <item quantity="other">%1$d scheduled</item>
+    </plurals>
+    <plurals name="guided_counts_unscheduled">
+        <item quantity="one">%1$d without a date now</item>
+        <item quantity="other">%1$d without a date now</item>
+    </plurals>
+    <plurals name="guided_counts_moved">
+        <item quantity="one">%1$d moved</item>
+        <item quantity="other">%1$d moved</item>
+    </plurals>
+    <plurals name="guided_counts_renamed">
+        <item quantity="one">%1$d renamed</item>
+        <item quantity="other">%1$d renamed</item>
+    </plurals>
+    <plurals name="guided_counts_completed">
+        <item quantity="one">%1$d completed</item>
+        <item quantity="other">%1$d completed</item>
+    </plurals>
+    <plurals name="guided_counts_deleted">
+        <item quantity="one">%1$d deleted</item>
+        <item quantity="other">%1$d deleted</item>
+    </plurals>
+
+    <!-- ===== Dictation, Ask and quick add: what an Add did ===== -->
+    <!-- After Add in dictation and brain dump, and after Apply in Ask; Undo is offered with it. -->
+    <plurals name="dictation_added_tasks">
+        <item quantity="one">Added %1$d task</item>
+        <item quantity="other">Added %1$d tasks</item>
+    </plurals>
+    <plurals name="dictation_added_projects">
+        <item quantity="one">Added %1$d project</item>
+        <item quantity="other">Added %1$d projects</item>
+    </plurals>
+    <!-- After Add in brain dump: %1$s is how many projects ("2 projects"), %2$s how many tasks ("14 tasks"). -->
+    <string name="dictation_added_projects_and_tasks">Added %1$s and %2$s</string>
+    <plurals name="dictation_count_projects">
+        <item quantity="one">%1$d project</item>
+        <item quantity="other">%1$d projects</item>
+    </plurals>
+    <plurals name="dictation_count_tasks">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
+    <!-- After an Add of which some failed: %1$s is what was added ("Added 3 tasks"), %2$d how many failed. -->
+    <string name="dictation_added_some_failed">%1$s, %2$d failed</string>
+    <!-- After Add, when no task could be added. -->
+    <string name="dictation_add_failed">Could not add the tasks.</string>
+    <!-- After Apply in Ask, when the proposal changed nothing. -->
+    <string name="ask_applied_nothing">Nothing was changed</string>
+    <plurals name="ask_applied_completed">
+        <item quantity="one">Completed %1$d task</item>
+        <item quantity="other">Completed %1$d tasks</item>
+    </plurals>
+    <plurals name="ask_applied_changed">
+        <item quantity="one">Changed %1$d task</item>
+        <item quantity="other">Changed %1$d tasks</item>
+    </plurals>
+    <!-- Quick add: a task with a place reminder while location access is not Always; Settings is offered with it. -->
+    <string name="entry_needs_always">Set location access to Always so Vicu can remind you there</string>
+    <!-- Quick add: a person ($name) could not be made because Pro is off. -->
+    <string name="entry_pro_off">Pro is off</string>
+    <!-- Quick add: %1$s could not be made a person, so the name stays in the task's title. -->
+    <string name="entry_person_not_made">%1$s could not be made a person, so the name stays in the title</string>
+    <!-- Quick add: as above, %2$s is why. -->
+    <string name="entry_person_not_made_because">%1$s could not be made a person (%2$s), so the name stays in the title</string>
+    <!-- The label of the notes on the clipboard after Copy notes in the editor's menu. -->
+    <string name="editor_notes_clip_label">Task notes</string>
+    <!-- Ask's agenda: the heading above the tasks that need a decision. -->
+    <string name="ask_agenda_needs_decision">Needs a decision</string>
+    <!-- A bulk action's reason when a selected task is gone. -->
+    <string name="selection_task_gone">Task is no longer available</string>
+    <!-- A bulk action's reason when something went wrong that has no words of its own. -->
+    <string name="selection_unexpected_error">Unexpected error</string>
 </resources>

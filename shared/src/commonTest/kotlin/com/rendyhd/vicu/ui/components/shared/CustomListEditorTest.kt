@@ -48,8 +48,8 @@ class CustomListEditorTest {
 
     @Test
     fun `the editor offers every sort the evaluator understands`() {
-        assertEquals(CustomListFilterBuilder.SORT_KEYS, SORT_BY_OPTIONS.map { it.first })
-        assertEquals(SORT_BY_OPTIONS.size, SORT_BY_OPTIONS.map { it.second }.toSet().size, "labels are distinct")
+        assertEquals(CustomListFilterBuilder.SORT_KEYS, SORT_BY_CHOICES.map { it.first })
+        assertEquals(SORT_BY_CHOICES.size, SORT_BY_CHOICES.map { it.second }.toSet().size, "labels are distinct")
     }
 
     @Test
@@ -72,7 +72,7 @@ class CustomListEditorTest {
             )
         }
         // Done has two values; it is checked on its own below.
-        for ((key, _) in SORT_BY_OPTIONS.filter { it.first != "done" }) {
+        for ((key, _) in SORT_BY_CHOICES.filter { it.first != "done" }) {
             assertEquals(listOf(1L, 2L, 3L), CustomListFilterBuilder.sortTasks(tasks, key, "asc").map { it.id }, key)
         }
         val oneDone = tasks.map { if (it.id == 3L) it else it.copy(done = true) }
@@ -102,6 +102,9 @@ class CustomListEditorTest {
         assertEquals(listOf("") + CustomListFilter.COMMENTS_VALUES, COMMENTS_OPTIONS.map { it.first })
         assertEquals(ASSIGNED_OPTIONS, withKeptValue(ASSIGNED_OPTIONS, "me"))
         assertEquals("team" to UiText.Res(Res.string.custom_list_newer_version), withKeptValue(ASSIGNED_OPTIONS, "team").last())
-        assertEquals(SORT_BY_OPTIONS.map { it.first }, SORT_BY_CHOICES.map { it.first })
+        assertEquals(
+            SORT_BY_CHOICES.map { orderChoices(it.first).map { order -> order.first } },
+            SORT_BY_CHOICES.map { orderPhrases(it.first).map { order -> order.first } },
+        )
     }
 }

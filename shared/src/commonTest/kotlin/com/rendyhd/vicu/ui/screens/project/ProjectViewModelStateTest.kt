@@ -177,7 +177,7 @@ class ProjectViewModelStateTest {
 
         assertTrue(rig.tasks.appliedPositions.isEmpty(), "nothing is sent")
         assertEquals(listOf(5L, 6L, 7L), vm.uiState.value.unsectionedTasks.map { it.id })
-        assertEquals("Can't reach the server, so the task stayed where it was", vm.uiState.value.error)
+        assertEquals("Can't reach the server, so the task stayed where it was", vm.uiState.value.error?.name)
     }
 
     @Test
@@ -191,7 +191,7 @@ class ProjectViewModelStateTest {
         assertTrue(vm.moveTaskBy(7, offset = -1))
         runCurrent()
 
-        assertEquals("Could not save the new order", vm.uiState.value.error)
+        assertEquals("Could not save the new order", vm.uiState.value.error?.name)
         assertEquals(listOf(5L, 6L, 7L), vm.uiState.value.unsectionedTasks.map { it.id })
     }
 
@@ -217,7 +217,7 @@ class ProjectViewModelStateTest {
         val rig = Rig(emptyList())
         val vm = rig.viewModel()
         runCurrent()
-        assertEquals("Project not found", vm.uiState.value.error)
+        assertEquals("project_screen_not_found", vm.uiState.value.error?.name)
 
         rig.projects.projects.value = listOf(Project(id = 1, title = "Arrived"))
         runCurrent()
@@ -249,12 +249,12 @@ class ProjectViewModelStateTest {
 
         vm.toggleDone(rig.tasks.current(5)!!)
         runCurrent()
-        assertEquals("Could not complete", vm.uiState.value.error)
+        assertEquals("Could not complete", vm.uiState.value.error?.name)
 
         rig.tasks.put(Task(id = 6, title = "Another", projectId = 1))
         runCurrent()
 
-        assertEquals("Could not complete", vm.uiState.value.error)
+        assertEquals("Could not complete", vm.uiState.value.error?.name)
     }
 
     @Test

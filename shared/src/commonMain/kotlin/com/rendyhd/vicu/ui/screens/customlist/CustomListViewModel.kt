@@ -19,7 +19,7 @@ import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.data.sync.ScreenRefresher
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.domain.repository.TaskRepository
@@ -50,6 +50,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.custom_list_delete_failed
 
 data class CustomListUiState(
     val customList: CustomList? = null,
@@ -57,7 +60,7 @@ data class CustomListUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isDeleted: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val completedTaskIds: Set<Long> = emptySet(),
     val inboxProjectId: Long = 0L,
     /** The first-open notice of a list imported from a saved filter (cross-app semantics 3.7). */
@@ -177,7 +180,7 @@ class CustomListViewModel(
                         val params = CustomListFilterBuilder.buildQueryParams(filter, day.date, day.zone, day.weekStart)
                         val result = taskRepository.refreshAll(params)
                         refreshDoneSignals(filter, params)
-                        _uiState.update { it.copy(error = result.refreshErrorToShow(manual = false) ?: it.error) }
+                        _uiState.update { it.copy(error = result.refreshErrorShown(manual = false) ?: it.error) }
                     }
                 }
         }
@@ -216,7 +219,7 @@ class CustomListViewModel(
                 }
             }
             val result = refresher.refresh(manual = showSpinner, tasks = listTasks)
-            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorToShow(showSpinner) ?: it.error) }
+            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(showSpinner) ?: it.error) }
         }
     }
 
@@ -237,7 +240,7 @@ class CustomListViewModel(
                     // Hard failure: put the row back to normal along with surfacing the error,
                     // otherwise it stays struck through.
                     completions.release(task.id)
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -251,7 +254,7 @@ class CustomListViewModel(
             completions.undoing(task.id)
             val result = taskRepository.setDone(task.id, false)
             completions.release(task.id)
-            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.message) }
+            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
         }
     }
 
@@ -268,7 +271,7 @@ class CustomListViewModel(
                 _uiState.update { it.copy(isDeleted = true) }
             } catch (e: Exception) {
                 Logger.e("CustomListViewModel", "deleteCustomList() failed: ${e.message}", e)
-                _uiState.update { it.copy(error = e.message ?: "Failed to delete list") }
+                _uiState.update { it.copy(error = e.message?.let(UiText::Raw) ?: UiText.Res(Res.string.custom_list_delete_failed)) }
             }
         }
     }

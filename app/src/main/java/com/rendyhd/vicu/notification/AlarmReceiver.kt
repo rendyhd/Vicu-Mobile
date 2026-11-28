@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import com.rendyhd.vicu.R
 
 class AlarmReceiver : BroadcastReceiver(), KoinComponent {
 
@@ -34,7 +35,7 @@ class AlarmReceiver : BroadcastReceiver(), KoinComponent {
 
     override fun onReceive(context: Context, intent: Intent) {
         val taskId = intent.getLongExtra(EXTRA_TASK_ID, 0L)
-        val scheduledTitle = intent.getStringExtra(EXTRA_TASK_TITLE) ?: "Task Reminder"
+        val scheduledTitle = intent.getStringExtra(EXTRA_TASK_TITLE) ?: context.getString(R.string.notification_task_reminder_title)
         val isSnooze = intent.getBooleanExtra(EXTRA_IS_SNOOZE, false)
         val triggerAtMillis = if (intent.hasExtra(EXTRA_TRIGGER_AT_MILLIS)) {
             intent.getLongExtra(EXTRA_TRIGGER_AT_MILLIS, 0L)
@@ -67,6 +68,6 @@ class AlarmReceiver : BroadcastReceiver(), KoinComponent {
             return
         }
 
-        TaskReminderNotification.post(context, taskId, taskTitle, "Task reminder", prefs.soundEnabled)
+        TaskReminderNotification.post(context, taskId, taskTitle, context.getString(R.string.notification_task_reminder_text), prefs.soundEnabled)
     }
 }

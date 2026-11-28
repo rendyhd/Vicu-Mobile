@@ -93,6 +93,7 @@ import com.rendyhd.vicu.resources.when_choices_save
 import com.rendyhd.vicu.resources.when_choices_time_label
 import com.rendyhd.vicu.resources.when_choices_time_name
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.text
 
 /** A time of day as its chip says it: "Morning 9:00". */
 internal fun timeOfDayLabel(timeOfDay: TimeOfDay, fmt: DateDisplayFormat): String =
@@ -169,7 +170,7 @@ internal fun WhenChoicesEditor(
             val on = step in choices.moveBy
             val full = !on && choices.moveBy.size >= WhenChoices.MAX_MOVE_BY
             SwitchLine(
-                label = step.label,
+                label = step.labelText().text(),
                 checked = on,
                 enabled = !full,
                 onChange = { checked ->
@@ -218,7 +219,7 @@ private fun DayChoiceList(days: List<DayChoiceId>, onDays: (List<DayChoiceId>) -
     ) { index, choice, isDragging ->
         key(choice) {
             val on = choice in days
-            val moveLabel = stringResource(Res.string.when_choices_move_choice, choice.label)
+            val moveLabel = stringResource(Res.string.when_choices_move_choice, choice.labelText().text())
             val full = !on && days.size >= WhenChoices.MAX_DAYS
             Surface(
                 color = if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
@@ -238,7 +239,7 @@ private fun DayChoiceList(days: List<DayChoiceId>, onDays: (List<DayChoiceId>) -
                         Icon(Icons.Outlined.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     SwitchLine(
-                        label = choice.label,
+                        label = choice.labelText().text(),
                         checked = on,
                         enabled = !full,
                         onChange = { checked ->

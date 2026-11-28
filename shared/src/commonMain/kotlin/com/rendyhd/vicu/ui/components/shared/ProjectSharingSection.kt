@@ -77,6 +77,8 @@ import com.rendyhd.vicu.resources.shared_share_person_you
 import com.rendyhd.vicu.resources.shared_share_team
 import com.rendyhd.vicu.resources.shared_share_username
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.text
 
 /** Can view, Can edit or Admin, in the catalog. */
 @Composable
@@ -95,7 +97,7 @@ private sealed interface Lookup {
     data object NoMatch : Lookup
     data object AlreadyMember : Lookup
     data class Match(val user: User) : Lookup
-    data class Failed(val message: String) : Lookup
+    data class Failed(val message: UiText) : Lookup
 }
 
 /**
@@ -116,14 +118,14 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
 
     var reload by remember { mutableIntStateOf(0) }
     var shares by remember { mutableStateOf<ProjectShares?>(null) }
-    var loadError by remember { mutableStateOf<String?>(null) }
+    var loadError by remember { mutableStateOf<UiText?>(null) }
     LaunchedEffect(project.id, reload) {
         when (val result = actions.shares(project.id)) {
             is NetworkResult.Success -> {
                 shares = result.data
                 loadError = null
             }
-            is NetworkResult.Error -> loadError = result.message
+            is NetworkResult.Error -> loadError = result.shown
             NetworkResult.Loading -> Unit
         }
     }
@@ -132,7 +134,7 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
     var permission by remember { mutableIntStateOf(Permission.WRITE) }
     var lookup by remember { mutableStateOf<Lookup>(Lookup.Idle) }
     var busy by remember { mutableStateOf(false) }
-    var notice by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<UiText?>(null) }
     // The person just removed and what they could do, for Undo.
     var removed by remember { mutableStateOf<Pair<User, Int>?>(null) }
 
@@ -156,7 +158,7 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
                 null -> Lookup.NoMatch
                 else -> if (user.id in memberIds) Lookup.AlreadyMember else Lookup.Match(user)
             }
-            is NetworkResult.Error -> Lookup.Failed(result.message)
+            is NetworkResult.Error -> Lookup.Failed(result.shown)
             NetworkResult.Loading -> Lookup.Searching
         }
     }
@@ -203,7 +205,7 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
         val current = shares
         when {
             current == null && loadError != null -> Text(
-                text = stringResource(Res.string.shared_share_load_error, loadError.orEmpty()),
+                text = stringResource(Res.string.shared_share_load_error, loadError?.text().orEmpty()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -268,7 +270,7 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = text,
+                    text = text.text(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -321,7 +323,7 @@ fun ProjectSharingSection(project: Project, modifier: Modifier = Modifier) {
                 Collaboration.displayName(found.user.toCollabUser()),
                 found.user.username,
             )
-            is Lookup.Failed -> found.message
+            is Lookup.Failed -> found.message.text()
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),

@@ -202,6 +202,8 @@ import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.entry_chips_labels
 import com.rendyhd.vicu.resources.entry_chips_repeat
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.ui.screens.taskentry.entryPlaceLabel
 
 /**
  * The new-task sheet (design concept 3, "one sheet, two heights"), drawn over the screens.
@@ -545,13 +547,14 @@ fun TaskEntrySheet(
     } else {
         null
     }
-    val remindWords = entryRemindWords(state.reminders, state.placeReminder, dateFormat)
+    val placeWords = state.placeReminder?.let { entryPlaceLabel(it.place.name, it.trigger).text() }
+    val remindWords = entryRemindWords(state.reminders, placeWords, dateFormat)
     val priorityWords = priorityNameText(fields.priority)
     val pickedLabels = state.allLabels.filter { it.id in state.selectedLabelIds }.map { it.title }
     val parsedLabels = parseResult?.labels.orEmpty()
-    val labelWords = entryLabelsWords(pickedLabels, parsedLabels)
+    val labelWords = entryLabelsWords(pickedLabels, parsedLabels)?.text()
     val projectTitle = state.allProjects.find { it.id == fields.projectId }?.title ?: stringResource(Res.string.entry_chip_project)
-    val projectWords = entryProjectChipLabel(fields, projectTitle, state.title, parseResult)
+    val projectWords = entryProjectChipLabel(fields, projectTitle, state.title, parseResult).text()
     val repeatWords = if (fields.recurrence.isRecurring) {
         DateUtils.formatRecurrence(fields.recurrence.repeatAfter, fields.recurrence.repeatMode)
     } else {
@@ -971,7 +974,7 @@ fun TaskEntrySheet(
                         if (state.error != null) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = state.error ?: "",
+                                text = state.error?.text().orEmpty(),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
                             )

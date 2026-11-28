@@ -234,15 +234,15 @@ fun FlaggedScreen(
                 if (hasHeader) {
                     item(key = "group_${group.projectId}", contentType = "header") {
                         SectionHeader(
-                            title = group.title,
+                            title = group.title.text(),
                             dotColor = parseHexColor(group.hexColor),
                             count = openCount(group.tasks, held),
                         )
                     }
                 }
-                val meta = if (hasHeader) null else ProjectMeta(group.title, group.hexColor)
+                val showsProject = !hasHeader
                 items(group.tasks, key = { it.id }, contentType = { "task" }) { task ->
-                    ProTaskRow(task, held, viewModel, onTaskClick, Modifier.animateItem(), meta)
+                    ProTaskRow(task, held, viewModel, onTaskClick, Modifier.animateItem(), if (showsProject) ProjectMeta(group.title.text(), group.hexColor) else null)
                 }
             }
             if (state.view == AvailabilityView.AVAILABLE) {

@@ -67,15 +67,15 @@ fun ImageViewerDialog(
     images: List<ImageTokens.ImageRef.Image>,
     initialIndex: Int,
     onDismiss: () -> Unit,
-    onSave: ((Long, (String) -> Unit) -> Unit)? = null,
-    onShare: ((Long, (String) -> Unit) -> Unit)? = null,
+    onSave: ((Long, (UiText) -> Unit) -> Unit)? = null,
+    onShare: ((Long, (UiText) -> Unit) -> Unit)? = null,
     busyIds: Set<Long> = emptySet(),
 ) {
     if (images.isEmpty()) return
     val safeInitial = initialIndex.coerceIn(0, images.lastIndex)
     val pagerState = rememberPagerState(initialPage = safeInitial) { images.size }
     var transform by remember { mutableStateOf(ImageTransform.Identity) }
-    var note by remember { mutableStateOf<String?>(null) }
+    var note by remember { mutableStateOf<UiText?>(null) }
 
     LaunchedEffect(pagerState.currentPage) {
         transform = ImageTransform.Identity
@@ -164,7 +164,7 @@ fun ImageViewerDialog(
 
             note?.let { text ->
                 Text(
-                    text = text,
+                    text = text.text(),
                     color = Color.White,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier

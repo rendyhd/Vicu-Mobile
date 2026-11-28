@@ -9,8 +9,8 @@ import com.rendyhd.vicu.domain.model.CustomList
 import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.ui.components.shared.RuleEditing
-import com.rendyhd.vicu.ui.components.shared.SORT_BY_OPTIONS
-import com.rendyhd.vicu.ui.components.shared.orderOptions
+import com.rendyhd.vicu.ui.components.shared.SORT_BY_CHOICES
+import com.rendyhd.vicu.ui.components.shared.orderPhrases
 import com.rendyhd.vicu.util.SavedFilterImport
 import com.rendyhd.vicu.util.SavedFilterImport.Change
 import com.rendyhd.vicu.util.SavedFilterImport.Part
@@ -63,6 +63,8 @@ import com.rendyhd.vicu.resources.settings_import_status_vikunja
 import com.rendyhd.vicu.resources.settings_import_views_error
 import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.settings_import_sort_key
+import com.rendyhd.vicu.resources.settings_import_sort_then
 
 /** One row of the review sheet; [rule] is the source's rule with label and project names. */
 data class SavedFilterRow(
@@ -271,7 +273,7 @@ class SavedFilterImportViewModel(
         Part.NAME -> UiText.Raw(list.name)
         Part.RULE -> display(list.filter.ruleText).let { if (it.isEmpty()) UiText.Res(Res.string.settings_import_no_rule) else UiText.Raw(it) }
         Part.INCLUDE_NULLS -> if (list.filter.ruleIncludeNulls) UiText.Res(Res.string.settings_import_included) else UiText.Res(Res.string.settings_import_left_out)
-        Part.SORT -> UiText.Raw(sortText(list))
+        Part.SORT -> sortText(list)
     }
 }
 
@@ -283,18 +285,15 @@ internal fun partLabel(part: Part): String = when (part) {
     Part.SORT -> stringResource(Res.string.settings_import_part_sort)
 }
 
-/**
- * A list's sort in words: "Priority, highest first, then Due date, soonest first". The option names
- * come from the list editor's constants, which are still English.
- */
-internal fun sortText(list: CustomList): String {
-    fun one(sortBy: String, orderBy: String): String {
-        val name = SORT_BY_OPTIONS.firstOrNull { it.first == sortBy }?.second ?: sortBy
-        val order = orderOptions(sortBy).firstOrNull { it.first == orderBy }?.second?.lowercase() ?: orderBy
-        return "$name, $order"
+/** A list's sort in words: "Priority, highest first, then Due date, soonest first". */
+internal fun sortText(list: CustomList): UiText {
+    fun one(sortBy: String, orderBy: String): UiText {
+        val name = SORT_BY_CHOICES.firstOrNull { it.first == sortBy }?.second ?: UiText.Raw(sortBy)
+        val order = orderPhrases(sortBy).firstOrNull { it.first == orderBy }?.second ?: UiText.Raw(orderBy)
+        return UiText.Res(Res.string.settings_import_sort_key, name, order)
     }
     val keys = listOf(one(list.filter.sortBy, list.filter.orderBy)) + list.filter.thenBy.map { one(it.sortBy, it.orderBy) }
-    return keys.joinToString(", then ")
+    return keys.reduce { sentence, next -> UiText.Res(Res.string.settings_import_sort_then, sentence, next) }
 }
 
 /** What an import will do, in words for the sheet. */

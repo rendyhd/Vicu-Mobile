@@ -105,7 +105,7 @@ fun ReviewScreen(
 
     LaunchedEffect(state.error) {
         val message = state.error ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Long)
+        snackbarHostState.showSnackbar(message = message.load(), duration = SnackbarDuration.Long)
         viewModel.clearError()
     }
 

@@ -9,6 +9,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonTransformingSerializer
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.sync_custom_lists_update_required
 
 /**
  * Where a list value or filter keeps the fields this version does not know, between decoding and
@@ -208,9 +211,9 @@ sealed interface CustomListSyncStatus {
     data object Idle : CustomListSyncStatus
     data object Syncing : CustomListSyncStatus
     data object Pending : CustomListSyncStatus
-    data class Offline(val message: String) : CustomListSyncStatus
-    data class Error(val message: String) : CustomListSyncStatus
-    data class UpdateRequired(val message: String = "Update Vicu to sync custom lists") : CustomListSyncStatus
+    data class Offline(val message: UiText) : CustomListSyncStatus
+    data class Error(val message: UiText) : CustomListSyncStatus
+    data class UpdateRequired(val message: UiText = UiText.Res(Res.string.sync_custom_lists_update_required)) : CustomListSyncStatus
 }
 
 /**

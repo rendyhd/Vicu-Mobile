@@ -145,6 +145,7 @@ import com.rendyhd.vicu.util.ImageTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import com.rendyhd.vicu.ui.components.collab.visibleToText
 
 /** How often the composer looks whether the clipboard holds an image. Asking shows no paste notice. */
 private const val CLIPBOARD_CHECK_MS = 1_000L
@@ -447,7 +448,7 @@ fun TaskCommentsScreen(
 @Composable
 private fun VisibleToRow(members: List<User>, me: Long?) {
     if (members.isEmpty()) return
-    val text = remember(members, me) { Collaboration.visibleToText(members.map { it.toCollabUser() }, me) }
+    val text = visibleToText(members, me)
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,

@@ -157,7 +157,7 @@ class GuidedSortViewModelTest {
         runCurrent()
         val end = vm.uiState.value
         assertTrue(end.finished)
-        assertEquals(UiText.Raw("Sorted 2: 1 scheduled, 1 completed"), end.summary)
+        assertEquals(GuidedCounts(sorted = 2, scheduled = 1, completed = 1).summary, end.summary)
         assertTrue(end.canUndo)
         assertTrue(Guided.STEP_INBOX in rig.progress.finished.value)
 

@@ -67,6 +67,8 @@ import com.rendyhd.vicu.data.local.OfflineAttachmentFiles
 import com.rendyhd.vicu.util.PlatformFiles
 import com.rendyhd.vicu.calendar.CalendarPrefsStore
 import com.rendyhd.vicu.calendar.PlanCalendars
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.refused_undo_task
 
 val databaseModule = module {
     single {
@@ -429,7 +431,7 @@ val commonModule = module {
             addTask = { text, format, defaults ->
                 when (val result = creator.create(text, format, defaults.projectId, defaults.dueDate)) {
                     is TextTaskCreator.Result.Created -> VoiceAddResult(result.notice, result.task.id) {
-                        messages.postIfRefused(tasks.delete(result.task.id), "undo the task")
+                        messages.postIfRefused(tasks.delete(result.task.id), Res.string.refused_undo_task)
                     }
                     is TextTaskCreator.Result.Failed -> VoiceAddResult(result.message)
                 }

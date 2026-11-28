@@ -47,6 +47,7 @@ import com.rendyhd.vicu.resources.logbook_empty_subtitle
 import com.rendyhd.vicu.resources.logbook_load_older
 import com.rendyhd.vicu.resources.nav_logbook
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.load
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -153,7 +154,7 @@ fun LogbookScreen(
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
+                message = msg.load(),
                 actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )

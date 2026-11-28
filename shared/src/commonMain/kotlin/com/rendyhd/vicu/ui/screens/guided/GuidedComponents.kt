@@ -63,6 +63,8 @@ import com.rendyhd.vicu.resources.guided_suggest_waiting
 import com.rendyhd.vicu.resources.guided_suggestion
 import com.rendyhd.vicu.resources.guided_undo_all
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.ui.components.picker.labelText
 
 /** A small heading over a group of choices on a card. */
 @Composable
@@ -105,7 +107,7 @@ internal fun WhenChoices(
             FilterChip(
                 selected = selected,
                 onClick = { onChoose(if (selected && toggle) null else DueChoice.On(choice.date.atTime(DueDates.DATE_ONLY_TIME), false)) },
-                label = { Text(choice.label) },
+                label = { Text(choice.labelText().text()) },
                 modifier = Modifier.dashedOutline(outline, suggested && selected),
             )
         }

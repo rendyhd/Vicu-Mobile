@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.network_unreachable
 
 class ProjectRepositoryImpl(
     private val projectDao: ProjectDao,
@@ -151,6 +154,7 @@ class ProjectRepositoryImpl(
         } catch (e: Exception) {
             NetworkResult.Error(
                 message = if (isNetworkFailure(e)) "Can't reach the server" else e.message ?: "Failed to refresh projects",
+                text = if (isNetworkFailure(e)) UiText.Res(Res.string.network_unreachable) else null,
                 code = (e as? VikunjaApiException)?.httpStatus,
                 offline = isNetworkFailure(e),
             )

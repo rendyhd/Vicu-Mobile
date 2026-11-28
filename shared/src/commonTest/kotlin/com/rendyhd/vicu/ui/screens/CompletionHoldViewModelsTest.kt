@@ -119,7 +119,7 @@ class CompletionHoldViewModelsTest {
         vm.toggleDone(vm.uiState.value.tasks[1])
         runCurrent()
 
-        assertEquals("Server said no", vm.uiState.value.error)
+        assertEquals("Server said no", vm.uiState.value.error?.name)
         assertEquals(emptySet(), vm.uiState.value.completedTaskIds)
         assertFalse(tasks.current(2)!!.done)
         assertEquals(listOf(1L, 2L, 3L), vm.shownIds())
@@ -209,7 +209,7 @@ class CompletionHoldViewModelsTest {
         vm.toggleDone(vm.uiState.value.tasks[0])
         runCurrent()
 
-        assertEquals("Offline", vm.uiState.value.error)
+        assertEquals("Offline", vm.uiState.value.error?.name)
         assertEquals(emptySet(), vm.uiState.value.uncompletedTaskIds)
         assertTrue(tasks.current(1)!!.done)
     }

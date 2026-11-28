@@ -209,7 +209,7 @@ private fun reviewSummary(state: GuidedReviewUiState): String {
     } else {
         stringResource(Res.string.guided_summary_projects, parts.joinToString(", "))
     }
-    val tasks = state.taskSummary.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.guided_summary_tasks, it) }
+    val tasks = state.taskSummary?.let { stringResource(Res.string.guided_summary_tasks, it.text()) }
     return listOfNotNull(projects, tasks).joinToString("\n")
 }
 

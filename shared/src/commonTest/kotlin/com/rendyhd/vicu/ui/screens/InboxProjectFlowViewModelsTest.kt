@@ -150,7 +150,7 @@ class InboxProjectFlowViewModelsTest {
         vm.refresh(showSpinner = true)
         runCurrent()
 
-        assertEquals("Server error", vm.uiState.value.error, "the failure is its own message")
+        assertEquals("Server error", vm.uiState.value.error?.name, "the failure is its own message")
         assertNotNull(vm.uiState.value.notice, "the notice about the archived Inbox is still there")
         vm.clearError()
         assertNotNull(vm.uiState.value.notice, "dismissing the failure does not dismiss the notice")
@@ -172,7 +172,7 @@ class InboxProjectFlowViewModelsTest {
 
         vm.toggleDone(vm.uiState.value.tasks.single())
         runCurrent()
-        assertEquals("Offline", vm.uiState.value.error)
+        assertEquals("Offline", vm.uiState.value.error?.name)
         assertNull(vm.uiState.value.notice)
 
         offline = false
@@ -198,7 +198,7 @@ class InboxProjectFlowViewModelsTest {
         fakes.tasks.refreshResult = NetworkResult.Error("Server error")
         vm.refresh(showSpinner = true)
         runCurrent()
-        assertEquals("Server error", vm.uiState.value.error)
+        assertEquals("Server error", vm.uiState.value.error?.name)
         val before = fakes.tasks.completedRefreshes
 
         fakes.tasks.refreshResult = NetworkResult.Success(Unit)
@@ -225,7 +225,7 @@ class InboxProjectFlowViewModelsTest {
         vm.refresh(showSpinner = true)
         runCurrent()
 
-        assertEquals("Server error", vm.uiState.value.error)
+        assertEquals("Server error", vm.uiState.value.error?.name)
         assertNull(vm.uiState.value.notice, "the add button stays: only a notice takes it away")
         assertEquals(listOf(1L), vm.uiState.value.tasks.map { it.id })
         auth.scope.cancel()

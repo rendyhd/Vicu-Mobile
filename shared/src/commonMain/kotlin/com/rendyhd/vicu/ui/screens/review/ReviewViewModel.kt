@@ -9,7 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.data.local.ReviewPrefs
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.data.local.ReviewPrefsStore
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Task
@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import com.rendyhd.vicu.i18n.UiText
 
 enum class ReviewTab { DUE, ALL }
 
@@ -66,7 +67,7 @@ data class ReviewUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val undo: Project? = null, // previous project state for the last mark-reviewed
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 /** What the review lists are built from. */
@@ -230,7 +231,7 @@ class ReviewViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true, error = null) }
             val result = projectRepository.refreshAll()
-            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorToShow(manual) ?: it.error) }
+            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(manual) ?: it.error) }
         }
     }
 
@@ -247,7 +248,7 @@ class ReviewViewModel(
             if (result is NetworkResult.Error) {
                 // The review was not recorded: it must not look done, and there is nothing to undo.
                 reviewedThisSession.value = reviewedThisSession.value - project.id
-                _uiState.update { it.copy(undo = null, error = result.message) }
+                _uiState.update { it.copy(undo = null, error = result.shown) }
             }
         }
     }
@@ -277,13 +278,13 @@ class ReviewViewModel(
             if (result is NetworkResult.Error) {
                 // The undo did not happen: the project is still reviewed.
                 reviewedThisSession.value = reviewedThisSession.value + prev.id
-                _uiState.update { it.copy(error = result.message) }
+                _uiState.update { it.copy(error = result.shown) }
             }
         }
     }
 
     private fun reportFailure(result: NetworkResult<*>) {
-        if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.message) }
+        if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
     }
 
     fun dismissUndo() = _uiState.update { it.copy(undo = null) }

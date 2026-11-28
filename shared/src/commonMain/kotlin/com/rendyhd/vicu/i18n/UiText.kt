@@ -7,6 +7,8 @@ import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_two_sentences
 
 /**
  * Text for a person, named instead of written out, so that code without a screen (a view model,
@@ -24,7 +26,11 @@ sealed interface UiText {
      */
     data class Raw(val value: String) : UiText
 
-    /** A string of the catalog; [args] fill its `%1$s`, `%2$d` in order. */
+    /**
+     * A string of the catalog; [args] fill its `%1$s`, `%2$d` in order. An argument that is itself
+     * a [UiText] is read in the same language first (a reason that has its own string, a sentence
+     * of a message made of several).
+     */
     data class Res(val id: StringResource, val args: List<Any>) : UiText {
         constructor(id: StringResource, vararg args: Any) : this(id, args.toList())
     }
@@ -48,13 +54,20 @@ sealed interface UiText {
 @Composable
 fun UiText.text(): String = when (this) {
     is UiText.Raw -> value
-    is UiText.Res -> stringResource(id, *args.toTypedArray())
-    is UiText.Plural -> pluralStringResource(id, quantity, *args.toTypedArray())
+    is UiText.Res -> stringResource(id, *args.map { if (it is UiText) it.text() else it }.toTypedArray())
+    is UiText.Plural -> pluralStringResource(id, quantity, *args.map { if (it is UiText) it.text() else it }.toTypedArray())
 }
 
 /** The text in the language in use, for code outside a composable (a snackbar, a notification). */
 suspend fun UiText.load(): String = when (this) {
     is UiText.Raw -> value
-    is UiText.Res -> getString(id, *args.toTypedArray())
-    is UiText.Plural -> getPluralString(id, quantity, *args.toTypedArray())
+    is UiText.Res -> getString(id, *args.map { if (it is UiText) it.load() else it }.toTypedArray())
+    is UiText.Plural -> getPluralString(id, quantity, *args.map { if (it is UiText) it.load() else it }.toTypedArray())
 }
+
+/**
+ * Whole sentences one after the other, as the language puts them (`common_two_sentences`: in
+ * English with a space). For a message made of parts that each are a sentence; never for pieces of one.
+ */
+fun sentences(parts: List<UiText>): UiText =
+    parts.reduce { text, next -> UiText.Res(Res.string.common_two_sentences, text, next) }

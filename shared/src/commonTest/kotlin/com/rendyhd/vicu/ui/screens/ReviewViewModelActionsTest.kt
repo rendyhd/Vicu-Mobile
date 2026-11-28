@@ -106,7 +106,7 @@ class ReviewViewModelActionsTest {
 
         assertTrue(rig.state().reviewedThisSession.isEmpty(), "it does not stay counted as reviewed")
         assertNull(rig.state().undo, "there is nothing to undo")
-        assertEquals("You cannot change this project", rig.state().error)
+        assertEquals("You cannot change this project", rig.state().error?.name)
         rig.authScope.cancel()
     }
 
@@ -117,12 +117,12 @@ class ReviewViewModelActionsTest {
 
         rig.vm.setCadence(project, 30)
         runCurrent()
-        assertEquals("You cannot change this project", rig.state().error)
+        assertEquals("You cannot change this project", rig.state().error?.name)
         rig.vm.clearError()
 
         rig.vm.setExcluded(project, true)
         runCurrent()
-        assertEquals("You cannot change this project", rig.state().error)
+        assertEquals("You cannot change this project", rig.state().error?.name)
         rig.authScope.cancel()
     }
 
@@ -152,7 +152,7 @@ class ReviewViewModelActionsTest {
         runCurrent()
 
         assertEquals(setOf(7L), rig.state().reviewedThisSession, "still reviewed: the undo did not happen")
-        assertEquals("You cannot change this project", rig.state().error)
+        assertEquals("You cannot change this project", rig.state().error?.name)
         rig.authScope.cancel()
     }
 
@@ -166,7 +166,7 @@ class ReviewViewModelActionsTest {
         rig.projects.projects.value = listOf(project.copy(title = "Garden 2"))
         runCurrent()
 
-        assertEquals("You cannot change this project", rig.state().error)
+        assertEquals("You cannot change this project", rig.state().error?.name)
         rig.authScope.cancel()
     }
 
@@ -177,7 +177,7 @@ class ReviewViewModelActionsTest {
 
         rig.vm.refresh(manual = false)
         runCurrent()
-        assertEquals("Server error", rig.state().error)
+        assertEquals("Server error", rig.state().error?.name)
         rig.vm.clearError()
 
         rig.projects.refreshResult = NetworkResult.Error("Can't reach the server", offline = true)

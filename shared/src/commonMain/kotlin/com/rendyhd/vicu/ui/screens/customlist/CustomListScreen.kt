@@ -81,6 +81,7 @@ import com.rendyhd.vicu.resources.custom_list_imported_title
 import com.rendyhd.vicu.resources.custom_list_imported_view_note
 import com.rendyhd.vicu.resources.custom_list_title_fallback
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.load
 
 /**
  * The notice an imported list shows the first time it is opened on a device (cross-app semantics
@@ -274,7 +275,7 @@ fun CustomListScreen(
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
+                message = msg.load(),
                 actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )

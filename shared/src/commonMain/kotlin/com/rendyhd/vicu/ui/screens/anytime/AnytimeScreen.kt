@@ -62,6 +62,7 @@ import com.rendyhd.vicu.resources.anytime_empty_subtitle
 import com.rendyhd.vicu.resources.common_retry
 import com.rendyhd.vicu.resources.nav_anytime
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.load
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -205,7 +206,7 @@ fun AnytimeScreen(
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
+                message = msg.load(),
                 actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )

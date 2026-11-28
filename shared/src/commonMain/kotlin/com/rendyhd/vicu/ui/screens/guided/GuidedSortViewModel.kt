@@ -272,7 +272,7 @@ class GuidedSortViewModel(
     private fun finish() {
         progress.finished(queue.id)
         _uiState.update {
-            it.copy(finished = true, task = null, summary = UiText.Raw(log.counts().text), canUndo = log.all.any { e -> !e.deleted })
+            it.copy(finished = true, task = null, summary = log.counts().summary, canUndo = log.all.any { e -> !e.deleted })
         }
     }
 

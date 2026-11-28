@@ -27,6 +27,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.network_unreachable
 
 class LabelRepositoryImpl(
     private val labelDao: LabelDao,
@@ -266,6 +269,7 @@ class LabelRepositoryImpl(
         } catch (e: Exception) {
             NetworkResult.Error(
                 message = if (isNetworkFailure(e)) "Can't reach the server" else e.message ?: "Failed to refresh labels",
+                text = if (isNetworkFailure(e)) UiText.Res(Res.string.network_unreachable) else null,
                 code = (e as? VikunjaApiException)?.httpStatus,
                 offline = isNetworkFailure(e),
             )

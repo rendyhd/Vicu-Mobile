@@ -3,6 +3,7 @@ package com.rendyhd.vicu.util
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.common_open
 import com.rendyhd.vicu.i18n.UiText
+import org.jetbrains.compose.resources.StringResource
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -108,9 +109,12 @@ class AppMessages {
  * Says so in the app-wide snackbar when a write the user made was refused ("Could not schedule
  * the task: ..."); the repository has already rolled the change back. Returns whether it posted.
  * For writes started from places that have no error state of their own (a sheet, a row action).
+ *
+ * [refused] is the whole sentence in the catalog; its last placeholder takes the reason, after
+ * [args] (`refused_assign`: "Could not assign %1$s: %2$s" takes the person, then the reason).
  */
-fun AppMessages.postIfRefused(result: NetworkResult<*>, doing: String): Boolean {
+fun AppMessages.postIfRefused(result: NetworkResult<*>, refused: StringResource, vararg args: Any): Boolean {
     if (result !is NetworkResult.Error) return false
-    post("Could not $doing: ${result.message}") // i18n-ignore: `doing` is a phrase each of ~40 callers passes in English; moves with a UiText per caller
+    post(UiText.Res(refused, args.toList() + result.shown))
     return true
 }

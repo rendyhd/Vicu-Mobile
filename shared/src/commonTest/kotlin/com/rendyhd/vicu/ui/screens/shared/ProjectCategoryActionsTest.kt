@@ -16,6 +16,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.project_moved_out_of_category
+import com.rendyhd.vicu.resources.project_moved_to_category
 
 /** The category actions of [ProjectActions] (contract section 13): what each writes and says. */
 class ProjectCategoryActionsTest {
@@ -46,7 +50,7 @@ class ProjectCategoryActionsTest {
 
         val result = rig.actions.createCategory("  Home ", rig.repo.projects.value.first { it.id == 4L })
 
-        assertEquals(ProjectActionResult.Done("Moved \"P4\" to Home"), result)
+        assertEquals(ProjectActionResult.Done(UiText.Res(Res.string.project_moved_to_category, "P4", "Home")), result)
         val state = rig.state()
         assertEquals(listOf("Work", "Home"), state.categories.map { it.name })
         assertEquals(2 * ProjectCategories.ORDER_STEP, state.categories.last().order)
@@ -81,8 +85,8 @@ class ProjectCategoryActionsTest {
         val rig = Rig(projects, workEntries)
         val work = rig.state().category("work")!!
 
-        assertEquals(ProjectActionResult.Done("Moved \"P1\" to Work"), rig.actions.assignCategory(projects[0], work))
-        assertEquals(ProjectActionResult.Done("Moved \"P2\" out of Work"), rig.actions.assignCategory(projects[1], null))
+        assertEquals(ProjectActionResult.Done(UiText.Res(Res.string.project_moved_to_category, "P1", "Work")), rig.actions.assignCategory(projects[0], work))
+        assertEquals(ProjectActionResult.Done(UiText.Res(Res.string.project_moved_out_of_category, "P2", "Work")), rig.actions.assignCategory(projects[1], null))
         assertEquals(ProjectActionResult.Done(null), rig.actions.assignCategory(projects[0], work))
         assertTrue(rig.repo.updates.isEmpty(), "a menu move keeps the position")
     }

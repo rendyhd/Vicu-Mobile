@@ -108,6 +108,8 @@ import com.rendyhd.vicu.resources.today_chip_mark_not_done
 import com.rendyhd.vicu.resources.today_view_day
 import com.rendyhd.vicu.resources.today_view_list
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.resources.refused_complete_task
+import com.rendyhd.vicu.resources.refused_reopen_task
 
 data class TodayDayUiState(
     val content: PlanDayContent? = null,
@@ -191,14 +193,14 @@ class TodayDayViewModel(
                     completions.undoing(task.id)
                     val result = taskRepository.setDone(task.id, false)
                     completions.release(task.id)
-                    appMessages.postIfRefused(result, "reopen the task")
+                    appMessages.postIfRefused(result, Res.string.refused_reopen_task)
                 }
-                task.done -> appMessages.postIfRefused(taskRepository.setDone(task.id, false), "reopen the task")
+                task.done -> appMessages.postIfRefused(taskRepository.setDone(task.id, false), Res.string.refused_reopen_task)
                 else -> {
                     completions.hold(task)
                     val result = taskRepository.toggleDone(task)
                     if (result is NetworkResult.Error) completions.release(task.id)
-                    appMessages.postIfRefused(result, "complete the task")
+                    appMessages.postIfRefused(result, Res.string.refused_complete_task)
                 }
             }
         }

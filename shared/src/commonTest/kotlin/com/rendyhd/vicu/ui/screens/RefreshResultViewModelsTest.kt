@@ -108,7 +108,7 @@ class RefreshResultViewModelsTest {
         val vm = rig.tagViewModel()
         runCurrent()
 
-        assertEquals("Server error", vm.uiState.value.error)
+        assertEquals("Server error", vm.uiState.value.error?.name)
         assertFalse(vm.uiState.value.isRefreshing)
         assertTrue(rig.refresher.isStale(), "a failed refresh must not make the next screen skip its own")
     }
@@ -134,7 +134,7 @@ class RefreshResultViewModelsTest {
         vm.refresh(showSpinner = true)
         runCurrent()
 
-        assertEquals("Can't reach the server", vm.uiState.value.error)
+        assertEquals("Can't reach the server", vm.uiState.value.error?.name)
         assertFalse(vm.uiState.value.isRefreshing)
         assertEquals(listOf(true), rig.tasks.fullRefreshes, "only the pull refreshed, and it asked for a full reconcile")
     }
@@ -144,7 +144,7 @@ class RefreshResultViewModelsTest {
         val rig = Rig().apply { tasks.refreshResult = serverError }
         val vm = rig.tagViewModel()
         runCurrent()
-        assertEquals("Server error", vm.uiState.value.error)
+        assertEquals("Server error", vm.uiState.value.error?.name)
         vm.clearError()
         rig.tasks.refreshResult = NetworkResult.Success(Unit)
 
@@ -160,13 +160,13 @@ class RefreshResultViewModelsTest {
         val rig = Rig().apply { tasks.refreshResult = serverError }
         val vm = rig.projectViewModel()
         runCurrent()
-        assertEquals("Server error", vm.uiState.value.error)
+        assertEquals("Server error", vm.uiState.value.error?.name)
 
         // A task arrives (as it would from the refresh itself): the screen re-renders its lists.
         rig.tasks.put(Task(id = 1, title = "Arrives", projectId = 1))
         runCurrent()
 
-        assertEquals("Server error", vm.uiState.value.error, "the snackbar has not been shown yet")
+        assertEquals("Server error", vm.uiState.value.error?.name, "the snackbar has not been shown yet")
     }
 
     @Test
@@ -259,7 +259,7 @@ class RefreshResultViewModelsTest {
         vm.loadMore()
         runCurrent()
 
-        assertEquals("Server error", vm.uiState.value.error)
+        assertEquals("Server error", vm.uiState.value.error?.name)
         assertFalse(vm.uiState.value.isLoadingMore)
         assertEquals(1, vm.uiState.value.pagesLoaded, "the failed page does not count as loaded")
         assertTrue(vm.uiState.value.hasMore)
@@ -286,7 +286,7 @@ class RefreshResultViewModelsTest {
         vm.refresh(showSpinner = true)
         runCurrent()
 
-        assertEquals("Server error", vm.uiState.value.error)
+        assertEquals("Server error", vm.uiState.value.error?.name)
         assertEquals(listOf(1), rig.tasks.logbookPages)
         assertFalse(vm.uiState.value.isRefreshing)
     }
@@ -302,7 +302,7 @@ class RefreshResultViewModelsTest {
         vm.refresh(showSpinner = true)
         runCurrent()
 
-        assertEquals("Can't reach the server", vm.uiState.value.error)
+        assertEquals("Can't reach the server", vm.uiState.value.error?.name)
         assertTrue(rig.tasks.logbookPages.isEmpty(), "a second attempt would fail the same way")
     }
 
@@ -324,6 +324,6 @@ class RefreshResultViewModelsTest {
         vm.onQueryChanged("milks")
         advanceTimeBy(400)
         runCurrent()
-        assertEquals("Server error", vm.uiState.value.error)
+        assertEquals("Server error", vm.uiState.value.error?.name)
     }
 }

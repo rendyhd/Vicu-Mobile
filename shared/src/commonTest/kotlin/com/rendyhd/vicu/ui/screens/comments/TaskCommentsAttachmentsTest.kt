@@ -31,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import com.rendyhd.vicu.resources.attachment_download_failed
 
 /**
  * A file in a comment (cross-app semantics 9.5): it uploads when picked, the comment points at it
@@ -281,11 +282,11 @@ class TaskCommentsAttachmentsTest {
         rig.files.saveMessage = "Saved to Downloads"
         runCurrent()
 
-        var heard: String? = null
+        var heard: UiText? = null
         rig.viewModel.saveAttachment(shotSegment) { heard = it }
         runCurrent()
 
-        assertEquals("Saved to Downloads", heard)
+        assertEquals(UiText.Raw("Saved to Downloads"), heard)
         assertEquals(listOf("/cache/attachments/3/shot.png" to "shot.png"), rig.files.savedCopies)
         assertTrue(rig.viewModel.uiState.value.downloading.isEmpty())
     }
@@ -295,11 +296,11 @@ class TaskCommentsAttachmentsTest {
         val rig = rig()
         rig.attachments.downloadResult = { NetworkResult.Error("offline") }
 
-        var heard: String? = null
+        var heard: UiText? = null
         rig.viewModel.shareAttachment(shotSegment) { heard = it }
         runCurrent()
 
-        assertEquals("Could not download \"from the comment\": offline", heard)
+        assertEquals(UiText.Res(Res.string.attachment_download_failed, "from the comment", UiText.Raw("offline")), heard)
         assertTrue(rig.files.sharedPaths.isEmpty())
     }
 

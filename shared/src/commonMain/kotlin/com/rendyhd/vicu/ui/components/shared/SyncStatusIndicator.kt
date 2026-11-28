@@ -1,6 +1,5 @@
 package com.rendyhd.vicu.ui.components.shared
 
-import com.rendyhd.vicu.util.countOf
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically

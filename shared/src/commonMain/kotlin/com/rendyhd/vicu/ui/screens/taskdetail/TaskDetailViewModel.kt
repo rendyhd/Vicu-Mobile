@@ -82,6 +82,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.rendyhd.vicu.resources.refused_undo_duplicate
+import com.rendyhd.vicu.resources.refused_undo_move
+import com.rendyhd.vicu.resources.attachment_download_failed
 
 data class TaskDetailUiState(
     val requestedTaskId: Long = 0L,
@@ -91,7 +94,7 @@ data class TaskDetailUiState(
     val originalTask: Task? = null,
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val allProjects: List<Project> = emptyList(),
     val allLabels: List<Label> = emptyList(),
     val subtasks: List<Task> = emptyList(),
@@ -512,7 +515,7 @@ class TaskDetailViewModel(
         }
         viewModelScope.launch {
             val stored = taskRepository.getById(before.id).first() ?: return@launch
-            appMessages.postIfRefused(taskRepository.update(stored.restored()), "undo the move")
+            appMessages.postIfRefused(taskRepository.update(stored.restored()), Res.string.refused_undo_move)
         }
     }
 
@@ -599,10 +602,10 @@ class TaskDetailViewModel(
             when (val result = labelRepository.addToTask(current.id, labelId)) {
                 is NetworkResult.Error -> _uiState.update { st ->
                     // Roll back the optimistic add and surface the failure.
-                    val t = st.task ?: return@update st.copy(error = result.message)
+                    val t = st.task ?: return@update st.copy(error = result.shown)
                     st.copy(
                         task = t.copy(labels = t.labels.filterNot { it.id == labelId }),
-                        error = result.message,
+                        error = result.shown,
                     )
                 }
                 else -> {}
@@ -622,9 +625,9 @@ class TaskDetailViewModel(
             when (val result = labelRepository.removeFromTask(current.id, labelId)) {
                 is NetworkResult.Error -> _uiState.update { st ->
                     // Roll back the optimistic remove and surface the failure.
-                    val t = st.task ?: return@update st.copy(error = result.message)
+                    val t = st.task ?: return@update st.copy(error = result.shown)
                     val restored = if (t.labels.none { it.id == labelId }) t.labels + removed else t.labels
-                    st.copy(task = t.copy(labels = restored), error = result.message)
+                    st.copy(task = t.copy(labels = restored), error = result.shown)
                 }
                 else -> {}
             }
@@ -639,7 +642,7 @@ class TaskDetailViewModel(
                 is NetworkResult.Success -> {
                     labelRepository.addToTask(task.id, result.data.id)
                 }
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> {}
             }
         }
@@ -679,7 +682,7 @@ class TaskDetailViewModel(
                 projectId = task.projectId,
             ).let { workMode?.forNewTask(it) ?: it }
             when (val result = taskRepository.createSubtask(task.id, subtask)) {
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> {}
             }
         }
@@ -689,7 +692,7 @@ class TaskDetailViewModel(
         val task = _uiState.value.task ?: return
         viewModelScope.launch {
             when (val result = taskRepository.createRelation(task.id, otherTaskId, relationKind)) {
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> {}
             }
         }
@@ -699,7 +702,7 @@ class TaskDetailViewModel(
         val task = _uiState.value.task ?: return
         viewModelScope.launch {
             when (val result = taskRepository.deleteRelation(task.id, relationKind, otherTaskId)) {
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> {}
             }
         }
@@ -750,7 +753,7 @@ class TaskDetailViewModel(
             val result = taskRepository.setDone(task.id, target)
             if (result is NetworkResult.Error) {
                 if (generation == loadGeneration) setEditorDone(!target)
-                _uiState.update { it.copy(error = result.message) }
+                _uiState.update { it.copy(error = result.shown) }
             }
         }
     }
@@ -797,7 +800,7 @@ class TaskDetailViewModel(
         }
         viewModelScope.launch {
             when (val result = taskRepository.toggleSubtaskDone(parentId, subtask)) {
-                is NetworkResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> {}
             }
         }
@@ -918,19 +921,19 @@ class TaskDetailViewModel(
     }
 
     /** Downloads the attachment to the app cache and offers it to other apps. */
-    fun shareAttachment(attachment: Attachment, report: ((String) -> Unit)? = null) {
+    fun shareAttachment(attachment: Attachment, report: ((UiText) -> Unit)? = null) {
         withCachedAttachment(attachment, report) { path -> platformFiles.shareFile(path, attachment.mimeType) }
     }
 
     /** Downloads the attachment and saves a copy where the user keeps files (Downloads; Files on iOS). */
-    fun saveAttachment(attachment: Attachment, report: ((String) -> Unit)? = null) {
+    fun saveAttachment(attachment: Attachment, report: ((UiText) -> Unit)? = null) {
         withCachedAttachment(attachment, report) { path -> platformFiles.saveFile(path, attachment.fileName, attachment.mimeType) }
     }
 
     /** What there is to say goes to [report] when given (the image viewer covers the snackbar). */
     private fun withCachedAttachment(
         attachment: Attachment,
-        report: ((String) -> Unit)? = null,
+        report: ((UiText) -> Unit)? = null,
         present: suspend (String) -> String?,
     ) {
         if (attachment.id in _uiState.value.downloadingAttachmentIds) return
@@ -939,8 +942,8 @@ class TaskDetailViewModel(
             val result = attachmentRepository.downloadToCache(attachment)
             _uiState.update { it.copy(downloadingAttachmentIds = it.downloadingAttachmentIds - attachment.id) }
             val message = when (result) {
-                is NetworkResult.Success -> present(result.data)
-                is NetworkResult.Error -> "Could not download \"${attachment.fileName}\": ${result.message}"
+                is NetworkResult.Success -> present(result.data)?.let(UiText::Raw)
+                is NetworkResult.Error -> UiText.Res(Res.string.attachment_download_failed, attachment.fileName, result.shown)
                 else -> null
             } ?: return@launch
             if (report != null) report(message) else appMessages.post(message)
@@ -1000,7 +1003,7 @@ class TaskDetailViewModel(
     private fun undoDuplicate(copy: Duplicated, originalId: Long) {
         val duplicator = taskDuplicator ?: return
         if (_uiState.value.task?.id == copy.copy.id) loadTask(originalId)
-        viewModelScope.launch { appMessages.postIfRefused(duplicator.remove(listOf(copy)), "undo the duplicate") }
+        viewModelScope.launch { appMessages.postIfRefused(duplicator.remove(listOf(copy)), Res.string.refused_undo_duplicate) }
     }
 
     /**
@@ -1095,7 +1098,7 @@ class TaskDetailViewModel(
                 is NetworkResult.Success -> _uiState.update { it.copy(isDeleted = true) }
                 is NetworkResult.Error -> {
                     discardEdits = false
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }

@@ -155,6 +155,20 @@ import com.rendyhd.vicu.resources.custom_list_then_by
 import com.rendyhd.vicu.resources.custom_list_then_order
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.resources.custom_list_phrase_a_to_z
+import com.rendyhd.vicu.resources.custom_list_phrase_ascending
+import com.rendyhd.vicu.resources.custom_list_phrase_descending
+import com.rendyhd.vicu.resources.custom_list_phrase_done_first
+import com.rendyhd.vicu.resources.custom_list_phrase_highest
+import com.rendyhd.vicu.resources.custom_list_phrase_latest
+import com.rendyhd.vicu.resources.custom_list_phrase_least_done
+import com.rendyhd.vicu.resources.custom_list_phrase_lowest
+import com.rendyhd.vicu.resources.custom_list_phrase_most_done
+import com.rendyhd.vicu.resources.custom_list_phrase_newest
+import com.rendyhd.vicu.resources.custom_list_phrase_oldest
+import com.rendyhd.vicu.resources.custom_list_phrase_open_first
+import com.rendyhd.vicu.resources.custom_list_phrase_soonest
+import com.rendyhd.vicu.resources.custom_list_phrase_z_to_a
 
 private val DUE_DATE_OPTIONS = listOf(
     "all" to UiText.Res(Res.string.custom_list_due_all),
@@ -166,27 +180,7 @@ private val DUE_DATE_OPTIONS = listOf(
     "no_due_date" to UiText.Res(Res.string.custom_list_due_no_date),
 )
 
-/**
- * The sorts the editor offers: every key [CustomListFilterBuilder.sortTasks] understands, with
- * English names. The editor shows [SORT_BY_CHOICES]; these names are for the saved-filter summary
- * in Settings (`sortText`), which is not on the catalog.
- */
-internal val SORT_BY_OPTIONS = listOf(
-    "due_date" to "Due date",
-    "start_date" to "Start date",
-    "end_date" to "End date",
-    "created" to "Created",
-    "updated" to "Updated",
-    "done_at" to "Completed",
-    "priority" to "Priority",
-    "percent_done" to "Progress",
-    "title" to "Title",
-    "done" to "Done",
-    "id" to "Order created",
-    "position" to "Position",
-)
-
-/** The sorts the editor shows, named in the catalog; the same keys as [SORT_BY_OPTIONS]. */
+/** The sorts the editor offers, named in the catalog: every key [CustomListFilterBuilder.sortTasks] understands. */
 internal val SORT_BY_CHOICES: List<Pair<String, UiText>> = listOf(
     "due_date" to UiText.Res(Res.string.custom_list_sort_due_date),
     "start_date" to UiText.Res(Res.string.custom_list_sort_start_date),
@@ -219,18 +213,21 @@ internal fun orderChoices(sortBy: String): List<Pair<String, UiText>> {
     return listOf("asc" to asc, "desc" to desc)
 }
 
-/** The two orders of [sortBy] in English, for the saved-filter summary in Settings. */
-internal fun orderOptions(sortBy: String): List<Pair<String, String>> {
+/**
+ * The two orders of [sortBy] as they read after the field in a sentence ("Priority, highest first"),
+ * for the saved-filter summary in Settings; [orderChoices] are the editor's menu items.
+ */
+internal fun orderPhrases(sortBy: String): List<Pair<String, UiText>> {
     val (asc, desc) = when (sortBy) {
-        "due_date", "start_date", "end_date" -> "Soonest first" to "Latest first"
-        "created", "updated", "done_at", "id" -> "Oldest first" to "Newest first"
-        "priority" -> "Lowest first" to "Highest first"
-        "percent_done" -> "Least done first" to "Most done first"
-        "title" -> "A to Z" to "Z to A"
-        "done" -> "Open first" to "Done first"
-        else -> "Ascending" to "Descending"
+        "due_date", "start_date", "end_date" -> Res.string.custom_list_phrase_soonest to Res.string.custom_list_phrase_latest
+        "created", "updated", "done_at", "id" -> Res.string.custom_list_phrase_oldest to Res.string.custom_list_phrase_newest
+        "priority" -> Res.string.custom_list_phrase_lowest to Res.string.custom_list_phrase_highest
+        "percent_done" -> Res.string.custom_list_phrase_least_done to Res.string.custom_list_phrase_most_done
+        "title" -> Res.string.custom_list_phrase_a_to_z to Res.string.custom_list_phrase_z_to_a
+        "done" -> Res.string.custom_list_phrase_open_first to Res.string.custom_list_phrase_done_first
+        else -> Res.string.custom_list_phrase_ascending to Res.string.custom_list_phrase_descending
     }
-    return listOf("asc" to asc, "desc" to desc)
+    return listOf("asc" to UiText.Res(asc), "desc" to UiText.Res(desc))
 }
 
 /** "Then by" choices: None and every key but the first. */
@@ -545,7 +542,7 @@ fun CustomListDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                val problem = (savedRule as? RuleEditing.Saved.Problem)?.message
+                val problem = (savedRule as? RuleEditing.Saved.Problem)?.message?.text()
                 OutlinedTextField(
                     value = rule,
                     onValueChange = { rule = it },

@@ -283,7 +283,8 @@ internal fun WhenTrayContent(
 @Composable
 private fun WhenTileButton(tile: WhenTile, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
-    val described = if (tile.hint.isEmpty()) tile.label else stringResource(Res.string.picker_when_choice_description, tile.label, tile.hint)
+    val label = tile.label.text()
+    val described = if (tile.hint.isEmpty()) label else stringResource(Res.string.picker_when_choice_description, label, tile.hint)
     Surface(
         onClick = onClick,
         modifier = modifier
@@ -301,7 +302,7 @@ private fun WhenTileButton(tile: WhenTile, selected: Boolean, onClick: () -> Uni
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                tile.label,
+                label,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,

@@ -120,6 +120,7 @@ import com.rendyhd.vicu.resources.project_pro_status
 import com.rendyhd.vicu.resources.project_pro_type
 import com.rendyhd.vicu.resources.project_title_fallback
 import com.rendyhd.vicu.resources.shared_sort_tasks
+import com.rendyhd.vicu.i18n.load
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -403,7 +404,7 @@ fun ProjectScreen(
         if (exit != ProjectExit.NONE) return@LaunchedEffect
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
+                message = msg.load(),
                 actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
@@ -424,7 +425,7 @@ fun ProjectScreen(
     LaunchedEffect(reviewUndo) {
         val previous = reviewUndo ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
-            message = ProjectActions.markedReviewedMessage(previous),
+            message = ProjectActions.markedReviewedMessage(previous).load(),
             actionLabel = undoLabel,
             duration = SnackbarDuration.Long,
         )

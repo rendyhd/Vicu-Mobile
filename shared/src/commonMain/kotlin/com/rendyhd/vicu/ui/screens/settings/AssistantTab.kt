@@ -165,22 +165,66 @@ import com.rendyhd.vicu.resources.settings_assistant_thinking
 import com.rendyhd.vicu.resources.settings_assistant_thinking_intro
 import com.rendyhd.vicu.resources.settings_assistant_try_it
 import org.jetbrains.compose.resources.pluralStringResource
+import com.rendyhd.vicu.resources.settings_speech_language_ar
+import com.rendyhd.vicu.resources.settings_speech_language_cs
+import com.rendyhd.vicu.resources.settings_speech_language_da
+import com.rendyhd.vicu.resources.settings_speech_language_de
+import com.rendyhd.vicu.resources.settings_speech_language_el
+import com.rendyhd.vicu.resources.settings_speech_language_en
+import com.rendyhd.vicu.resources.settings_speech_language_es
+import com.rendyhd.vicu.resources.settings_speech_language_fi
+import com.rendyhd.vicu.resources.settings_speech_language_fr
+import com.rendyhd.vicu.resources.settings_speech_language_hi
+import com.rendyhd.vicu.resources.settings_speech_language_hu
+import com.rendyhd.vicu.resources.settings_speech_language_id
+import com.rendyhd.vicu.resources.settings_speech_language_it
+import com.rendyhd.vicu.resources.settings_speech_language_ja
+import com.rendyhd.vicu.resources.settings_speech_language_ko
+import com.rendyhd.vicu.resources.settings_speech_language_nl
+import com.rendyhd.vicu.resources.settings_speech_language_no
+import com.rendyhd.vicu.resources.settings_speech_language_pl
+import com.rendyhd.vicu.resources.settings_speech_language_pt
+import com.rendyhd.vicu.resources.settings_speech_language_ro
+import com.rendyhd.vicu.resources.settings_speech_language_ru
+import com.rendyhd.vicu.resources.settings_speech_language_sv
+import com.rendyhd.vicu.resources.settings_speech_language_tr
+import com.rendyhd.vicu.resources.settings_speech_language_uk
+import com.rendyhd.vicu.resources.settings_speech_language_zh
+import org.jetbrains.compose.resources.StringResource
 
-/**
- * The languages offered for local speech (Whisper's codes); `auto` detects per phrase. The names of
- * the languages are in English for now, the way a language list names them.
- */
-private val SPEECH_LANGUAGE_NAMES: List<Pair<String, String>> = listOf(
-    "en" to "English", "nl" to "Dutch", "de" to "German", "fr" to "French", "es" to "Spanish",
-    "it" to "Italian", "pt" to "Portuguese", "pl" to "Polish", "sv" to "Swedish", "da" to "Danish",
-    "no" to "Norwegian", "fi" to "Finnish", "cs" to "Czech", "uk" to "Ukrainian", "ru" to "Russian",
-    "tr" to "Turkish", "el" to "Greek", "hu" to "Hungarian", "ro" to "Romanian", "ja" to "Japanese",
-    "zh" to "Chinese", "ko" to "Korean", "hi" to "Hindi", "ar" to "Arabic", "id" to "Indonesian",
+/** The languages offered for local speech (Whisper's codes) and their names; `auto` detects per phrase. */
+private val SPEECH_LANGUAGE_NAMES: List<Pair<String, StringResource>> = listOf(
+    "en" to Res.string.settings_speech_language_en,
+    "nl" to Res.string.settings_speech_language_nl,
+    "de" to Res.string.settings_speech_language_de,
+    "fr" to Res.string.settings_speech_language_fr,
+    "es" to Res.string.settings_speech_language_es,
+    "it" to Res.string.settings_speech_language_it,
+    "pt" to Res.string.settings_speech_language_pt,
+    "pl" to Res.string.settings_speech_language_pl,
+    "sv" to Res.string.settings_speech_language_sv,
+    "da" to Res.string.settings_speech_language_da,
+    "no" to Res.string.settings_speech_language_no,
+    "fi" to Res.string.settings_speech_language_fi,
+    "cs" to Res.string.settings_speech_language_cs,
+    "uk" to Res.string.settings_speech_language_uk,
+    "ru" to Res.string.settings_speech_language_ru,
+    "tr" to Res.string.settings_speech_language_tr,
+    "el" to Res.string.settings_speech_language_el,
+    "hu" to Res.string.settings_speech_language_hu,
+    "ro" to Res.string.settings_speech_language_ro,
+    "ja" to Res.string.settings_speech_language_ja,
+    "zh" to Res.string.settings_speech_language_zh,
+    "ko" to Res.string.settings_speech_language_ko,
+    "hi" to Res.string.settings_speech_language_hi,
+    "ar" to Res.string.settings_speech_language_ar,
+    "id" to Res.string.settings_speech_language_id,
 )
 
 @Composable
 internal fun speechLanguages(): List<Pair<String, String>> =
-    listOf("auto" to stringResource(Res.string.settings_assistant_speech_auto)) + SPEECH_LANGUAGE_NAMES
+    listOf("auto" to stringResource(Res.string.settings_assistant_speech_auto)) +
+        SPEECH_LANGUAGE_NAMES.map { (code, name) -> code to stringResource(name) }
 
 /**
  * Settings, Assistant: Thinking (the model provider the user brings and its model), the features with

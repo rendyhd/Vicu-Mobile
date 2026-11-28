@@ -26,6 +26,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.util.AgendaItem
 import com.rendyhd.vicu.util.Guided
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.ask_agenda_needs_decision
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * What a conversation without messages starts with (`docs/ai-assistant-v1.md`, section 5.7): the
@@ -45,7 +48,7 @@ internal fun AskAgenda(
     Column(modifier.fillMaxWidth()) {
         if (items.isNotEmpty()) {
             Text(
-                "Needs a decision",
+                stringResource(Res.string.ask_agenda_needs_decision),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp).semantics { heading() },

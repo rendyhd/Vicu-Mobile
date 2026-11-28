@@ -229,7 +229,7 @@ class SelectionViewModelTest {
         runCurrent()
 
         assertEquals(
-            listOf<UiText>(UiText.Plural(Res.plurals.selection_failed_complete, 3, listOf(1, 3, "boom"))),
+            listOf<UiText>(UiText.Plural(Res.plurals.selection_failed_complete, 3, listOf(1, 3, UiText.Raw("boom")))),
             rig.received.map { it.content },
         )
         assertEquals(setOf(2L), rig.vm.selectedIds.value, "only the failed task stays selected")
@@ -261,7 +261,7 @@ class SelectionViewModelTest {
         assertEquals(4, peak, "requests overlap, but only a few at a time")
         assertEquals(8, rig.tasks.updates.size)
         assertEquals(
-            listOf<UiText>(UiText.Plural(Res.plurals.selection_failed_priority, 8, listOf(1, 8, "nope"))),
+            listOf<UiText>(UiText.Plural(Res.plurals.selection_failed_priority, 8, listOf(1, 8, UiText.Raw("nope")))),
             rig.received.map { it.content },
         )
         assertEquals(setOf(3L), rig.vm.selectedIds.value)
@@ -338,7 +338,7 @@ class SelectionViewModelTest {
         runCurrent()
 
         assertEquals(
-            listOf<UiText>(UiText.Res(Res.string.selection_label_failed, "label already exists")),
+            listOf<UiText>(UiText.Res(Res.string.selection_label_failed, UiText.Raw("label already exists"))),
             rig.received.map { it.content },
         )
         assertTrue(rig.labels.addedToTask.isEmpty())
@@ -356,7 +356,7 @@ class SelectionViewModelTest {
         runCurrent()
 
         assertEquals(
-            listOf<UiText>(UiText.Plural(Res.plurals.selection_failed_label, 2, listOf(1, 2, "no access"))),
+            listOf<UiText>(UiText.Plural(Res.plurals.selection_failed_label, 2, listOf(1, 2, UiText.Raw("no access")))),
             rig.received.map { it.content },
         )
         assertEquals(setOf(2L), rig.vm.selectedIds.value)

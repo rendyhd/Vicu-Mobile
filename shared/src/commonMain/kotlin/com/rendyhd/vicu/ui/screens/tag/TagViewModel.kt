@@ -24,7 +24,7 @@ import com.rendyhd.vicu.ui.screens.shared.NoCompletionToast
 import com.rendyhd.vicu.ui.screens.shared.TaskProjectGroup
 import com.rendyhd.vicu.ui.screens.shared.buildTaskProjectGroups
 import com.rendyhd.vicu.data.sync.ScreenRefresher
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.withoutNestedSubtasks
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
 
 data class TagUiState(
     val label: Label? = null,
@@ -42,7 +43,7 @@ data class TagUiState(
     val groups: List<TaskProjectGroup> = emptyList(),
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val completedTaskIds: Set<Long> = emptySet(),
     /** Available, Remaining or All while Pro's availability layer is on (contract 21.2); null otherwise. */
     val proView: AvailabilityView? = null,
@@ -130,7 +131,7 @@ class TagViewModel(
                 it.copy(
                     label = label,
                     isRefreshing = false,
-                    error = result.refreshErrorToShow(showSpinner) ?: it.error,
+                    error = result.refreshErrorShown(showSpinner) ?: it.error,
                 )
             }
         }
@@ -145,7 +146,7 @@ class TagViewModel(
                     // Hard failure: put the row back to normal along with surfacing the error,
                     // otherwise it stays struck through.
                     completions.release(task.id)
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -159,7 +160,7 @@ class TagViewModel(
             completions.undoing(task.id)
             val result = taskRepository.setDone(task.id, false)
             completions.release(task.id)
-            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.message) }
+            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
         }
     }
 

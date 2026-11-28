@@ -421,8 +421,8 @@ class SettingsViewModel(
     /** Shows what a project action came to in the snackbar. */
     private fun report(result: ProjectActionResult) {
         when (result) {
-            is ProjectActionResult.Done -> result.message?.let { message -> _messages.update { null to UiText.Raw(message) } }
-            is ProjectActionResult.Failed -> _messages.update { UiText.Raw(result.error) to null }
+            is ProjectActionResult.Done -> result.message?.let { message -> _messages.update { null to message } }
+            is ProjectActionResult.Failed -> _messages.update { result.error to null }
         }
     }
 
@@ -571,7 +571,7 @@ class SettingsViewModel(
                         (!topLevel || state.categoryOf(movedId)?.id == categoryId) && current(tree, state) == newOrder
                     }
                 }
-                is SiblingMoveResult.Failed -> _messages.update { UiText.Raw(result.message) to null }
+                is SiblingMoveResult.Failed -> _messages.update { result.message to null }
                 SiblingMoveResult.NotMoved -> Unit
             }
             pendingProjectOrder.update { if (it?.ids == newOrder) null else it }
@@ -616,7 +616,7 @@ class SettingsViewModel(
                     _messages.update { null to UiText.Res(Res.string.settings_msg_label_created) }
                 }
                 is NetworkResult.Error -> {
-                    _messages.update { UiText.Raw(result.message) to null }
+                    _messages.update { result.shown to null }
                 }
                 is NetworkResult.Loading -> {}
             }
@@ -631,7 +631,7 @@ class SettingsViewModel(
                     _messages.update { null to UiText.Res(Res.string.settings_msg_label_updated) }
                 }
                 is NetworkResult.Error -> {
-                    _messages.update { UiText.Raw(result.message) to null }
+                    _messages.update { result.shown to null }
                 }
                 is NetworkResult.Loading -> {}
             }
@@ -646,7 +646,7 @@ class SettingsViewModel(
                     _messages.update { null to UiText.Res(Res.string.settings_msg_label_deleted) }
                 }
                 is NetworkResult.Error -> {
-                    _messages.update { UiText.Raw(result.message) to null }
+                    _messages.update { result.shown to null }
                 }
                 is NetworkResult.Loading -> {}
             }

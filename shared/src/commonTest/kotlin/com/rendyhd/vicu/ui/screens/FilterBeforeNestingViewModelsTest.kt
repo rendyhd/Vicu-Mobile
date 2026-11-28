@@ -259,7 +259,7 @@ class FilterBeforeNestingViewModelsTest {
 
         assertEquals(1, rig.tasks.refreshes.size, "one filtered fetch, not a refresh of every task")
         assertTrue(rig.tasks.refreshes.single().isNotEmpty())
-        assertEquals("Server error", rig.vm.uiState.value.error)
+        assertEquals("Server error", rig.vm.uiState.value.error?.name)
         assertFalse(rig.vm.uiState.value.isRefreshing)
         rig.authScope.cancel()
     }

@@ -39,17 +39,24 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.sync_pro_failed
+import com.rendyhd.vicu.resources.sync_pro_malformed
+import com.rendyhd.vicu.resources.sync_pro_no_inbox
+import com.rendyhd.vicu.resources.sync_pro_offline
+import com.rendyhd.vicu.resources.sync_pro_update_required
 
 /** The Pro ledger's carrier (docs/cross-app-semantics-v1.md section 21.7) for [SyncedDocumentSync]. */
 class ProLedgerCodec : SyncedDocumentCodec<ProLedger> {
     override val spec = CarrierSpec.PRO
     override val carrierTitle = ProLedgerEnvelope.CARRIER_TITLE
     override val messages = SyncedDocumentMessages(
-        updateRequired = "Update Vicu to sync Pro",
-        malformed = "A damaged Pro ledger was ignored; your Pro data was kept",
-        noInbox = "Choose an Inbox project before syncing Pro",
-        offline = "Pro sync is offline",
-        failed = "Pro sync failed",
+        updateRequired = UiText.Res(Res.string.sync_pro_update_required),
+        malformed = UiText.Res(Res.string.sync_pro_malformed),
+        noInbox = UiText.Res(Res.string.sync_pro_no_inbox),
+        offline = UiText.Res(Res.string.sync_pro_offline),
+        failed = UiText.Res(Res.string.sync_pro_failed),
     )
 
     override fun parse(description: String?): CarrierRead<ProLedger> {

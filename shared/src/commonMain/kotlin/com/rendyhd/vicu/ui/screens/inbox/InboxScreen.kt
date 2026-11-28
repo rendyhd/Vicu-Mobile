@@ -65,6 +65,7 @@ import com.rendyhd.vicu.resources.inbox_unavailable
 import com.rendyhd.vicu.resources.nav_inbox
 import com.rendyhd.vicu.resources.shared_sort_tasks
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.load
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -256,7 +257,7 @@ fun InboxScreen(
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
+                message = msg.load(),
                 actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )

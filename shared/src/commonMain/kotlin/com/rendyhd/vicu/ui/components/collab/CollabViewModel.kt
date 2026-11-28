@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.refused_assign
+import com.rendyhd.vicu.resources.refused_unassign
 
 /**
  * Collaboration for the whole app (one per activity, held by [com.rendyhd.vicu.ui.VicuApp]): the
@@ -41,7 +44,8 @@ class CollabViewModel(
             val who = person.name.trim().ifEmpty { person.username }
             appMessages.postIfRefused(
                 collaboration.setAssigned(task, person, assigned),
-                if (assigned) "assign $who" else "unassign $who",
+                if (assigned) Res.string.refused_assign else Res.string.refused_unassign,
+                who,
             )
         }
     }

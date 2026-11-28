@@ -125,6 +125,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.datetime.toLocalDateTime
 import com.rendyhd.vicu.util.unfinishedDescendants
+import com.rendyhd.vicu.ui.components.collab.commentCountText
+import com.rendyhd.vicu.ui.components.collab.assignedText
 
 
 @OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -442,7 +444,7 @@ fun TaskItem(
                             if (selectionActive) {
                                 // While selecting, a tap selects the row: the count is only shown.
                                 Text(
-                                    text = Collaboration.commentCountLabel(commentCount, signal.isUnread),
+                                    text = commentCountText(commentCount, signal.isUnread),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -467,9 +469,7 @@ fun TaskItem(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (assignees.isNotEmpty()) {
-                    val assignedLabel = remember(assignees, collab.state.me) {
-                        Collaboration.assignedLabel(assignees.map { it.toCollabUser() }, collab.state.me)
-                    }
+                    val assignedLabel = assignedText(assignees, collab.state.me)
                     AvatarStack(
                         people = assignees,
                         size = 20.dp,

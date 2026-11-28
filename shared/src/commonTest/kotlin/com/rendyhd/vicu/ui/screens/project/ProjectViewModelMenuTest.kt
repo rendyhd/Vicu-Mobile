@@ -184,7 +184,7 @@ class ProjectViewModelMenuTest {
 
         assertEquals(true, rig.projects.updates.single().isArchived)
         assertEquals(ProjectExit.LEFT, vm.exit.value)
-        assertEquals(listOf("Project archived"), rig.shown)
+        assertEquals(listOf("project_archived"), rig.shown)
     }
 
     @Test
@@ -212,7 +212,7 @@ class ProjectViewModelMenuTest {
 
         assertEquals(listOf(1L), rig.projects.deletes)
         assertEquals(ProjectExit.LEFT, vm.exit.value)
-        assertEquals(listOf("Project deleted"), rig.shown)
+        assertEquals(listOf("project_deleted"), rig.shown)
     }
 
     @Test
@@ -225,7 +225,7 @@ class ProjectViewModelMenuTest {
         runCurrent()
 
         assertEquals(1L, rig.projects.creates.single().parentProjectId)
-        assertEquals(listOf("Project created"), rig.shown)
+        assertEquals(listOf("project_created"), rig.shown)
     }
 
     @Test
@@ -238,7 +238,7 @@ class ProjectViewModelMenuTest {
         runCurrent()
 
         assertEquals(1L, rig.auth.getInboxProjectId())
-        assertEquals(listOf("Inbox project updated"), rig.shown)
+        assertEquals(listOf("project_inbox_updated"), rig.shown)
     }
 
     @Test

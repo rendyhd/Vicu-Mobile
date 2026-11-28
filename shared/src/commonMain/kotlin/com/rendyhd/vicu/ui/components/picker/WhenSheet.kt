@@ -75,6 +75,7 @@ import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.when_choices_move_by
 import com.rendyhd.vicu.resources.when_choices_move_by_step
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.text
 
 /**
  * The When sheet (design review card 3.4b), the Android counterpart of the desktop When panel:
@@ -182,7 +183,7 @@ fun WhenSheet(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             for (choice in pair) {
                                 QuickChoiceButton(
-                                    label = choice.id.label,
+                                    label = choice.id.labelText().text(),
                                     hint = dayChoiceHint(choice, fmt),
                                     onClick = {
                                         val time = choice.time
@@ -209,7 +210,7 @@ fun WhenSheet(
                                     val moved = WhenChoices.moveBy(storedDue, step, today, zone)
                                     close { onDateSelected(moved.toString()) }
                                 },
-                                label = { Text(stringResource(Res.string.when_choices_move_by_step, step.label, DateDisplay.formatWeekdayDay(day, fmt))) },
+                                label = { Text(stringResource(Res.string.when_choices_move_by_step, step.labelText().text(), DateDisplay.formatWeekdayDay(day, fmt))) },
                             )
                         }
                     }

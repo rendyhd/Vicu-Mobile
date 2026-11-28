@@ -15,12 +15,18 @@ import com.rendyhd.vicu.util.WhenValue
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.entry_place_arrive
+import com.rendyhd.vicu.resources.entry_place_leave
+import com.rendyhd.vicu.resources.entry_when_no_date
+import com.rendyhd.vicu.ui.components.picker.labelText
 
 // What the trays of the new-task sheet offer (design concept 3): the When tiles and the words of
 // the Remind chip. Pure, so the day and the clock are passed in.
 
 /** One tile of the When tray: a day choice, or No date when [choice] is null. [value] is what a tap picks; null clears the date. */
-internal data class WhenTile(val choice: DayChoiceId?, val label: String, val hint: String, val value: WhenValue?)
+internal data class WhenTile(val choice: DayChoiceId?, val label: UiText, val hint: String, val value: WhenValue?)
 
 /**
  * The When tray's tiles at [now] on [today]: the account's day choices (contract section 23.2,
@@ -37,9 +43,9 @@ internal fun whenTiles(
 ): List<WhenTile> {
     val keepTime = current.time?.takeIf { current.date != null }
     val days = WhenChoices.days(choices.days, LocalDateTime(today, now), choices.times, weekStart).map { choice ->
-        WhenTile(choice.id, choice.id.label, dayChoiceHint(choice, fmt), WhenValue(choice.date, choice.time ?: keepTime))
+        WhenTile(choice.id, choice.id.labelText(), dayChoiceHint(choice, fmt), WhenValue(choice.date, choice.time ?: keepTime))
     }
-    return days + WhenTile(null, "No date", "", null)
+    return days + WhenTile(null, UiText.Res(Res.string.entry_when_no_date), "", null)
 }
 
 /** What a day choice says next to its label: "Wed", "Mon 12" for next week and next month, "18:00", "Thu 9:00". */
@@ -70,13 +76,13 @@ private fun hasOwnTime(choice: DayChoiceId): Boolean =
 /**
  * The Remind chip: the one reminder in words ("Tomorrow, 9:00 AM", "1 hour before", "Arrive:
  * Home"), "3 reminders" when there are more, null when there are none (the chip then says
- * "Remind"). The place reminder counts as one.
+ * "Remind"). The place reminder counts as one; [placeWords] is it in words ([entryPlaceLabel]).
  */
-internal fun entryRemindWords(reminders: List<TaskReminder>, place: PlacePick?, fmt: DateDisplayFormat): String? =
-    ReminderFormat.summary(reminders, fmt, place?.let { entryPlaceLabel(it.place.name, it.trigger) }).ifEmpty { null }
+internal fun entryRemindWords(reminders: List<TaskReminder>, placeWords: String?, fmt: DateDisplayFormat): String? =
+    ReminderFormat.summary(reminders, fmt, placeWords).ifEmpty { null }
 
 /** "Arrive: Home" or "Leave: Work", as a location reminder reads everywhere else. */
-internal fun entryPlaceLabel(name: String, trigger: LocationTrigger): String = when (trigger) {
-    LocationTrigger.ARRIVE -> "Arrive: $name"
-    LocationTrigger.LEAVE -> "Leave: $name"
+internal fun entryPlaceLabel(name: String, trigger: LocationTrigger): UiText = when (trigger) {
+    LocationTrigger.ARRIVE -> UiText.Res(Res.string.entry_place_arrive, name)
+    LocationTrigger.LEAVE -> UiText.Res(Res.string.entry_place_leave, name)
 }

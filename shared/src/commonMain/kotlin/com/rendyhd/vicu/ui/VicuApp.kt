@@ -218,6 +218,11 @@ import com.rendyhd.vicu.resources.nav_inbox
 import com.rendyhd.vicu.resources.nav_plan
 import com.rendyhd.vicu.resources.nav_today
 import com.rendyhd.vicu.resources.nav_upcoming
+import com.rendyhd.vicu.resources.refused_delete_task
+import com.rendyhd.vicu.resources.refused_mark_urgent
+import com.rendyhd.vicu.resources.refused_move_subtasks
+import com.rendyhd.vicu.resources.refused_move_task
+import com.rendyhd.vicu.resources.refused_schedule_task
 
 /**
  * What an app message leaves free at the + button's side: the button (56 dp) and its 16 dp from the
@@ -442,12 +447,12 @@ fun VicuApp(
     var deleteDialogTask by remember { mutableStateOf<Task?>(null) }
     // Deletes the stored task; its subtasks go too unless [deleteSubtasks] is false.
     fun deleteSwiped(taskId: Long, deleteSubtasks: Boolean) {
-        scope.launch { appMessages.postIfRefused(taskRepository.delete(taskId, deleteSubtasks), "delete the task") }
+        scope.launch { appMessages.postIfRefused(taskRepository.delete(taskId, deleteSubtasks), Res.string.refused_delete_task) }
     }
     val taskRowActions = remember(taskRepository) {
         object : TaskRowActions {
             override fun scheduleDue(taskId: Long, due: QuickDue) {
-                scope.launch { appMessages.postIfRefused(taskRepository.scheduleDue(taskId, due), "schedule the task") }
+                scope.launch { appMessages.postIfRefused(taskRepository.scheduleDue(taskId, due), Res.string.refused_schedule_task) }
             }
 
             override val swipeRight: SwipeAction get() = swipeRightPref
@@ -461,7 +466,7 @@ fun VicuApp(
                         SwipeAction.DUE_TODAY -> scheduleDue(taskId, QuickDue.TODAY)
                         SwipeAction.DUE_TOMORROW -> scheduleDue(taskId, QuickDue.TOMORROW)
                         SwipeAction.URGENT ->
-                            appMessages.postIfRefused(taskRepository.setPriority(taskId, 4), "mark the task urgent")
+                            appMessages.postIfRefused(taskRepository.setPriority(taskId, 4), Res.string.refused_mark_urgent)
                         SwipeAction.MOVE -> moveSheetTask = taskRepository.getById(taskId).first()
                         SwipeAction.DELETE -> {
                             val task = taskRepository.getById(taskId).first() ?: return@launch
@@ -484,9 +489,9 @@ fun VicuApp(
         if (projectId == task.projectId) return
         scope.launch {
             val moved = taskRepository.moveToProject(task.id, projectId)
-            if (appMessages.postIfRefused(moved, "move the task")) return@launch
+            if (appMessages.postIfRefused(moved, Res.string.refused_move_task)) return@launch
             if (task.descendantsDepthFirst().isNotEmpty()) {
-                appMessages.postIfRefused(taskRepository.moveDescendantsToProject(task.id, projectId), "move the subtasks")
+                appMessages.postIfRefused(taskRepository.moveDescendantsToProject(task.id, projectId), Res.string.refused_move_subtasks)
             }
         }
     }
@@ -498,7 +503,7 @@ fun VicuApp(
                 appMessages.post(UiText.Res(Res.string.app_task_gone_schedule))
                 return@launch
             }
-            appMessages.postIfRefused(taskRepository.update(current.copy(dueDate = dueDate)), "schedule the task")
+            appMessages.postIfRefused(taskRepository.update(current.copy(dueDate = dueDate)), Res.string.refused_schedule_task)
         }
     }
 

@@ -7,6 +7,7 @@ import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.util.NetworkResult
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.rendyhd.vicu.i18n.UiText
 
 /**
  * The refresh every list screen runs when it opens or is pulled down: tasks, then projects, then
@@ -66,9 +67,9 @@ class ScreenRefresher(
 }
 
 /**
- * The message a screen should show for this refresh result, or null for none. A refresh the user
+ * The message a screen should show for this refresh result ([NetworkResult.Error.shown]), or null for none. A refresh the user
  * started always reports its failure; an automatic one stays quiet when the cause is only that the
  * device is offline (the sync indicator says so, and the screen shows what is cached).
  */
-fun NetworkResult<*>.refreshErrorToShow(manual: Boolean): String? =
-    (this as? NetworkResult.Error)?.takeIf { manual || !it.offline }?.message
+fun NetworkResult<*>.refreshErrorShown(manual: Boolean): UiText? =
+    (this as? NetworkResult.Error)?.takeIf { manual || !it.offline }?.shown

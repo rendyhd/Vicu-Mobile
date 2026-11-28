@@ -32,6 +32,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.custom_list_rule_no_label
+import com.rendyhd.vicu.resources.common_two_sentences
+import com.rendyhd.vicu.resources.import_lists_answer_imported
+import com.rendyhd.vicu.resources.import_lists_answer_skipped
+import com.rendyhd.vicu.resources.import_lists_answer_updated
 
 /** Saved filters (cross-app semantics 3.7): never projects, imported once on first connect. */
 class SavedFiltersTest {
@@ -144,7 +151,7 @@ class SavedFiltersTest {
         ProjectRefresher(FakeProjectDao(), FakePendingActionDao(), apiService, ProjectMapper(), store).refresh()
         val importer = SavedFilterImporter(apiService, store, lists)
 
-        assertFalse(importer.afterSync(CustomListSyncStatus.Offline("offline")))
+        assertFalse(importer.afterSync(CustomListSyncStatus.Offline(UiText.Raw("offline"))))
         assertTrue(lists.all.value.isEmpty())
         assertFalse(store.isFirstConnectDone())
     }
@@ -218,7 +225,7 @@ class SavedFiltersTest {
         assertEquals("2026-11-05T10:00:00Z", updated.importBase?.updated)
 
         val message = messages.messages.first()
-        assertEquals("Updated 1 list", message.text)
+        assertEquals(UiText.Plural(Res.plurals.import_lists_answer_updated, 1), message.content)
         message.onAction?.invoke()
         advanceUntilIdle()
         assertEquals("Prio", lists.all.value.single().name)
@@ -309,7 +316,7 @@ class SavedFiltersTest {
     @Test
     fun `an unknown name or an invalid rule cannot be saved`() {
         val unknown = RuleEditing.fromDisplay("labels = Garage", labels, projectNames)
-        assertTrue(unknown is RuleEditing.Saved.Problem && "Garage" in unknown.message)
+        assertEquals(RuleEditing.Saved.Problem(UiText.Res(Res.string.custom_list_rule_no_label, "Garage")), unknown)
         assertTrue(RuleEditing.fromDisplay("lables = 1", labels, projectNames) is RuleEditing.Saved.Problem)
         assertEquals(RuleEditing.Saved.Rule(null), RuleEditing.fromDisplay("  ", labels, projectNames))
     }
@@ -322,5 +329,24 @@ class SavedFiltersTest {
         assertEquals(listOf("Home"), labelsAt("labels in Errand, Ho"))
         assertTrue("now/d" in labelsAt("due_date < "))
         assertEquals(listOf("&&", "||"), labelsAt("priority > 2 "))
+    }
+}
+
+class SavedFilterAnswerSummaryTest {
+    @Test
+    fun `each part of the summary is a sentence of its own`() {
+        assertEquals(
+            UiText.Res(
+                Res.string.common_two_sentences,
+                UiText.Res(
+                    Res.string.common_two_sentences,
+                    UiText.Plural(Res.plurals.import_lists_answer_imported, 2),
+                    UiText.Plural(Res.plurals.import_lists_answer_updated, 1),
+                ),
+                UiText.Plural(Res.plurals.import_lists_answer_skipped, 3),
+            ),
+            answerSummary(imported = 2, updated = 1, skipped = 3),
+        )
+        assertEquals(UiText.Plural(Res.plurals.import_lists_answer_skipped, 1), answerSummary(imported = 0, updated = 0, skipped = 1))
     }
 }

@@ -2,7 +2,6 @@ package com.rendyhd.vicu.ui.screens.taskentry
 
 import com.rendyhd.vicu.domain.model.TaskReminder
 import com.rendyhd.vicu.location.LocationTrigger
-import com.rendyhd.vicu.location.SavedPlace
 import com.rendyhd.vicu.util.DateDisplayFormat
 import com.rendyhd.vicu.util.DayChoiceId
 import com.rendyhd.vicu.util.TimeOfDay
@@ -13,6 +12,9 @@ import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.entry_place_leave
 
 /** The When tray's tiles and the Remind chip's words (design concept 3). */
 class QuickAddChoicesTest {
@@ -103,13 +105,12 @@ class QuickAddChoicesTest {
 
     @Test
     fun `the remind chip says the one reminder and counts more`() {
-        val home = PlacePick(SavedPlace(id = "h", name = "Home"), LocationTrigger.ARRIVE)
         val beforeDue = TaskReminder(relativePeriod = -3600, relativeTo = "due_date")
 
         assertNull(entryRemindWords(emptyList(), null, fmt))
-        assertEquals("Arrive: Home", entryRemindWords(emptyList(), home, fmt))
+        assertEquals("Arrive: Home", entryRemindWords(emptyList(), "Arrive: Home", fmt))
         assertEquals("1 hour before", entryRemindWords(listOf(beforeDue), null, fmt))
-        assertEquals("2 reminders", entryRemindWords(listOf(beforeDue), home, fmt))
-        assertEquals("Leave: Work", entryPlaceLabel("Work", LocationTrigger.LEAVE))
+        assertEquals("2 reminders", entryRemindWords(listOf(beforeDue), "Arrive: Home", fmt))
+        assertEquals(UiText.Res(Res.string.entry_place_leave, "Work"), entryPlaceLabel("Work", LocationTrigger.LEAVE))
     }
 }

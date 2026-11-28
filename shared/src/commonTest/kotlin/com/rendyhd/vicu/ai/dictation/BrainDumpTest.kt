@@ -27,6 +27,11 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import com.rendyhd.vicu.resources.dictation_added_projects
+import com.rendyhd.vicu.resources.dictation_added_projects_and_tasks
+import com.rendyhd.vicu.resources.dictation_added_tasks
+import com.rendyhd.vicu.resources.dictation_count_projects
+import com.rendyhd.vicu.resources.dictation_count_tasks
 
 /** A brain dump (`docs/ai-assistant-v1.md`, section 4.8) beyond the fixture's check vectors. */
 class BrainDumpTest {
@@ -125,9 +130,16 @@ class BrainDumpTest {
         assertEquals(UiText.Res(Res.string.dictation_place_top), newProjectPlace(side, projects, context))
         assertEquals(UiText.Plural(Res.plurals.dictation_plan_projects, 1, listOf(2, 1)), planTitle(listOf(garden, side), listOf(draft("d1"))))
         assertEquals(UiText.Plural(Res.plurals.dictation_plan_tasks, 3), planTitle(emptyList(), listOf(draft("d1"), draft("d2"), draft("d3"))))
-        assertEquals("Added 2 projects and 14 tasks", DictationController.addedText(2, 14))
-        assertEquals("Added 1 project", DictationController.addedText(1, 0))
-        assertEquals("Added 1 task", DictationController.addedText(0, 1))
+        assertEquals(
+            UiText.Res(
+                Res.string.dictation_added_projects_and_tasks,
+                UiText.Plural(Res.plurals.dictation_count_projects, 2),
+                UiText.Plural(Res.plurals.dictation_count_tasks, 14),
+            ),
+            DictationController.addedText(2, 14),
+        )
+        assertEquals(UiText.Plural(Res.plurals.dictation_added_projects, 1), DictationController.addedText(1, 0))
+        assertEquals(UiText.Plural(Res.plurals.dictation_added_tasks, 1), DictationController.addedText(0, 1))
     }
 
     private fun writers(): Triple<PlanWriter, FakeProjectRepository, FakeTaskRepository> {

@@ -135,7 +135,7 @@ class UpcomingDaysTest {
             task(4, dateOnly(day, amsterdam), position = 0.5, projectId = 2),
         )
         val groups = buildUpcomingDays(tasks, projects, today, amsterdam).single().groups
-        assertEquals(listOf("Home", "Work"), groups.map { it.title })
+        assertEquals(listOf("Home", "Work"), groups.map { it.title.name })
         assertEquals(listOf(listOf(2L, 3L), listOf(1L, 4L)), groups.map { g -> g.tasks.map { it.id } })
     }
 }

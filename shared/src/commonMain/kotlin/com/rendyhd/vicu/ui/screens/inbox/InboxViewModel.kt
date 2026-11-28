@@ -17,7 +17,7 @@ import com.rendyhd.vicu.ui.screens.shared.CompletionHold
 import com.rendyhd.vicu.ui.screens.shared.CompletionToast
 import com.rendyhd.vicu.ui.screens.shared.NoCompletionToast
 import com.rendyhd.vicu.data.sync.ScreenRefresher
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.moveTaskInList
 import com.rendyhd.vicu.util.neighbourForMove
@@ -43,7 +43,7 @@ data class InboxUiState(
      * A failure to tell the user about once (a snackbar): a refresh, a completion or a reorder the
      * server refused. The Inbox is still usable, so it never takes the add button away.
      */
-    val error: String? = null,
+    val error: UiText? = null,
     /**
      * A standing reason there is no usable Inbox (none chosen, or the chosen one archived). It
      * stays until the Inbox is usable again; it replaces the list and hides the add button.
@@ -175,7 +175,7 @@ class InboxViewModel(
             val result = refresher.refresh(manual = showSpinner)
             // A failed refresh is shown (an offline one only when the user asked for it) and
             // leaves the app stale, so the next screen tries again.
-            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorToShow(showSpinner) ?: it.error) }
+            _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(showSpinner) ?: it.error) }
             if (showSpinner) {
                 // Another device may have reordered the Inbox.
                 _uiState.value.inboxProjectId?.let { taskRepository.refreshListPositions(it) }
@@ -223,7 +223,7 @@ class InboxViewModel(
             if (result is NetworkResult.Error) {
                 // A drag cannot be replayed: the list is read back as the server has it instead.
                 retryAction = null
-                _uiState.update { it.copy(error = result.message) }
+                _uiState.update { it.copy(error = result.shown) }
                 taskRepository.refreshListPositions(inboxId)
             }
         }
@@ -245,7 +245,7 @@ class InboxViewModel(
                     // otherwise it stays struck through.
                     completions.release(task.id)
                     retryAction = { toggleDone(task) }
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -261,7 +261,7 @@ class InboxViewModel(
             completions.release(task.id)
             if (result is NetworkResult.Error) {
                 retryAction = { undoComplete(task) }
-                _uiState.update { it.copy(error = result.message) }
+                _uiState.update { it.copy(error = result.shown) }
             }
         }
     }

@@ -233,6 +233,7 @@ import com.rendyhd.vicu.resources.routines_weekday_short_6
 import com.rendyhd.vicu.resources.routines_weekday_short_7
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.ui.components.collab.visibleToText
 
 @Composable
 fun RoutinesScreen(
@@ -1170,7 +1171,7 @@ private fun ShareWithField(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        Collaboration.visibleToText(option.members.map { it.toCollabUser() }, state.me),
+                        visibleToText(option.members, state.me),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1189,7 +1190,7 @@ private fun ShareWithField(
 
 @Composable
 private fun keepInLabel(option: ShareProjectOption, me: Long?, selected: Boolean): String {
-    val visible = Collaboration.visibleToText(option.members.map { it.toCollabUser() }, me)
+    val visible = visibleToText(option.members, me)
     val id = when {
         option.yours && selected -> Res.string.routines_keep_in_cd_yours_selected
         option.yours -> Res.string.routines_keep_in_cd_yours
@@ -1201,7 +1202,7 @@ private fun keepInLabel(option: ShareProjectOption, me: Long?, selected: Boolean
 
 @Composable
 private fun VisibleToLine(members: List<User>, me: Long?, keptIn: String? = null) {
-    val visible = Collaboration.visibleToText(members.map { it.toCollabUser() }, me)
+    val visible = visibleToText(members, me)
     Text(
         when {
             visible.isNotEmpty() && keptIn != null -> stringResource(Res.string.routines_visible_kept_in, visible, keptIn)

@@ -6,7 +6,7 @@ import com.rendyhd.vicu.data.repository.stateOrOff
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.domain.model.Task
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.repository.ProjectRepository
@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
 
 data class SearchUiState(
     val query: String = "",
@@ -53,7 +54,7 @@ data class SearchUiState(
     val resultsReady: Boolean = false,
     /** True from a new text until the server has answered it (or could not): the cached matches are on screen meanwhile. */
     val isRefreshing: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val completedTaskIds: Set<Long> = emptySet(),
 )
 
@@ -144,7 +145,7 @@ class SearchViewModel(
                     val today = time.now().toLocalDateTime(zone).date
                     val refreshed = taskRepository.refreshAll(set.serverParams(text, today, zone, weekStart))
                     // Offline stays quiet (the cached matches are shown); other failures are reported.
-                    refreshed.refreshErrorToShow(manual = false)?.let { message ->
+                    refreshed.refreshErrorShown(manual = false)?.let { message ->
                         _uiState.update { it.copy(error = message) }
                     }
                 } finally {
@@ -223,7 +224,7 @@ class SearchViewModel(
                     // Hard failure: put the row back to normal along with surfacing the error,
                     // otherwise it stays struck through.
                     completions.release(task.id)
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -237,7 +238,7 @@ class SearchViewModel(
             completions.undoing(task.id)
             val result = taskRepository.setDone(task.id, false)
             completions.release(task.id)
-            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.message) }
+            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
         }
     }
 

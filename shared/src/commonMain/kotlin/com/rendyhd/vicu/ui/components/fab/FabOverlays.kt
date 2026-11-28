@@ -109,6 +109,7 @@ import com.rendyhd.vicu.resources.fab_say_a_task
 import com.rendyhd.vicu.resources.fab_try_again
 import com.rendyhd.vicu.resources.fab_turning_into_text
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.text
 
 /** Room the card and the hint leave under them for the + button: its 56 dp, and 16 dp on each side. */
 private val ABOVE_FAB = 88.dp
@@ -248,7 +249,7 @@ private fun VoiceCard(capture: VoiceCapture, controller: FabController, reduceMo
                                     contentColor = tokenTextColor(pill.type, isDark),
                                 ) {
                                     Text(
-                                        pill.label,
+                                        pill.label.text(),
                                         style = MaterialTheme.typography.labelMedium,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     )

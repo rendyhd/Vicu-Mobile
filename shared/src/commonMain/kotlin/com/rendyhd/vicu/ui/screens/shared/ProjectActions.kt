@@ -30,11 +30,33 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonElement
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.category_name_error
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.network_order_not_saved
+import com.rendyhd.vicu.resources.project_archive_inbox_refused
+import com.rendyhd.vicu.resources.project_archived
+import com.rendyhd.vicu.resources.project_categories_unavailable
+import com.rendyhd.vicu.resources.project_created
+import com.rendyhd.vicu.resources.project_deleted
+import com.rendyhd.vicu.resources.project_deleted_category
+import com.rendyhd.vicu.resources.project_inbox_updated
+import com.rendyhd.vicu.resources.project_included_in_review
+import com.rendyhd.vicu.resources.project_moved_out_of_category
+import com.rendyhd.vicu.resources.project_moved_to_category
+import com.rendyhd.vicu.resources.project_no_longer_has_access
+import com.rendyhd.vicu.resources.project_order_not_saved_because
+import com.rendyhd.vicu.resources.project_restored
+import com.rendyhd.vicu.resources.project_shared_with
+import com.rendyhd.vicu.resources.project_updated
+import com.rendyhd.vicu.resources.review_marked_reviewed
+import com.rendyhd.vicu.resources.project_sharing_unavailable
 
 /** What a project action came to: a confirmation to show (none for some), or the error. */
 sealed interface ProjectActionResult {
-    data class Done(val message: String?) : ProjectActionResult
-    data class Failed(val error: String) : ProjectActionResult
+    data class Done(val message: UiText?) : ProjectActionResult
+    data class Failed(val error: UiText) : ProjectActionResult
 }
 
 /** What saving a new order of a project's siblings came to. */
@@ -46,15 +68,22 @@ sealed interface SiblingMoveResult {
     data object Saved : SiblingMoveResult
 
     /** The server refused a position; [message] is what to tell the user. */
-    data class Failed(val message: String) : SiblingMoveResult
+    data class Failed(val message: UiText) : SiblingMoveResult
 }
 
 /** The message for a new order that could not be saved, with the server's reason when there is one. */
-fun orderNotSavedMessage(detail: String): String =
-    if (detail.isBlank()) "Could not save the new order" else "Could not save the new order: $detail"
+fun orderNotSavedMessage(detail: String): UiText = orderNotSavedMessage(UiText.Raw(detail))
+
+/** The same, for a reason that may be in the catalog ([NetworkResult.Error.shown]). */
+fun orderNotSavedMessage(detail: UiText): UiText =
+    if (detail is UiText.Raw && detail.value.isBlank()) {
+        UiText.Res(Res.string.network_order_not_saved)
+    } else {
+        UiText.Res(Res.string.project_order_not_saved_because, detail)
+    }
 
 /** "Archive" and "Delete" are not offered on the Inbox, and this is said when one gets through anyway. */
-const val ARCHIVE_INBOX_REFUSED = "Select another Inbox project before archiving this project"
+val ARCHIVE_INBOX_REFUSED: UiText = UiText.Res(Res.string.project_archive_inbox_refused)
 
 /**
  * The things a user can do to a project, in one place for every screen that offers them (Settings,
@@ -93,12 +122,12 @@ class ProjectActions(
     /** Creates a project; with a [parentProjectId] other than 0 it is a subproject of that one. */
     suspend fun create(title: String, hexColor: String, parentProjectId: Long): ProjectActionResult {
         val project = Project(id = 0, title = title, hexColor = hexColor, parentProjectId = parentProjectId)
-        return projectRepository.create(project).toResult("Project created")
+        return projectRepository.create(project).toResult(UiText.Res(Res.string.project_created))
     }
 
     suspend fun edit(project: Project, title: String, hexColor: String, parentProjectId: Long): ProjectActionResult {
         val updated = project.copy(title = title, hexColor = hexColor, parentProjectId = parentProjectId)
-        return projectRepository.update(updated).toResult("Project updated")
+        return projectRepository.update(updated).toResult(UiText.Res(Res.string.project_updated))
     }
 
     /**
@@ -114,7 +143,7 @@ class ProjectActions(
     /** Makes [projectId] the Inbox, on every device of the account: the same as the Inbox project picker. */
     suspend fun setInbox(projectId: Long): ProjectActionResult {
         syncedPreferences?.chooseInbox(projectId) ?: authManager.onInboxProjectSelected(projectId)
-        return ProjectActionResult.Done("Inbox project updated")
+        return ProjectActionResult.Done(UiText.Res(Res.string.project_inbox_updated))
     }
 
     /** Archives [project]. The Inbox cannot be archived until another project is the Inbox. */
@@ -129,14 +158,14 @@ class ProjectActions(
         val result = projectRepository.update(project.copy(isArchived = archived))
         // A widget set to this project shows it gone, or back.
         if (result !is NetworkResult.Error) repositoryHooks.updateWidgets()
-        return result.toResult(if (archived) "Project archived" else "Project restored")
+        return result.toResult(UiText.Res(if (archived) Res.string.project_archived else Res.string.project_restored))
     }
 
     /** Deletes the project and its tasks. */
     suspend fun delete(projectId: Long): ProjectActionResult {
         val result = projectRepository.delete(projectId)
         if (result !is NetworkResult.Error) workMode?.forgetProject(projectId)
-        return result.toResult("Project deleted")
+        return result.toResult(UiText.Res(Res.string.project_deleted))
     }
 
     /**
@@ -161,7 +190,7 @@ class ProjectActions(
     suspend fun includeInReview(project: Project): ProjectActionResult {
         val description = ReviewMetadata.excludedDescription(project.description, excluded = false)
         return projectRepository.update(project.copy(description = description))
-            .toResult("Included \"${project.title}\" in review")
+            .toResult(UiText.Res(Res.string.project_included_in_review, project.title))
     }
 
     /**
@@ -178,7 +207,7 @@ class ProjectActions(
             for (update in plan.updates) {
                 val project = byId[update.id] ?: continue
                 val result = projectRepository.update(project.copy(position = update.position))
-                if (result is NetworkResult.Error) return@withLock SiblingMoveResult.Failed(orderNotSavedMessage(result.message))
+                if (result is NetworkResult.Error) return@withLock SiblingMoveResult.Failed(orderNotSavedMessage(result.shown))
             }
             SiblingMoveResult.Saved
         }
@@ -240,7 +269,7 @@ class ProjectActions(
     suspend fun deleteCategoryOfferingUndo(category: ProjectCategory) {
         val previous = deleteCategory(category.id)
         if (previous.isEmpty()) return
-        appMessages?.post(deletedCategoryMessage(category.name), "Undo") {
+        appMessages?.post(deletedCategoryMessage(category.name), UiText.Res(Res.string.common_undo)) {
             appScope?.launch { restoreCategories(previous) }
         }
     }
@@ -300,50 +329,53 @@ class ProjectActions(
 
     /** Who [projectId] is shared with: its owner, the people and the teams. */
     suspend fun shares(projectId: Long): NetworkResult<ProjectShares> =
-        collaboration?.shares(projectId) ?: NetworkResult.Error(SHARING_UNAVAILABLE)
+        collaboration?.shares(projectId) ?: sharingUnavailable()
 
     /** The person with exactly this username, or null when there is none. */
     suspend fun findUser(username: String): NetworkResult<User?> =
-        collaboration?.findUser(username) ?: NetworkResult.Error(SHARING_UNAVAILABLE)
+        collaboration?.findUser(username) ?: sharingUnavailable()
 
     /** Shares [project] with [person] at [permission] (0 can view, 1 can edit, 2 admin). */
     suspend fun share(project: Project, person: User, permission: Int): ProjectActionResult =
-        (collaboration?.share(project.id, person.username, permission) ?: NetworkResult.Error(SHARING_UNAVAILABLE))
-            .toResult("Shared \"${project.title}\" with ${displayName(person)}")
+        (collaboration?.share(project.id, person.username, permission) ?: sharingUnavailable())
+            .toResult(UiText.Res(Res.string.project_shared_with, project.title, displayName(person)))
 
     suspend fun updateShare(project: Project, person: User, permission: Int): ProjectActionResult =
-        (collaboration?.updateShare(project.id, person.username, permission) ?: NetworkResult.Error(SHARING_UNAVAILABLE))
+        (collaboration?.updateShare(project.id, person.username, permission) ?: sharingUnavailable())
             .toResult(null)
 
     /** Takes [person]'s access away; the message is the one the Undo sits beside. */
     suspend fun unshare(project: Project, person: User): ProjectActionResult =
-        (collaboration?.removeShare(project.id, person.username) ?: NetworkResult.Error(SHARING_UNAVAILABLE))
+        (collaboration?.removeShare(project.id, person.username) ?: sharingUnavailable())
             .toResult(noLongerHasAccessMessage(person))
 
     companion object {
-        fun markedReviewedMessage(project: Project): String = "Marked \"${project.title}\" reviewed"
+        fun markedReviewedMessage(project: Project): UiText = UiText.Res(Res.string.review_marked_reviewed, project.title)
 
-        fun noLongerHasAccessMessage(person: User): String = "${displayName(person)} no longer has access."
+        fun noLongerHasAccessMessage(person: User): UiText = UiText.Res(Res.string.project_no_longer_has_access, displayName(person))
 
-        fun movedToCategoryMessage(project: Project, category: String): String = "Moved \"${project.title}\" to $category"
+        fun movedToCategoryMessage(project: Project, category: String): UiText =
+            UiText.Res(Res.string.project_moved_to_category, project.title, category)
 
-        fun movedOutOfCategoryMessage(project: Project, category: String): String =
-            "Moved \"${project.title}\" out of $category"
+        fun movedOutOfCategoryMessage(project: Project, category: String): UiText =
+            UiText.Res(Res.string.project_moved_out_of_category, project.title, category)
 
         /** The message the Undo of [deleteCategory] sits beside. */
-        fun deletedCategoryMessage(category: String): String = "Deleted category \"$category\""
+        fun deletedCategoryMessage(category: String): UiText = UiText.Res(Res.string.project_deleted_category, category)
 
-        const val ENTER_A_NAME = "Enter a name"
+        val ENTER_A_NAME: UiText = UiText.Res(Res.string.category_name_error)
 
-        private const val CATEGORIES_UNAVAILABLE = "Categories are not available"
+        private val CATEGORIES_UNAVAILABLE: UiText = UiText.Res(Res.string.project_categories_unavailable)
 
         private fun displayName(person: User): String = person.name.trim().ifEmpty { person.username }
 
-        private const val SHARING_UNAVAILABLE = "Sharing is not available"
+        /** Only when the app is built without sharing (tests); the server's errors come as they are. */
+        private fun sharingUnavailable() =
+            NetworkResult.Error("Sharing is not available", text = UiText.Res(Res.string.project_sharing_unavailable))
     }
 }
 
-private fun NetworkResult<*>.toResult(success: String?): ProjectActionResult = when (this) {
-    is NetworkResult.Error -> ProjectActionResult.Failed(message)
+private fun NetworkResult<*>.toResult(success: UiText?): ProjectActionResult = when (this) {
+    is NetworkResult.Error -> ProjectActionResult.Failed(shown)
     else -> ProjectActionResult.Done(success)
 }

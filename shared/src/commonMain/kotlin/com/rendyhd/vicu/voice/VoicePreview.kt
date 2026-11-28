@@ -19,9 +19,10 @@ import com.rendyhd.vicu.util.parser.ParserConfig
 import com.rendyhd.vicu.util.parser.TaskParser
 import com.rendyhd.vicu.util.parser.TokenType
 import kotlinx.datetime.LocalDateTime
+import com.rendyhd.vicu.i18n.UiText
 
 /** A field read from the words, as the voice card shows it under them ("Tomorrow 15:00", "Work"). */
-data class VoicePill(val type: TokenType, val label: String)
+data class VoicePill(val type: TokenType, val label: UiText)
 
 /** The words heard so far, read like quick add: what to highlight, and the fields as pills. */
 data class VoicePreview(val tokens: List<ParsedToken>, val pills: List<VoicePill>) {
@@ -70,22 +71,22 @@ fun voicePreview(
     )
     val pills = buildList {
         if (fields.dueSource != null && fields.dueDate.isNotBlank()) {
-            add(VoicePill(TokenType.DATE, DateDisplay.formatDue(DateContext.CHIP, fields.dueDate, day.date, day.zone, format)))
+            add(VoicePill(TokenType.DATE, UiText.Raw(DateDisplay.formatDue(DateContext.CHIP, fields.dueDate, day.date, day.zone, format))))
         }
         parsed?.block?.takeIf { fields.blockStart.isNotEmpty() }?.let { block ->
-            add(VoicePill(TokenType.LENGTH, DateDisplay.formatBlockRange(block.start, block.end, format)))
+            add(VoicePill(TokenType.LENGTH, UiText.Raw(DateDisplay.formatBlockRange(block.start, block.end, format))))
         }
         // The project the words name, or the list's own; the Inbox, where tasks go anyway, needs no pill.
         val namedProject = fields.parsedProjectName != null && !fields.projectNotFound
         if (namedProject || fields.projectId != inboxId) {
-            projects.find { it.id == fields.projectId }?.let { add(VoicePill(TokenType.PROJECT, it.title)) }
+            projects.find { it.id == fields.projectId }?.let { add(VoicePill(TokenType.PROJECT, UiText.Raw(it.title))) }
         }
         entryLabelsWords(emptyList(), parsed?.labels.orEmpty())?.let { add(VoicePill(TokenType.LABEL, it)) }
         if (fields.prioritySource == FieldSource.TEXT) {
             entryPriorityName(fields.priority)?.let { add(VoicePill(TokenType.PRIORITY, it)) }
         }
         if (fields.recurrenceSource == FieldSource.TEXT) {
-            add(VoicePill(TokenType.RECURRENCE, DateUtils.formatRecurrence(fields.recurrence.repeatAfter, fields.recurrence.repeatMode)))
+            add(VoicePill(TokenType.RECURRENCE, UiText.Raw(DateUtils.formatRecurrence(fields.recurrence.repeatAfter, fields.recurrence.repeatMode))))
         }
         // "When I get home" for a saved place: the location reminder the task gets.
         parsed?.place?.let { add(VoicePill(TokenType.PLACE, entryPlaceChipLabel(it))) }

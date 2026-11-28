@@ -74,6 +74,8 @@ import com.rendyhd.vicu.resources.nav_upcoming
 import com.rendyhd.vicu.resources.upcoming_empty
 import com.rendyhd.vicu.resources.upcoming_empty_subtitle
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.load
+import com.rendyhd.vicu.i18n.text
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -177,11 +179,11 @@ fun UpcomingScreen(
                         day.groups.forEach { group ->
                             // A group of one task has no header: its project goes on the row's meta line.
                             val hasHeader = showsGroupHeader(group.tasks.size)
-                            val projectMeta = if (hasHeader) null else ProjectMeta(group.title, group.hexColor)
+                            val showsProject = !hasHeader
                             if (hasHeader) {
                                 item(key = "group_${day.date}_${group.projectId}", contentType = "header") {
                                     SectionHeader(
-                                        title = group.title,
+                                        title = group.title.text(),
                                         level = SectionLevel.TWO,
                                         dotColor = parseHexColor(group.hexColor),
                                         count = openCount(group.tasks, state.completedTaskIds),
@@ -217,7 +219,7 @@ fun UpcomingScreen(
                                     onLongClick = { selectionVm.toggle(task.id) },
                                     modifier = Modifier.animateItem(),
                                     rowView = UpcomingRowView,
-                                    projectMeta = projectMeta,
+                                    projectMeta = if (showsProject) ProjectMeta(group.title.text(), group.hexColor) else null,
                                 )
                             }
                         }
@@ -238,7 +240,7 @@ fun UpcomingScreen(
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
+                message = msg.load(),
                 actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )

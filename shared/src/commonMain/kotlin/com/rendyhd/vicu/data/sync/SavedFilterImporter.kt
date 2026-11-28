@@ -26,6 +26,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import com.rendyhd.vicu.resources.import_lists_answer_imported
+import com.rendyhd.vicu.resources.import_lists_answer_skipped
+import com.rendyhd.vicu.resources.import_lists_answer_updated
+import com.rendyhd.vicu.i18n.sentences
 
 /**
  * Turns the account's Vikunja saved filters and project views into custom lists (cross-app
@@ -245,18 +249,13 @@ class SavedFilterImporter(
         customLists.importLists(lists, lists.mapNotNull { it.savedFilterId })
         val updated = writes.count { it.third == Answer.OVERWRITE }
         val skipped = writes.size - updated
-        val parts = buildList {
-            if (newLists.isNotEmpty()) add(if (newLists.size == 1) "Imported 1 list" else "Imported ${newLists.size} lists")
-            if (updated > 0) add(if (updated == 1) "updated 1 list" else "updated $updated lists")
-            if (skipped > 0) add("skipped $skipped")
-        }
-        val text = parts.joinToString(", ").replaceFirstChar { it.uppercase() }
+        val text = answerSummary(newLists.size, updated, skipped)
         val before = writes.map { it.first }
         val scope = appScope
         if (scope == null) {
-            messages?.post(UiText.Raw(text))
+            messages?.post(text)
         } else {
-            messages?.post(UiText.Raw(text), UiText.Res(Res.string.common_undo)) {
+            messages?.post(text, UiText.Res(Res.string.common_undo)) {
                 scope.launch {
                     newLists.forEach { customLists.delete(it.id) }
                     if (before.isNotEmpty()) customLists.importLists(before, emptyList())
@@ -281,3 +280,15 @@ class SavedFilterImporter(
         const val VIEW_READS = 6
     }
 }
+
+/**
+ * What an Import with answers did, one sentence per part ("Imported 2 lists. Updated 1 list.
+ * Skipped 3."), each a plural of the catalog, joined as sentences ([sentences]).
+ */
+internal fun answerSummary(imported: Int, updated: Int, skipped: Int): UiText = sentences(
+    buildList {
+        if (imported > 0) add(UiText.Plural(Res.plurals.import_lists_answer_imported, imported))
+        if (updated > 0) add(UiText.Plural(Res.plurals.import_lists_answer_updated, updated))
+        if (skipped > 0) add(UiText.Plural(Res.plurals.import_lists_answer_skipped, skipped))
+    },
+)

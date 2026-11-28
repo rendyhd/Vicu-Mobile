@@ -223,7 +223,7 @@ class DrawerViewModelReorderTest {
         rig.viewModel.reorderProject(movedId = 3, idsInNewOrder = listOf(1, 3, 2))
         runCurrent()
 
-        assertEquals(listOf("Could not save the new order: Server said no"), rig.shown)
+        assertEquals(listOf("project_order_not_saved_because"), rig.shown)
         assertEquals(listOf(1L, 2L, 3L), rig.rowIds)
         rig.close()
     }
@@ -298,7 +298,7 @@ class DrawerViewModelReorderTest {
 
         // ProjectActions.moveAmongSiblings plans and sends it; a refusal without a reason says so plainly.
         assertEquals(listOf(3L to 150.0), rig.projects.updates.map { it.id to it.position })
-        assertEquals(listOf("Could not save the new order"), rig.shown)
+        assertEquals(listOf("network_order_not_saved"), rig.shown)
         rig.close()
     }
 
@@ -313,7 +313,7 @@ class DrawerViewModelReorderTest {
 
         assertEquals("Garden", rig.projects.creates.single().title)
         assertEquals(0L, rig.projects.creates.single().parentProjectId)
-        assertEquals(listOf("Project created"), rig.shown)
+        assertEquals(listOf("project_created"), rig.shown)
         rig.close()
     }
 
@@ -368,7 +368,7 @@ class DrawerViewModelReorderTest {
         rig.viewModel.reorderCustomList(movedId = "a", idsInNewOrder = listOf("b", "a"))
         runCurrent()
 
-        assertEquals(listOf("Could not save the new order"), rig.shown)
+        assertEquals(listOf("network_order_not_saved"), rig.shown)
         assertEquals(listOf("a", "b"), rig.state.customLists.map { it.id })
         rig.close()
     }

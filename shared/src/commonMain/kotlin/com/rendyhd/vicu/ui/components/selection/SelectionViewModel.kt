@@ -54,6 +54,9 @@ import com.rendyhd.vicu.resources.selection_failed_priority
 import com.rendyhd.vicu.resources.selection_failed_remove
 import com.rendyhd.vicu.resources.selection_failed_schedule
 import com.rendyhd.vicu.resources.selection_label_failed
+import com.rendyhd.vicu.resources.refused_undo_duplicate
+import com.rendyhd.vicu.resources.selection_task_gone
+import com.rendyhd.vicu.resources.selection_unexpected_error
 
 /**
  * Per-screen multi-select state + bulk actions. Scoped to the screen's NavBackStackEntry via
@@ -281,7 +284,7 @@ class SelectionViewModel(
                     UiText.Res(Res.string.common_undo),
                     openTaskId = single?.copy?.id,
                 ) {
-                    appScope.launch { appMessages.postIfRefused(duplicator.remove(copies), "undo the duplicate") }
+                    appScope.launch { appMessages.postIfRefused(duplicator.remove(copies), Res.string.refused_undo_duplicate) }
                 }
             }
             finishBulk(BulkVerb.DUPLICATE, outcomes)
@@ -312,7 +315,7 @@ class SelectionViewModel(
         appScope.launch {
             when (val created = labelRepository.create(Label(id = 0, title = name.trim(), hexColor = hexColor))) {
                 is NetworkResult.Success -> applyLabel(ids, created.data.id)
-                is NetworkResult.Error -> appMessages.post(UiText.Res(Res.string.selection_label_failed, created.message))
+                is NetworkResult.Error -> appMessages.post(UiText.Res(Res.string.selection_label_failed, created.shown))
                 is NetworkResult.Loading -> Unit
             }
         }
@@ -326,7 +329,7 @@ class SelectionViewModel(
     private suspend fun updateSelected(ids: Set<Long>, verb: BulkVerb, change: (Task) -> Task) {
         val byId = taskRepository.getByIds(ids).associateBy { it.id }
         // A selected task that is gone from the cache counts as a failure, not as done.
-        val missing = ids.filter { it !in byId }.map { BulkOutcome(it, NetworkResult.Error("Task is no longer available")) }
+        val missing = ids.filter { it !in byId }.map { BulkOutcome(it, NetworkResult.Error("Task is no longer available", text = UiText.Res(Res.string.selection_task_gone))) }
         val outcomes = runBulk(byId.keys.toList()) { taskRepository.update(change(byId.getValue(it))) }
         finishBulk(verb, outcomes + missing)
     }
@@ -368,7 +371,7 @@ class SelectionViewModel(
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            NetworkResult.Error(e.message ?: "Unexpected error")
+                            NetworkResult.Error(e.message ?: "Unexpected error", text = if (e.message == null) UiText.Res(Res.string.selection_unexpected_error) else null)
                         }
                         BulkOutcome(id, result)
                     }
@@ -395,7 +398,7 @@ class SelectionViewModel(
     private fun reportFailures(verb: BulkVerb, outcomes: List<BulkOutcome>) {
         val failures = outcomes.filter { it.failed }
         if (failures.isEmpty()) return
-        val reason = (failures.first().result as NetworkResult.Error).message
+        val reason = (failures.first().result as NetworkResult.Error).shown
         appMessages.post(UiText.Plural(verb.failed, outcomes.size, listOf(failures.size, outcomes.size, reason)))
     }
 

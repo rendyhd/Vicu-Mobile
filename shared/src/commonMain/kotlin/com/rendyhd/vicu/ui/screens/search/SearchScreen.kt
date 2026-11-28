@@ -64,6 +64,7 @@ import com.rendyhd.vicu.resources.search_no_results_filters
 import com.rendyhd.vicu.resources.search_no_results_term
 import com.rendyhd.vicu.resources.search_placeholder
 import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.load
 
 /**
  * A search result with the small word of its mode when the mode in effect would have left it out
@@ -224,7 +225,7 @@ fun SearchScreen(
     LaunchedEffect(state.error) {
         val error = state.error ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
-            message = error,
+            message = error.load(),
             actionLabel = dismissLabel,
             duration = SnackbarDuration.Short,
         )

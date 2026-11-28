@@ -69,4 +69,19 @@
     <!-- Settings, Notifications, Send test notification. -->
     <string name="notification_test_title">Test Notification</string>
     <string name="notification_test_text">Task reminders are working!</string>
+    <!-- A task reminder notification: the title when the task's own is not known, and the text under the task's title. -->
+    <string name="notification_task_reminder_title">Task Reminder</string>
+    <string name="notification_task_reminder_text">Task reminder</string>
+    <!-- Sign-in with the browser, when the phone has no browser to open. -->
+    <string name="oidc_no_browser">No browser is installed</string>
+    <!-- Add by voice (the launcher shortcut and the widget's microphone). -->
+    <string name="voice_add_not_caught">Didn\'t catch that. Try again.</string>
+    <string name="voice_add_failed">Could not listen. Try again.</string>
+    <!-- The prompt of the system's speech screen for Add by voice. -->
+    <string name="voice_add_prompt">What\'s the task?</string>
+    <!-- Local speech: the microphone stopped while listening; %1$d is the system's error code. -->
+    <string name="mic_stopped_code">The microphone stopped (error %1$d).</string>
+    <!-- Local speech: the microphone stopped while listening; %1$s is the system's reason. -->
+    <string name="mic_stopped_reason">The microphone stopped: %1$s</string>
+    <string name="mic_in_use">Another app is using the microphone.</string>
 </resources>

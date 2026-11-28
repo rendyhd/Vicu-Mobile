@@ -66,6 +66,13 @@ import com.rendyhd.vicu.resources.taskentry_template_no_images
 import com.rendyhd.vicu.resources.taskentry_template_partial
 import com.rendyhd.vicu.resources.taskentry_template_removed
 import com.rendyhd.vicu.resources.taskentry_template_too_long
+import com.rendyhd.vicu.resources.refused_undo_task
+import com.rendyhd.vicu.resources.task_entry_save_failed
+import com.rendyhd.vicu.resources.common_settings
+import com.rendyhd.vicu.resources.entry_needs_always
+import com.rendyhd.vicu.resources.entry_person_not_made
+import com.rendyhd.vicu.resources.entry_person_not_made_because
+import com.rendyhd.vicu.resources.entry_pro_off
 
 
 data class TaskEntryUiState(
@@ -89,7 +96,7 @@ data class TaskEntryUiState(
     val manualRecurrence: RecurrenceValue? = null,
     val isSaving: Boolean = false,
     val savedTaskId: Long? = null,
-    val error: String? = null,
+    val error: UiText? = null,
     val allProjects: List<Project> = emptyList(),
     val allLabels: List<Label> = emptyList(),
     // NLP parser state
@@ -551,7 +558,7 @@ class TaskEntryViewModel(
                 is NetworkResult.Success ->
                     _uiState.update { it.copy(selectedLabelIds = it.selectedLabelIds + res.data.id) }
                 is NetworkResult.Error ->
-                    _uiState.update { it.copy(error = res.message) }
+                    _uiState.update { it.copy(error = res.shown) }
                 is NetworkResult.Loading -> {}
             }
         }
@@ -595,7 +602,7 @@ class TaskEntryViewModel(
                     if (!made.data.complete) appMessages.post(UiText.Res(Res.string.taskentry_template_partial))
                     _uiState.update { it.copy(isSaving = false, madeFromTemplateId = made.data.task.id) }
                 }
-                is NetworkResult.Error -> _uiState.update { it.copy(isSaving = false, error = made.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(isSaving = false, error = made.shown) }
                 is NetworkResult.Loading -> _uiState.update { it.copy(isSaving = false) }
             }
         }
@@ -786,7 +793,7 @@ class TaskEntryViewModel(
                 // server the phrase goes back into the title and the user is told.
                 proCapture.newPersonOf(proParsed)?.let { name ->
                     val person = proParsed?.person
-                    val made = proCaptureSource?.makePerson(name) ?: NetworkResult.Error("Pro is off")
+                    val made = proCaptureSource?.makePerson(name) ?: NetworkResult.Error("Pro is off", text = UiText.Res(Res.string.entry_pro_off))
                     if (made is NetworkResult.Success && person != null) {
                         proCapture = proCapture.withPerson(made.data)
                         proParsed = proParsed?.copy(person = person.copy(id = made.data.id, name = null))
@@ -800,7 +807,7 @@ class TaskEntryViewModel(
                         title = withoutPerson.title
                         if (bangApplied) title = extractBangToday(title).title
                         proParsed = proParsed?.copy(person = null, title = title)
-                        appMessages.post(personNotMade(name, (made as? NetworkResult.Error)?.message))
+                        appMessages.post(personNotMade(name, (made as? NetworkResult.Error)?.shown))
                         personNotice = true
                     }
                 }
@@ -906,14 +913,14 @@ class TaskEntryViewModel(
                     }
                     is NetworkResult.Error -> {
                         _uiState.update {
-                            it.copy(isSaving = false, error = result.message)
+                            it.copy(isSaving = false, error = result.shown)
                         }
                     }
                     is NetworkResult.Loading -> {}
                 }
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(isSaving = false, error = e.message ?: "Failed to save task")
+                    it.copy(isSaving = false, error = e.message?.let(UiText::Raw) ?: UiText.Res(Res.string.task_entry_save_failed))
                 }
             }
         }
@@ -928,8 +935,8 @@ class TaskEntryViewModel(
         val confirmation = TextTaskCreator.notice(elsewhere)
         // The confirmation is a phrase without a full stop; the files get a sentence of their own.
         val text = if (filesWaiting > 0) "$confirmation. ${WaitingUploadText.queuedCount(filesWaiting)}" else confirmation
-        appMessages.post(text, "Undo", openTaskId = created.id) {
-            viewModelScope.launch { appMessages.postIfRefused(taskRepository.delete(created.id), "undo the task") }
+        appMessages.post(UiText.Raw(text), UiText.Res(Res.string.common_undo), openTaskId = created.id) {
+            viewModelScope.launch { appMessages.postIfRefused(taskRepository.delete(created.id), Res.string.refused_undo_task) }
         }
     }
 
@@ -947,7 +954,7 @@ class TaskEntryViewModel(
                 true
             }
             locationPermission.access.value != LocationAccess.ALWAYS -> {
-                appMessages.post(NEEDS_ALWAYS, "Settings") { locationPermission.openSettings() }
+                appMessages.post(NEEDS_ALWAYS, UiText.Res(Res.string.common_settings)) { locationPermission.openSettings() }
                 true
             }
             else -> false
@@ -1149,12 +1156,19 @@ class TaskEntryViewModel(
     }
 
     internal companion object {
-        const val NEEDS_ALWAYS = "Set location access to Always so Vicu can remind you there"
+        val NEEDS_ALWAYS: UiText = UiText.Res(Res.string.entry_needs_always)
 
         /** `$Lalith` could not become a person (contract 21.5): the task was saved with the name in its title. */
-        fun personNotMade(name: String, reason: String?): String {
-            val why = reason?.trim()?.trimEnd('.')?.takeIf { it.isNotEmpty() }?.let { " ($it)" }.orEmpty()
-            return "$name could not be made a person$why, so the name stays in the title"
+        fun personNotMade(name: String, reason: UiText?): UiText {
+            val why = when (reason) {
+                is UiText.Raw -> reason.value.trim().trimEnd('.').takeIf { it.isNotEmpty() }?.let(UiText::Raw)
+                else -> reason
+            }
+            return if (why == null) {
+                UiText.Res(Res.string.entry_person_not_made, name)
+            } else {
+                UiText.Res(Res.string.entry_person_not_made_because, name, why)
+            }
         }
     }
 }

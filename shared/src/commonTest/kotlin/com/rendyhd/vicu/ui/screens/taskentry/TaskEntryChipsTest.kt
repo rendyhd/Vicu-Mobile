@@ -7,6 +7,14 @@ import com.rendyhd.vicu.util.parser.TokenType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.entry_chip_labels_count
+import com.rendyhd.vicu.resources.entry_chip_no_such_project
+import com.rendyhd.vicu.resources.picker_priority_high
+import com.rendyhd.vicu.resources.picker_priority_low
+import com.rendyhd.vicu.resources.picker_priority_medium
+import com.rendyhd.vicu.resources.picker_priority_urgent
 
 /** The words on the chips of the new-task sheet. */
 class TaskEntryChipsTest {
@@ -36,34 +44,38 @@ class TaskEntryChipsTest {
     @Test
     fun `priorities are named in words`() {
         assertNull(entryPriorityName(0))
-        assertEquals(listOf("Low", "Medium", "High", "Urgent"), (1..4).map { entryPriorityName(it) })
+        assertEquals(
+            listOf(Res.string.picker_priority_low, Res.string.picker_priority_medium, Res.string.picker_priority_high, Res.string.picker_priority_urgent)
+                .map { UiText.Res(it) },
+            (1..4).map { entryPriorityName(it) },
+        )
     }
 
     @Test
     fun `the project chip names the project the task goes to`() {
-        assertEquals("Inbox", entryProjectChipLabel(fields(), "Inbox", "Call Ana", null))
-        assertEquals("Personal", entryProjectChipLabel(fields("Personal"), "Personal", "Call Ana #Personal", null))
+        assertEquals(UiText.Raw("Inbox"), entryProjectChipLabel(fields(), "Inbox", "Call Ana", null))
+        assertEquals(UiText.Raw("Personal"), entryProjectChipLabel(fields("Personal"), "Personal", "Call Ana #Personal", null))
     }
 
     @Test
     fun `a project that does not exist says so once the word is finished`() {
         val unknown = fields("Nowhere", notFound = true)
         val finished = "Call Ana #Nowhere now"
-        assertEquals("Nowhere (no such project)", entryProjectChipLabel(unknown, "Inbox", finished, parsed(finished, "Nowhere")))
+        assertEquals(UiText.Res(Res.string.entry_chip_no_such_project, "Nowhere"), entryProjectChipLabel(unknown, "Inbox", finished, parsed(finished, "Nowhere")))
     }
 
     @Test
     fun `while the caret is still in the project word the chip does not accuse it`() {
         val unknown = fields("Per", notFound = true)
         val typing = "Call Ana #Per"
-        assertEquals("Per", entryProjectChipLabel(unknown, "Inbox", typing, parsed(typing, "Per")))
+        assertEquals(UiText.Raw("Per"), entryProjectChipLabel(unknown, "Inbox", typing, parsed(typing, "Per")))
     }
 
     @Test
     fun `tags are listed up to two and counted after that - each once`() {
         assertNull(entryLabelsWords(emptyList(), emptyList()))
-        assertEquals("errand", entryLabelsWords(listOf("errand"), emptyList()))
-        assertEquals("errand, call", entryLabelsWords(listOf("errand"), listOf("Errand", "call")))
-        assertEquals("3 labels", entryLabelsWords(listOf("a", "b"), listOf("c")))
+        assertEquals(UiText.Raw("errand"), entryLabelsWords(listOf("errand"), emptyList()))
+        assertEquals(UiText.Raw("errand, call"), entryLabelsWords(listOf("errand"), listOf("Errand", "call")))
+        assertEquals(UiText.Plural(Res.plurals.entry_chip_labels_count, 3), entryLabelsWords(listOf("a", "b"), listOf("c")))
     }
 }

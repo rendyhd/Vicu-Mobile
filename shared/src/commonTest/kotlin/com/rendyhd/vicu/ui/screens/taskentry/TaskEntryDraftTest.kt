@@ -172,7 +172,7 @@ class TaskEntryDraftTest {
         val message = said.single()
         val created = assertNotNull(vm.uiState.value.savedTaskId)
         assertEquals("Task added", message.text)
-        assertEquals("Undo", message.actionLabel)
+        assertEquals("common_undo", message.actionLabel)
         assertEquals(created, message.openTaskId)
 
         message.onAction?.invoke()

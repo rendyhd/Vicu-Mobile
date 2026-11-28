@@ -71,6 +71,7 @@ import com.rendyhd.vicu.ui.rememberFilePicker
 import com.rendyhd.vicu.ui.rememberImagePicker
 import com.rendyhd.vicu.util.CommentSegment
 import com.rendyhd.vicu.util.formatByteSize
+import com.rendyhd.vicu.i18n.UiText
 
 /** What a comment's attachments need from the screen. */
 internal class CommentFiles(
@@ -79,8 +80,8 @@ internal class CommentFiles(
     private val read: Boolean,
     val downloading: Set<Long>,
     val onOpen: (CommentSegment.Attachment) -> Unit,
-    val onSave: (CommentSegment.Attachment, ((String) -> Unit)?) -> Unit,
-    val onShare: (CommentSegment.Attachment, ((String) -> Unit)?) -> Unit,
+    val onSave: (CommentSegment.Attachment, ((UiText) -> Unit)?) -> Unit,
+    val onShare: (CommentSegment.Attachment, ((UiText) -> Unit)?) -> Unit,
 ) {
     /** The name to show: the file's own when the task's list holds it, else what the comment says. */
     fun nameOf(segment: CommentSegment.Attachment): String? =
