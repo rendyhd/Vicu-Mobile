@@ -29,7 +29,11 @@ import com.rendyhd.vicu.data.local.TempIdGenerator
 import com.rendyhd.vicu.data.repository.Duplicated
 import com.rendyhd.vicu.data.repository.SubtaskAttacher
 import com.rendyhd.vicu.data.repository.TaskDuplicator
+import com.rendyhd.vicu.data.repository.SubtaskListSettings
 import com.rendyhd.vicu.data.repository.SubtaskOrderPreferences
+import com.rendyhd.vicu.data.repository.SubtaskPlacer
+import com.rendyhd.vicu.data.repository.SubtaskPositions
+import com.rendyhd.vicu.data.repository.SubtaskPositionsRead
 import com.rendyhd.vicu.data.repository.TaskTemplateStore
 import com.rendyhd.vicu.data.repository.ProCapture
 import com.rendyhd.vicu.data.repository.ProCaptureSource
@@ -40,6 +44,7 @@ import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.model.TaskReminder
+import com.rendyhd.vicu.domain.model.User
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.domain.repository.AttachResult
 import com.rendyhd.vicu.domain.repository.AttachmentRepository
@@ -54,7 +59,14 @@ import com.rendyhd.vicu.util.DayClock
 import com.rendyhd.vicu.util.DescriptionHtml
 import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.ImageTokens
+import com.rendyhd.vicu.util.Collaboration
+import com.rendyhd.vicu.util.Permission
+import com.rendyhd.vicu.util.RelationKind
 import com.rendyhd.vicu.util.SubtaskOrder
+import com.rendyhd.vicu.util.SubtaskOrder.SubtaskDoneSetting
+import com.rendyhd.vicu.util.SubtaskOrder.SubtaskOrderPlan
+import com.rendyhd.vicu.util.SubtaskRefresh
+import com.rendyhd.vicu.util.descendantsDepthFirst
 import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.unfinishedDescendants
 import com.rendyhd.vicu.util.RecurrenceValue
@@ -69,6 +81,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -85,6 +98,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.rendyhd.vicu.resources.refused_undo_duplicate
 import com.rendyhd.vicu.resources.refused_undo_move
+import com.rendyhd.vicu.resources.network_order_not_saved
 import com.rendyhd.vicu.resources.attachment_download_failed
 
 data class TaskDetailUiState(
@@ -98,7 +112,24 @@ data class TaskDetailUiState(
     val error: UiText? = null,
     val allProjects: List<Project> = emptyList(),
     val allLabels: List<Label> = emptyList(),
+    /** The subtasks in their order (cross-app semantics 19.1). */
     val subtasks: List<Task> = emptyList(),
+    /** The rows shown first: every subtask, or the open ones and those done while open (19.2). */
+    val subtaskMain: List<Task> = emptyList(),
+    /** The done rows that go after [subtaskMain]: under the Done heading, or behind the "N done" line. */
+    val subtaskRest: List<Task> = emptyList(),
+    /** Where done subtasks show, the account's `subtask_done.<taskId>`; null is in their place. */
+    val subtaskDone: SubtaskDoneSetting? = null,
+    /** Hide done: the line was tapped, so the done ones show until the editor is left. */
+    val showHiddenDone: Boolean = false,
+    /** Whether this person may change the subtasks (write access to the task's project). */
+    val canChangeSubtasks: Boolean = false,
+    /** Whether the subtasks can be moved now: write access, every id on the server, the order view known. */
+    val canMoveSubtasks: Boolean = false,
+    /** Subtasks that arrived while the editor was open, with who made them (19.5). */
+    val subtaskArrivals: Map<Long, User> = emptyMap(),
+    /** Asking before a subtask from its menu is deleted (the confirmation setting, or it has subtasks). */
+    val pendingSubtaskDelete: Task? = null,
     val relations: Map<String, List<Task>> = emptyMap(),
     val attachments: List<Attachment> = emptyList(),
     /** Files attached while the server could not be reached: waiting to upload, or refused. */
@@ -147,6 +178,10 @@ class TaskDetailViewModel(
     private val workMode: WorkModeSource? = null,
     /** "Make subtask of..." and "Remove from parent" (cross-app semantics 24); none in tests. */
     private val subtaskAttacher: SubtaskAttacher? = null,
+    /** The subtask list's positions on the server and reading it again (section 19); none in tests. */
+    private val subtaskPositions: SubtaskPositions? = null,
+    /** Moves new subtasks to the end and a copy after its original (section 19.1); none in tests. */
+    private val subtaskPlacer: SubtaskPlacer? = null,
 ) : ViewModel() {
 
     companion object {
@@ -157,6 +192,14 @@ class TaskDetailViewModel(
 
         /** How long "plan.pdf attached" is there for a screen reader. */
         internal const val UPLOAD_NOTICE_MS = 5_000L
+
+        /** How long a subtask's copy is waited for (its server id, its row) before it is left where it landed. */
+        private const val PLACE_COPY_WAIT_MS = 120_000L
+        private const val PLACE_COPY_POLL_MS = 500L
+
+        /** The steps of [moveSubtaskBy] that go to the top and the bottom of the row's part of the list. */
+        const val MOVE_TO_TOP = Int.MIN_VALUE
+        const val MOVE_TO_BOTTOM = Int.MAX_VALUE
     }
 
     private val _uiState = MutableStateFlow(TaskDetailUiState())
@@ -280,6 +323,7 @@ class TaskDetailViewModel(
         preservedRoutineHtml = ""
         notesBase = null
         suppressedRawTexts = emptyMap()
+        resetSubtaskList()
         _uiState.update {
             it.copy(
                 requestedTaskId = taskId,
@@ -294,14 +338,24 @@ class TaskDetailViewModel(
                 suppressedTypes = emptySet(),
                 manuallyEditedTypes = emptySet(),
                 parserConfig = it.parserConfig.copy(suppressTypes = emptySet()),
+                subtasks = emptyList(),
+                subtaskMain = emptyList(),
+                subtaskRest = emptyList(),
+                subtaskDone = null,
+                showHiddenDone = false,
+                canChangeSubtasks = false,
+                canMoveSubtasks = false,
+                subtaskArrivals = emptyMap(),
+                pendingSubtaskDelete = null,
             )
         }
 
         collectTask(taskId)
+        collectSubtaskSettings(taskId)
 
         loadJobs += viewModelScope.launch {
             projectRepository.getAll().collect { projects ->
-                _uiState.update { it.copy(allProjects = projects) }
+                _uiState.update { it.copy(allProjects = projects).withSubtaskLayout() }
             }
         }
 
@@ -330,10 +384,7 @@ class TaskDetailViewModel(
                     // Those emissions are echoes of the save, not news: the baseline stays put
                     // until the save finishes, so a failed save leaves the edits marked as unsaved.
                     val ownSaveRunning = (savesInFlight[taskId] ?: 0) > 0
-                    val subtasks = SubtaskOrder.sorted(
-                        task.relatedTasks["subtask"] ?: emptyList(),
-                        subtaskOrders?.orderOf(task.id).orEmpty(),
-                    ) { it.id }
+                    takeInSubtasks(task.relatedTasks[RelationKind.SUBTASK].orEmpty())
                     val relations = task.relatedTasks
                         .filterKeys { it in com.rendyhd.vicu.util.RelationKind.DISPLAYABLE }
                         .filterValues { it.isNotEmpty() }
@@ -368,8 +419,6 @@ class TaskDetailViewModel(
                         state.copy(
                             task = merged,
                             originalTask = if (ownSaveRunning) state.originalTask ?: incoming else incoming,
-                            // A row being dragged stays where the finger put it.
-                            subtasks = if (subtaskDragging) state.subtasks else subtasks,
                             relations = relations,
                             isLoading = false,
                             parseResult = if (draft != null) {
@@ -382,7 +431,7 @@ class TaskDetailViewModel(
                             } else {
                                 state.manuallyEditedTypes
                             },
-                        )
+                        ).withSubtaskLayout()
                     }
                 } else if (!followRealId(taskId)) {
                     _uiState.update { it.copy(isLoading = false) }
@@ -430,6 +479,7 @@ class TaskDetailViewModel(
             )
         }
         collectTask(realId)
+        collectSubtaskSettings(realId)
         collectAttachments(realId)
         return true
     }
@@ -808,13 +858,13 @@ class TaskDetailViewModel(
         val target = !subtask.done
         // Optimistically flip the checkbox so it responds instantly; the repository also flips
         // the parent's cached relatedTasks, so the Room re-emission reconciles to the same state.
+        takeInSubtasks(rawSubtasks.map { if (it.id == subtask.id) it.copy(done = target) else it })
         _uiState.update { st ->
             st.copy(
-                subtasks = st.subtasks.map { if (it.id == subtask.id) it.copy(done = target) else it },
                 relations = st.relations.mapValues { (_, list) ->
                     list.map { if (it.id == subtask.id) it.copy(done = target) else it }
                 },
-            )
+            ).withSubtaskLayout()
         }
         viewModelScope.launch {
             when (val result = taskRepository.toggleSubtaskDone(parentId, subtask)) {
@@ -1044,47 +1094,395 @@ class TaskDetailViewModel(
         }
     }
 
+    // ---- Subtask lists (docs/cross-app-semantics-v1.md section 19) ----------------------------
+
+    /** The subtasks in the server's order (`related_tasks.subtask`), as last stored. */
+    private var rawSubtasks: List<Task> = emptyList()
+
+    /** The last read of the order view; null until one succeeded for this showing. */
+    private var positionsRead: SubtaskPositionsRead? = null
+
+    /** The account's settings of this list (version 1 order, done subtasks). */
+    private var listSettings = SubtaskListSettings()
+
+    /** Subtasks that became done while the list is on screen: they keep their place (19.2). */
+    private var heldDone: Set<Long> = emptySet()
+
+    /** Every subtask this showing has seen; null until the first stored value. */
+    private var seenSubtaskIds: Set<Long>? = null
+
+    /** Subtasks that first appeared while the editor was open (19.5). */
+    private var arrivedSubtaskIds: Set<Long> = emptySet()
+
     private var subtaskDragging = false
 
-    /** Section 19: only ids the server has can be written, so a task made offline waits. */
-    fun canMoveSubtasks(): Boolean {
-        val state = _uiState.value
-        return subtaskOrders != null && (state.task?.id ?: 0L) > 0L && state.subtasks.size > 1 && state.subtasks.all { it.id > 0L }
+    /** The subtask being dragged and the list as it was shown when the drag started. */
+    private var dragId: Long? = null
+    private var dragBefore: List<SubtaskOrder.ShownSubtask> = emptyList()
+
+    /** New orders being written; reads wait so they cannot bring the old order back. */
+    private var orderWrites = 0
+    private val orderWriteMutex = Mutex()
+
+    private fun resetSubtaskList() {
+        rawSubtasks = emptyList()
+        positionsRead = null
+        listSettings = SubtaskListSettings()
+        heldDone = emptySet()
+        seenSubtaskIds = null
+        arrivedSubtaskIds = emptySet()
+        subtaskDragging = false
+        dragId = null
+        dragBefore = emptyList()
     }
 
-    fun onSubtaskDragStarted() {
+    /** Follows the account's settings of [taskId]'s list, and reads its order again when a new subtask was placed. */
+    private fun collectSubtaskSettings(taskId: Long) {
+        subtaskPlacer?.let { placer ->
+            loadJobs += viewModelScope.launch {
+                placer.placed.collect { parentId -> if (parentId == _uiState.value.task?.id) readSubtaskPositions() }
+            }
+        }
+        val prefs = subtaskOrders ?: return
+        loadJobs += viewModelScope.launch {
+            prefs.settingsOf(taskId).collect { settings ->
+                listSettings = settings
+                _uiState.update { it.withSubtaskLayout() }
+            }
+        }
+    }
+
+    /**
+     * The stored subtasks [incoming] (server order). A subtask that became done keeps its place
+     * until the list is opened again; one that was reopened goes back at once. A subtask not seen
+     * before arrived while the list was on screen.
+     */
+    private fun takeInSubtasks(incoming: List<Task>) {
+        val before = rawSubtasks.associateBy { it.id }
+        val seen = seenSubtaskIds
+        if (seen != null) {
+            val stillDone = incoming.filter { it.done }.mapTo(mutableSetOf()) { it.id }
+            val newlyDone = incoming.filter { subtask -> subtask.done && before[subtask.id]?.done == false }.map { it.id }
+            heldDone = heldDone.filterTo(mutableSetOf()) { it in stillDone } + newlyDone
+            arrivedSubtaskIds = arrivedSubtaskIds + incoming.map { it.id }.filter { it > 0L && it !in seen }
+        }
+        seenSubtaskIds = (seen ?: emptySet()) + incoming.map { it.id }
+        rawSubtasks = incoming
+    }
+
+    /** The project whose order view orders the list: the parent's, as stored. */
+    private fun TaskDetailUiState.parentProjectId(): Long = (originalTask ?: task)?.projectId ?: 0L
+
+    private fun TaskDetailUiState.positionOf(subtask: Task): Double? =
+        if (subtask.projectId == parentProjectId()) positionsRead?.positions?.get(subtask.id) else null
+
+    /**
+     * This state with the subtasks ordered and laid out from what is known now. A list being
+     * dragged stays where the finger put it.
+     */
+    private fun TaskDetailUiState.withSubtaskLayout(): TaskDetailUiState {
+        val parent = originalTask ?: task
+        val project = allProjects.firstOrNull { it.id == parent?.projectId }
+        val permission = Collaboration.effectivePermission(project?.maxPermission?.takeIf { it >= 0 }, project?.isArchived == true)
+        val canChange = parent != null && parent.id > 0L && permission >= Permission.WRITE
+        val creators = positionsRead?.creators.orEmpty()
+        val arrivals = arrivedSubtaskIds.mapNotNull { id -> creators[id]?.let { id to it } }.toMap()
+        if (subtaskDragging) return copy(canChangeSubtasks = canChange, subtaskArrivals = arrivals)
+        val ordered = SubtaskOrder.orderSubtasks(rawSubtasks, { positionOf(it) }, listSettings.legacyOrder) { it.id }
+        val layout = SubtaskOrder.doneLayout(ordered.map { SubtaskOrder.DoneItem(it.id, it.done) }, listSettings.done, heldDone)
+        val byId = ordered.associateBy { it.id }
+        val canMove = canChange && subtaskPositions != null && positionsRead?.viewId != null &&
+            ordered.size > 1 && ordered.all { it.id > 0L }
+        return copy(
+            subtasks = ordered,
+            subtaskMain = layout.main.mapNotNull(byId::get),
+            subtaskRest = layout.rest.mapNotNull(byId::get),
+            subtaskDone = listSettings.done,
+            canChangeSubtasks = canChange,
+            canMoveSubtasks = canMove,
+            subtaskArrivals = arrivals,
+        )
+    }
+
+    /** The list as it is shown, in order: the main rows, then the done ones after them. */
+    private fun TaskDetailUiState.shownSubtasks(): List<SubtaskOrder.ShownSubtask> =
+        (subtaskMain + subtaskRest).map { it.shown(this) }
+
+    private fun Task.shown(state: TaskDetailUiState) = SubtaskOrder.ShownSubtask(
+        id = id,
+        position = state.positionOf(this),
+        elsewhere = projectId != state.parentProjectId(),
+        title = title,
+        done = done,
+    )
+
+    fun onSubtaskDragStarted(id: Long) {
+        val state = _uiState.value
+        if (!state.canMoveSubtasks) return
+        dragId = id
+        dragBefore = state.shownSubtasks()
         subtaskDragging = true
     }
 
-    /** A dragged row passed [toId]; nothing is written before the finger comes up. */
+    /** A dragged row passed [toId] in the same part of the list; nothing is written before the finger comes up. */
     fun moveSubtask(fromId: Long, toId: Long) {
         _uiState.update { state ->
-            val from = state.subtasks.indexOfFirst { it.id == fromId }
-            val to = state.subtasks.indexOfFirst { it.id == toId }
-            if (from < 0 || to < 0) return@update state
-            state.copy(subtasks = state.subtasks.toMutableList().apply { add(to, removeAt(from)) })
+            fun List<Task>.moved(): List<Task>? {
+                val from = indexOfFirst { it.id == fromId }
+                val to = indexOfFirst { it.id == toId }
+                if (from < 0 || to < 0) return null
+                return toMutableList().apply { add(to, removeAt(from)) }
+            }
+            state.subtaskMain.moved()?.let { return@update state.copy(subtaskMain = it) }
+            state.subtaskRest.moved()?.let { return@update state.copy(subtaskRest = it) }
+            state
         }
     }
 
     fun onSubtaskDragStopped() {
+        val id = dragId
+        val before = dragBefore
         subtaskDragging = false
-        writeSubtaskOrder()
-    }
-
-    /** Move up or Move down, for those who cannot drag. */
-    fun moveSubtaskBy(id: Long, delta: Int) {
-        val subtasks = _uiState.value.subtasks
-        val target = subtasks.getOrNull(subtasks.indexOfFirst { it.id == id } + delta) ?: return
-        moveSubtask(id, target.id)
-        writeSubtaskOrder()
-    }
-
-    private fun writeSubtaskOrder() {
-        val store = subtaskOrders ?: return
+        dragId = null
+        dragBefore = emptyList()
         val state = _uiState.value
-        val taskId = state.task?.id ?: return
-        val ids = state.subtasks.map { it.id }
-        viewModelScope.launch { store.set(taskId, ids) }
+        val to = id?.let { moving -> (state.subtaskMain + state.subtaskRest).indexOfFirst { it.id == moving } } ?: -1
+        val plan = id?.let { SubtaskOrder.planSubtaskMove(before, it, to, listSettings.hasLegacyOrder) }
+        if (plan == null || plan.writes.isEmpty()) {
+            _uiState.update { it.withSubtaskLayout() }
+            return
+        }
+        applyOrderPlan(plan)
+    }
+
+    /** The part of the shown list [id] is in (main or the done ones after it), as indices of the whole list. */
+    private fun TaskDetailUiState.groupRange(id: Long): IntRange? {
+        if (subtaskMain.any { it.id == id }) return subtaskMain.indices
+        if (subtaskRest.any { it.id == id }) return subtaskMain.size until subtaskMain.size + subtaskRest.size
+        return null
+    }
+
+    /** Where Move up (-1), Move down (1), Move to top ([Int.MIN_VALUE]) or bottom ([Int.MAX_VALUE]) takes [id], or null. */
+    private fun TaskDetailUiState.moveTarget(id: Long, step: Int): Int? {
+        if (!canMoveSubtasks) return null
+        val range = groupRange(id) ?: return null
+        val from = (subtaskMain + subtaskRest).indexOfFirst { it.id == id }
+        val to = when (step) {
+            Int.MIN_VALUE -> range.first
+            Int.MAX_VALUE -> range.last
+            else -> from + step
+        }
+        return to.takeIf { it in range && it != from }
+    }
+
+    /** Whether Move up (-1), Move down (1), Move to top or Move to bottom can take [id] anywhere. */
+    fun canMoveSubtask(id: Long, step: Int): Boolean = _uiState.value.moveTarget(id, step) != null
+
+    /** Move up or Move down (TalkBack), Move to top or bottom (the subtask's menu), within its part of the list. */
+    fun moveSubtaskBy(id: Long, step: Int) {
+        val state = _uiState.value
+        val to = state.moveTarget(id, step) ?: return
+        val plan = SubtaskOrder.planSubtaskMove(state.shownSubtasks(), id, to, listSettings.hasLegacyOrder) ?: return
+        if (plan.writes.isNotEmpty()) applyOrderPlan(plan)
+    }
+
+    fun moveSubtaskToTop(id: Long) = moveSubtaskBy(id, MOVE_TO_TOP)
+
+    fun moveSubtaskToBottom(id: Long) = moveSubtaskBy(id, MOVE_TO_BOTTOM)
+
+    /** Sort A to Z (19.1): the list renumbered by title, for everyone. */
+    fun sortSubtasksAToZ() {
+        val state = _uiState.value
+        if (!state.canMoveSubtasks) return
+        applyOrderPlan(SubtaskOrder.planSortAZ(state.subtasks.map { it.shown(state) }, SubtaskOrder.titleCompare(), listSettings.hasLegacyOrder))
+    }
+
+    /** Done to the end (19.1): open subtasks first, then the done ones, for everyone. */
+    fun moveDoneSubtasksToEnd() {
+        val state = _uiState.value
+        if (!state.canMoveSubtasks) return
+        applyOrderPlan(SubtaskOrder.planDoneToEnd(state.subtasks.map { it.shown(state) }, listSettings.hasLegacyOrder))
+    }
+
+    /**
+     * Shows [plan] at once and writes it, one position at a time with the order view's id; then the
+     * version 1 entry is cleared when the plan says so. Refused: the order from before comes back,
+     * the snackbar says so, and the server's order is read again (some writes may have arrived).
+     */
+    private fun applyOrderPlan(plan: SubtaskOrderPlan) {
+        val state = _uiState.value
+        val parentId = state.task?.id?.takeIf { it > 0L } ?: return
+        val read = positionsRead ?: return
+        val viewId = read.viewId ?: return
+        val remote = subtaskPositions ?: return
+        val generation = loadGeneration
+        val beforeSettings = listSettings
+        positionsRead = read.copy(positions = read.positions + plan.writes.associate { it.id to it.position })
+        if (plan.clearLegacy) listSettings = listSettings.copy(legacyOrder = null)
+        _uiState.update { it.withSubtaskLayout() }
+        orderWrites++
+        viewModelScope.launch {
+            val written = try {
+                orderWriteMutex.withLock { remote.write(viewId, plan.writes) }
+            } finally {
+                orderWrites--
+            }
+            if (written && plan.clearLegacy) subtaskOrders?.clearLegacyOrder(parentId)
+            if (written || generation != loadGeneration) return@launch
+            positionsRead = read
+            listSettings = beforeSettings
+            _uiState.update { it.withSubtaskLayout() }
+            appMessages.post(UiText.Res(Res.string.network_order_not_saved))
+            readSubtaskPositions()
+        }
+    }
+
+    /** Keep done at the end and Hide done (19.2): the account's choice for this list; null is in their place. */
+    fun setSubtaskDone(setting: SubtaskDoneSetting?) {
+        val prefs = subtaskOrders ?: return
+        val taskId = _uiState.value.task?.id?.takeIf { it > 0L } ?: return
+        listSettings = listSettings.copy(done = setting)
+        _uiState.update { it.copy(showHiddenDone = false).withSubtaskLayout() }
+        viewModelScope.launch { prefs.setDone(taskId, setting) }
+    }
+
+    /** The "3 done" line of Hide done: the done subtasks show until the editor is left. */
+    fun showHiddenDoneSubtasks() {
+        _uiState.update { it.copy(showHiddenDone = true) }
+    }
+
+    /**
+     * Reads the order view's positions of the subtasks in the parent's project ([ids], or those
+     * stored now) and orders the list by them. A read that comes back while a row is dragged or a
+     * new order is written is dropped.
+     */
+    private suspend fun readSubtaskPositions(ids: List<Long>? = null) {
+        val remote = subtaskPositions ?: return
+        val state = _uiState.value
+        val parent = (state.originalTask ?: state.task)?.takeIf { it.id > 0L } ?: return
+        val generation = loadGeneration
+        val asked = ids ?: rawSubtasks.filter { it.projectId == parent.projectId }.map { it.id }
+        val read = remote.read(parent.projectId, asked) ?: return
+        if (generation != loadGeneration || subtaskDragging || orderWrites > 0) return
+        positionsRead = read
+        _uiState.update { it.withSubtaskLayout() }
+    }
+
+    /**
+     * Reads the open task and its subtasks' positions again every 15 s while the caller runs it
+     * (the editor, while it is on screen and the app in front; 19.5). The first read is at once.
+     * [editorBusy] is true while a field of the editor holds text that is not saved yet.
+     */
+    suspend fun keepSubtasksFresh(editorBusy: () -> Boolean) {
+        if (subtaskPositions == null) return
+        _uiState.first { it.task != null && !it.isLoading }
+        while (true) {
+            refreshSubtaskList(editorBusy())
+            delay(SubtaskRefresh.INTERVAL_MS)
+        }
+    }
+
+    private suspend fun refreshSubtaskList(editorBusy: Boolean) {
+        val remote = subtaskPositions ?: return
+        val state = _uiState.value
+        val parent = state.task?.takeIf { it.id > 0L } ?: return
+        val stored = state.originalTask
+        val unsaved = editorBusy || state.isSaving || autosaveJob?.isActive == true ||
+            (stored != null && (stored.title != parent.title || stored.description != parent.description))
+        val tick = SubtaskRefresh.tick(
+            dragging = subtaskDragging,
+            writingOrder = orderWrites > 0,
+            unsavedText = unsaved,
+            waitingChanges = remote.hasWaitingChanges(listOf(parent.id) + rawSubtasks.map { it.id }),
+            positionsKnown = positionsRead != null,
+        )
+        when (tick) {
+            SubtaskRefresh.Tick.SKIP -> Unit
+            SubtaskRefresh.Tick.POSITIONS_ONLY -> readSubtaskPositions()
+            SubtaskRefresh.Tick.READ -> {
+                val generation = loadGeneration
+                remote.refreshTask(parent.id)
+                if (generation != loadGeneration) return
+                // The subtasks as the read stored them: one that just arrived is asked about at once.
+                val fresh = taskRepository.getByIds(setOf(parent.id)).firstOrNull()
+                val ids = fresh?.relatedTasks?.get(RelationKind.SUBTASK)
+                    ?.filter { it.projectId == parent.projectId }
+                    ?.map { it.id }
+                readSubtaskPositions(ids)
+            }
+        }
+    }
+
+    /** Duplicate in a subtask's menu (19.4): a copy under the same parent, placed right after the original. */
+    fun duplicateSubtask(subtask: Task) {
+        val duplicator = taskDuplicator ?: return
+        val parentId = _uiState.value.task?.id?.takeIf { it > 0L } ?: return
+        viewModelScope.launch {
+            val source = taskRepository.getByIds(setOf(subtask.id)).firstOrNull() ?: subtask
+            when (val result = duplicator.duplicateAsSubtask(source, parentId)) {
+                is NetworkResult.Success -> {
+                    val copy = result.data
+                    appMessages.post(
+                        UiText.Res(if (copy.complete) Res.string.editor_duplicated else Res.string.editor_duplicated_partial),
+                        UiText.Res(Res.string.common_undo),
+                    ) { viewModelScope.launch { appMessages.postIfRefused(duplicator.remove(listOf(copy)), Res.string.refused_undo_duplicate) } }
+                    placeAfter(copy.copy.id, subtask.id)
+                }
+                is NetworkResult.Error -> appMessages.post(UiText.Res(Res.string.editor_duplicate_failed, result.message))
+                is NetworkResult.Loading -> Unit
+            }
+        }
+    }
+
+    /** Puts the copy [copyId] right after [originalId] once it has a server id and is listed here. */
+    private suspend fun placeAfter(copyId: Long, originalId: Long) {
+        val generation = loadGeneration
+        val realId = withTimeoutOrNull(PLACE_COPY_WAIT_MS) {
+            var listed: Long? = null
+            while (listed == null) {
+                val id = if (copyId > 0L) copyId else tempIds?.realIdFor(copyId)
+                if (id != null && rawSubtasks.any { it.id == id }) listed = id else delay(PLACE_COPY_POLL_MS)
+            }
+            listed
+        } ?: return
+        if (generation != loadGeneration) return
+        val parentId = _uiState.value.task?.id?.takeIf { it > 0L } ?: return
+        // Behind the move to the end every new subtask gets; the editor reads the order once it is done.
+        subtaskPlacer?.placeAfterInBackground(parentId, realId, originalId)
+    }
+
+    /** Remove from parent in a subtask's menu (section 24.4): it stays where it is, as a task of its own. */
+    fun removeSubtaskFromParent(subtask: Task) {
+        val parentId = _uiState.value.task?.id ?: return
+        subtaskAttacher?.detachInBackground(subtask.id, parentId)
+    }
+
+    /** Delete in a subtask's menu: the ordinary delete, asked first by the confirmation setting or when it has subtasks. */
+    fun requestDeleteSubtask(subtask: Task) {
+        viewModelScope.launch {
+            val stored = taskRepository.getByIds(setOf(subtask.id)).firstOrNull() ?: subtask
+            val prefs = behaviorPrefsStore.getPrefs().first()
+            if (stored.descendantsDepthFirst().isNotEmpty() || prefs.confirmBeforeDelete) {
+                _uiState.update { it.copy(pendingSubtaskDelete = stored) }
+            } else {
+                deleteSubtask(stored, deleteSubtasks = true)
+            }
+        }
+    }
+
+    fun confirmDeleteSubtask(deleteSubtasks: Boolean) {
+        val subtask = _uiState.value.pendingSubtaskDelete ?: return
+        _uiState.update { it.copy(pendingSubtaskDelete = null) }
+        viewModelScope.launch { deleteSubtask(subtask, deleteSubtasks) }
+    }
+
+    fun dismissDeleteSubtask() {
+        _uiState.update { it.copy(pendingSubtaskDelete = null) }
+    }
+
+    private suspend fun deleteSubtask(subtask: Task, deleteSubtasks: Boolean) {
+        val result = taskRepository.delete(subtask.id, deleteSubtasks)
+        if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
     }
 
     /** The task a template just made: its title is selected when it opens, once. */

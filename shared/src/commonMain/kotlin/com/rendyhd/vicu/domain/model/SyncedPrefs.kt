@@ -103,8 +103,11 @@ object SyncedPrefKeys {
     /** The icon value of a project, and the icon key of a custom list, drawn without an icon. */
     const val ICON_NONE = "none"
 
-    /** The order a person dragged a task's subtasks into (section 19). */
+    /** Version 1 of a task's subtask order (section 19.1): read until the next move, then cleared, never written. */
     fun subtaskOrderOf(taskId: Long): String = "subtask_order.$taskId"
+
+    /** Where a task's done subtasks show (section 19.2): `"end"`, `"hide"`, or no entry for in their place. */
+    fun subtaskDoneOf(taskId: Long): String = "subtask_done.$taskId"
 
     private const val TEMPLATE_PREFIX = "template."
 

@@ -56,9 +56,14 @@ Contract section 13; design-system section 5 for the header.
   the day choices in their order (`when.days`, up to six) and the Move by steps (`when.move_by`, up
   to four). `null` is the default on every device; Reset to defaults writes `null` to all three. The
   desktop has the same under Settings, General, When choices.
-- **Task templates** (`template.<id>`, contract section 18, `TaskTemplateStore`) and **the order of a
-  task's subtasks** (`subtask_order.<taskId>`, section 19, `SubtaskOrderPreferences`) are synced
-  preferences of the account: on every device of that person, never shared with others.
+- **Task templates** (`template.<id>`, contract section 18, `TaskTemplateStore`) and **where a task's
+  done subtasks show** (`subtask_done.<taskId>`: `"end"`, `"hide"` or no entry; section 19.2,
+  `SubtaskOrderPreferences`, the sort menu of the editor's Subtasks heading) are synced preferences of
+  the account: on every device of that person, never shared with others. The order of the subtasks
+  itself is not a setting: it is their positions in the parent project's order view on the server,
+  which everyone on a shared project reads (section 19.1). The older `subtask_order.<taskId>` (ids in
+  order, version 1) is still read until the next move, which writes it `null`; nothing writes it
+  otherwise.
 - **Project categories** are synced preferences of the account: `category.<id>` (name and order)
   and `category.project.<projectId>` (the category a top-level project is in), written by
   `ProjectActions` through `ProjectCategoryPreferences` (several keys as one change,

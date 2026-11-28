@@ -40,6 +40,8 @@ class TaskTemplateStore(
     private val time: TimeSource,
     /** Work and Personal (contract 22.6): a new task gets the work label in Work mode when it would not be work; none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** The order the editor shows subtasks in (section 19.1), read once when a template is saved; none in tests. */
+    private val subtaskPositions: SubtaskPositions? = null,
 ) {
     /** The account's templates, oldest first. */
     val templates: Flow<List<TaskTemplate>> = synced.entries
@@ -115,10 +117,30 @@ class TaskTemplateStore(
         val listed = task.relatedTasks[RelationKind.SUBTASK].orEmpty()
         if (listed.isEmpty()) return TemplateSource(task)
         val cached = tasks.getByIds(listed.mapTo(mutableSetOf()) { it.id }).associateBy { it.id }
-        val order = SubtaskOrder.read(synced.entries.first()[SyncedPrefKeys.subtaskOrderOf(task.id)])
-        val children = SubtaskOrder.sorted(listed, order) { it.id }
+        val children = orderedOnce(task, listed)
             .filter { visited.add(it.id) }
             .map { sourceOf(cached[it.id] ?: it, visited) }
         return TemplateSource(task, children)
+    }
+
+    /**
+     * [subtasks] (the server's order) in the order the list shows (section 19.1): the version 1
+     * entry while it holds ids, else the order view's positions, read once; the server's order
+     * when they cannot be read.
+     */
+    private suspend fun orderedOnce(parent: Task, subtasks: List<Task>): List<Task> {
+        val legacy = synced.entries.first()[SyncedPrefKeys.subtaskOrderOf(parent.id)]
+        if (subtasks.size < 2 || parent.id <= 0L) return SubtaskOrder.orderSubtasks(subtasks, { null }, legacy) { it.id }
+        val positions = if (SubtaskOrder.hasLegacyOrder(legacy)) {
+            emptyMap()
+        } else {
+            val ids = subtasks.filter { it.projectId == parent.projectId }.map { it.id }
+            subtaskPositions?.read(parent.projectId, ids)?.positions.orEmpty()
+        }
+        return SubtaskOrder.orderSubtasks(
+            subtasks,
+            { if (it.projectId == parent.projectId) positions[it.id] else null },
+            legacy,
+        ) { it.id }
     }
 }
