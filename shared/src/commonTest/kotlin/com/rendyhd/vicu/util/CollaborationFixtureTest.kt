@@ -186,6 +186,7 @@ class CollaborationFixtureTest {
     private fun segmentOf(obj: JsonObject): CommentSegment {
         val text = obj["text"]
         return when {
+            "link" in obj -> CommentSegment.Link(obj["link"]!!.jsonPrimitive.content, text!!.jsonPrimitive.content)
             text != null -> CommentSegment.Text(text.jsonPrimitive.content)
             "attachment" in obj -> attachmentOf(obj)
             else -> CommentSegment.Mention(obj["mention"]!!.jsonPrimitive.content, obj["label"]!!.jsonPrimitive.content)

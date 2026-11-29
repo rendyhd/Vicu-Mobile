@@ -154,8 +154,8 @@ internal object MarkdownInput {
         return Link(end = i + 1, text = text.substring(at + 1, close), href = href, title = title)
     }
 
-    /** A bare http(s) URL at [at], as end and href, or null. */
-    private fun bareUrl(text: String, at: Int): Pair<Int, String>? {
+    /** A bare http(s) URL at [at], as end and href, or null. Comments use it too (cross-app semantics 9.5). */
+    internal fun bareUrl(text: String, at: Int): Pair<Int, String>? {
         val scheme = when {
             text.startsWith("https://", at, ignoreCase = true) -> 8
             text.startsWith("http://", at, ignoreCase = true) -> 7

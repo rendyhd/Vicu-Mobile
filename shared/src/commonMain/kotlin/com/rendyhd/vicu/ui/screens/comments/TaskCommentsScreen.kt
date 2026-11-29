@@ -108,12 +108,16 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -482,7 +486,10 @@ private sealed interface CommentBlock {
     data class File(val attachment: CommentSegment.Attachment) : CommentBlock
 }
 
-/** Text runs with each mention as "@Name" in `primary`, semibold; each attachment a block of its own. */
+/**
+ * Text runs with each mention as "@Name" in `primary`, semibold; each link (section 9.5) in `primary`
+ * and underlined, opened by the system's browser or mail app on a tap; each attachment a block of its own.
+ */
 private fun commentBlocks(segments: List<CommentSegment>, mentionColor: androidx.compose.ui.graphics.Color): List<CommentBlock> =
     buildList {
         var body = AnnotatedString.Builder()
@@ -496,6 +503,14 @@ private fun commentBlocks(segments: List<CommentSegment>, mentionColor: androidx
                 is CommentSegment.Mention -> body.withStyle(SpanStyle(color = mentionColor, fontWeight = FontWeight.SemiBold)) {
                     append("@")
                     append(segment.label)
+                }
+                is CommentSegment.Link -> body.withLink(
+                    LinkAnnotation.Url(
+                        segment.link,
+                        TextLinkStyles(SpanStyle(color = mentionColor, textDecoration = TextDecoration.Underline)),
+                    ),
+                ) {
+                    append(segment.text)
                 }
                 is CommentSegment.Attachment -> {
                     endBody()
