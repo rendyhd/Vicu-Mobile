@@ -1,14 +1,19 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.outlined.SubdirectoryArrowLeft
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -16,6 +21,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +55,7 @@ import com.rendyhd.vicu.resources.editor_subtasks_keep_done_end
 import com.rendyhd.vicu.resources.editor_subtasks_sort
 import com.rendyhd.vicu.resources.editor_subtasks_sort_az
 import com.rendyhd.vicu.resources.entry_subtasks
+import com.rendyhd.vicu.resources.task_attach_drop_out
 import com.rendyhd.vicu.resources.task_attach_remove_from_parent
 import com.rendyhd.vicu.util.SubtaskOrder.SubtaskDoneSetting
 import org.jetbrains.compose.resources.pluralStringResource
@@ -229,6 +236,53 @@ internal fun Modifier.closeMenuWhenFingerMoves(menuOpen: () -> Boolean, close: (
                 }
                 val start = origin ?: change.position.also { origin = it }
                 if ((change.position - start).getDistance() > viewConfiguration.touchSlop) close()
+            }
+        }
+    }
+
+/**
+ * Where a held subtask is let go to take it out of its parent (cross-app semantics 24.6). It takes
+ * the place of the Complete button while the subtask is dragged, at its height, so nothing moves.
+ * [active] while the finger is over it. Without a drag, Remove from parent is in the row's menu.
+ */
+@Composable
+internal fun SubtaskDropOutZone(parentTitle: String, active: Boolean, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = if (active) colors.primaryContainer else colors.surfaceContainerHigh,
+        contentColor = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant,
+        border = BorderStroke(if (active) 2.dp else 1.dp, if (active) colors.primary else colors.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        ) {
+            Icon(Icons.Outlined.SubdirectoryArrowLeft, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(Res.string.task_attach_drop_out, parentTitle),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * Tells [onFinger] where the first finger is, in this element's coordinates, on every move, and
+ * null when it comes up. It reads before the children (the held row), so it hears the finger come
+ * up before they do, and consumes nothing.
+ */
+internal fun Modifier.followFinger(onFinger: (Offset?) -> Unit): Modifier =
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull() ?: continue
+                onFinger(if (change.pressed) change.position else null)
             }
         }
     }

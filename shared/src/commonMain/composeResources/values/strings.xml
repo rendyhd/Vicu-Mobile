@@ -2783,6 +2783,8 @@
     <string name="task_attach_make_subtask_of">Make subtask of…</string>
     <!-- Button on the parent task in the editor: takes the task out of that parent. -->
     <string name="task_attach_remove_from_parent">Remove from parent</string>
+    <!-- Where the Complete button was while a subtask is held in the editor: letting go there takes it out of its parent. %1$s is the parent's title. -->
+    <string name="task_attach_drop_out">Drop here to take it out of “%1$s”</string>
     <!-- Title of the picker that chooses the task to go under. -->
     <string name="task_attach_pick_parent">Choose the parent task</string>
     <!-- Label of the search field in that picker. -->

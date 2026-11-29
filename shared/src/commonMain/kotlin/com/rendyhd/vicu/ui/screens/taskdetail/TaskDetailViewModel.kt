@@ -1451,6 +1451,18 @@ class TaskDetailViewModel(
         subtaskPlacer?.placeAfterInBackground(parentId, realId, originalId)
     }
 
+    /**
+     * A held subtask let go over the drop zone (section 24.6): the order from before the drag comes
+     * back, nothing of the order is written, and the subtask leaves the parent as Remove from parent does.
+     */
+    fun onSubtaskDraggedOut(subtask: Task) {
+        subtaskDragging = false
+        dragId = null
+        dragBefore = emptyList()
+        _uiState.update { it.withSubtaskLayout() }
+        removeSubtaskFromParent(subtask)
+    }
+
     /** Remove from parent in a subtask's menu (section 24.4): it stays where it is, as a task of its own. */
     fun removeSubtaskFromParent(subtask: Task) {
         val parentId = _uiState.value.task?.id ?: return
