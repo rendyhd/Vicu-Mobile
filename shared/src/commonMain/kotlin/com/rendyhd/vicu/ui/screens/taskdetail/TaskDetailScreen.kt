@@ -233,6 +233,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
@@ -339,6 +341,7 @@ import com.rendyhd.vicu.resources.editor_subtask_added_by
 import com.rendyhd.vicu.resources.editor_subtask_options
 import com.rendyhd.vicu.util.SubtaskOrder
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import sh.calvin.reorderable.rememberScroller
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.when_choices_move_by_step
 import org.jetbrains.compose.resources.stringResource
@@ -412,7 +415,20 @@ fun TaskDetailScreen(
     var titleFocused by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val haptic = LocalHapticFeedback.current
-    val subtaskReorder = rememberReorderableLazyListState(listState) { from, to ->
+    // A held subtask can be let go over a drop zone at the bottom of the sheet to take it out of its
+    // parent (section 24.6). Over the zone the finger is past the end of the list, where the list
+    // would scroll on its own: it stands still there, and nothing reorders.
+    var subtaskDragOut by remember { mutableStateOf<Task?>(null) }
+    var overDropOut by remember { mutableStateOf(false) }
+    var sheetCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var dropOutCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val subtaskScroller = rememberScroller(
+        scrollableState = listState,
+        // The library's own amount (a twentieth of the list's height every 100 ms), none over the zone.
+        pixelAmountProvider = { if (overDropOut) 0f else listState.layoutInfo.viewportSize.height * 0.05f },
+    )
+    val subtaskReorder = rememberReorderableLazyListState(listState, scroller = subtaskScroller) { from, to ->
+        if (overDropOut || !state.canMoveSubtasks) return@rememberReorderableLazyListState
         val fromId = (from.key as? String)?.removePrefix("subtask_")?.toLongOrNull() ?: return@rememberReorderableLazyListState
         val toId = (to.key as? String)?.removePrefix("subtask_")?.toLongOrNull() ?: return@rememberReorderableLazyListState
         viewModel.moveSubtask(fromId, toId)
@@ -590,7 +606,20 @@ fun TaskDetailScreen(
                     .fillMaxSize()
                     .navigationBarsPadding()
                     .imePadding()
-                    .nestedScroll(pullConnection),
+                    .nestedScroll(pullConnection)
+                    .onGloballyPositioned { sheetCoords = it }
+                    // Whether the finger holding a subtask is over the drop zone (section 24.6).
+                    // A finger coming up keeps the last answer: this reads before the held row, whose
+                    // drag end decides with it and then clears it.
+                    .followFinger { finger ->
+                        if (finger == null) return@followFinger
+                        val sheet = sheetCoords
+                        val zone = dropOutCoords
+                        val over = subtaskDragOut != null && sheet != null && zone != null &&
+                            sheet.isAttached && zone.isAttached && sheet.localBoundingBoxOf(zone).contains(finger)
+                        if (over && !overDropOut) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                        overDropOut = over
+                    },
             ) {
             EditorHeader(
                 modifier = Modifier.draggable(
@@ -1201,7 +1230,10 @@ fun TaskDetailScreen(
 
                 // A row: press and hold for its menu, keep holding and move to drag it (19.4).
                 val subtaskRow: @Composable LazyItemScope.(Task) -> Unit = { subtask ->
-                    ReorderableItem(subtaskReorder, key = "subtask_${subtask.id}", enabled = state.canMoveSubtasks) { isDragging ->
+                    // Held, it reorders, or it is let go over the drop zone to leave the parent (24.6).
+                    val canDragOut = state.canChangeSubtasks && viewModel.canAttachSubtask && subtask.id > 0L && task.id > 0L
+                    val canDrag = state.canMoveSubtasks || canDragOut
+                    ReorderableItem(subtaskReorder, key = "subtask_${subtask.id}", enabled = canDrag) { isDragging ->
                         val clickGuard = remember { DragClickGuard() }
                         val moveUpLabel = stringResource(Res.string.common_move_up)
                         val moveDownLabel = stringResource(Res.string.common_move_down)
@@ -1224,15 +1256,27 @@ fun TaskDetailScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .then(
-                                            if (state.canMoveSubtasks) {
+                                            if (canDrag) {
                                                 Modifier
                                                     .longPressDraggableHandle(
                                                         onDragStarted = {
                                                             clickGuard.dragStarted()
                                                             viewModel.onSubtaskDragStarted(subtask.id)
+                                                            overDropOut = false
+                                                            if (canDragOut) subtaskDragOut = subtask
                                                             openMenu()
                                                         },
-                                                        onDragStopped = viewModel::onSubtaskDragStopped,
+                                                        onDragStopped = {
+                                                            val out = overDropOut && subtaskDragOut?.id == subtask.id
+                                                            subtaskDragOut = null
+                                                            overDropOut = false
+                                                            if (out) {
+                                                                subtaskMenuFor = null
+                                                                viewModel.onSubtaskDraggedOut(subtask)
+                                                            } else {
+                                                                viewModel.onSubtaskDragStopped()
+                                                            }
+                                                        },
                                                     )
                                                     .clickable(onClickLabel = stringResource(Res.string.editor_open_subtask), onClick = clickGuard.guarded { openSubtask(subtask.id) })
                                             } else {
@@ -1585,7 +1629,19 @@ fun TaskDetailScreen(
                 }
             }
         }
-            if (descriptionEditorController.isEditorFocused) {
+            val draggedOut = subtaskDragOut
+            if (draggedOut != null) {
+                // While a subtask is held: let go here to take it out of this task (section 24.6).
+                SubtaskDropOutZone(
+                    parentTitle = task.title,
+                    active = overDropOut,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .heightIn(min = 48.dp)
+                        .onGloballyPositioned { dropOutCoords = it },
+                )
+            } else if (descriptionEditorController.isEditorFocused) {
                 descriptionEditorController.hostedToolbar?.invoke(
                     Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                 )
