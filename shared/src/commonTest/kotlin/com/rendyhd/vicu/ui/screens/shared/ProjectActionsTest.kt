@@ -12,6 +12,18 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.network_order_not_saved
+import com.rendyhd.vicu.resources.project_archived
+import com.rendyhd.vicu.resources.project_created
+import com.rendyhd.vicu.resources.project_deleted
+import com.rendyhd.vicu.resources.project_inbox_updated
+import com.rendyhd.vicu.resources.project_included_in_review
+import com.rendyhd.vicu.resources.project_order_not_saved_because
+import com.rendyhd.vicu.resources.project_restored
+import com.rendyhd.vicu.resources.project_updated
+import com.rendyhd.vicu.resources.review_marked_reviewed
 
 /**
  * The project actions every screen shares (Settings, the drawer, the project screen): what each one
@@ -34,7 +46,7 @@ class ProjectActionsTest {
 
         val result = rig.actions.create("Reports", "#ff0000", parentProjectId = 7)
 
-        assertEquals(ProjectActionResult.Done("Project created"), result)
+        assertEquals(ProjectActionResult.Done(UiText.Res(Res.string.project_created)), result)
         val created = rig.repo.creates.single()
         assertEquals("Reports", created.title)
         assertEquals("#ff0000", created.hexColor)
@@ -48,7 +60,7 @@ class ProjectActionsTest {
 
         val result = rig.actions.edit(project, "Job", "#00ff00", parentProjectId = 3)
 
-        assertEquals(ProjectActionResult.Done("Project updated"), result)
+        assertEquals(ProjectActionResult.Done(UiText.Res(Res.string.project_updated)), result)
         assertEquals(project.copy(title = "Job", hexColor = "#00ff00", parentProjectId = 3), rig.repo.updates.single())
     }
 
@@ -58,7 +70,7 @@ class ProjectActionsTest {
         val rig = Rig(listOf(project))
         rig.repo.updateResult = { NetworkResult.Error("Server said no") }
 
-        assertEquals(ProjectActionResult.Failed("Server said no"), rig.actions.edit(project, "Job", "", 0))
+        assertEquals(ProjectActionResult.Failed(UiText.Raw("Server said no")), rig.actions.edit(project, "Job", "", 0))
     }
 
     // --- the Inbox ---
@@ -70,7 +82,7 @@ class ProjectActionsTest {
 
         val result = rig.actions.setInbox(6)
 
-        assertEquals(ProjectActionResult.Done("Inbox project updated"), result)
+        assertEquals(ProjectActionResult.Done(UiText.Res(Res.string.project_inbox_updated)), result)
         assertEquals(6L, rig.auth.getInboxProjectId())
         assertEquals(6L, rig.actions.inboxProjectId.first())
     }
@@ -92,9 +104,9 @@ class ProjectActionsTest {
         val project = Project(id = 6, title = "Work")
         val rig = Rig(listOf(project))
 
-        assertEquals(ProjectActionResult.Done("Project archived"), rig.actions.archive(project))
+        assertEquals(ProjectActionResult.Done(UiText.Res(Res.string.project_archived)), rig.actions.archive(project))
         assertEquals(true, rig.repo.updates.last().isArchived)
-        assertEquals(ProjectActionResult.Done("Project restored"), rig.actions.restore(project.copy(isArchived = true)))
+        assertEquals(ProjectActionResult.Done(UiText.Res(Res.string.project_restored)), rig.actions.restore(project.copy(isArchived = true)))
         assertEquals(false, rig.repo.updates.last().isArchived)
         assertEquals(2, rig.hooks.widgetUpdates)
     }
@@ -105,7 +117,7 @@ class ProjectActionsTest {
         val rig = Rig(listOf(project))
         rig.repo.updateResult = { NetworkResult.Error("Forbidden") }
 
-        assertEquals(ProjectActionResult.Failed("Forbidden"), rig.actions.archive(project))
+        assertEquals(ProjectActionResult.Failed(UiText.Raw("Forbidden")), rig.actions.archive(project))
         assertEquals(0, rig.hooks.widgetUpdates)
     }
 
@@ -113,7 +125,7 @@ class ProjectActionsTest {
     fun `delete removes the project`() = runTest {
         val rig = Rig(listOf(Project(id = 6, title = "Work")))
 
-        assertEquals(ProjectActionResult.Done("Project deleted"), rig.actions.delete(6))
+        assertEquals(ProjectActionResult.Done(UiText.Res(Res.string.project_deleted)), rig.actions.delete(6))
         assertEquals(listOf(6L), rig.repo.deletes)
     }
 
@@ -126,7 +138,7 @@ class ProjectActionsTest {
 
         val result = rig.actions.includeInReview(project)
 
-        assertEquals(ProjectActionResult.Done("Included \"Work\" in review"), result)
+        assertEquals(ProjectActionResult.Done(UiText.Res(Res.string.project_included_in_review, "Work")), result)
         val written = rig.repo.updates.single().description
         assertEquals("Notes\n\n---\n**Vicu review**: never", written)
         assertEquals(ReviewState.NEVER, ReviewMetadata.parse(written).state)
@@ -155,7 +167,7 @@ class ProjectActionsTest {
 
         val result = rig.actions.markReviewed(project)
 
-        assertEquals(ProjectActionResult.Done("Marked \"Work\" reviewed"), result)
+        assertEquals(ProjectActionResult.Done(UiText.Res(Res.string.review_marked_reviewed, "Work")), result)
         assertEquals("x\n\n---\n**Vicu review**: 2026-10-10 · every 30 days", rig.repo.updates.single().description)
 
         assertEquals(ProjectActionResult.Done(null), rig.actions.undoReview(project))
@@ -195,7 +207,7 @@ class ProjectActionsTest {
 
         val result = rig.actions.moveAmongSiblings(3, listOf(project(1, 0.0), project(3, 0.0), project(2, 0.0)))
 
-        assertEquals(SiblingMoveResult.Failed("Could not save the new order: Server said no"), result)
+        assertEquals(SiblingMoveResult.Failed(UiText.Res(Res.string.project_order_not_saved_because, UiText.Raw("Server said no"))), result)
         assertEquals(1, rig.repo.updates.size, "nothing is sent after a refusal")
     }
 
@@ -209,7 +221,7 @@ class ProjectActionsTest {
 
     @Test
     fun `the order message names the reason when there is one`() {
-        assertEquals("Could not save the new order", orderNotSavedMessage(""))
-        assertEquals("Could not save the new order: offline", orderNotSavedMessage("offline"))
+        assertEquals(UiText.Res(Res.string.network_order_not_saved), orderNotSavedMessage(""))
+        assertEquals(UiText.Res(Res.string.project_order_not_saved_because, UiText.Raw("offline")), orderNotSavedMessage("offline"))
     }
 }

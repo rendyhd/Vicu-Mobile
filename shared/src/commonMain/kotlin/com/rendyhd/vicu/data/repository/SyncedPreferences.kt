@@ -30,17 +30,24 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.sync_settings_failed
+import com.rendyhd.vicu.resources.sync_settings_malformed
+import com.rendyhd.vicu.resources.sync_settings_no_inbox
+import com.rendyhd.vicu.resources.sync_settings_offline
+import com.rendyhd.vicu.resources.sync_settings_update_required
 
 /** The preferences carrier (docs/cross-app-semantics-v1.md, section 11) for [SyncedDocumentSync]. */
 class SyncedPrefsCodec(private val json: Json) : SyncedDocumentCodec<SyncedPrefsDocument> {
     override val spec = CarrierSpec.PREFS
     override val carrierTitle = SyncedPrefsEnvelope.CARRIER_TITLE
     override val messages = SyncedDocumentMessages(
-        updateRequired = "Update Vicu to sync your settings",
-        malformed = "A damaged settings carrier was ignored; your settings were kept",
-        noInbox = "Choose an Inbox project before syncing settings",
-        offline = "Settings sync is offline",
-        failed = "Settings sync failed",
+        updateRequired = UiText.Res(Res.string.sync_settings_update_required),
+        malformed = UiText.Res(Res.string.sync_settings_malformed),
+        noInbox = UiText.Res(Res.string.sync_settings_no_inbox),
+        offline = UiText.Res(Res.string.sync_settings_offline),
+        failed = UiText.Res(Res.string.sync_settings_failed),
     )
 
     override fun parse(description: String?): CarrierRead<SyncedPrefsDocument> {

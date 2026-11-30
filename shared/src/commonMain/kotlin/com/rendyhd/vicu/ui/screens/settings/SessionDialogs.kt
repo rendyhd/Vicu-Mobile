@@ -20,32 +20,50 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.rendyhd.vicu.util.countOf
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.settings_clear_cache_button
+import com.rendyhd.vicu.resources.settings_clear_cache_discard
+import com.rendyhd.vicu.resources.settings_clear_cache_question
+import com.rendyhd.vicu.resources.settings_clear_cache_routine
+import com.rendyhd.vicu.resources.settings_clear_cache_title
+import com.rendyhd.vicu.resources.settings_clear_failed_button
+import com.rendyhd.vicu.resources.settings_clear_failed_question
+import com.rendyhd.vicu.resources.settings_clear_failed_title
+import com.rendyhd.vicu.resources.settings_sign_out_discard
+import com.rendyhd.vicu.resources.settings_sign_out_question
+import com.rendyhd.vicu.resources.settings_sign_out_routine_history
+import com.rendyhd.vicu.resources.settings_sign_out_synced_data
+import com.rendyhd.vicu.resources.settings_sign_out_title
+import com.rendyhd.vicu.resources.settings_unsynced_failed
+import com.rendyhd.vicu.resources.settings_unsynced_kept
+import com.rendyhd.vicu.resources.settings_unsynced_lost
+import com.rendyhd.vicu.resources.settings_unsynced_summary
+import com.rendyhd.vicu.resources.settings_unsynced_waiting
+import com.rendyhd.vicu.resources.settings_unsynced_waiting_failed
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 
-/** "3 changes (2 waiting, 1 failed)" for the dialogs below. */
+/** "3 unsynced changes (2 waiting, 1 failed)" for the dialogs below. */
+@Composable
 internal fun unsyncedChangesSummary(pending: Int, failed: Int): String {
-    val parts = buildList {
-        if (pending > 0) add("$pending waiting")
-        if (failed > 0) add("$failed failed")
+    val breakdown = when {
+        pending > 0 && failed > 0 -> stringResource(Res.string.settings_unsynced_waiting_failed, pending, failed)
+        pending > 0 -> stringResource(Res.string.settings_unsynced_waiting, pending)
+        else -> stringResource(Res.string.settings_unsynced_failed, failed)
     }
-    return "${countOf(pending + failed, "unsynced change")} (${parts.joinToString(", ")})"
+    return pluralStringResource(Res.plurals.settings_unsynced_summary, pending + failed, pending + failed, breakdown)
 }
 
 /** The sign-out warning: "1 unsynced change (1 waiting) has not reached the server ...". */
-internal fun unsyncedChangesLostWarning(pending: Int, failed: Int): String {
-    val verb = if (pending + failed == 1) "has" else "have"
-    return "${unsyncedChangesSummary(pending, failed)} $verb not reached the server and will be lost."
-}
+@Composable
+internal fun unsyncedChangesLostWarning(pending: Int, failed: Int): String =
+    pluralStringResource(Res.plurals.settings_unsynced_lost, pending + failed, unsyncedChangesSummary(pending, failed))
 
 /** The clear-cache note: the queued changes stay unless discarded. */
-internal fun unsyncedChangesKeptNote(pending: Int, failed: Int): String {
-    val rest = if (pending + failed == 1) {
-        "It is kept and sent on the next sync unless you discard it."
-    } else {
-        "They are kept and sent on the next sync unless you discard them."
-    }
-    return "${unsyncedChangesSummary(pending, failed)}. $rest"
-}
+@Composable
+internal fun unsyncedChangesKeptNote(pending: Int, failed: Int): String =
+    pluralStringResource(Res.plurals.settings_unsynced_kept, pending + failed, unsyncedChangesSummary(pending, failed))
 
 /**
  * Sign-out deletes everything on this device, including offline changes that never reached the
@@ -65,18 +83,15 @@ internal fun SignOutDialog(
     var discard by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Sign Out") },
+        title = { Text(stringResource(Res.string.settings_sign_out_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Sign out of your Vikunja account? Tasks and other data cached on this device are deleted.")
+                Text(stringResource(Res.string.settings_sign_out_question))
                 // Routine history lives on the server. Only entries from before it moved there and
                 // that have not been uploaded yet exist nowhere else.
                 if (routineHistoryCount > 0) {
-                    val noun = if (routineHistoryCount == 1) "entry" else "entries"
                     Text(
-                        "Routine history that has not been uploaded to your server yet " +
-                            "($routineHistoryCount $noun) is deleted too. " +
-                            "Open Routines while you are online to upload it first.",
+                        pluralStringResource(Res.plurals.settings_sign_out_routine_history, routineHistoryCount, routineHistoryCount),
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
@@ -88,7 +103,7 @@ internal fun SignOutDialog(
                 }
                 if (syncedDataUnsynced) {
                     Text(
-                        "Changes to your custom lists or synced settings have not reached the server yet and will be lost.",
+                        stringResource(Res.string.settings_sign_out_synced_data),
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
@@ -96,7 +111,7 @@ internal fun SignOutDialog(
                     DiscardCheckRow(
                         checked = discard,
                         onCheckedChange = { discard = it },
-                        label = "Discard unsynced changes",
+                        label = stringResource(Res.string.settings_sign_out_discard),
                     )
                 }
             }
@@ -106,11 +121,11 @@ internal fun SignOutDialog(
                 onClick = { onConfirm(anythingUnsynced) },
                 enabled = !anythingUnsynced || discard,
             ) {
-                Text("Sign Out", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(Res.string.settings_sign_out_title), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         },
     )
 }
@@ -130,30 +145,27 @@ internal fun ClearCacheDialog(
     var discard by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Clear Cache") },
+        title = { Text(stringResource(Res.string.settings_clear_cache_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    "Clear cached tasks, projects and labels and re-sync from the server? " +
-                        "You will not be signed out.",
-                )
+                Text(stringResource(Res.string.settings_clear_cache_question))
                 if (unsynced > 0) {
                     Text(unsyncedChangesKeptNote(pendingCount, failedCount))
                     DiscardCheckRow(
                         checked = discard,
                         onCheckedChange = { discard = it },
-                        label = "Also discard unsynced changes",
+                        label = stringResource(Res.string.settings_clear_cache_discard),
                     )
                 } else {
-                    Text("Routine history is stored on your server and is not affected.")
+                    Text(stringResource(Res.string.settings_clear_cache_routine))
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(discard && unsynced > 0) }) { Text("Clear & Sync") }
+            TextButton(onClick = { onConfirm(discard && unsynced > 0) }) { Text(stringResource(Res.string.settings_clear_cache_button)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         },
     )
 }
@@ -170,25 +182,17 @@ internal fun ClearFailedActionsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Discard failed changes") },
+        title = { Text(stringResource(Res.string.settings_clear_failed_title)) },
         text = {
-            Text(
-                if (failedCount == 1) {
-                    "Discard 1 failed change? It could not be sent to the server and will be lost. " +
-                        "The affected item is refreshed from the server on the next sync."
-                } else {
-                    "Discard $failedCount failed changes? They could not be sent to the server and will be " +
-                        "lost. The affected items are refreshed from the server on the next sync."
-                },
-            )
+            Text(pluralStringResource(Res.plurals.settings_clear_failed_question, failedCount, failedCount))
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Discard", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(Res.string.settings_clear_failed_button), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         },
     )
 }

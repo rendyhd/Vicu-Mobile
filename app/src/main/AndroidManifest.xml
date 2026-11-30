@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <!-- Holding + to say a task: asked on the first hold, never at start (docs/voice-input.md). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- The phone's calendars on the Plan screen: read only, asked when Calendars is opened; never WRITE_CALENDAR. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- The permissions above would make Play require this hardware; without it the features stay off. -->
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
@@ -26,6 +28,11 @@
         </intent>
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <!-- Take photo: whether a camera app can take one. The app declares no CAMERA permission on purpose:
+             with it declared, the camera app would be refused until it was granted. -->
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
         <!-- The device voice that reads Talk's answers aloud (TextToSpeech binds to the engine). -->
         <intent>
@@ -43,6 +50,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:localeConfig="@xml/locales_config"
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.Vicu">
 
@@ -147,6 +155,9 @@
             android:exported="false" />
         <receiver
             android:name=".notification.RoutineNotificationActionReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".notification.TodayCountReceiver"
             android:exported="false" />
         <receiver
             android:name=".notification.BootReceiver"

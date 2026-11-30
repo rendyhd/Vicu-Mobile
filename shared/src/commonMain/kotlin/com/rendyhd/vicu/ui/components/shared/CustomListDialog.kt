@@ -67,86 +67,221 @@ import com.rendyhd.vicu.ui.components.collab.LocalCollab
 import com.rendyhd.vicu.util.CustomListFilterBuilder
 import com.rendyhd.vicu.util.parseHexColor
 import com.rendyhd.vicu.util.randomUuid
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_create
+import com.rendyhd.vicu.resources.common_name
+import com.rendyhd.vicu.resources.common_none
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.custom_list_add_to
+import com.rendyhd.vicu.resources.custom_list_assigned
+import com.rendyhd.vicu.resources.custom_list_assigned_any
+import com.rendyhd.vicu.resources.custom_list_assigned_me
+import com.rendyhd.vicu.resources.custom_list_assigned_nobody
+import com.rendyhd.vicu.resources.custom_list_assigned_others
+import com.rendyhd.vicu.resources.custom_list_changed
+import com.rendyhd.vicu.resources.custom_list_reminder
+import com.rendyhd.vicu.resources.custom_list_reminder_has
+import com.rendyhd.vicu.resources.custom_list_reminder_none
+import com.rendyhd.vicu.resources.custom_list_changed_any
+import com.rendyhd.vicu.resources.custom_list_changed_days
+import com.rendyhd.vicu.resources.custom_list_changed_today
+import com.rendyhd.vicu.resources.custom_list_comments
+import com.rendyhd.vicu.resources.custom_list_comments_any
+import com.rendyhd.vicu.resources.custom_list_comments_unread
+import com.rendyhd.vicu.resources.custom_list_due_all
+import com.rendyhd.vicu.resources.custom_list_due_filter
+import com.rendyhd.vicu.resources.custom_list_due_has_date
+import com.rendyhd.vicu.resources.custom_list_due_no_date
+import com.rendyhd.vicu.resources.custom_list_due_overdue
+import com.rendyhd.vicu.resources.custom_list_due_this_month
+import com.rendyhd.vicu.resources.custom_list_due_this_week
+import com.rendyhd.vicu.resources.custom_list_due_today
+import com.rendyhd.vicu.resources.custom_list_edit_title
+import com.rendyhd.vicu.resources.custom_list_exclude
+import com.rendyhd.vicu.resources.custom_list_icon
+import com.rendyhd.vicu.resources.custom_list_imported_filter
+import com.rendyhd.vicu.resources.custom_list_imported_view
+import com.rendyhd.vicu.resources.custom_list_inbox_default
+import com.rendyhd.vicu.resources.custom_list_include
+import com.rendyhd.vicu.resources.custom_list_include_done
+import com.rendyhd.vicu.resources.custom_list_include_overdue
+import com.rendyhd.vicu.resources.custom_list_include_today
+import com.rendyhd.vicu.resources.custom_list_labels
+import com.rendyhd.vicu.resources.custom_list_labels_all
+import com.rendyhd.vicu.resources.custom_list_labels_selected
+import com.rendyhd.vicu.resources.custom_list_new_title
+import com.rendyhd.vicu.resources.custom_list_newer_version
+import com.rendyhd.vicu.resources.custom_list_order
+import com.rendyhd.vicu.resources.custom_list_order_a_to_z
+import com.rendyhd.vicu.resources.custom_list_order_ascending
+import com.rendyhd.vicu.resources.custom_list_order_descending
+import com.rendyhd.vicu.resources.custom_list_order_done_first
+import com.rendyhd.vicu.resources.custom_list_order_highest
+import com.rendyhd.vicu.resources.custom_list_order_latest
+import com.rendyhd.vicu.resources.custom_list_order_least_done
+import com.rendyhd.vicu.resources.custom_list_order_lowest
+import com.rendyhd.vicu.resources.custom_list_order_most_done
+import com.rendyhd.vicu.resources.custom_list_order_newest
+import com.rendyhd.vicu.resources.custom_list_order_oldest
+import com.rendyhd.vicu.resources.custom_list_order_open_first
+import com.rendyhd.vicu.resources.custom_list_order_soonest
+import com.rendyhd.vicu.resources.custom_list_order_z_to_a
+import com.rendyhd.vicu.resources.custom_list_project_unavailable
+import com.rendyhd.vicu.resources.custom_list_projects
+import com.rendyhd.vicu.resources.custom_list_projects_all
+import com.rendyhd.vicu.resources.custom_list_projects_excluded
+import com.rendyhd.vicu.resources.custom_list_projects_included
+import com.rendyhd.vicu.resources.custom_list_projects_none_excluded
+import com.rendyhd.vicu.resources.custom_list_rule
+import com.rendyhd.vicu.resources.custom_list_rule_help
+import com.rendyhd.vicu.resources.custom_list_rule_nulls
+import com.rendyhd.vicu.resources.custom_list_shared_heading
+import com.rendyhd.vicu.resources.custom_list_shared_note
+import com.rendyhd.vicu.resources.custom_list_shared_only
+import com.rendyhd.vicu.resources.custom_list_sort_by
+import com.rendyhd.vicu.resources.custom_list_sort_created
+import com.rendyhd.vicu.resources.custom_list_sort_done
+import com.rendyhd.vicu.resources.custom_list_sort_done_at
+import com.rendyhd.vicu.resources.custom_list_sort_due_date
+import com.rendyhd.vicu.resources.custom_list_sort_end_date
+import com.rendyhd.vicu.resources.custom_list_sort_id
+import com.rendyhd.vicu.resources.custom_list_sort_percent_done
+import com.rendyhd.vicu.resources.custom_list_sort_position
+import com.rendyhd.vicu.resources.custom_list_sort_reminder
+import com.rendyhd.vicu.resources.custom_list_sort_priority
+import com.rendyhd.vicu.resources.custom_list_sort_start_date
+import com.rendyhd.vicu.resources.custom_list_sort_title
+import com.rendyhd.vicu.resources.custom_list_sort_updated
+import com.rendyhd.vicu.resources.custom_list_then_by
+import com.rendyhd.vicu.resources.custom_list_then_order
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.resources.custom_list_phrase_a_to_z
+import com.rendyhd.vicu.resources.custom_list_phrase_ascending
+import com.rendyhd.vicu.resources.custom_list_phrase_descending
+import com.rendyhd.vicu.resources.custom_list_phrase_done_first
+import com.rendyhd.vicu.resources.custom_list_phrase_highest
+import com.rendyhd.vicu.resources.custom_list_phrase_latest
+import com.rendyhd.vicu.resources.custom_list_phrase_least_done
+import com.rendyhd.vicu.resources.custom_list_phrase_lowest
+import com.rendyhd.vicu.resources.custom_list_phrase_most_done
+import com.rendyhd.vicu.resources.custom_list_phrase_newest
+import com.rendyhd.vicu.resources.custom_list_phrase_oldest
+import com.rendyhd.vicu.resources.custom_list_phrase_open_first
+import com.rendyhd.vicu.resources.custom_list_phrase_soonest
+import com.rendyhd.vicu.resources.custom_list_phrase_z_to_a
 
 private val DUE_DATE_OPTIONS = listOf(
-    "all" to "All",
-    "overdue" to "Overdue",
-    "today" to "Today",
-    "this_week" to "This week",
-    "this_month" to "This month",
-    "has_due_date" to "Has due date",
-    "no_due_date" to "No due date",
+    "all" to UiText.Res(Res.string.custom_list_due_all),
+    "overdue" to UiText.Res(Res.string.custom_list_due_overdue),
+    "today" to UiText.Res(Res.string.custom_list_due_today),
+    "this_week" to UiText.Res(Res.string.custom_list_due_this_week),
+    "this_month" to UiText.Res(Res.string.custom_list_due_this_month),
+    "has_due_date" to UiText.Res(Res.string.custom_list_due_has_date),
+    "no_due_date" to UiText.Res(Res.string.custom_list_due_no_date),
 )
 
-/** The sorts the editor offers: every key [CustomListFilterBuilder.sortTasks] understands. */
-internal val SORT_BY_OPTIONS = listOf(
-    "due_date" to "Due date",
-    "start_date" to "Start date",
-    "end_date" to "End date",
-    "created" to "Created",
-    "updated" to "Updated",
-    "done_at" to "Completed",
-    "priority" to "Priority",
-    "percent_done" to "Progress",
-    "title" to "Title",
-    "done" to "Done",
-    "id" to "Order created",
-    "position" to "Position",
+/** The sorts the editor offers, named in the catalog: every key [CustomListFilterBuilder.sortTasks] understands. */
+internal val SORT_BY_CHOICES: List<Pair<String, UiText>> = listOf(
+    "due_date" to UiText.Res(Res.string.custom_list_sort_due_date),
+    "start_date" to UiText.Res(Res.string.custom_list_sort_start_date),
+    "end_date" to UiText.Res(Res.string.custom_list_sort_end_date),
+    "created" to UiText.Res(Res.string.custom_list_sort_created),
+    "updated" to UiText.Res(Res.string.custom_list_sort_updated),
+    "done_at" to UiText.Res(Res.string.custom_list_sort_done_at),
+    "priority" to UiText.Res(Res.string.custom_list_sort_priority),
+    "percent_done" to UiText.Res(Res.string.custom_list_sort_percent_done),
+    "title" to UiText.Res(Res.string.custom_list_sort_title),
+    "done" to UiText.Res(Res.string.custom_list_sort_done),
+    "id" to UiText.Res(Res.string.custom_list_sort_id),
+    "position" to UiText.Res(Res.string.custom_list_sort_position),
+    "reminder" to UiText.Res(Res.string.custom_list_sort_reminder),
 )
 
-/** The two orders of [sortBy], named for the field ("Soonest first", "A to Z"). */
-internal fun orderOptions(sortBy: String): List<Pair<String, String>> {
+/** The two orders of [sortBy], named for the field ("Soonest first", "A to Z"), in the catalog. */
+internal fun orderChoices(sortBy: String): List<Pair<String, UiText>> {
     val (asc, desc) = when (sortBy) {
-        "due_date", "start_date", "end_date" -> "Soonest first" to "Latest first"
-        "created", "updated", "done_at", "id" -> "Oldest first" to "Newest first"
-        "priority" -> "Lowest first" to "Highest first"
-        "percent_done" -> "Least done first" to "Most done first"
-        "title" -> "A to Z" to "Z to A"
-        "done" -> "Open first" to "Done first"
-        else -> "Ascending" to "Descending"
+        "due_date", "start_date", "end_date", "reminder" ->
+            UiText.Res(Res.string.custom_list_order_soonest) to UiText.Res(Res.string.custom_list_order_latest)
+        "created", "updated", "done_at", "id" ->
+            UiText.Res(Res.string.custom_list_order_oldest) to UiText.Res(Res.string.custom_list_order_newest)
+        "priority" -> UiText.Res(Res.string.custom_list_order_lowest) to UiText.Res(Res.string.custom_list_order_highest)
+        "percent_done" ->
+            UiText.Res(Res.string.custom_list_order_least_done) to UiText.Res(Res.string.custom_list_order_most_done)
+        "title" -> UiText.Res(Res.string.custom_list_order_a_to_z) to UiText.Res(Res.string.custom_list_order_z_to_a)
+        "done" -> UiText.Res(Res.string.custom_list_order_open_first) to UiText.Res(Res.string.custom_list_order_done_first)
+        else -> UiText.Res(Res.string.custom_list_order_ascending) to UiText.Res(Res.string.custom_list_order_descending)
     }
     return listOf("asc" to asc, "desc" to desc)
 }
 
+/**
+ * The two orders of [sortBy] as they read after the field in a sentence ("Priority, highest first"),
+ * for the saved-filter summary in Settings; [orderChoices] are the editor's menu items.
+ */
+internal fun orderPhrases(sortBy: String): List<Pair<String, UiText>> {
+    val (asc, desc) = when (sortBy) {
+        "due_date", "start_date", "end_date", "reminder" -> Res.string.custom_list_phrase_soonest to Res.string.custom_list_phrase_latest
+        "created", "updated", "done_at", "id" -> Res.string.custom_list_phrase_oldest to Res.string.custom_list_phrase_newest
+        "priority" -> Res.string.custom_list_phrase_lowest to Res.string.custom_list_phrase_highest
+        "percent_done" -> Res.string.custom_list_phrase_least_done to Res.string.custom_list_phrase_most_done
+        "title" -> Res.string.custom_list_phrase_a_to_z to Res.string.custom_list_phrase_z_to_a
+        "done" -> Res.string.custom_list_phrase_open_first to Res.string.custom_list_phrase_done_first
+        else -> Res.string.custom_list_phrase_ascending to Res.string.custom_list_phrase_descending
+    }
+    return listOf("asc" to UiText.Res(asc), "desc" to UiText.Res(desc))
+}
+
 /** "Then by" choices: None and every key but the first. */
-internal fun thenByOptions(sortBy: String, current: String): List<Pair<String, String>> {
-    val others = SORT_BY_OPTIONS.filter { it.first != sortBy }
-    val kept = if (current.isEmpty() || others.any { it.first == current }) others else others + (current to "Set by a newer version")
-    return listOf("" to "None") + kept
+internal fun thenByOptions(sortBy: String, current: String): List<Pair<String, UiText>> {
+    val others = SORT_BY_CHOICES.filter { it.first != sortBy }
+    val kept = if (current.isEmpty() || others.any { it.first == current }) others
+    else others + (current to UiText.Res(Res.string.custom_list_newer_version))
+    return listOf("" to UiText.Res(Res.string.common_none)) + kept
 }
 
 /** "Changed" counts local days with today included (cross-app semantics 3.3); 0 is no condition. */
 private val CHANGED_OPTIONS = listOf(
-    0 to "Any time",
-    1 to "Today",
-    3 to "In the last 3 days",
-    7 to "In the last 7 days",
-    30 to "In the last 30 days",
+    0 to UiText.Res(Res.string.custom_list_changed_any),
+    1 to UiText.Res(Res.string.custom_list_changed_today),
+    3 to UiText.Res(Res.string.custom_list_changed_days, 3),
+    7 to UiText.Res(Res.string.custom_list_changed_days, 7),
+    30 to UiText.Res(Res.string.custom_list_changed_days, 30),
 )
 
 /** The "Changed" choices, with a value from another device that is not among them kept selectable. */
-internal fun changedOptions(current: Int?): List<Pair<String, String>> {
+internal fun changedOptions(current: Int?): List<Pair<String, UiText>> {
     val offered = CHANGED_OPTIONS.map { (days, label) -> days.toString() to label }
     return if (current == null || current < 1 || CHANGED_OPTIONS.any { it.first == current }) offered
-    else offered + (current.toString() to "In the last $current days")
+    else offered + (current.toString() to UiText.Res(Res.string.custom_list_changed_days, current))
 }
 
 internal val ASSIGNED_OPTIONS = listOf(
-    "" to "Any task",
-    "me" to "To me",
-    "others" to "To someone else",
-    "nobody" to "To nobody",
+    "" to UiText.Res(Res.string.custom_list_assigned_any),
+    "me" to UiText.Res(Res.string.custom_list_assigned_me),
+    "others" to UiText.Res(Res.string.custom_list_assigned_others),
+    "nobody" to UiText.Res(Res.string.custom_list_assigned_nobody),
 )
 
 internal val COMMENTS_OPTIONS = listOf(
-    "" to "Any task",
-    "unread" to "Unread comments",
-    "any" to "Has comments",
+    "" to UiText.Res(Res.string.custom_list_assigned_any),
+    "unread" to UiText.Res(Res.string.custom_list_comments_unread),
+    "any" to UiText.Res(Res.string.custom_list_comments_any),
+)
+
+/** The reminder condition (cross-app semantics 3.2): a time or place reminder, or none. */
+internal val REMINDER_OPTIONS = listOf(
+    "" to UiText.Res(Res.string.custom_list_assigned_any),
+    "any" to UiText.Res(Res.string.custom_list_reminder_has),
+    "none" to UiText.Res(Res.string.custom_list_reminder_none),
 )
 
 /** [options] plus [value] when this version does not offer it (from a newer app), so saving keeps it. */
-internal fun withKeptValue(options: List<Pair<String, String>>, value: String): List<Pair<String, String>> =
-    if (options.any { it.first == value }) options else options + (value to "Set by a newer version")
+internal fun withKeptValue(options: List<Pair<String, UiText>>, value: String): List<Pair<String, UiText>> =
+    if (options.any { it.first == value }) options else options + (value to UiText.Res(Res.string.custom_list_newer_version))
 
 /** The switch position for a stored `include_overdue`: an absent key means on. */
 internal fun includeOverdueSwitchOn(stored: Boolean?): Boolean = stored != false
@@ -213,6 +348,7 @@ fun CustomListDialog(
     var changedWithinDays by remember { mutableStateOf(customList?.filter?.changedDays ?: 0) }
     var assigned by remember { mutableStateOf(customList?.filter?.assigned.orEmpty()) }
     var comments by remember { mutableStateOf(customList?.filter?.comments.orEmpty()) }
+    var reminder by remember { mutableStateOf(customList?.filter?.reminder.orEmpty()) }
     var sharedOnly by remember { mutableStateOf(customList?.filter?.sharedOnly ?: false) }
     // The collaboration conditions only mean something once a project is shared; a list that
     // already has one (synced from another device) shows them so they can be changed.
@@ -221,22 +357,23 @@ fun CustomListDialog(
         customList?.filter?.let { !it.assigned.isNullOrEmpty() || !it.comments.isNullOrEmpty() || it.sharedOnly } == true
     }
 
+    val ruleDescription = stringResource(Res.string.custom_list_rule)
     var showProjectPicker by remember { mutableStateOf(false) }
     var showLabelPicker by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isEdit) "Edit List" else "New List") },
+        title = { Text(stringResource(if (isEdit) Res.string.custom_list_edit_title else Res.string.custom_list_new_title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                if (customList?.savedFilterId != null) {
-                    ImportedListNote()
+                if (customList?.savedFilterId != null || customList?.projectView != null) {
+                    ImportedListNote(fromView = customList.projectView != null)
                     Spacer(modifier = Modifier.height(12.dp))
                 }
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Name") },
+                    label = { Text(stringResource(Res.string.common_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -244,7 +381,7 @@ fun CustomListDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Icon",
+                    text = stringResource(Res.string.custom_list_icon),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -255,7 +392,7 @@ fun CustomListDialog(
 
                 // Project filter
                 Text(
-                    text = "Projects",
+                    text = stringResource(Res.string.custom_list_projects),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -266,14 +403,14 @@ fun CustomListDialog(
                         onClick = { projectFilterMode = "include" },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                     ) {
-                        Text("Include")
+                        Text(stringResource(Res.string.custom_list_include))
                     }
                     SegmentedButton(
                         selected = projectFilterMode == "exclude",
                         onClick = { projectFilterMode = "exclude" },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                     ) {
-                        Text("Exclude")
+                        Text(stringResource(Res.string.custom_list_exclude))
                     }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
@@ -286,10 +423,12 @@ fun CustomListDialog(
                 ) {
                     Text(
                         text = if (selectedProjectIds.isEmpty()) {
-                            if (projectFilterMode == "exclude") "None excluded" else "All projects"
+                            if (projectFilterMode == "exclude") stringResource(Res.string.custom_list_projects_none_excluded)
+                            else stringResource(Res.string.custom_list_projects_all)
                         } else {
-                            if (projectFilterMode == "exclude") "${selectedProjectIds.size} excluded"
-                            else "${selectedProjectIds.size} included"
+                            val picked = selectedProjectIds.size
+                            if (projectFilterMode == "exclude") pluralStringResource(Res.plurals.custom_list_projects_excluded, picked, picked)
+                            else pluralStringResource(Res.plurals.custom_list_projects_included, picked, picked)
                         },
                         modifier = Modifier.padding(12.dp),
                         style = MaterialTheme.typography.bodyMedium,
@@ -338,7 +477,7 @@ fun CustomListDialog(
 
                 // Due date filter
                 DropdownSelector(
-                    label = "Due date filter",
+                    label = stringResource(Res.string.custom_list_due_filter),
                     options = DUE_DATE_OPTIONS,
                     selected = dueDateFilter,
                     onSelect = { dueDateFilter = it },
@@ -352,7 +491,7 @@ fun CustomListDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Include overdue tasks", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(Res.string.custom_list_include_overdue), style = MaterialTheme.typography.bodyMedium)
                         Switch(checked = includeOverdue, onCheckedChange = { includeOverdue = it })
                     }
                 }
@@ -360,10 +499,19 @@ fun CustomListDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 DropdownSelector(
-                    label = "Changed",
+                    label = stringResource(Res.string.custom_list_changed),
                     options = changedOptions(changedWithinDays),
                     selected = changedWithinDays.toString(),
                     onSelect = { changedWithinDays = it.toIntOrNull() ?: 0 },
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                DropdownSelector(
+                    label = stringResource(Res.string.custom_list_reminder),
+                    options = withKeptValue(REMINDER_OPTIONS, reminder),
+                    selected = reminder,
+                    onSelect = { reminder = it },
                 )
 
                 if (anyShared || hadCollaboration) {
@@ -372,19 +520,19 @@ fun CustomListDialog(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = "Shared projects",
+                        text = stringResource(Res.string.custom_list_shared_heading),
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     DropdownSelector(
-                        label = "Assigned",
+                        label = stringResource(Res.string.custom_list_assigned),
                         options = withKeptValue(ASSIGNED_OPTIONS, assigned),
                         selected = assigned,
                         onSelect = { assigned = it },
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     DropdownSelector(
-                        label = "Comments",
+                        label = stringResource(Res.string.custom_list_comments),
                         options = withKeptValue(COMMENTS_OPTIONS, comments),
                         selected = comments,
                         onSelect = { comments = it },
@@ -395,11 +543,11 @@ fun CustomListDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Only tasks in shared projects", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(Res.string.custom_list_shared_only), style = MaterialTheme.typography.bodyMedium)
                         Switch(checked = sharedOnly, onCheckedChange = { sharedOnly = it })
                     }
                     Text(
-                        text = "Assigned and unread comments only match tasks in projects someone else can see.",
+                        text = stringResource(Res.string.custom_list_shared_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -411,22 +559,22 @@ fun CustomListDialog(
 
                 // The rule, in Vikunja's filter syntax (cross-app semantics 3.5).
                 Text(
-                    text = "Rule",
+                    text = stringResource(Res.string.custom_list_rule),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                val problem = (savedRule as? RuleEditing.Saved.Problem)?.message
+                val problem = (savedRule as? RuleEditing.Saved.Problem)?.message?.text()
                 OutlinedTextField(
                     value = rule,
                     onValueChange = { rule = it },
-                    placeholder = { Text("done = false && priority > 2", fontFamily = FontFamily.Monospace) },
+                    placeholder = { Text("done = false && priority > 2", fontFamily = FontFamily.Monospace) }, // i18n-ignore: filter syntax example
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                     isError = problem != null,
                     supportingText = {
                         Text(
                             problem
-                                ?: "Tasks must also match this. It is written as in Vikunja's saved filters.",
+                                ?: stringResource(Res.string.custom_list_rule_help),
                         )
                     },
                     keyboardOptions = KeyboardOptions(
@@ -438,7 +586,7 @@ fun CustomListDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .onFocusChanged { ruleFocused = it.isFocused }
-                        .semantics { contentDescription = "Rule" },
+                        .semantics { contentDescription = ruleDescription },
                 )
                 if (ruleFocused) {
                     val suggestions = remember(rule, namedLabels, namedProjects) {
@@ -472,7 +620,7 @@ fun CustomListDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            "Include tasks without a value",
+                            stringResource(Res.string.custom_list_rule_nulls),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
@@ -488,8 +636,8 @@ fun CustomListDialog(
                 // One field per line: side by side, a phone left the order about 100 dp, and
                 // "Soonest first" broke inside the word.
                 DropdownSelector(
-                    label = "Sort by",
-                    options = withKeptValue(SORT_BY_OPTIONS, sortBy),
+                    label = stringResource(Res.string.custom_list_sort_by),
+                    options = withKeptValue(SORT_BY_CHOICES, sortBy),
                     selected = sortBy,
                     onSelect = {
                         sortBy = it
@@ -498,8 +646,8 @@ fun CustomListDialog(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 DropdownSelector(
-                    label = "Order",
-                    options = orderOptions(sortBy),
+                    label = stringResource(Res.string.custom_list_order),
+                    options = orderChoices(sortBy),
                     selected = orderBy,
                     onSelect = { orderBy = it },
                 )
@@ -507,7 +655,7 @@ fun CustomListDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 DropdownSelector(
-                    label = "Then by",
+                    label = stringResource(Res.string.custom_list_then_by),
                     options = thenByOptions(sortBy, thenBy),
                     selected = thenBy,
                     onSelect = { thenBy = it },
@@ -515,8 +663,8 @@ fun CustomListDialog(
                 if (thenBy.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
                     DropdownSelector(
-                        label = "Then order",
-                        options = orderOptions(thenBy),
+                        label = stringResource(Res.string.custom_list_then_order),
+                        options = orderChoices(thenBy),
                         selected = thenOrder,
                         onSelect = { thenOrder = it },
                     )
@@ -528,7 +676,7 @@ fun CustomListDialog(
 
                 // Label filter
                 Text(
-                    text = "Labels",
+                    text = stringResource(Res.string.custom_list_labels),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -541,8 +689,8 @@ fun CustomListDialog(
                     tonalElevation = 1.dp,
                 ) {
                     Text(
-                        text = if (selectedLabelIds.isEmpty()) "All labels"
-                        else "${selectedLabelIds.size} selected",
+                        text = if (selectedLabelIds.isEmpty()) stringResource(Res.string.custom_list_labels_all)
+                        else pluralStringResource(Res.plurals.custom_list_labels_selected, selectedLabelIds.size, selectedLabelIds.size),
                         modifier = Modifier.padding(12.dp),
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -596,7 +744,7 @@ fun CustomListDialog(
 
                 // Add tasks to project
                 Text(
-                    text = "Add tasks to",
+                    text = stringResource(Res.string.custom_list_add_to),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -617,7 +765,7 @@ fun CustomListDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Include completed", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(Res.string.custom_list_include_done), style = MaterialTheme.typography.bodyMedium)
                     Switch(checked = includeDone, onCheckedChange = { includeDone = it })
                 }
 
@@ -628,7 +776,7 @@ fun CustomListDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Include today from all projects", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(Res.string.custom_list_include_today), style = MaterialTheme.typography.bodySmall)
                     Switch(
                         checked = includeTodayAllProjects,
                         onCheckedChange = { includeTodayAllProjects = it },
@@ -662,24 +810,27 @@ fun CustomListDialog(
                                     comments = comments.ifEmpty { null },
                                     sharedOnly = sharedOnly,
                                     changedWithinDays = changedWithinDays.takeIf { it >= 1 },
+                                    reminder = reminder.ifEmpty { null },
                                     rule = (savedRule as? RuleEditing.Saved.Rule)?.text,
                                     ruleIncludeNulls = ruleIncludeNulls && rule.text.isNotBlank(),
                                     thenBy = if (thenBy.isEmpty()) emptyList()
                                     else listOf(ListSortKey(thenBy, thenOrder)) + customList?.filter?.thenBy.orEmpty().drop(1),
                                 ),
                                 savedFilterId = customList?.savedFilterId,
+                                projectView = customList?.projectView,
+                                importBase = customList?.importBase,
                             )
                         )
                     }
                 },
                 enabled = name.isNotBlank() && savedRule is RuleEditing.Saved.Rule,
             ) {
-                Text(if (isEdit) "Save" else "Create")
+                Text(stringResource(if (isEdit) Res.string.common_save else Res.string.common_create))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(Res.string.common_cancel))
             }
         },
     )
@@ -687,7 +838,7 @@ fun CustomListDialog(
 
 /** The note at the top of an imported list's editor (cross-app semantics 3.7). */
 @Composable
-private fun ImportedListNote() {
+private fun ImportedListNote(fromView: Boolean) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -701,7 +852,7 @@ private fun ImportedListNote() {
                 modifier = Modifier.size(18.dp),
             )
             Text(
-                "Imported from a Vikunja saved filter. Changes here stay in Vicu and won't update the saved filter on your server.",
+                stringResource(if (fromView) Res.string.custom_list_imported_view else Res.string.custom_list_imported_filter),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -713,12 +864,12 @@ private fun ImportedListNote() {
 @Composable
 private fun DropdownSelector(
     label: String,
-    options: List<Pair<String, String>>,
+    options: List<Pair<String, UiText>>,
     selected: String,
     onSelect: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val selectedLabel = options.find { it.first == selected }?.second ?: selected
+    val selectedLabel = options.find { it.first == selected }?.second?.text() ?: selected
 
     Text(
         text = label,
@@ -746,7 +897,7 @@ private fun DropdownSelector(
         ) {
             options.forEach { (value, displayLabel) ->
                 DropdownMenuItem(
-                    text = { Text(displayLabel) },
+                    text = { Text(displayLabel.text()) },
                     onClick = {
                         onSelect(value)
                         expanded = false
@@ -765,8 +916,9 @@ private fun AddToProjectSelector(
     onSelect: (Long) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val selectedName = if (selectedProjectId == 0L) "Inbox (default)"
-    else projects.find { it.id == selectedProjectId }?.title ?: "Unavailable project (uses Inbox)"
+    val inboxDefault = stringResource(Res.string.custom_list_inbox_default)
+    val selectedName = if (selectedProjectId == 0L) inboxDefault
+    else projects.find { it.id == selectedProjectId }?.title ?: stringResource(Res.string.custom_list_project_unavailable)
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -786,7 +938,7 @@ private fun AddToProjectSelector(
             onDismissRequest = { expanded = false },
         ) {
             DropdownMenuItem(
-                text = { Text("Inbox (default)") },
+                text = { Text(inboxDefault) },
                 onClick = {
                     onSelect(0L)
                     expanded = false

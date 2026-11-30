@@ -1,5 +1,11 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.picker_priority_do_now
+import com.rendyhd.vicu.resources.picker_priority_high
+import com.rendyhd.vicu.resources.picker_priority_low
+import com.rendyhd.vicu.resources.picker_priority_medium
+import com.rendyhd.vicu.resources.picker_priority_urgent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -9,13 +15,13 @@ class TaskDetailValuesTest {
 
     @Test
     fun `priority names cover the whole range and nothing else`() {
-        assertNull(priorityName(0))
-        assertEquals("Low", priorityName(1))
-        assertEquals("Medium", priorityName(2))
-        assertEquals("High", priorityName(3))
-        assertEquals("Urgent", priorityName(4))
-        assertEquals("Do now", priorityName(5))
-        assertNull(priorityName(6))
+        assertNull(priorityNameRes(0))
+        assertEquals(Res.string.picker_priority_low, priorityNameRes(1))
+        assertEquals(Res.string.picker_priority_medium, priorityNameRes(2))
+        assertEquals(Res.string.picker_priority_high, priorityNameRes(3))
+        assertEquals(Res.string.picker_priority_urgent, priorityNameRes(4))
+        assertEquals(Res.string.picker_priority_do_now, priorityNameRes(5))
+        assertNull(priorityNameRes(6))
     }
 
     @Test

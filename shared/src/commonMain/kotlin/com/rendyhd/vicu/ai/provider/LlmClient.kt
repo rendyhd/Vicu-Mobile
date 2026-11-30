@@ -44,6 +44,10 @@ class LlmClient(
     private val http = HttpClient(engine) {
         install(HttpTimeout)
         expectSuccess = false
+        // The key travels in a header: a redirect must never carry it to another host. Ktor's
+        // redirect handling is client-level, so this covers the OkHttp and the Darwin engines
+        // alike (both leave redirects to it); a redirect then reads as the provider's answer.
+        followRedirects = false
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -159,8 +163,12 @@ class LlmClient(
         }
     }
 
-    private fun sends(body: JsonObject, field: String): Boolean =
-        if (field == "effort") (body["output_config"] as? JsonObject)?.containsKey("effort") == true else field in body
+    internal fun sends(body: JsonObject, field: String): Boolean = when (field) {
+        "effort" -> (body["output_config"] as? JsonObject)?.containsKey("effort") == true
+        // A picture's `detail` (section 4.9.2) sits in the messages' parts.
+        "detail" -> body["messages"].toString().contains("\"detail\":\"high\"")
+        else -> field in body
+    }
 
     private fun HttpRequestBuilder.authorize(connection: ProviderConnection) {
         val preset = connection.preset
@@ -228,6 +236,7 @@ class LlmClient(
             "temperature" to listOf("temperature"),
             "reasoning_effort" to listOf("reasoning_effort", "reasoning effort", "reasoning"),
             "effort" to listOf("effort"),
+            "detail" to listOf("detail"),
         )
     }
 }

@@ -1,5 +1,14 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.editor_notes_kept
+import com.rendyhd.vicu.resources.editor_notes_label
+import com.rendyhd.vicu.resources.editor_notes_placeholder
+import com.rendyhd.vicu.resources.editor_notes_remove_image
+import com.rendyhd.vicu.resources.editor_notes_show_all
+import com.rendyhd.vicu.resources.editor_notes_too_large
+import com.rendyhd.vicu.resources.editor_notes_uploading
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,7 +23,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,7 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,9 +42,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
@@ -97,6 +107,8 @@ internal fun DescriptionField(
     taskId: Long,
     isUploadingImage: Boolean,
     onAddImageClick: () -> Unit,
+    /** Opens the camera; null on a phone without one, where "Add image" picks a photo at once. */
+    onTakePhotoClick: (() -> Unit)?,
     onRemoveImageAttachment: (attachmentId: Long) -> Unit,
     onImagePasted: (String) -> Unit,
     editorController: DescriptionEditorController,
@@ -109,6 +121,11 @@ internal fun DescriptionField(
     hostedToolbar: Boolean = false,
     /** With [plain]: longer notes stop here, with a fade and Show all. */
     notesFoldHeight: Dp? = null,
+    /**
+     * With [plain] in a lazy list: the notes' fold and height kept by the host, so a field the list
+     * disposed off screen comes back at the size it had (see [PlainNotesState]).
+     */
+    plainNotesState: PlainNotesState? = null,
 ) {
     val (externalHtml, allImageRefs) = remember(value) { ImageTokens.parseValue(value) }
     val latestOnValueChange = rememberUpdatedState(onValueChange)
@@ -181,6 +198,9 @@ internal fun DescriptionField(
         )
     }
     val focusManager = LocalFocusManager.current
+    // Whether the window's focus is inside the notes; the editor may only clear focus it holds.
+    val focusInNotes = remember { mutableStateOf(false) }
+    val notesFocusScope = remember(focusManager) { NotesFocusScope(focusManager) { focusInNotes.value } }
     val clearEditorFocus = remember(session, focusManager) {
         {
             session.stateHolder.dispatch(ClearFocus)
@@ -232,9 +252,10 @@ internal fun DescriptionField(
         }
     }
     val editorTheme = vicuCascadeEditorTheme()
-    val editorStrings = remember {
+    val addNotes = stringResource(Res.string.editor_notes_placeholder)
+    val editorStrings = remember(addNotes) {
         CascadeEditorStrings.default().copy(
-            emptyDocumentPlaceholder = "Add notes",
+            emptyDocumentPlaceholder = addNotes,
         )
     }
     val notesMeasure = remember(session) { NotesContentMeasure() }
@@ -251,11 +272,11 @@ internal fun DescriptionField(
     var viewerIndex by remember { mutableStateOf<Int?>(null) }
 
     // Every task starts folded; a tap in the text opens the note, so editing works straight away.
-    var notesOpen by remember(taskId) { mutableStateOf(false) }
-    var notesFolded by remember(taskId) { mutableStateOf(false) }
+    val ownNotesState = remember(taskId) { PlainNotesState() }
+    val notesState = plainNotesState ?: ownNotesState
     val foldPx = notesFoldHeight?.let { with(LocalDensity.current) { it.roundToPx() } }
     LaunchedEffect(session, focused) {
-        if (focused) notesOpen = true
+        if (focused) notesState.open = true
     }
     val imageRefs = allImageRefs.filterIsInstance<ImageTokens.ImageRef.Image>()
 
@@ -265,7 +286,7 @@ internal fun DescriptionField(
     ) {
         if (!plain) {
             Text(
-                text = "Description",
+                text = stringResource(Res.string.editor_notes_label),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (editorFocused) {
                     MaterialTheme.colorScheme.primary
@@ -295,11 +316,11 @@ internal fun DescriptionField(
                     Icon(Icons.Default.WarningAmber, contentDescription = null)
                     Column {
                         Text(
-                            text = "Description too large to edit",
+                            text = stringResource(Res.string.editor_notes_too_large),
                             style = MaterialTheme.typography.labelLarge,
                         )
                         Text(
-                            text = "The original description will be kept unchanged.",
+                            text = stringResource(Res.string.editor_notes_kept),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -321,11 +342,11 @@ internal fun DescriptionField(
                                 .layout { measurable, constraints ->
                                     val inner = measurable.measure(constraints.copy(maxHeight = MAX_PLAIN_NOTES.roundToPx()))
                                     val min = MIN_PLAIN_NOTES.roundToPx()
-                                    // Before the blocks have reported, one frame at the fold.
-                                    val text = (notesMeasure.contentHeight?.plus(NOTES_END_GAP.roundToPx()) ?: foldPx ?: min)
-                                        .coerceAtLeast(min)
-                                    val shown = shownNotesHeight(text, foldPx, FOLD_SLACK.roundToPx(), notesOpen)
-                                    notesFolded = shown < text
+                                    val measured = notesMeasure.contentHeight?.plus(NOTES_END_GAP.roundToPx())
+                                    if (measured != null) notesState.lastContentPx = measured
+                                    val text = notesTextHeight(measured, notesState.lastContentPx, foldPx, min)
+                                    val shown = shownNotesHeight(text, foldPx, FOLD_SLACK.roundToPx(), notesState.open)
+                                    notesState.folded = shown < text
                                     layout(inner.width, shown) { inner.placeRelative(0, 0) }
                                 }
                                 .onPlaced { notesMeasure.editor = it }
@@ -354,30 +375,36 @@ internal fun DescriptionField(
                 shape = RoundedCornerShape(12.dp),
                 color = if (plain) Color.Transparent else MaterialTheme.colorScheme.surface,
             ) {
-                CascadeEditor(
-                    stateHolder = session.stateHolder,
-                    textStates = session.textStates,
-                    spanStates = session.spanStates,
-                    registry = editorRegistry,
-                    theme = editorTheme,
-                    strings = editorStrings,
-                    toolbar = ToolbarSlot.None,
-                    slashCommand = SlashCommandSlot.None,
-                    linkPopup = LinkPopupSlot.None,
-                    config = editorConfig,
-                    modifier = (if (plain) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                        .imagePasteReceiver { uri ->
-                            editorController.flush()
-                            latestOnImagePasted.value(uri)
-                        }
-                        .markdownPasteReceiver { text ->
-                            val converted = MarkdownInput.toDescriptionHtml(text)
-                            converted.markdown && markdownEditing.paste(converted.html)
-                        },
-                )
+                // Cascade clears the focus whenever none of its lines has it, also when it first
+                // appears: given the window's own manager, that took the focus from the title of a
+                // new task (Vicu-Mobile#116). [NotesFocusScope] lets it clear only its own.
+                CompositionLocalProvider(LocalFocusManager provides notesFocusScope) {
+                    CascadeEditor(
+                        stateHolder = session.stateHolder,
+                        textStates = session.textStates,
+                        spanStates = session.spanStates,
+                        registry = editorRegistry,
+                        theme = editorTheme,
+                        strings = editorStrings,
+                        toolbar = ToolbarSlot.None,
+                        slashCommand = SlashCommandSlot.None,
+                        linkPopup = LinkPopupSlot.None,
+                        config = editorConfig,
+                        modifier = (if (plain) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+                            .onFocusChanged { focusInNotes.value = it.hasFocus }
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                            .imagePasteReceiver { uri ->
+                                editorController.flush()
+                                latestOnImagePasted.value(uri)
+                            }
+                            .markdownPasteReceiver { text ->
+                                val converted = MarkdownInput.toDescriptionHtml(text)
+                                converted.markdown && markdownEditing.paste(converted.html)
+                            },
+                    )
+                }
             }
-            if (notesFolded) {
+            if (notesState.folded) {
                 val page = MaterialTheme.colorScheme.surface
                 Box(
                     Modifier
@@ -388,8 +415,8 @@ internal fun DescriptionField(
                 )
             }
             }
-            if (notesFolded) {
-                TextButton(onClick = { notesOpen = true }) { Text("Show all") }
+            if (notesState.folded) {
+                TextButton(onClick = { notesState.open = true }) { Text(stringResource(Res.string.editor_notes_show_all)) }
             }
         }
 
@@ -458,20 +485,11 @@ internal fun DescriptionField(
             }
         }
 
-        TextButton(
-            onClick = {
-                editorController.flush()
-                onAddImageClick()
-            },
-        ) {
-            Icon(
-                Icons.Default.AddPhotoAlternate,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text("Add image")
-        }
+        AddImageButton(
+            onChoosePhoto = onAddImageClick,
+            onTakePhoto = onTakePhotoClick,
+            beforeOpen = editorController::flush,
+        )
 
         if (isUploadingImage) {
             Row(
@@ -486,7 +504,7 @@ internal fun DescriptionField(
                     strokeWidth = 2.dp,
                 )
                 Text(
-                    text = "Uploading image…",
+                    text = stringResource(Res.string.editor_notes_uploading),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -607,7 +625,7 @@ private fun BoxScope.RemoveBadge(onClick: () -> Unit) {
     ) {
         Icon(
             Icons.Default.Close,
-            contentDescription = "Remove image",
+            contentDescription = stringResource(Res.string.editor_notes_remove_image),
             tint = Color.White,
             modifier = Modifier
                 .size(22.dp)
@@ -630,6 +648,32 @@ private val FOLD_FADE = 56.dp
 
 /** Room under the last line, for the text field's own descenders and a tap below it. */
 private val NOTES_END_GAP = 8.dp
+
+/**
+ * What plain notes keep while their field is off screen. A lazy list disposes the field when it
+ * scrolls away; composed again, it knows its text's height only a frame later. Drawn that frame at
+ * the fold, it then shrank, and the list, which keeps the offset into its first item, threw the page
+ * down by the difference each time the notes came back into view. So the field starts at the last
+ * height it measured, and stays open or folded as it was.
+ */
+@Stable
+class PlainNotesState {
+    /** Shown whole after Show all or a tap in the text. */
+    var open by mutableStateOf(false)
+
+    /** Stopped at the fold: the fade and Show all are drawn. */
+    var folded by mutableStateOf(false)
+
+    /** The text's height (px) last measured, for the frame before the blocks report again. */
+    internal var lastContentPx: Int? = null
+}
+
+/**
+ * The notes' text height (px) for a layout pass: [measured] once the blocks have reported, else the
+ * height [remembered] from before, else (the first time) the [fold]; never below [min].
+ */
+internal fun notesTextHeight(measured: Int?, remembered: Int?, fold: Int?, min: Int): Int =
+    (measured ?: remembered ?: fold ?: min).coerceAtLeast(min)
 
 /** How much of notes [full] tall to show, in pixels: all of them, or up to [fold] when they are well past it. */
 internal fun shownNotesHeight(full: Int, fold: Int?, slack: Int, open: Boolean): Int =

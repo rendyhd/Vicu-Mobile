@@ -1,5 +1,15 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_none
+import com.rendyhd.vicu.resources.common_selected
+import com.rendyhd.vicu.resources.picker_priority_high
+import com.rendyhd.vicu.resources.picker_priority_low
+import com.rendyhd.vicu.resources.picker_priority_medium
+import com.rendyhd.vicu.resources.picker_priority_title
+import com.rendyhd.vicu.resources.picker_priority_urgent
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -22,9 +32,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.StringResource
 import com.rendyhd.vicu.ui.theme.LocalVicuColors
 
-private data class PriorityOption(val value: Int, val label: String, val color: Color?)
+private data class PriorityOption(val value: Int, val label: StringResource, val color: Color?)
 
 @Composable
 fun PriorityPickerDialog(
@@ -34,16 +45,16 @@ fun PriorityPickerDialog(
 ) {
     val colors = LocalVicuColors.current
     val options = listOf(
-        PriorityOption(0, "None", null),
-        PriorityOption(1, "Low", colors.priorityLow),
-        PriorityOption(2, "Medium", colors.priorityMedium),
-        PriorityOption(3, "High", colors.priorityHigh),
-        PriorityOption(4, "Urgent", colors.priorityUrgent),
+        PriorityOption(0, Res.string.common_none, null),
+        PriorityOption(1, Res.string.picker_priority_low, colors.priorityLow),
+        PriorityOption(2, Res.string.picker_priority_medium, colors.priorityMedium),
+        PriorityOption(3, Res.string.picker_priority_high, colors.priorityHigh),
+        PriorityOption(4, Res.string.picker_priority_urgent, colors.priorityUrgent),
     )
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Priority") },
+        title = { Text(stringResource(Res.string.picker_priority_title)) },
         text = {
             LazyColumn {
                 items(options, key = { it.value }, contentType = { "priority" }) { option ->
@@ -66,7 +77,7 @@ fun PriorityPickerDialog(
                         ) {}
 
                         Text(
-                            text = option.label,
+                            text = stringResource(option.label),
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier.weight(1f),
                         )
@@ -74,7 +85,7 @@ fun PriorityPickerDialog(
                         if (isSelected) {
                             Icon(
                                 Icons.Default.Check,
-                                contentDescription = "Selected",
+                                contentDescription = stringResource(Res.string.common_selected),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp),
                             )
@@ -85,7 +96,7 @@ fun PriorityPickerDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         },
     )
 }

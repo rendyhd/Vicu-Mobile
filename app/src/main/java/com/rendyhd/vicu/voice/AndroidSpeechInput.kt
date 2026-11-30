@@ -26,7 +26,7 @@ import com.rendyhd.vicu.util.Logger
  * Without a recognizer, or after the permission was refused, the hold opens the system's own speech
  * screen ([VoiceAddActivity]), which needs no permission and adds the task by itself.
  */
-class AndroidSpeechInput(private val context: Context) : SpeechInput {
+class AndroidSpeechInput(internal val context: Context) : SpeechInput {
     private val main = Handler(Looper.getMainLooper())
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

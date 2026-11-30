@@ -1,5 +1,10 @@
 package com.rendyhd.vicu.ui.screens.search
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import com.rendyhd.vicu.data.repository.WorkState
+import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.ui.components.WorkModeMark
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -47,6 +52,39 @@ import com.rendyhd.vicu.ui.components.shared.EmptyState
 import com.rendyhd.vicu.ui.components.task.TaskItem
 import com.rendyhd.vicu.ui.components.task.RowView
 import com.rendyhd.vicu.ui.components.task.projectMetas
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_back
+import com.rendyhd.vicu.resources.common_clear
+import com.rendyhd.vicu.resources.search_completed
+import com.rendyhd.vicu.resources.search_dismiss
+import com.rendyhd.vicu.resources.search_empty
+import com.rendyhd.vicu.resources.search_empty_subtitle
+import com.rendyhd.vicu.resources.search_no_results
+import com.rendyhd.vicu.resources.search_no_results_filters
+import com.rendyhd.vicu.resources.search_no_results_term
+import com.rendyhd.vicu.resources.search_placeholder
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.load
+
+/**
+ * A search result with the small word of its mode when the mode in effect would have left it out
+ * (contract 22.4): search finds everything and says which side a task is on.
+ */
+@Composable
+private fun WorkMarked(task: Task, work: WorkState, modifier: Modifier, content: @Composable () -> Unit) {
+    val other = work.filtering && !work.passes(task)
+    if (!other) {
+        Box(modifier) { content() }
+        return
+    }
+    Box(modifier) {
+        content()
+        WorkModeMark(
+            work = work.isWork(task),
+            modifier = Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 2.dp),
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,6 +96,7 @@ fun SearchScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val projects by viewModel.projects.collectAsStateWithLifecycle()
     val labels by viewModel.labels.collectAsStateWithLifecycle()
+    val work by viewModel.work.collectAsStateWithLifecycle()
     val rowView = remember(projects) { RowView(projects = projectMetas(projects)) }
 
     // Rows kept on screen after completing them are let go when the screen is left.
@@ -80,19 +119,19 @@ fun SearchScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester),
-            placeholder = { Text("Search tasks...") },
+            placeholder = { Text(stringResource(Res.string.search_placeholder)) },
             leadingIcon = {
                 IconButton(onClick = onNavigateBack) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(Res.string.common_back),
                     )
                 }
             },
             trailingIcon = {
                 if (state.query.isNotEmpty()) {
                     IconButton(onClick = { viewModel.onQueryChanged("") }) {
-                        Icon(Icons.Default.Close, contentDescription = "Clear")
+                        Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.common_clear))
                     }
                 }
             },
@@ -128,8 +167,8 @@ fun SearchScreen(
                 item {
                     EmptyState(
                         icon = Icons.Outlined.Search,
-                        title = "Search tasks",
-                        subtitle = "Type to search titles and notes",
+                        title = stringResource(Res.string.search_empty),
+                        subtitle = stringResource(Res.string.search_empty_subtitle),
                     )
                 }
             } else if (state.results.isEmpty() && state.completedResults.isEmpty()) {
@@ -138,12 +177,13 @@ fun SearchScreen(
                 if (state.resultsReady && !state.isRefreshing) item {
                     EmptyState(
                         icon = Icons.Outlined.SearchOff,
-                        title = "No results",
-                        subtitle = if (state.filters.isActive) "Try fewer filters" else "Try a different search term",
+                        title = stringResource(Res.string.search_no_results),
+                        subtitle = stringResource(if (state.filters.isActive) Res.string.search_no_results_filters else Res.string.search_no_results_term),
                     )
                 }
             } else {
                 items(state.results, key = { it.id }, contentType = { "task" }) { task ->
+                    WorkMarked(task, work, Modifier.animateItem()) {
                     TaskItem(
                         task = if (task.id in state.completedTaskIds) task.copy(done = true) else task,
                         onToggleDone = {
@@ -157,14 +197,15 @@ fun SearchScreen(
                         onSubtaskToggleDone = viewModel::toggleDone,
                         onSubtaskClick = { child -> onTaskClick(child.id) },
                         rowView = rowView,
-                        modifier = Modifier.animateItem(),
                     )
+                    }
                 }
                 if (state.completedResults.isNotEmpty()) {
                     item(key = "completed_header", contentType = "header") {
-                        SectionHeader(title = "Completed")
+                        SectionHeader(title = stringResource(Res.string.search_completed))
                     }
                     items(state.completedResults, key = { it.id }, contentType = { "task" }) { task ->
+                        WorkMarked(task, work, Modifier.animateItem()) {
                         TaskItem(
                             task = task,
                             onToggleDone = { viewModel.toggleDone(task) },
@@ -172,19 +213,20 @@ fun SearchScreen(
                             onSubtaskToggleDone = viewModel::toggleDone,
                             onSubtaskClick = { child -> onTaskClick(child.id) },
                             rowView = rowView,
-                            modifier = Modifier.animateItem(),
                         )
+                        }
                     }
                 }
             }
         }
     }
 
+    val dismissLabel = stringResource(Res.string.search_dismiss)
     LaunchedEffect(state.error) {
         val error = state.error ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
-            message = error,
-            actionLabel = "Dismiss",
+            message = error.load(),
+            actionLabel = dismissLabel,
             duration = SnackbarDuration.Short,
         )
         if (result == SnackbarResult.ActionPerformed || result == SnackbarResult.Dismissed) {

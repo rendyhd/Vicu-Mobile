@@ -1,5 +1,11 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.picker_calendar_day_note
+import com.rendyhd.vicu.resources.picker_calendar_next
+import com.rendyhd.vicu.resources.picker_calendar_previous
+import com.rendyhd.vicu.resources.picker_calendar_today_named
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -48,27 +54,35 @@ import com.rendyhd.vicu.ui.theme.VicuMotion
 import com.rendyhd.vicu.util.DateDisplay
 import com.rendyhd.vicu.util.DateDisplayFormat
 import com.rendyhd.vicu.util.GridDay
+import com.rendyhd.vicu.util.WeekStart
 import com.rendyhd.vicu.util.WhenLogic
 import kotlinx.datetime.LocalDate
 import kotlin.math.abs
 
 /**
- * A month of days in six weeks that start on Monday ([WhenLogic.monthGrid]): the calendar of the
- * When sheet and the reminder picker, the same grid as the desktop When panel. Material's date
- * picker starts its weeks where the device's region does (on iOS it reads nothing else), while
- * Vicu's weeks start on Monday everywhere.
+ * A month of days in six weeks that start on the account's week start ([WhenLogic.monthGrid]):
+ * the calendar of the When sheet and the reminder picker, the same grid as the desktop When panel.
+ * Material's date picker starts its weeks where the device's region does (on iOS it reads nothing
+ * else), while Vicu's weeks start on the day the account chose, Monday unless it chose another
+ * (contract section 2.1).
  *
  * The shown month follows [selected] whenever it changes (a quick choice, typed text, a dimmed day
  * of the next month); the arrows and a horizontal swipe move it. Each day is a 48 dp target read
  * aloud as its full date.
+ *
+ * A calendar that shows something about each day (a routine's history) draws the days itself with
+ * [dayContent] and says what it drew in [dayNote], which is read after the date.
  */
 @Composable
 fun MonthCalendar(
     selected: LocalDate?,
     onSelect: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    dayNote: (LocalDate) -> String? = { null },
+    dayContent: (@Composable (day: GridDay, isSelected: Boolean, isToday: Boolean) -> Unit)? = null,
 ) {
-    val today = LocalClockDay.current.date
+    val clockDay = LocalClockDay.current
+    val today = clockDay.date
     val fmt = LocalDateFormat.current
     var month by remember { mutableStateOf(WhenLogic.monthStart(selected ?: today)) }
     LaunchedEffect(selected) {
@@ -87,10 +101,10 @@ fun MonthCalendar(
                     .semantics { liveRegion = LiveRegionMode.Polite },
             )
             IconButton(onClick = { month = WhenLogic.addMonths(month, -1) }) {
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "Previous month")
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = stringResource(Res.string.picker_calendar_previous))
             }
             IconButton(onClick = { month = WhenLogic.addMonths(month, 1) }) {
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "Next month")
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = stringResource(Res.string.picker_calendar_next))
             }
         }
 
@@ -98,7 +112,7 @@ fun MonthCalendar(
         Crossfade(
             targetState = month,
             animationSpec = tween(VicuMotion.fadeFastMs),
-            label = "month",
+            label = "month", // i18n-ignore: animation name
             modifier = Modifier.pointerInput(rtl) {
                 val threshold = 48.dp.toPx()
                 var drag = 0f
@@ -116,7 +130,16 @@ fun MonthCalendar(
                 }
             },
         ) { shown ->
-            MonthGrid(month = shown, selected = selected, today = today, fmt = fmt, onSelect = onSelect)
+            MonthGrid(
+                month = shown,
+                weekStart = clockDay.weekStart,
+                selected = selected,
+                today = today,
+                fmt = fmt,
+                onSelect = onSelect,
+                dayNote = dayNote,
+                dayContent = dayContent,
+            )
         }
     }
 }
@@ -124,12 +147,15 @@ fun MonthCalendar(
 @Composable
 private fun MonthGrid(
     month: LocalDate,
+    weekStart: WeekStart,
     selected: LocalDate?,
     today: LocalDate,
     fmt: DateDisplayFormat,
     onSelect: (LocalDate) -> Unit,
+    dayNote: (LocalDate) -> String?,
+    dayContent: (@Composable (day: GridDay, isSelected: Boolean, isToday: Boolean) -> Unit)?,
 ) {
-    val weeks = remember(month) { WhenLogic.monthGrid(month) }
+    val weeks = remember(month, weekStart) { WhenLogic.monthGrid(month, weekStart) }
     Column(Modifier.fillMaxWidth()) {
         // Every day reads its own weekday aloud, so the column names stay out of the reading order.
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { }) {
@@ -149,13 +175,16 @@ private fun MonthGrid(
                 for (day in week) {
                     val isToday = day.date == today
                     val full = DateDisplay.formatFullDateWithYear(day.date, fmt)
+                    val named = if (isToday) stringResource(Res.string.picker_calendar_today_named, full) else full
+                    val note = dayNote(day.date)
                     DayCell(
                         day = day,
                         isSelected = day.date == selected,
                         isToday = isToday,
-                        label = if (isToday) "Today, $full" else full,
+                        label = note?.let { stringResource(Res.string.picker_calendar_day_note, named, it) } ?: named,
                         onClick = { onSelect(day.date) },
                         modifier = Modifier.weight(1f),
+                        content = dayContent,
                     )
                 }
             }
@@ -163,7 +192,10 @@ private fun MonthGrid(
     }
 }
 
-/** A day: filled when picked, ringed when it is today, dimmed outside the shown month. */
+/**
+ * A day: filled when picked, ringed when it is today, dimmed outside the shown month. With
+ * [content] the calendar's owner draws it instead.
+ */
 @Composable
 private fun DayCell(
     day: GridDay,
@@ -172,6 +204,7 @@ private fun DayCell(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    content: (@Composable (day: GridDay, isSelected: Boolean, isToday: Boolean) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
@@ -189,6 +222,11 @@ private fun DayCell(
             },
         contentAlignment = Alignment.Center,
     ) {
+        if (content != null) {
+            // The cell reads the date and its note; what is drawn would only repeat part of it.
+            Box(Modifier.clearAndSetSemantics { }) { content(day, isSelected, isToday) }
+            return@Box
+        }
         Box(
             modifier = Modifier
                 .size(40.dp)

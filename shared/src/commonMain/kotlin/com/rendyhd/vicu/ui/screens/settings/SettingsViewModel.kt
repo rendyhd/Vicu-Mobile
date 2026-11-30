@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.ui.screens.settings
 
-import com.rendyhd.vicu.util.countOf
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.util.EntryChip
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.auth.AuthManager
@@ -74,6 +75,23 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.settings_msg_bottom_bar_reset
+import com.rendyhd.vicu.resources.settings_msg_bottom_bar_updated
+import com.rendyhd.vicu.resources.settings_msg_cache_cleared
+import com.rendyhd.vicu.resources.settings_msg_failed_cleared
+import com.rendyhd.vicu.resources.settings_msg_label_created
+import com.rendyhd.vicu.resources.settings_msg_label_deleted
+import com.rendyhd.vicu.resources.settings_msg_label_updated
+import com.rendyhd.vicu.resources.settings_msg_list_deleted
+import com.rendyhd.vicu.resources.settings_msg_list_saved
+import com.rendyhd.vicu.resources.settings_msg_no_permission
+import com.rendyhd.vicu.resources.settings_msg_retrying
+import com.rendyhd.vicu.resources.settings_msg_sound_cannot_play
+import com.rendyhd.vicu.resources.settings_msg_sync_started
+import com.rendyhd.vicu.resources.settings_msg_test_failed
+import com.rendyhd.vicu.resources.settings_msg_unsynced_would_be_lost
+import com.rendyhd.vicu.i18n.UiText
 
 data class SettingsUiState(
     // Task order: the global choice and the projects with their own
@@ -97,7 +115,9 @@ data class SettingsUiState(
     // Notifications
     val notificationPrefs: NotificationPrefs = NotificationPrefs(),
     val supportsQuickAddTile: Boolean = false,
-    val quickAddHint: String? = null,
+    val quickAddHint: UiText? = null,
+    /** Said under "Count on app icon" on this platform (Android: how launchers show it); null: nothing. */
+    val appIconCountNote: UiText? = null,
     // Behavior (delete confirm, completion sound)
     val behaviorPrefs: BehaviorPrefs = BehaviorPrefs(),
     // Sync
@@ -119,8 +139,8 @@ data class SettingsUiState(
     // Logbook retention
     val logbookPrefs: LogbookPrefs = LogbookPrefs(),
     // Messages
-    val error: String? = null,
-    val successMessage: String? = null,
+    val error: UiText? = null,
+    val successMessage: UiText? = null,
 )
 
 private data class UserInfo(
@@ -151,7 +171,7 @@ private data class AccountGroup(
     val inboxProjectId: Long?,
     val bottomBar: BottomBarConfig,
     /** (error, success) */
-    val messages: Pair<String?, String?>,
+    val messages: Pair<UiText?, UiText?>,
 )
 
 private data class WidgetPrefs(
@@ -191,9 +211,11 @@ class SettingsViewModel(
     private val syncCursor: SyncCursorStore,
     private val projectActions: ProjectActions,
     private val taskOrderPreferences: TaskOrderPreferences,
+    /** Work and Personal (contract 22.1): deleting the work label clears it; none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) : ViewModel() {
 
-    private val _messages = MutableStateFlow<Pair<String?, String?>>(null to null)
+    private val _messages = MutableStateFlow<Pair<UiText?, UiText?>>(null to null)
     private val _userInfo = MutableStateFlow(UserInfo())
     private val _vikunjaUrl = MutableStateFlow("")
     private val _inboxProjectId = MutableStateFlow<Long?>(null)
@@ -277,6 +299,7 @@ class SettingsViewModel(
             notificationPrefs = c.notificationPrefs,
             supportsQuickAddTile = platformSettingsHooks.supportsQuickAddTile,
             quickAddHint = platformSettingsHooks.quickAddHint,
+            appIconCountNote = platformSettingsHooks.appIconCountNote,
             behaviorPrefs = p.behaviorPrefs,
             pendingActionCount = s.pendingCount,
             failedActionCount = s.failedCount,
@@ -379,7 +402,7 @@ class SettingsViewModel(
     fun playCompletionSound() {
         viewModelScope.launch {
             if (!repositoryHooks.previewCompletionSound()) {
-                _messages.update { "This sound can't be played. Pick another file." to null }
+                _messages.update { UiText.Res(Res.string.settings_msg_sound_cannot_play) to null }
             }
         }
     }
@@ -423,8 +446,7 @@ class SettingsViewModel(
             when (val result = sessionCleanup.signOut(discardUnsynced)) {
                 is SignOutResult.NeedsDiscard ->
                     _messages.update {
-                        "${countOf(result.unsyncedChanges, "unsynced change")} would be lost. " +
-                            "Discard ${if (result.unsyncedChanges == 1) "it" else "them"} to sign out." to null
+                        UiText.Plural(Res.plurals.settings_msg_unsynced_would_be_lost, result.unsyncedChanges) to null
                     }
                 SignOutResult.Done -> platformSettingsHooks.updateWidgets()
             }
@@ -441,7 +463,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             sessionCleanup.clearCaches(discardUnsynced)
             platformSettingsHooks.triggerImmediateSync()
-            _messages.update { null to "Cache cleared, syncing..." }
+            _messages.update { null to UiText.Res(Res.string.settings_msg_cache_cleared) }
         }
     }
 
@@ -591,10 +613,10 @@ class SettingsViewModel(
             val label = Label(id = 0, title = name, hexColor = hexColor)
             when (val result = labelRepository.create(label)) {
                 is NetworkResult.Success -> {
-                    _messages.update { null to "Label created" }
+                    _messages.update { null to UiText.Res(Res.string.settings_msg_label_created) }
                 }
                 is NetworkResult.Error -> {
-                    _messages.update { result.message to null }
+                    _messages.update { result.shown to null }
                 }
                 is NetworkResult.Loading -> {}
             }
@@ -606,10 +628,10 @@ class SettingsViewModel(
             val updated = label.copy(title = name, hexColor = hexColor)
             when (val result = labelRepository.update(updated)) {
                 is NetworkResult.Success -> {
-                    _messages.update { null to "Label updated" }
+                    _messages.update { null to UiText.Res(Res.string.settings_msg_label_updated) }
                 }
                 is NetworkResult.Error -> {
-                    _messages.update { result.message to null }
+                    _messages.update { result.shown to null }
                 }
                 is NetworkResult.Loading -> {}
             }
@@ -620,10 +642,11 @@ class SettingsViewModel(
         viewModelScope.launch {
             when (val result = labelRepository.delete(labelId)) {
                 is NetworkResult.Success -> {
-                    _messages.update { null to "Label deleted" }
+                    workMode?.forgetLabel(labelId)
+                    _messages.update { null to UiText.Res(Res.string.settings_msg_label_deleted) }
                 }
                 is NetworkResult.Error -> {
-                    _messages.update { result.message to null }
+                    _messages.update { result.shown to null }
                 }
                 is NetworkResult.Loading -> {}
             }
@@ -635,7 +658,7 @@ class SettingsViewModel(
     fun updateBottomBarSlot(index: Int, slot: BottomBarSlot) {
         viewModelScope.launch {
             bottomBarPrefsStore.updateSlot(index, slot)
-            _messages.update { null to "Bottom bar updated" }
+            _messages.update { null to UiText.Res(Res.string.settings_msg_bottom_bar_updated) }
         }
     }
 
@@ -646,7 +669,7 @@ class SettingsViewModel(
     fun resetBottomBar() {
         viewModelScope.launch {
             bottomBarPrefsStore.reset()
-            _messages.update { null to "Bottom bar reset to defaults" }
+            _messages.update { null to UiText.Res(Res.string.settings_msg_bottom_bar_reset) }
         }
     }
 
@@ -655,14 +678,14 @@ class SettingsViewModel(
     fun saveCustomList(customList: CustomList) {
         viewModelScope.launch {
             customListRepository.upsert(customList)
-            _messages.update { null to "List saved" }
+            _messages.update { null to UiText.Res(Res.string.settings_msg_list_saved) }
         }
     }
 
     fun deleteCustomList(id: String) {
         viewModelScope.launch {
             customListRepository.delete(id)
-            _messages.update { null to "List deleted" }
+            _messages.update { null to UiText.Res(Res.string.settings_msg_list_deleted) }
         }
     }
 
@@ -737,6 +760,14 @@ class SettingsViewModel(
         viewModelScope.launch { notificationPrefsStore.setNotifyUpcomingEnabled(enabled) }
     }
 
+    /** "Count on app icon": the icon (Android: its notification) follows at once, either way. */
+    fun setTodayCountBadge(enabled: Boolean) {
+        viewModelScope.launch {
+            notificationPrefsStore.setTodayCountBadge(enabled)
+            platformSettingsHooks.updateWidgets()
+        }
+    }
+
     fun setDefaultReminderOffset(seconds: Int) {
         viewModelScope.launch { notificationPrefsStore.setDefaultReminderOffset(seconds) }
     }
@@ -793,6 +824,18 @@ class SettingsViewModel(
         viewModelScope.launch { behaviorPrefsStore.setKeepEntryOpen(enabled) }
     }
 
+    fun setEntryChipsPinned(pinned: Set<EntryChip>) {
+        viewModelScope.launch { behaviorPrefsStore.setEntryChipsPinned(pinned) }
+    }
+
+    fun setEntryChipOrder(order: List<EntryChip>) {
+        viewModelScope.launch { behaviorPrefsStore.setEntryChipOrder(order) }
+    }
+
+    fun setEntryOpenFull(enabled: Boolean) {
+        viewModelScope.launch { behaviorPrefsStore.setEntryOpenFull(enabled) }
+    }
+
     fun setFabAlignStart(enabled: Boolean) {
         viewModelScope.launch { behaviorPrefsStore.setFabAlignStart(enabled) }
     }
@@ -827,13 +870,27 @@ class SettingsViewModel(
         viewModelScope.launch { behaviorPrefsStore.setShowProjectTaskCount(enabled) }
     }
 
-    /** Lists [view] in the drawer, or takes it out of it. */
     fun setPlannerEnabled(enabled: Boolean) {
         viewModelScope.launch { behaviorPrefsStore.setPlannerEnabled(enabled) }
     }
 
-    fun setDrawerViewShown(view: DrawerView, shown: Boolean) {
-        viewModelScope.launch { behaviorPrefsStore.setDrawerViewHidden(view, hidden = !shown) }
+    /**
+     * Lists [view] in the drawer, or takes it out of it. A view the bottom bar holds ([inBar]) is
+     * kept apart: it is out of the drawer until it is turned on, any other is in it until hidden.
+     */
+    fun setDrawerViewShown(view: DrawerView, inBar: Boolean, shown: Boolean) {
+        viewModelScope.launch {
+            if (inBar) behaviorPrefsStore.setDrawerBarViewShown(view, shown) else behaviorPrefsStore.setDrawerViewHidden(view, hidden = !shown)
+        }
+    }
+
+    /** The drawer's order, as the keys of every entry (`DrawerLayout.keysAfterArranging`). */
+    fun setDrawerOrder(keys: List<String>) {
+        viewModelScope.launch { behaviorPrefsStore.setDrawerOrder(keys) }
+    }
+
+    fun resetDrawerOrder() {
+        viewModelScope.launch { behaviorPrefsStore.setDrawerOrder(emptyList()) }
     }
 
     fun setLogbookRetentionEnabled(enabled: Boolean) {
@@ -850,8 +907,10 @@ class SettingsViewModel(
             if (result != null) {
                 _messages.update { null to result }
             }
+        } catch (e: NotificationPermissionMissingException) {
+            _messages.update { UiText.Res(Res.string.settings_msg_no_permission) to null }
         } catch (e: Exception) {
-            _messages.update { (e.message ?: "Failed to send notification") to null }
+            _messages.update { (e.message?.let { UiText.Raw(it) } ?: UiText.Res(Res.string.settings_msg_test_failed)) to null }
         }
     }
 
@@ -888,14 +947,14 @@ class SettingsViewModel(
 
     fun triggerSync() {
         platformSettingsHooks.triggerImmediateSync()
-        _messages.update { null to "Sync started" }
+        _messages.update { null to UiText.Res(Res.string.settings_msg_sync_started) }
     }
 
     fun retryFailedActions() {
         viewModelScope.launch {
             pendingActionDao.retryAllFailed()
             platformSettingsHooks.triggerImmediateSync()
-            _messages.update { null to "Retrying failed actions" }
+            _messages.update { null to UiText.Res(Res.string.settings_msg_retrying) }
         }
     }
 
@@ -905,7 +964,7 @@ class SettingsViewModel(
             // The rows those changes protected may differ from the server; refresh them fully.
             syncCursor.requestFullReconcile()
             platformSettingsHooks.triggerImmediateSync()
-            _messages.update { null to "Failed actions cleared" }
+            _messages.update { null to UiText.Res(Res.string.settings_msg_failed_cleared) }
         }
     }
 

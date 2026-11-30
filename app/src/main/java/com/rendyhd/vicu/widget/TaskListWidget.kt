@@ -13,14 +13,13 @@ import androidx.glance.LocalContext
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.action.Action
-import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
@@ -49,7 +48,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.rendyhd.vicu.MainActivity
 import com.rendyhd.vicu.putViewTarget
-import com.rendyhd.vicu.ui.navigation.ViewTarget
 import com.rendyhd.vicu.voice.VoiceAddActivity
 import com.rendyhd.vicu.ui.theme.VicuDarkColorScheme
 import com.rendyhd.vicu.ui.theme.VicuDarkColors
@@ -107,12 +105,12 @@ private fun priorityMarkDrawable(priority: Int): Int? = when (priority) {
     else -> null
 }
 
-private fun priorityMarkDescription(priority: Int): String? = when (priority) {
-    1 -> "Low priority"
-    2 -> "Medium priority"
-    3 -> "High priority"
-    4 -> "Urgent priority"
-    5 -> "Do now priority"
+private fun priorityMarkDescription(context: Context, priority: Int): String? = when (priority) {
+    1 -> context.getString(R.string.widget_priority_low)
+    2 -> context.getString(R.string.widget_priority_medium)
+    3 -> context.getString(R.string.widget_priority_high)
+    4 -> context.getString(R.string.widget_priority_urgent)
+    5 -> context.getString(R.string.widget_priority_do_now)
     else -> null
 }
 
@@ -126,52 +124,19 @@ private fun GlanceModifier.widgetBackground(state: TaskWidgetState): GlanceModif
     if (state.transparentBackground) background(Color.Transparent)
     else background(GlanceTheme.colors.widgetBackground)
 
-// Action callbacks for deep linking
-class OpenTaskEntryAction : ActionCallback {
-    companion object {
-        val DefaultProjectIdKey = ActionParameters.Key<Long>("default_project_id")
+/**
+ * Builds an [Intent] to launch [MainActivity] for widget taps that open a screen.
+ *
+ * Must be dispatched via [androidx.glance.appwidget.action.actionStartActivity] rather than an
+ * [androidx.glance.appwidget.action.ActionCallback]. Callbacks execute inside a broadcast receiver,
+ * where `startActivity` is treated as a background launch on Android 10+. As a result, it is
+ * either blocked or hidden behind the launcher, making the tap appear unresponsive. Still keep callbacks
+ * only for background work, such as toggling a task.
+ */
+internal fun mainActivityIntent(context: Context): Intent =
+    Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            putExtra(MainActivity.EXTRA_SHOW_TASK_ENTRY, true)
-            val projectId = parameters[DefaultProjectIdKey] ?: 0L
-            if (projectId != 0L) {
-                putExtra(MainActivity.EXTRA_DEFAULT_PROJECT_ID, projectId)
-            }
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        context.startActivity(intent)
-    }
-}
-
-class OpenWidgetViewAction : ActionCallback {
-    companion object {
-        val ViewTypeKey = ActionParameters.Key<String>("view_type")
-        val ViewIdKey = ActionParameters.Key<String>("view_id")
-    }
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            // The action parameters can only carry strings; the intent carries the typed target.
-            ViewTarget.parse(parameters[ViewTypeKey], parameters[ViewIdKey])?.let { putViewTarget(it) }
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        context.startActivity(intent)
-    }
-}
-
-class OpenTaskDetailAction : ActionCallback {
-    companion object {
-        val TaskIdKey = ActionParameters.Key<Long>("task_id")
-    }
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val taskId = parameters[TaskIdKey] ?: return
-        val intent = Intent(context, MainActivity::class.java).apply {
-            putExtra("task_id", taskId)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        context.startActivity(intent)
-    }
-}
 
 /**
  * Resolves which project the + button should add tasks to, based on the widget state.
@@ -197,11 +162,8 @@ private fun resolveAddProjectId(state: TaskWidgetState): Long {
 private fun titleClickAction(state: TaskWidgetState): Action {
     val target = if (state.contextNav) state.viewType.toViewTarget(state.viewId) else null
     return if (target != null) {
-        actionRunCallback<OpenWidgetViewAction>(
-            actionParametersOf(
-                OpenWidgetViewAction.ViewTypeKey to target.typeName,
-                OpenWidgetViewAction.ViewIdKey to target.idOrEmpty,
-            )
+        actionStartActivity(
+            mainActivityIntent(LocalContext.current).apply { putViewTarget(target) }
         )
     } else {
         actionStartActivity<MainActivity>()
@@ -268,7 +230,7 @@ private fun ScrollableWidget(state: TaskWidgetState) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = if (state.lastUpdated.isEmpty()) "Loading..." else "No tasks",
+                    text = LocalContext.current.getString(if (state.lastUpdated.isEmpty()) R.string.widget_loading else R.string.widget_no_tasks),
                     style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp),
                 )
             }
@@ -290,7 +252,7 @@ private fun ScrollableWidget(state: TaskWidgetState) {
                     if (state.viewType != WidgetViewType.ALL_TASKS && state.totalCount > state.tasks.size) {
                         item {
                             Text(
-                                text = "Showing ${state.tasks.size} of ${state.totalCount} tasks",
+                                text = LocalContext.current.getString(R.string.widget_showing_tasks, state.tasks.size, state.totalCount),
                                 modifier = GlanceModifier.padding(vertical = 8.dp).clickable(titleClickAction(state)),
                                 style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
                             )
@@ -323,16 +285,12 @@ private fun WidgetProjectHeader(task: WidgetTaskItem) {
             maxLines = 1,
         )
         Box(
-            modifier = GlanceModifier.size(48.dp).clickable(
-                actionRunCallback<OpenTaskEntryAction>(
-                    actionParametersOf(OpenTaskEntryAction.DefaultProjectIdKey to task.projectId),
-                ),
-            ),
+            modifier = GlanceModifier.size(48.dp).clickable(addTaskAction(task.projectId)),
             contentAlignment = Alignment.Center,
         ) {
             Image(
                 provider = ImageProvider(R.drawable.ic_widget_add),
-                contentDescription = "Add task to ${task.projectName}",
+                contentDescription = LocalContext.current.getString(R.string.widget_add_task_to_project, task.projectName),
                 modifier = GlanceModifier.size(32.dp),
                 colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface),
             )
@@ -379,7 +337,7 @@ private fun VoiceButton() {
     ) {
         Image(
             provider = ImageProvider(R.drawable.ic_widget_mic),
-            contentDescription = "Add a task by voice",
+            contentDescription = LocalContext.current.getString(R.string.widget_add_by_voice),
             modifier = GlanceModifier.size(36.dp),
             colorFilter = ColorFilter.tint(GlanceTheme.colors.onSecondaryContainer),
         )
@@ -387,15 +345,18 @@ private fun VoiceButton() {
 }
 
 @Composable
+private fun addTaskAction(projectId: Long): Action = actionStartActivity(
+        mainActivityIntent(LocalContext.current).apply {
+            putExtra(MainActivity.EXTRA_SHOW_TASK_ENTRY, true)
+            if (projectId != 0L) {
+                putExtra(MainActivity.EXTRA_DEFAULT_PROJECT_ID, projectId)
+            }
+        }
+    )
+
+@Composable
 private fun AddButton(state: TaskWidgetState) {
-    val projectId = resolveAddProjectId(state)
-    val action = if (projectId != 0L) {
-        actionRunCallback<OpenTaskEntryAction>(
-            actionParametersOf(OpenTaskEntryAction.DefaultProjectIdKey to projectId)
-        )
-    } else {
-        actionRunCallback<OpenTaskEntryAction>()
-    }
+    val action = addTaskAction(resolveAddProjectId(state))
     Box(
         modifier = GlanceModifier
             .height(36.dp)
@@ -407,7 +368,7 @@ private fun AddButton(state: TaskWidgetState) {
     ) {
         Image(
             provider = ImageProvider(R.drawable.ic_widget_add),
-            contentDescription = "Add task",
+            contentDescription = LocalContext.current.getString(R.string.widget_add_task),
             modifier = GlanceModifier.size(36.dp),
             colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
         )
@@ -421,8 +382,8 @@ private fun WidgetTaskRow(task: WidgetTaskItem) {
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clickable(
-                actionRunCallback<OpenTaskDetailAction>(
-                    actionParametersOf(OpenTaskDetailAction.TaskIdKey to task.id)
+                actionStartActivity(
+                    mainActivityIntent(LocalContext.current).apply { putExtra("task_id", task.id) }
                 )
             ),
         verticalAlignment = Alignment.CenterVertically,
@@ -443,7 +404,7 @@ private fun WidgetTaskRow(task: WidgetTaskItem) {
                     if (task.done) R.drawable.ic_widget_circle_checked
                     else R.drawable.ic_widget_circle_unchecked
                 ),
-                contentDescription = if (task.done) "Completed" else "Mark complete",
+                contentDescription = LocalContext.current.getString(if (task.done) R.string.widget_completed else R.string.widget_mark_complete),
                 modifier = GlanceModifier.size(22.dp),
                 colorFilter = if (task.done) null else ColorFilter.tint(GlanceTheme.colors.outline),
             )
@@ -481,7 +442,7 @@ private fun WidgetTaskRow(task: WidgetTaskItem) {
         priorityMarkDrawable(task.priority)?.let { drawable ->
             Image(
                 provider = ImageProvider(drawable),
-                contentDescription = priorityMarkDescription(task.priority),
+                contentDescription = priorityMarkDescription(LocalContext.current, task.priority),
                 modifier = GlanceModifier.size(14.dp),
                 colorFilter = ColorFilter.tint(priorityColor(task.priority)),
             )

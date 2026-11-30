@@ -2,6 +2,17 @@ package com.rendyhd.vicu.ui.components.selection
 
 import com.rendyhd.vicu.data.repository.TaskDuplicator
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.selection_duplicated_many
+import com.rendyhd.vicu.resources.selection_duplicated_one
+import com.rendyhd.vicu.resources.selection_failed_complete
+import com.rendyhd.vicu.resources.selection_failed_label
+import com.rendyhd.vicu.resources.selection_failed_priority
+import com.rendyhd.vicu.resources.selection_label_failed
+import com.rendyhd.vicu.ui.screens.shared.COMPLETION_UNDO
+import com.rendyhd.vicu.ui.screens.shared.completionText
 import com.rendyhd.vicu.ui.FakeCollaborationRepository
 import com.rendyhd.vicu.ui.FakeLabelRepository
 import com.rendyhd.vicu.ui.FakeProjectRepository
@@ -146,8 +157,8 @@ class SelectionViewModelTest {
         assertTrue(listOf(1L, 2L, 3L).all { rig.tasks.current(it)!!.done })
         assertEquals(emptySet(), rig.vm.selectedIds.value)
         // The rows join the one app-wide toast; the snackbar shows the newest message.
-        assertEquals("3 completed", rig.received.last().text)
-        assertTrue(rig.received.all { it.actionLabel == "Undo" })
+        assertEquals("3 completed", rig.received.last().completionText())
+        assertTrue(rig.received.all { it.action == COMPLETION_UNDO })
     }
 
     @Test
@@ -191,12 +202,12 @@ class SelectionViewModelTest {
 
         rig.vm.bulkComplete(hold)
         runCurrent()
-        assertEquals(listOf("Completed"), rig.received.map { it.text }, "the unheld row is announced now")
+        assertEquals(listOf("Completed"), rig.received.map { it.completionText() }, "the unheld row is announced now")
 
         advanceTimeBy(CompletionHold.HOLD_MILLIS + 1)
         runCurrent()
-        assertEquals("3 completed", rig.received.last().text, "the held rows join when their hold ends")
-        assertTrue(rig.received.none { it.text.contains("tasks completed") }, "no second kind of message")
+        assertEquals("3 completed", rig.received.last().completionText(), "the held rows join when their hold ends")
+        assertTrue(rig.received.none { it.completionText().contains("tasks completed") }, "no second kind of message")
 
         rig.received.last().onAction?.invoke()
         runCurrent()
@@ -218,8 +229,8 @@ class SelectionViewModelTest {
         runCurrent()
 
         assertEquals(
-            listOf("Could not complete 1 of 3 tasks: boom"),
-            rig.received.map { it.text },
+            listOf<UiText>(UiText.Plural(Res.plurals.selection_failed_complete, 3, listOf(1, 3, UiText.Raw("boom")))),
+            rig.received.map { it.content },
         )
         assertEquals(setOf(2L), rig.vm.selectedIds.value, "only the failed task stays selected")
         assertEquals(setOf(1L, 3L), hold.state.value.keys, "the failed row is not held")
@@ -250,8 +261,8 @@ class SelectionViewModelTest {
         assertEquals(4, peak, "requests overlap, but only a few at a time")
         assertEquals(8, rig.tasks.updates.size)
         assertEquals(
-            listOf("Could not change the priority of 1 of 8 tasks: nope"),
-            rig.received.map { it.text },
+            listOf<UiText>(UiText.Plural(Res.plurals.selection_failed_priority, 8, listOf(1, 8, UiText.Raw("nope")))),
+            rig.received.map { it.content },
         )
         assertEquals(setOf(3L), rig.vm.selectedIds.value)
         assertEquals(4, rig.tasks.current(1)!!.priority)
@@ -326,7 +337,10 @@ class SelectionViewModelTest {
         rig.vm.createLabelAndApply("errand", "#20aaea")
         runCurrent()
 
-        assertEquals(listOf("Could not create the label: label already exists"), rig.received.map { it.text })
+        assertEquals(
+            listOf<UiText>(UiText.Res(Res.string.selection_label_failed, UiText.Raw("label already exists"))),
+            rig.received.map { it.content },
+        )
         assertTrue(rig.labels.addedToTask.isEmpty())
         assertEquals(setOf(1L, 2L), rig.vm.selectedIds.value)
     }
@@ -341,7 +355,10 @@ class SelectionViewModelTest {
         rig.vm.createLabelAndApply("errand", "#20aaea")
         runCurrent()
 
-        assertEquals(listOf("Could not label 1 of 2 tasks: no access"), rig.received.map { it.text })
+        assertEquals(
+            listOf<UiText>(UiText.Plural(Res.plurals.selection_failed_label, 2, listOf(1, 2, UiText.Raw("no access")))),
+            rig.received.map { it.content },
+        )
         assertEquals(setOf(2L), rig.vm.selectedIds.value)
     }
 
@@ -362,9 +379,9 @@ class SelectionViewModelTest {
         assertEquals(listOf("Parent", "Other"), rig.tasks.created.map { it.title })
         assertEquals(listOf("Child"), rig.tasks.createdSubtasks.map { it.second.title })
         val message = rig.received.last()
-        assertEquals("2 tasks duplicated", message.text)
+        assertEquals(UiText.Plural(Res.plurals.selection_duplicated_many, 2), message.content)
         // Several copies: Undo only, no single task to open (issue 97).
-        assertEquals("Undo", message.actionLabel)
+        assertEquals(UiText.Res(Res.string.common_undo), message.action)
         assertNull(message.openTaskId)
         assertEquals(emptySet(), rig.vm.selectedIds.value)
 
@@ -383,8 +400,8 @@ class SelectionViewModelTest {
         runCurrent()
 
         val message = rig.received.last()
-        assertEquals("Duplicated “Task 1”", message.text)
-        assertEquals("Undo", message.actionLabel)
+        assertEquals(UiText.Res(Res.string.selection_duplicated_one, "Task 1"), message.content)
+        assertEquals(UiText.Res(Res.string.common_undo), message.action)
         assertEquals(100L, message.openTaskId)
         message.onAction!!()
         runCurrent()

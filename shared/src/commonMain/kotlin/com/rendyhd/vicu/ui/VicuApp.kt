@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui
 
+import com.rendyhd.vicu.data.repository.WhenChoicesPreferences
+import com.rendyhd.vicu.i18n.load
+import com.rendyhd.vicu.ui.components.shared.LocalWhenChoices
+import com.rendyhd.vicu.util.WhenChoiceSet
 import com.rendyhd.vicu.ui.components.category.LocalProjectCategories
 import com.rendyhd.vicu.ui.components.shared.VicuSnackbar
 import com.rendyhd.vicu.ui.components.shared.snackbarColors
@@ -47,6 +51,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -114,6 +120,7 @@ import com.rendyhd.vicu.ui.components.task.LocalTaskRowActions
 import com.rendyhd.vicu.util.descendantsDepthFirst
 import com.rendyhd.vicu.ui.components.task.TaskEntrySheet
 import com.rendyhd.vicu.ui.components.task.TaskRowActions
+import com.rendyhd.vicu.ui.components.task.LocalHiddenWorkLabelId
 import com.rendyhd.vicu.ui.components.task.LocalRowDensity
 import com.rendyhd.vicu.ui.components.task.LocalSubtaskDisplayMode
 import com.rendyhd.vicu.ui.navigation.AnytimeRoute
@@ -122,6 +129,10 @@ import com.rendyhd.vicu.ui.navigation.AppNavHost
 import com.rendyhd.vicu.ui.navigation.CustomListRoute
 import com.rendyhd.vicu.ui.navigation.DrawerContent
 import com.rendyhd.vicu.ui.navigation.DrawerViewModel
+import com.rendyhd.vicu.ui.navigation.EdgeDrawer
+import com.rendyhd.vicu.ui.navigation.LocalEdgeDrawer
+import com.rendyhd.vicu.ui.navigation.edgeDrawerDrag
+import com.rendyhd.vicu.ui.navigation.isEdgeDrawerScreen
 import com.rendyhd.vicu.ui.navigation.InboxRoute
 import com.rendyhd.vicu.ui.navigation.LogbookRoute
 import com.rendyhd.vicu.ui.navigation.NavigationTicker
@@ -151,6 +162,10 @@ import com.rendyhd.vicu.ui.navigation.toRoute
 import com.rendyhd.vicu.ui.screens.taskdetail.EditorBackState
 import com.rendyhd.vicu.ui.components.collab.CollabUi
 import com.rendyhd.vicu.ui.components.collab.CollabViewModel
+import com.rendyhd.vicu.data.repository.ProActions
+import com.rendyhd.vicu.data.repository.ProWorldSource
+import com.rendyhd.vicu.ui.components.pro.LocalPro
+import com.rendyhd.vicu.ui.components.pro.ProUi
 import com.rendyhd.vicu.ui.components.collab.LocalCollab
 import com.rendyhd.vicu.ui.screens.comments.TaskCommentsScreen
 import com.rendyhd.vicu.ui.screens.comments.TaskCommentsViewModel
@@ -170,6 +185,12 @@ import com.rendyhd.vicu.ai.AiSettingsStore
 import com.rendyhd.vicu.ai.ask.AskList
 import com.rendyhd.vicu.ai.dictation.DictationController
 import com.rendyhd.vicu.ai.dictation.DictationMic
+import com.rendyhd.vicu.ai.notes.NotesController
+import com.rendyhd.vicu.ai.notes.NotesShare
+import com.rendyhd.vicu.ui.screens.notes.NotesSheet
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.notes_share_notes
+import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.ui.screens.dictation.DictationSheet
 import com.rendyhd.vicu.util.Constants
 import com.rendyhd.vicu.util.DateDisplayFormat
@@ -184,6 +205,33 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.app_share_make_tasks
+import com.rendyhd.vicu.resources.app_share_message
+import com.rendyhd.vicu.resources.app_share_one_task
+import com.rendyhd.vicu.resources.app_share_title
+import com.rendyhd.vicu.resources.app_task_gone_schedule
+import com.rendyhd.vicu.resources.common_open
+import com.rendyhd.vicu.resources.nav_anytime
+import com.rendyhd.vicu.resources.nav_inbox
+import com.rendyhd.vicu.resources.nav_plan
+import com.rendyhd.vicu.resources.nav_today
+import com.rendyhd.vicu.resources.nav_upcoming
+import com.rendyhd.vicu.resources.refused_delete_task
+import com.rendyhd.vicu.resources.refused_mark_urgent
+import com.rendyhd.vicu.resources.refused_move_subtasks
+import com.rendyhd.vicu.resources.refused_move_task
+import com.rendyhd.vicu.resources.refused_schedule_task
+
+/**
+ * What an app message leaves free at the + button's side: the button (56 dp) and its 16 dp from the
+ * screen's edge. The message's own 12 dp of space is the gap between the two.
+ */
+private val FAB_ROOM = 72.dp
+
+/** Lifts a one-line message (48 dp, with 12 dp under it) to the middle of the button (56 dp, with 16 dp under it). */
+private val FAB_MESSAGE_LIFT = 8.dp
 
 /** An app message on the snackbar; [openTaskId] puts Open next to its action. */
 private class AppSnackbarVisuals(
@@ -215,7 +263,7 @@ private fun SnackbarWithOpen(data: SnackbarData, onOpen: () -> Unit) {
                         data.dismiss()
                         onOpen()
                     },
-                ) { Text("Open") }
+                ) { Text(stringResource(Res.string.common_open)) }
                 data.visuals.actionLabel?.let { label ->
                     TextButton(colors = buttons, onClick = data::performAction) { Text(label) }
                 }
@@ -227,7 +275,7 @@ private fun SnackbarWithOpen(data: SnackbarData, onOpen: () -> Unit) {
 }
 
 internal data class BottomNavItem(
-    val label: String,
+    val label: UiText,
     val icon: ImageVector,
     val route: Any,
     val routeName: String,
@@ -259,28 +307,28 @@ internal fun resolveBottomBarItems(
 ): List<BottomNavItem> {
     fun identity(of: SmartListIdentity) = of.takeIf { smartListColors }
     val items = mutableListOf(
-        BottomNavItem("Inbox", SmartListIdentity.INBOX.icon, InboxRoute, "InboxRoute", identity = identity(SmartListIdentity.INBOX)),
+        BottomNavItem(UiText.Res(Res.string.nav_inbox), SmartListIdentity.INBOX.icon, InboxRoute, "InboxRoute", identity = identity(SmartListIdentity.INBOX)),
     )
     for (slot in slots) {
         val item = when (slot.type) {
             BottomBarSlotType.TODAY -> BottomNavItem(
-                "Today", IconRegistry.resolveIcon(slot), TodayRoute, "TodayRoute",
+                UiText.Res(Res.string.nav_today), IconRegistry.resolveIcon(slot), TodayRoute, "TodayRoute",
                 identity = identity(SmartListIdentity.TODAY),
             )
             BottomBarSlotType.PLAN -> {
                 // Off means no Plan entry (contract 16.9); the slot comes back when it is turned on.
                 if (!plannerEnabled) continue
                 BottomNavItem(
-                    "Plan", IconRegistry.resolveIcon(slot), PlanRoute, "PlanRoute",
+                    UiText.Res(Res.string.nav_plan), IconRegistry.resolveIcon(slot), PlanRoute, "PlanRoute",
                     identity = identity(SmartListIdentity.PLAN),
                 )
             }
             BottomBarSlotType.UPCOMING -> BottomNavItem(
-                "Upcoming", IconRegistry.resolveIcon(slot), UpcomingRoute, "UpcomingRoute",
+                UiText.Res(Res.string.nav_upcoming), IconRegistry.resolveIcon(slot), UpcomingRoute, "UpcomingRoute",
                 identity = identity(SmartListIdentity.UPCOMING),
             )
             BottomBarSlotType.ANYTIME -> BottomNavItem(
-                "Anytime", IconRegistry.resolveIcon(slot), AnytimeRoute, "AnytimeRoute",
+                UiText.Res(Res.string.nav_anytime), IconRegistry.resolveIcon(slot), AnytimeRoute, "AnytimeRoute",
                 identity = identity(SmartListIdentity.ANYTIME),
             )
             BottomBarSlotType.PROJECT -> {
@@ -288,7 +336,7 @@ internal fun resolveBottomBarItems(
                 if (projectId == inboxProjectId) continue
                 val project = allProjects.find { it.id == projectId } ?: continue
                 BottomNavItem(
-                    project.title, IconRegistry.resolveIcon(slot),
+                    UiText.Raw(project.title), IconRegistry.resolveIcon(slot),
                     ProjectRoute(projectId), "ProjectRoute/$projectId",
                     isParameterized = true,
                     color = parseHexColor(slot.colorHex),
@@ -297,7 +345,7 @@ internal fun resolveBottomBarItems(
             BottomBarSlotType.CUSTOM_LIST -> {
                 val list = customLists.find { it.id == slot.referenceId } ?: continue
                 BottomNavItem(
-                    list.name, IconRegistry.resolveIcon(slot),
+                    UiText.Raw(list.name), IconRegistry.resolveIcon(slot),
                     CustomListRoute(slot.referenceId), "CustomListRoute/${slot.referenceId}",
                     isParameterized = true,
                     color = parseHexColor(slot.colorHex),
@@ -342,6 +390,7 @@ fun VicuApp(
     val aiSettingsStore: AiSettingsStore = koinInject()
     val aiSettings by aiSettingsStore.settings.collectAsStateWithLifecycle(initialValue = AiSettings())
     val dictationController: DictationController = koinInject()
+    val notesController: NotesController = koinInject()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
@@ -398,12 +447,12 @@ fun VicuApp(
     var deleteDialogTask by remember { mutableStateOf<Task?>(null) }
     // Deletes the stored task; its subtasks go too unless [deleteSubtasks] is false.
     fun deleteSwiped(taskId: Long, deleteSubtasks: Boolean) {
-        scope.launch { appMessages.postIfRefused(taskRepository.delete(taskId, deleteSubtasks), "delete the task") }
+        scope.launch { appMessages.postIfRefused(taskRepository.delete(taskId, deleteSubtasks), Res.string.refused_delete_task) }
     }
     val taskRowActions = remember(taskRepository) {
         object : TaskRowActions {
             override fun scheduleDue(taskId: Long, due: QuickDue) {
-                scope.launch { appMessages.postIfRefused(taskRepository.scheduleDue(taskId, due), "schedule the task") }
+                scope.launch { appMessages.postIfRefused(taskRepository.scheduleDue(taskId, due), Res.string.refused_schedule_task) }
             }
 
             override val swipeRight: SwipeAction get() = swipeRightPref
@@ -417,7 +466,7 @@ fun VicuApp(
                         SwipeAction.DUE_TODAY -> scheduleDue(taskId, QuickDue.TODAY)
                         SwipeAction.DUE_TOMORROW -> scheduleDue(taskId, QuickDue.TOMORROW)
                         SwipeAction.URGENT ->
-                            appMessages.postIfRefused(taskRepository.setPriority(taskId, 4), "mark the task urgent")
+                            appMessages.postIfRefused(taskRepository.setPriority(taskId, 4), Res.string.refused_mark_urgent)
                         SwipeAction.MOVE -> moveSheetTask = taskRepository.getById(taskId).first()
                         SwipeAction.DELETE -> {
                             val task = taskRepository.getById(taskId).first() ?: return@launch
@@ -440,9 +489,9 @@ fun VicuApp(
         if (projectId == task.projectId) return
         scope.launch {
             val moved = taskRepository.moveToProject(task.id, projectId)
-            if (appMessages.postIfRefused(moved, "move the task")) return@launch
+            if (appMessages.postIfRefused(moved, Res.string.refused_move_task)) return@launch
             if (task.descendantsDepthFirst().isNotEmpty()) {
-                appMessages.postIfRefused(taskRepository.moveDescendantsToProject(task.id, projectId), "move the subtasks")
+                appMessages.postIfRefused(taskRepository.moveDescendantsToProject(task.id, projectId), Res.string.refused_move_subtasks)
             }
         }
     }
@@ -451,10 +500,10 @@ fun VicuApp(
         scope.launch {
             val current = taskRepository.getById(taskId).first()
             if (current == null) {
-                appMessages.post("Could not schedule the task: it is no longer available")
+                appMessages.post(UiText.Res(Res.string.app_task_gone_schedule))
                 return@launch
             }
-            appMessages.postIfRefused(taskRepository.update(current.copy(dueDate = dueDate)), "schedule the task")
+            appMessages.postIfRefused(taskRepository.update(current.copy(dueDate = dueDate)), Res.string.refused_schedule_task)
         }
     }
 
@@ -464,9 +513,12 @@ fun VicuApp(
     LaunchedEffect(appMessages) {
         appMessages.messages.collectLatest { message ->
             val millis = message.durationMillis
+            // Read here, in the language in use now (a message can wait while the app is in the background).
+            val text = message.content.load()
+            val actionLabel = message.action?.load()
             val result = if (millis == null) {
                 snackbarHostState.showSnackbar(
-                    AppSnackbarVisuals(message.text, message.actionLabel, SnackbarDuration.Long, message.openTaskId),
+                    AppSnackbarVisuals(text, actionLabel, SnackbarDuration.Long, message.openTaskId),
                 )
             } else {
                 // A message with its own time (the completion toast): the time runs out here, and an
@@ -475,11 +527,11 @@ fun VicuApp(
                     originalTimeoutMillis = millis,
                     containsIcons = false,
                     containsText = true,
-                    containsControls = message.actionLabel != null,
+                    containsControls = actionLabel != null,
                 ) ?: millis
                 withTimeoutOrNull(timeout) {
                     snackbarHostState.showSnackbar(
-                        AppSnackbarVisuals(message.text, message.actionLabel, SnackbarDuration.Indefinite, message.openTaskId),
+                        AppSnackbarVisuals(text, actionLabel, SnackbarDuration.Indefinite, message.openTaskId),
                     )
                 } ?: SnackbarResult.Dismissed
             }
@@ -559,10 +611,11 @@ fun VicuApp(
     // Handle share intent → open TaskEntrySheet with shared content
     val sharedContentValue = sharedContent?.collectAsStateWithLifecycle()?.value
     // Shared text with smart dictation on: "Make tasks from this" or one task (docs/ai-assistant-v1.md, section 4).
-    var shareChoice by remember { mutableStateOf<SharedContent?>(null) }
+    var shareChoice by rememberSaveable(stateSaver = SharedContentSaver) { mutableStateOf<SharedContent?>(null) }
     LaunchedEffect(sharedContentValue, authState) {
         if (sharedContentValue != null && authState == AuthState.Authenticated) {
-            if (aiSettings.dictationReady && !sharedContentValue.hasFiles && !sharedContentValue.text.isNullOrBlank()) {
+            // Pictures, PDFs and text files can also become notes (4.9).
+            if (aiSettings.dictationReady && (NotesShare.offers(sharedContentValue) || (!sharedContentValue.hasFiles && !sharedContentValue.text.isNullOrBlank()))) {
                 shareChoice = sharedContentValue
             } else {
                 pendingSharedContent = sharedContentValue
@@ -579,11 +632,22 @@ fun VicuApp(
     }
 
     var taskEntryDefaultDueDate by rememberSaveable { mutableStateOf<String?>(null) }
+    // A label the sheet starts with: a person's page adding a 1:1 topic (contract 21.21).
+    var taskEntryDefaultLabelId by rememberSaveable { mutableStateOf<Long?>(null) }
     var templateToEdit by rememberSaveable { mutableStateOf<String?>(null) }
 
     val onShowTaskEntry: (Long?, String?) -> Unit = { projectId, dueDate ->
         taskEntryDefaultProjectId = projectId
         taskEntryDefaultDueDate = dueDate
+        taskEntryDefaultLabelId = null
+        showTaskEntrySheet = true
+    }
+
+    /** The sheet with one label picked (the Inbox as the project): a person's 1:1 topic. */
+    val onShowTaskEntryWithLabel: (Long) -> Unit = { labelId ->
+        taskEntryDefaultProjectId = null
+        taskEntryDefaultDueDate = null
+        taskEntryDefaultLabelId = labelId
         showTaskEntrySheet = true
     }
 
@@ -660,6 +724,8 @@ fun VicuApp(
 
     val drawerViewModel: DrawerViewModel = koinViewModel()
     val drawerUiState by drawerViewModel.uiState.collectAsStateWithLifecycle()
+    val workSettings by drawerViewModel.workSettings.collectAsStateWithLifecycle()
+    val hiddenWorkLabelId by drawerViewModel.hiddenWorkLabelId.collectAsStateWithLifecycle()
 
     // Collaboration (assignees and comments) for the rows, the editor and the Comments screen.
     val collabViewModel: CollabViewModel = koinViewModel()
@@ -675,6 +741,11 @@ fun VicuApp(
             memberPermissions = collabViewModel::memberPermissions,
         )
     }
+    // Pro for the rows, the editor and the Pro screens; while Pro is off it reads nothing.
+    val proWorldSource: ProWorldSource = koinInject()
+    val proActions: ProActions = koinInject()
+    val proWorld by proWorldSource.world.collectAsStateWithLifecycle()
+    val proUi = remember(proWorld, proActions) { ProUi(proWorld, proActions) }
     val projectProgress by drawerViewModel.projectProgress.collectAsStateWithLifecycle()
     val projectOpenCounts by drawerViewModel.projectOpenCounts.collectAsStateWithLifecycle()
     val fabAlignStart by drawerViewModel.fabAlignStart.collectAsStateWithLifecycle()
@@ -683,7 +754,13 @@ fun VicuApp(
     val fabHost = remember { AppFabHost() }
     val holdToTalk: HoldToTalk = koinInject()
     // A dictation the model could not turn into tasks comes back after a restart (docs/ai-assistant-v1.md, 4.6).
-    LaunchedEffect(authState) { if (authState == AuthState.Authenticated) dictationController.restoreKept() }
+    LaunchedEffect(authState) {
+        if (authState == AuthState.Authenticated) {
+            dictationController.restoreKept()
+            // Notes not added yet come back too (docs/ai-assistant-v1.md, 4.9.11).
+            notesController.restore()
+        }
+    }
     val fabHint: FabHint = koinInject()
     val fabController = remember(holdToTalk, fabHint) { FabController(holdToTalk, fabHint) }
     fabController.format = dateFormat
@@ -733,6 +810,9 @@ fun VicuApp(
         }
     }
 
+    // The account's When choices (section 23), for every When picker.
+    val whenChoices by koinInject<WhenChoicesPreferences>().choices.collectAsStateWithLifecycle(initialValue = WhenChoiceSet())
+
     // What every surface of the app is composed under, the sheets and dialogs as much as the
     // screens: the current day and zone, the user's clock and the date phrasing, the row actions.
     val appLocals = arrayOf<ProvidedValue<*>>(
@@ -741,11 +821,14 @@ fun VicuApp(
         LocalRowDensity provides rowDensity,
         LocalToday provides clockDay.date,
         LocalClockDay provides clockDay,
+        LocalWhenChoices provides whenChoices,
         LocalIs24Hour provides is24Hour,
         LocalDateFormat provides dateFormat,
         LocalTaskRowActions provides taskRowActions,
         LocalCollab provides collabUi,
-        LocalProjectCategories provides drawerUiState.categories,
+        LocalPro provides proUi,
+        LocalHiddenWorkLabelId provides hiddenWorkLabelId,
+        LocalProjectCategories provides drawerUiState.pickerCategories,
         LocalOpenAsk provides openAsk,
     )
 
@@ -778,6 +861,25 @@ fun VicuApp(
         if (authState == AuthState.Authenticated) syncStateViewModel.serverUnreachable else flowOf(false)
     }.collectAsStateWithLifecycle(initialValue = false)
 
+    // The drawer by a swipe from the left edge of a list screen (EdgeDrawer): through the system's
+    // Back gesture where the edge is the system's, by a plain drag where it is not (three buttons).
+    val voiceHeld by fabController.holdToTalk.state.collectAsStateWithLifecycle()
+    val edgeAllowed = rememberUpdatedState(enableDrawerGestures && drawerState.isClosed && voiceHeld == null)
+    val edgeOpen = rememberUpdatedState(drawerState.isOpen)
+    val edgeDrawer = remember(navController, drawerState) {
+        EdgeDrawer(
+            navController = navController,
+            allowed = edgeAllowed,
+            isOpen = edgeOpen,
+            open = { scope.launch { drawerState.open() } },
+            close = { scope.launch { drawerState.close() } },
+        )
+    }
+    val edgeListScreen = remember(navBackStackEntry) {
+        navBackStackEntry?.let { navController.isEdgeDrawerScreen(it) } == true
+    }
+    val edgeDragFree = WindowInsets.systemGestures.getLeft(LocalDensity.current, LayoutDirection.Ltr) == 0
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         // On Plan a sideways swipe changes the day, so the drawer opens from its button there; once
@@ -787,7 +889,14 @@ fun VicuApp(
         drawerContent = {
             CompositionLocalProvider(*appLocals) {
                 DrawerContent(
+                    workSettings = workSettings,
+                    onWorkMode = drawerViewModel::setWorkMode,
                     showAsk = aiSettings.askReady,
+                    showNotes = aiSettings.dictationReady,
+                    onOpenNotes = {
+                        scope.launch { drawerState.close() }
+                        notesController.open(fabHost.specOf(navController.currentBackStackEntry?.id)?.taskDefaults ?: TaskDefaults())
+                    },
                     state = drawerUiState,
                     currentRoute = currentRoute,
                     onNavigate = { route ->
@@ -839,7 +948,7 @@ fun VicuApp(
                                     val iconSelected = currentRoute == item.routeName
                                     val scale by animateFloatAsState(
                                         targetValue = if (iconSelected) 1.15f else 1f,
-                                        label = "navIconScale",
+                                        label = "navIconScale", // i18n-ignore: an animation name
                                     )
                                     // contentDescription = null: the label Text already announces
                                     // the destination, so this avoids a double TalkBack announcement.
@@ -856,7 +965,7 @@ fun VicuApp(
                                 },
                                 label = {
                                     Text(
-                                        item.label,
+                                        item.label.text(),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -877,7 +986,10 @@ fun VicuApp(
                 }
             },
         ) { innerPadding ->
-            Column(modifier = Modifier.padding(innerPadding)) {
+            // The bottom bar stands on the system navigation bar's inset. Saying so here keeps the
+            // screens from adding that inset once more under their content, which left a strip of
+            // page above the bar and lifted the + by as much, a different height on every device.
+            Column(modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
                 // A band at the top pays for the status bar itself. What comes below it takes off as
                 // much of the status bar's inset as the bands are tall, by their measured height, so
                 // the top bars stay exactly where they are until a band has outgrown the status bar.
@@ -905,11 +1017,15 @@ fun VicuApp(
                         .weight(1f)
                         .consumeWindowInsets(
                             PaddingValues(top = with(density) { (offlineBandHeight + failedBandHeight).toDp() }),
-                        ),
+                        )
+                        .edgeDrawerDrag(enabled = edgeDragFree && edgeListScreen && edgeAllowed.value) {
+                            scope.launch { drawerState.open() }
+                        },
                 ) {
                     CompositionLocalProvider(
                         *appLocals,
                         LocalAppFabHost provides fabHost,
+                        LocalEdgeDrawer provides edgeDrawer,
                         LocalFabDropTargets provides fabController.dropTargets,
                     ) {
                         AppNavHost(
@@ -923,6 +1039,7 @@ fun VicuApp(
                             },
                             onTaskClick = onTaskClick,
                             onShowTaskEntry = onShowTaskEntry,
+                            onShowTaskEntryWithLabel = onShowTaskEntryWithLabel,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -933,7 +1050,7 @@ fun VicuApp(
                     }
                     // The + button of the screen on top, over the screens rather than in them, so a
                     // change of screen does not fade it. Placed where the screens' Scaffolds put it:
-                    // 16 dp from the corner, above the system bar inset they leave free.
+                    // 16 dp from the corner, above the bottom bar or, without one, the system bar.
                     AppFab(
                         host = fabHost,
                         screen = navBackStackEntry?.id,
@@ -942,6 +1059,8 @@ fun VicuApp(
                             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Bottom))
                             .padding(16.dp),
                         controller = fabController.takeIf { authState == AuthState.Authenticated },
+                        // An app message sits beside the button, which gives its label's room to it.
+                        compact = snackbarHostState.currentSnackbarData != null,
                     )
                 }
             }
@@ -955,9 +1074,11 @@ fun VicuApp(
             TaskEntrySheet(
                 defaultProjectId = taskEntryDefaultProjectId,
                 defaultDueDate = taskEntryDefaultDueDate,
+                defaultLabelIds = taskEntryDefaultLabelId?.let { setOf(it) }.orEmpty(),
                 onDismiss = {
                     showTaskEntrySheet = false
                     taskEntryDefaultDueDate = null
+                    taskEntryDefaultLabelId = null
                     pendingSharedContent = null
                     taskEntryFromFab = false
                     templateToEdit = null
@@ -1034,37 +1155,57 @@ fun VicuApp(
 
         // Smart dictation's draft cards, over the screens and the editor.
         DictationSheet()
+        // Make tasks from notes (docs/ai-assistant-v1.md, 4.9), over the screens.
+        NotesSheet(onOpenSettings = { navController.navigateTopLevel(SettingsRoute) })
         shareChoice?.let { shared ->
             AlertDialog(
                 onDismissRequest = { shareChoice = null },
-                title = { Text("Add what you shared") },
-                text = { Text("Make separate tasks from it with the assistant, or add it as one task.") },
+                title = { Text(stringResource(Res.string.app_share_title)) },
+                text = { Text(stringResource(Res.string.app_share_message)) },
                 confirmButton = {
-                    TextButton(onClick = {
-                        shareChoice = null
-                        val text = listOfNotNull(shared.subject, shared.text).joinToString("\n\n")
-                        dictationController.start(text, TaskDefaults(listName = "Inbox"))
-                    }) { Text("Make tasks") }
+                    Row {
+                        if (!shared.hasFiles) {
+                            TextButton(onClick = {
+                                shareChoice = null
+                                val text = listOfNotNull(shared.subject, shared.text).joinToString("\n\n")
+                                dictationController.start(text, TaskDefaults(listName = "Inbox"))
+                            }) { Text(stringResource(Res.string.app_share_make_tasks)) }
+                        }
+                        // Pictures, PDFs and text become pages of notes (4.9).
+                        TextButton(onClick = {
+                            shareChoice = null
+                            notesController.openWith(TaskDefaults(listName = "Inbox"), shared.fileUris, NotesShare.text(shared))
+                        }) { Text(stringResource(Res.string.notes_share_notes)) }
+                    }
                 },
                 dismissButton = {
                     TextButton(onClick = {
                         shareChoice = null
                         pendingSharedContent = shared
                         showTaskEntrySheet = true
-                    }) { Text("One task") }
+                    }) { Text(stringResource(Res.string.app_share_one_task)) }
                 },
             )
         }
 
         // App-level messages. Emitted after the editor so it draws above it.
         Box(modifier = Modifier.fillMaxSize()) {
+            // A message stops short of the + of the screen on top, so the next task can be added
+            // while it shows; the button is drawn without its label meanwhile (AppFab's compact).
+            val besideFab = fabHost.specOf(navBackStackEntry?.id) != null && !taskDetailVisible && commentsTaskId == 0L
             SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     // Plan my day has its buttons where the bar would be: a message must not cover them.
-                    .padding(bottom = if ((showBottomBar || inPlanSession) && !taskDetailVisible && commentsTaskId == 0L) 80.dp else 0.dp),
+                    .padding(bottom = if ((showBottomBar || inPlanSession) && !taskDetailVisible && commentsTaskId == 0L) 80.dp else 0.dp)
+                    .padding(
+                        start = if (besideFab && fabAlignStart) FAB_ROOM else 0.dp,
+                        end = if (besideFab && !fabAlignStart) FAB_ROOM else 0.dp,
+                        // A message of one line is as high up as the middle of the button.
+                        bottom = if (besideFab) FAB_MESSAGE_LIFT else 0.dp,
+                    ),
             ) { data ->
                 val openTaskId = (data.visuals as? AppSnackbarVisuals)?.openTaskId
                 if (openTaskId == null) {

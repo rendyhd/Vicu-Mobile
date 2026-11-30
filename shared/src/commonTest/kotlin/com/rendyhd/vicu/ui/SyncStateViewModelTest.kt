@@ -35,6 +35,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import com.rendyhd.vicu.i18n.UiText
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SyncStateViewModelTest {
@@ -55,8 +56,8 @@ class SyncStateViewModelTest {
         override fun updateWidgets() = Unit
         override fun scheduleSync(enabled: Boolean) = Unit
         override fun scheduleDailySummary(slot: String, enabled: Boolean, hour: Int, minute: Int) = Unit
-        override fun sendTestNotification(): String? = null
-        override fun requestQuickAddTile(onResult: (String) -> Unit) = Unit
+        override fun sendTestNotification(): UiText? = null
+        override fun requestQuickAddTile(onResult: (UiText) -> Unit) = Unit
         override fun triggerImmediateSync() {
             immediateSyncs++
         }

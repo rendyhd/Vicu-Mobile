@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.domain.model
 
+import com.rendyhd.vicu.util.pro.ProListFilter
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -10,6 +11,29 @@ data class CustomList(
     val filter: CustomListFilter,
     /** The Vikunja saved filter this list was imported from (cross-app semantics 3.7), or null. */
     val savedFilterId: Long? = null,
+    /** The Vikunja project view this list was imported from (cross-app semantics 3.9), or null. */
+    val projectView: ProjectViewRef? = null,
+    /** What the last import took from Vikunja (cross-app semantics 3.7); null for an older import. */
+    val importBase: ImportBase? = null,
+)
+
+/** A project view a list was imported from (cross-app semantics 3.9). */
+@Serializable
+data class ProjectViewRef(val projectId: Long, val viewId: Long)
+
+/**
+ * The parts of a list an import took from Vikunja, and the source's `updated` at that moment
+ * (cross-app semantics 3.7, "The import base").
+ */
+@Serializable
+data class ImportBase(
+    val updated: String = "",
+    val name: String,
+    val rule: String? = null,
+    val ruleIncludeNulls: Boolean = false,
+    val sortBy: String = "due_date",
+    val orderBy: String = "asc",
+    val thenBy: List<ListSortKey> = emptyList(),
 )
 
 /** One further sort key of a list (cross-app semantics 3.6). */
@@ -45,12 +69,19 @@ data class CustomListFilter(
     val sharedOnly: Boolean = false,
     /** Only tasks changed on the last N local days, today included; null or below 1 is no condition. */
     val changedWithinDays: Int? = null,
+    /**
+     * "any" (has a reminder) or "none" (cross-app semantics 3.2); null is no condition. Another
+     * string, from a newer app, is kept and is no condition either.
+     */
+    val reminder: String? = null,
     /** A condition in Vikunja's filter language (cross-app semantics 3.5); null or blank is none. */
     val rule: String? = null,
     /** Whether the rule's terms also match a task without a value for their field. */
     val ruleIncludeNulls: Boolean = false,
     /** Sort keys after [sortBy] and [orderBy] (cross-app semantics 3.6). */
     val thenBy: List<ListSortKey> = emptyList(),
+    /** Pro's conditions and display choices (cross-app semantics 3.8); evaluated Pro on or off. */
+    val pro: ProListFilter = ProListFilter.NONE,
 ) {
     /** [rule] when it says something, else null. */
     val ruleText: String? get() = rule?.takeIf { it.isNotBlank() }
@@ -65,6 +96,9 @@ data class CustomListFilter(
     val hasCollaborationCondition: Boolean
         get() = assigned in ASSIGNED_VALUES || comments in COMMENTS_VALUES || sharedOnly
 
+    /** Whether a condition reads the location reminders. */
+    val hasReminderCondition: Boolean get() = reminder in REMINDER_VALUES
+
     /** Whether the list needs comment counts or unread marks. */
     val needsCommentSignals: Boolean get() = comments in COMMENTS_VALUES
 
@@ -74,5 +108,8 @@ data class CustomListFilter(
 
         /** The [comments] values this version knows, in the order the editor offers them. */
         val COMMENTS_VALUES: List<String> = listOf("unread", "any")
+
+        /** The [reminder] values this version knows, in the order the editor offers them. */
+        val REMINDER_VALUES: List<String> = listOf("any", "none")
     }
 }

@@ -45,6 +45,33 @@ import com.rendyhd.vicu.ui.components.shared.LabelEditDialog
 import com.rendyhd.vicu.ui.components.shared.LocalIs24Hour
 import com.rendyhd.vicu.ui.components.shared.ProjectEditDialog
 import com.rendyhd.vicu.ui.components.shared.ReviewCadenceInputDialog
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_close
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.common_ok
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.settings_dialog_afternoon_summary_time
+import com.rendyhd.vicu.resources.settings_dialog_create
+import com.rendyhd.vicu.resources.settings_dialog_daily_summary_time
+import com.rendyhd.vicu.resources.settings_dialog_days
+import com.rendyhd.vicu.resources.settings_dialog_default_reminder
+import com.rendyhd.vicu.resources.settings_dialog_delete_label
+import com.rendyhd.vicu.resources.settings_dialog_delete_label_message
+import com.rendyhd.vicu.resources.settings_dialog_delete_list
+import com.rendyhd.vicu.resources.settings_dialog_delete_list_message
+import com.rendyhd.vicu.resources.settings_dialog_excluded_review
+import com.rendyhd.vicu.resources.settings_dialog_include
+import com.rendyhd.vicu.resources.settings_dialog_keep_completed
+import com.rendyhd.vicu.resources.settings_dialog_relative_to
+import com.rendyhd.vicu.resources.settings_dialog_review_cadence
+import com.rendyhd.vicu.resources.settings_dialog_review_cadence_custom
+import com.rendyhd.vicu.resources.settings_dialog_review_custom
+import com.rendyhd.vicu.resources.settings_dialog_select_inbox
+import com.rendyhd.vicu.resources.settings_dialog_selected
+import com.rendyhd.vicu.resources.settings_dialog_task_order
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 
 private val REVIEW_CADENCE_PRESETS = listOf(7, 14, 30, 60, 90)
 private val RETENTION_PRESETS = listOf(30, 60, 90, 180, 365)
@@ -69,7 +96,7 @@ internal fun SettingsDialogHost(
         null -> Unit
 
         SettingsDialog.DailySummaryTime -> SummaryTimeDialog(
-            title = "Daily Summary Time",
+            title = stringResource(Res.string.settings_dialog_daily_summary_time),
             initialHour = state.notificationPrefs.dailySummaryHour,
             initialMinute = state.notificationPrefs.dailySummaryMinute,
             onConfirm = { hour, minute ->
@@ -80,7 +107,7 @@ internal fun SettingsDialogHost(
         )
 
         SettingsDialog.AfternoonSummaryTime -> SummaryTimeDialog(
-            title = "Afternoon Summary Time",
+            title = stringResource(Res.string.settings_dialog_afternoon_summary_time),
             initialHour = state.notificationPrefs.afternoonSummaryHour,
             initialMinute = state.notificationPrefs.afternoonSummaryMinute,
             onConfirm = { hour, minute ->
@@ -91,8 +118,8 @@ internal fun SettingsDialogHost(
         )
 
         SettingsDialog.ReminderOffset -> ChoiceDialog(
-            title = "Default Reminder",
-            options = REMINDER_OFFSET_OPTIONS.map { (label, seconds) ->
+            title = stringResource(Res.string.settings_dialog_default_reminder),
+            options = reminderOffsetOptions().map { (label, seconds) ->
                 ChoiceOption(
                     label = label,
                     selected = seconds == state.notificationPrefs.defaultReminderOffset,
@@ -103,8 +130,8 @@ internal fun SettingsDialogHost(
         )
 
         SettingsDialog.ReminderRelativeTo -> ChoiceDialog(
-            title = "Relative To",
-            options = REMINDER_RELATIVE_OPTIONS.map { (label, value) ->
+            title = stringResource(Res.string.settings_dialog_relative_to),
+            options = reminderRelativeOptions().map { (label, value) ->
                 ChoiceOption(
                     label = label,
                     selected = value == state.notificationPrefs.defaultReminderRelativeTo,
@@ -115,15 +142,15 @@ internal fun SettingsDialogHost(
         )
 
         SettingsDialog.ReviewCadence -> ChoiceDialog(
-            title = "Default review cadence",
+            title = stringResource(Res.string.settings_dialog_review_cadence),
             options = REVIEW_CADENCE_PRESETS.map { days ->
                 ChoiceOption(
-                    label = "$days days",
+                    label = pluralStringResource(Res.plurals.settings_dialog_days, days, days),
                     selected = days == state.reviewPrefs.defaultCadenceDays,
                     onChoose = { viewModel.setReviewDefaultCadence(days) },
                 )
             } + ChoiceOption(
-                label = "Custom…",
+                label = stringResource(Res.string.settings_dialog_review_custom),
                 selected = state.reviewPrefs.defaultCadenceDays !in REVIEW_CADENCE_PRESETS,
                 onChoose = null,
                 onOther = { open(SettingsDialog.ReviewCadenceCustom) },
@@ -132,7 +159,7 @@ internal fun SettingsDialogHost(
         )
 
         SettingsDialog.ReviewCadenceCustom -> ReviewCadenceInputDialog(
-            title = "Custom review cadence",
+            title = stringResource(Res.string.settings_dialog_review_cadence_custom),
             initialDays = state.reviewPrefs.defaultCadenceDays,
             onConfirm = { days ->
                 viewModel.setReviewDefaultCadence(days)
@@ -142,10 +169,10 @@ internal fun SettingsDialogHost(
         )
 
         SettingsDialog.LogbookRetention -> ChoiceDialog(
-            title = "Keep completed tasks for",
+            title = stringResource(Res.string.settings_dialog_keep_completed),
             options = RETENTION_PRESETS.map { days ->
                 ChoiceOption(
-                    label = "$days days",
+                    label = pluralStringResource(Res.plurals.settings_dialog_days, days, days),
                     selected = days == state.logbookPrefs.retentionDays,
                     onChoose = { viewModel.setLogbookRetentionDays(days) },
                 )
@@ -240,9 +267,9 @@ internal fun SettingsDialogHost(
 
         is SettingsDialog.DeleteLabel -> state.labels.find { it.id == dialog.labelId }?.let { label ->
             ConfirmDialog(
-                title = "Delete Label",
-                message = "Delete \"${label.title}\"? It will be removed from all tasks.",
-                confirmLabel = "Delete",
+                title = stringResource(Res.string.settings_dialog_delete_label),
+                message = stringResource(Res.string.settings_dialog_delete_label_message, label.title),
+                confirmLabel = stringResource(Res.string.common_delete),
                 destructive = true,
                 onConfirm = {
                     viewModel.deleteLabel(label.id)
@@ -271,9 +298,9 @@ internal fun SettingsDialogHost(
 
         is SettingsDialog.DeleteCustomList -> state.customLists.find { it.id == dialog.listId }?.let { list ->
             ConfirmDialog(
-                title = "Delete List",
-                message = "Delete \"${list.name}\"?",
-                confirmLabel = "Delete",
+                title = stringResource(Res.string.settings_dialog_delete_list),
+                message = stringResource(Res.string.settings_dialog_delete_list_message, list.name),
+                confirmLabel = stringResource(Res.string.common_delete),
                 destructive = true,
                 onConfirm = {
                     viewModel.deleteCustomList(list.id)
@@ -317,8 +344,8 @@ internal fun SettingsDialogHost(
         )
 
         SettingsDialog.NewCategory -> CategoryNameDialog(
-            title = CategoryLabels.NEW,
-            confirmLabel = "Create",
+            title = stringResource(CategoryLabels.NEW),
+            confirmLabel = stringResource(Res.string.settings_dialog_create),
             onConfirm = { name ->
                 viewModel.createCategory(name)
                 dismiss()
@@ -328,8 +355,8 @@ internal fun SettingsDialogHost(
 
         is SettingsDialog.RenameCategory -> categories.category(dialog.categoryId)?.let { category ->
             CategoryNameDialog(
-                title = CategoryLabels.RENAME_TITLE,
-                confirmLabel = "Save",
+                title = stringResource(CategoryLabels.RENAME_TITLE),
+                confirmLabel = stringResource(Res.string.common_save),
                 initialName = category.name,
                 onConfirm = { name ->
                     viewModel.renameCategory(category.id, name)
@@ -355,8 +382,8 @@ internal fun SettingsDialogHost(
 
         is SettingsDialog.NewCategoryFor -> state.projects.find { it.id == dialog.projectId }?.let { project ->
             CategoryNameDialog(
-                title = CategoryLabels.NEW,
-                confirmLabel = "Create",
+                title = stringResource(CategoryLabels.NEW),
+                confirmLabel = stringResource(Res.string.settings_dialog_create),
                 onConfirm = { name ->
                     viewModel.createCategory(name, project)
                     dismiss()
@@ -366,8 +393,8 @@ internal fun SettingsDialogHost(
         }
 
         is SettingsDialog.AddCategoryAbove -> CategoryNameDialog(
-            title = CategoryLabels.NEW,
-            confirmLabel = "Create",
+            title = stringResource(CategoryLabels.NEW),
+            confirmLabel = stringResource(Res.string.settings_dialog_create),
             onConfirm = { name ->
                 viewModel.addCategoryAbove(dialog.projectId, name)
                 dismiss()
@@ -392,7 +419,7 @@ internal fun SettingsDialogHost(
         }
 
         SettingsDialog.TaskOrderPicker -> TaskOrderDialog(
-            title = "Task order",
+            title = stringResource(Res.string.settings_dialog_task_order),
             selected = state.taskOrders.global,
             onSelect = { order -> order?.let(viewModel::setGlobalTaskOrder) },
             onDismiss = dismiss,
@@ -439,12 +466,12 @@ internal fun SummaryTimeDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(timePickerState.hour, timePickerState.minute) }) {
-                Text("OK")
+                Text(stringResource(Res.string.common_ok))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(Res.string.common_cancel))
             }
         },
     )
@@ -500,7 +527,7 @@ private fun ChoiceDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_close)) }
         },
     )
 }
@@ -529,7 +556,7 @@ private fun ConfirmDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(Res.string.common_cancel))
             }
         },
     )
@@ -551,7 +578,7 @@ private fun ExcludedFromReviewDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Excluded from review") },
+        title = { Text(stringResource(Res.string.settings_dialog_excluded_review)) },
         text = {
             LazyColumn {
                 items(projects, key = { it.id }, contentType = { "project" }) { project ->
@@ -570,7 +597,7 @@ private fun ExcludedFromReviewDialog(
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = { onInclude(project) }) {
-                            Text("Include")
+                            Text(stringResource(Res.string.settings_dialog_include))
                         }
                     }
                 }
@@ -578,7 +605,7 @@ private fun ExcludedFromReviewDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close")
+                Text(stringResource(Res.string.common_close))
             }
         },
     )
@@ -592,7 +619,7 @@ private fun InboxPickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Select Inbox Project") },
+        title = { Text(stringResource(Res.string.settings_dialog_select_inbox)) },
         text = {
             LazyColumn {
                 items(state.projects, key = { it.id }, contentType = { "project" }) { project ->
@@ -614,7 +641,7 @@ private fun InboxPickerDialog(
                         if (isSelected) {
                             Icon(
                                 Icons.Outlined.CheckCircle,
-                                contentDescription = "Selected",
+                                contentDescription = stringResource(Res.string.settings_dialog_selected),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp),
                             )
@@ -625,7 +652,7 @@ private fun InboxPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(Res.string.common_cancel))
             }
         },
     )

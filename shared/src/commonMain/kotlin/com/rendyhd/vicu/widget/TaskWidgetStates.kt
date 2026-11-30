@@ -1,5 +1,12 @@
 package com.rendyhd.vicu.widget
 
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.WorkState
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import com.rendyhd.vicu.auth.TokenStorage
 import com.rendyhd.vicu.data.local.BehaviorPrefsStore
 import com.rendyhd.vicu.data.local.CustomListStore
@@ -8,6 +15,7 @@ import com.rendyhd.vicu.data.local.dao.ProjectDao
 import com.rendyhd.vicu.data.local.dao.TaskDao
 import com.rendyhd.vicu.data.local.entity.TaskEntity
 import com.rendyhd.vicu.data.repository.TaskOrderPreferences
+import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.model.TaskOrder
 import com.rendyhd.vicu.domain.model.TaskOrderSettings
@@ -18,6 +26,7 @@ import com.rendyhd.vicu.util.CustomListContext
 import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.TimeBlocks
 import com.rendyhd.vicu.util.TimeSource
+import com.rendyhd.vicu.util.WeekStart
 import com.rendyhd.vicu.util.sortProjectTasks
 import kotlinx.coroutines.flow.first
 
@@ -40,6 +49,13 @@ class TaskWidgetStates(
     private val collaborationContext: suspend () -> CustomListContext,
     /** A project or Inbox widget lists in its project's task order (cross-app semantics 12); none: the default. */
     private val taskOrders: TaskOrderPreferences? = null,
+    /**
+     * The account's week start, read from the stored preferences: a widget can be drawn by a process
+     * that has only just started, before the day clock has caught up with the setting.
+     */
+    private val weekStart: suspend () -> WeekStart = { WeekStart.DEFAULT },
+    /** Work and Personal (contract 22.4): widgets and the app icon count follow the mode; none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) {
     /** Signed in with a token the widget's data can belong to. */
     suspend fun isSignedIn(): Boolean =
@@ -66,8 +82,12 @@ class TaskWidgetStates(
             contextNav = widgetPrefsStore.contextNav.first(),
             voiceButton = widgetPrefsStore.voiceButton.first(),
             inboxId = tokenStorage.getInboxProjectId() ?: 0L,
+            work = workMode?.currentState() ?: WorkState.OFF,
         )
     }
+
+    /** The number of tasks on the Today list of the local [day] (see [Batch.todayCount]). */
+    suspend fun todayCount(day: ClockDay): Int = prepare(day).todayCount()
 
     inner class Batch internal constructor(
         val day: ClockDay,
@@ -79,6 +99,8 @@ class TaskWidgetStates(
         private val contextNav: Boolean,
         private val voiceButton: Boolean,
         private val inboxId: Long,
+        /** The mode in effect when the batch was read; [WorkState.OFF] in All. */
+        private val work: WorkState = WorkState.OFF,
     ) {
         private val activeProjectIds: Set<Long> get() = projectNames.keys
 
@@ -89,7 +111,7 @@ class TaskWidgetStates(
             val projectUnavailable = config.viewType == WidgetViewType.PROJECT &&
                 config.viewId.toLongOrNull() !in activeProjectIds
             val rows = query(config).filter {
-                it.projectId in activeProjectIds && (!config.groupByProject || !it.done)
+                it.projectId in activeProjectIds && inMode(it) && (!config.groupByProject || !it.done)
             }
             val preview = if (config.viewType == WidgetViewType.ALL_TASKS) rows else rows.take(MAX_WIDGET_TASKS)
             val visibleRows = if (config.groupByProject) {
@@ -133,10 +155,21 @@ class TaskWidgetStates(
             )
         }
 
+        /**
+         * The number of tasks on this day's Today list, tasks of archived projects left out: the
+         * Today widget's count, and the count on the app icon (`TodayBadge`).
+         */
+        suspend fun todayCount(): Int =
+            query(WidgetConfig(WidgetViewType.TODAY)).count { it.projectId in activeProjectIds && inMode(it) }
+
+        /** Whether the mode lists the row (contract 22.4); always in All. */
+        private fun inMode(row: Task): Boolean =
+            !work.filtering || work.passes(row)
+
         private suspend fun query(config: WidgetConfig): List<Task> {
             // The same boundary as the Today and Upcoming screens: the start of the local tomorrow.
             val startOfTomorrow = DueDates.startOfTomorrow(day.date, day.zone).toString()
-            val queryLimit = if (config.groupByProject) NO_LIMIT else MAX_WIDGET_TASKS
+            val queryLimit = if (config.groupByProject || work.filtering) NO_LIMIT else MAX_WIDGET_TASKS
             return when (config.viewType) {
                 // The same list as the Today screen, the exact rule included (contract section 2).
                 WidgetViewType.TODAY -> taskDao
@@ -159,7 +192,8 @@ class TaskWidgetStates(
                     // The same source and evaluator as the list screen: every task (done ones when
                     // the list includes them), not a capped sample, filtered and sorted the same.
                     // The collaboration conditions read the members and signals stored on the device.
-                    val context = if (customList.filter.hasCollaborationCondition) collaborationContext() else CustomListContext.NONE
+                    val context = (if (customList.filter.hasCollaborationCondition) collaborationContext() else CustomListContext.NONE)
+                        .copy(weekStart = weekStart())
                     taskRepository.customListTasks(customList.filter, day.date, day.zone, activeProjectIds, context, time.now())
                 }
             }
@@ -173,6 +207,15 @@ class TaskWidgetStates(
     private fun Batch.inProjectOrder(tasks: List<TaskEntity>, projectId: Long): List<Task> =
         sortProjectTasks(tasks.map { it.toWidgetTask() }, orderOf(projectId))
 
+    private fun labelIdsOf(labelsJson: String): List<Long> =
+        if (labelsJson.length <= 2) {
+            emptyList()
+        } else {
+            runCatching {
+                Json.parseToJsonElement(labelsJson).jsonArray.mapNotNull { it.jsonObject["id"]?.jsonPrimitive?.longOrNull }
+            }.getOrDefault(emptyList())
+        }
+
     /** What sorting a project's tasks reads of a stored task. */
     private fun TaskEntity.toWidgetTask() = Task(
         id = id,
@@ -183,6 +226,7 @@ class TaskWidgetStates(
         projectId = projectId,
         position = position,
         created = created,
+        labels = labelIdsOf(labelsJson).map { Label(id = it, title = "") },
     )
 
     companion object {

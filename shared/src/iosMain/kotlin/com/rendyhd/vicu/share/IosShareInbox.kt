@@ -1,5 +1,12 @@
 package com.rendyhd.vicu.share
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.share_add_failed
+import com.rendyhd.vicu.resources.share_added_many
+import com.rendyhd.vicu.resources.share_added_one
+import com.rendyhd.vicu.resources.share_added_without_files
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.auth.TokenStorage
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.repository.AttachmentRepository
@@ -51,6 +58,8 @@ class IosShareInbox(
     private val appMessages: AppMessages,
     private val syncRequester: () -> SyncRequester,
     private val folder: () -> String? = { IosPaths.appGroupFolder("share-inbox") },
+    /** Work and Personal (contract 22.6): a new task gets the work label in Work mode when it would not be work; none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) {
     private val mutex = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
@@ -86,8 +95,8 @@ class IosShareInbox(
         }
         when (added.size) {
             0 -> {}
-            1 -> appMessages.post("Added “${added.single()}” to the Inbox")
-            else -> appMessages.post("Added ${added.size} shared tasks to the Inbox")
+            1 -> appMessages.post(UiText.Res(Res.string.share_added_one))
+            else -> appMessages.post(UiText.Plural(Res.plurals.share_added_many, added.size))
         }
         if (changed) syncRequester().request()
         added.size
@@ -124,7 +133,7 @@ class IosShareInbox(
         var added = false
         val taskId = read(progressPath)?.let { json.decodeFromString(SharedInboxProgress.serializer(), it).taskId } ?: run {
             if (files.isNotEmpty() && !networkMonitor.isOnline.value) return Outcome.Waiting
-            when (val result = taskRepository.create(Task(id = 0, title = title, description = item.notes.trim(), projectId = inbox))) {
+            when (val result = taskRepository.create(Task(id = 0, title = title, description = item.notes.trim(), projectId = inbox).let { workMode?.forNewTask(it) ?: it })) {
                 is NetworkResult.Success -> {
                     write(progressPath, json.encodeToString(SharedInboxProgress.serializer(), SharedInboxProgress(result.data.id)))
                     added = true
@@ -133,7 +142,7 @@ class IosShareInbox(
                 is NetworkResult.Error -> {
                     if (result.offline) return Outcome.Waiting
                     // Refused: trying again would only be refused again.
-                    appMessages.post("Could not add “$title”: ${result.message}")
+                    appMessages.post(UiText.Res(Res.string.share_add_failed, title, result.message))
                     delete(dir)
                     return Outcome.Waiting
                 }
@@ -157,7 +166,7 @@ class IosShareInbox(
         } else if (files.isNotEmpty()) {
             // The connection went between the check and the create, so the task waits in the
             // queue under a temporary id and the files cannot follow it.
-            appMessages.post("“$title” was added without its files: there was no connection")
+            appMessages.post(UiText.Res(Res.string.share_added_without_files, title))
         }
         delete(dir)
         return if (added) Outcome.Added(title) else Outcome.Progressed

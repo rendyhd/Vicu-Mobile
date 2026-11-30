@@ -83,6 +83,7 @@ class TaskListServer {
     private fun matches(task: T, clause: String): Boolean {
         val c = clause.trim()
         Regex("^done = (true|false)$").matchEntire(c)?.let { return task.done == (it.groupValues[1] == "true") }
+        Regex("^project = ([0-9]+)$").matchEntire(c)?.let { return task.projectId == it.groupValues[1].toLong() }
         Regex("^(updated|done_at) >= '(.+)'$").matchEntire(c)?.let {
             val value = if (it.groupValues[1] == "updated") task.updated else task.doneAt
             return value.isNotEmpty() && value >= it.groupValues[2]

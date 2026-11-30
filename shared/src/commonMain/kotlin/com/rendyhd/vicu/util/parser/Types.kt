@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.util.parser
 
 import com.rendyhd.vicu.location.PlaceMatch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
 enum class SyntaxMode { TODOIST, VIKUNJA }
@@ -9,8 +10,14 @@ enum class SyntaxMode { TODOIST, VIKUNJA }
  * [PLACE] is the phone's own: "when I get home" for a saved place (PlacePhrases), read only when
  * the caller passes the saved places. It is not in the shared contract (the desktop saves no places).
  * [LENGTH] is `for 30m` when it makes a time block (section 5.4 of the contract).
+ *
+ * [PERSON], [REQUESTER], [CHECK_ON], [START], [ESTIMATE], [FLAG] and [REQUEST] are Pro's phrases
+ * (section 5.5), read only while [ParserConfig.pro] is on. [REQUESTER] goes with [PERSON]: suppressing
+ * the person suppresses both, and the check date too, which is read only with a person.
  */
-enum class TokenType { LABEL, PROJECT, PRIORITY, RECURRENCE, DATE, LENGTH, PLACE }
+enum class TokenType {
+    LABEL, PROJECT, PRIORITY, RECURRENCE, DATE, LENGTH, PLACE, PERSON, REQUESTER, CHECK_ON, START, ESTIMATE, FLAG, REQUEST,
+}
 
 data class ParsedToken(
     val type: TokenType,
@@ -24,6 +31,16 @@ data class ParsedRecurrence(
     val interval: Int,
     val unit: RecurrenceUnit,
 )
+
+/**
+ * The person a leading `Jan:` or a `$Jan` names (their promise to you), or `for Jan:` / `for $Jan`
+ * (yours to them). A `$` name that matches nobody is a new person: [id] null and [name] as written
+ * (quotes removed, spacing collapsed), made when the task is saved (section 21.5).
+ */
+data class ParsedPerson(val id: Long?, val mine: Boolean, val name: String? = null)
+
+/** Who a promise was made to: a known person ([id]), or a new one ([id] null, [name]) made when the task is saved. */
+data class ParsedRequester(val id: Long?, val name: String? = null)
 
 enum class RecurrenceUnit { DAY, WEEK, MONTH, YEAR }
 
@@ -46,6 +63,27 @@ data class ParseResult(
     val recurrence: ParsedRecurrence? = null,
     /** A saved place the text names with "when I get home", for a location reminder. */
     val place: PlaceMatch? = null,
+    // Pro (section 5.5): always present, set only while [ParserConfig.pro] is on.
+    /**
+     * `Jan:` at the start or `$Jan` anywhere: that person's promise to you; `for Jan:` / `for $Jan`:
+     * yours to them. A `$` name that matches nobody is a new person ([ParsedPerson.id] null).
+     */
+    val person: ParsedPerson? = null,
+    /**
+     * Who the promise was made to, when the text has two `$` phrases and one follows `for`
+     * (`$Jan site list for $Priya`). Null otherwise.
+     */
+    val requester: ParsedRequester? = null,
+    /** `check on 3 feb`, only with a person: the local day to look at the promise. */
+    val checkOn: LocalDate? = null,
+    /** `starts monday`: a start date (local midnight without a time). Null when a block holds the start. */
+    val start: LocalDateTime? = null,
+    /** `~1h30`: minutes. */
+    val estimate: Int? = null,
+    /** `!flag` */
+    val flag: Boolean = false,
+    /** `req:` at the start: a request to triage. */
+    val request: Boolean = false,
     val tokens: List<ParsedToken> = emptyList(),
 )
 
@@ -64,6 +102,14 @@ data class ParserConfig(
      * en-GB). Null means the device locale.
      */
     val locale: String? = null,
+    /** Pro's phrases (section 5.5). Off unless true; with it off the text is read as before. */
+    val pro: Boolean = false,
+    /**
+     * Whether a `$` name that matches nobody is read as a new person (section 5.5). The phone's own:
+     * only quick add makes one (section 21.5), so the other paths turn it off and such a name stays
+     * in the title instead of being lost.
+     */
+    val newPeople: Boolean = true,
 )
 
 private val SYNTAX_PREFIXES = mapOf(

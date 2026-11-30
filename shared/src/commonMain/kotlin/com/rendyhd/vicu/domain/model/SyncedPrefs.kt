@@ -4,7 +4,13 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import com.rendyhd.vicu.util.WorkScopeRules
+import com.rendyhd.vicu.util.pro.ProPrefs
+import com.rendyhd.vicu.util.pro.ProSettings
+import com.rendyhd.vicu.util.pro.ProjectPlans
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -46,6 +52,9 @@ object SyncedPrefKeys {
     const val INBOX_PROJECT_ID = "inbox_project_id"
     const val TASK_ORDER = "task_order"
 
+    /** The day weeks start on, `"sunday"` or `"saturday"`; absent or anything else is Monday (section 2.1). */
+    const val WEEK_START = "week_start"
+
     /** The local date the last weekly review was finished, `"YYYY-MM-DD"` (section 14.7). */
     const val WEEKLY_REVIEW_LAST = "weekly_review.last"
 
@@ -54,6 +63,18 @@ object SyncedPrefKeys {
 
     /** The work hours, `["HH:mm", "HH:mm"]` (section 16.6). */
     const val PLANNER_HOURS = "planner.hours"
+
+    /** The times of day, `[{"name", "time"}]` (section 23.1). */
+    const val WHEN_TIMES = "when.times"
+
+    /** The When pickers' day choices (section 23.2). */
+    const val WHEN_DAYS = "when.days"
+
+    /** The When pickers' Move by steps (section 23.3). */
+    const val WHEN_MOVE_BY = "when.move_by"
+
+    /** `true`: every project ends with its Completed row (section 12.6); no entry is off. */
+    const val PROJECTS_SHOW_DONE = "projects.show_done"
     private const val TASK_ORDER_PROJECT_PREFIX = "task_order.project."
 
     fun taskOrderOf(projectId: Long): String = "$TASK_ORDER_PROJECT_PREFIX$projectId"
@@ -61,6 +82,14 @@ object SyncedPrefKeys {
     /** The project of a `task_order.project.<id>` key, or null for any other key. */
     fun taskOrderProject(key: String): Long? =
         if (key.startsWith(TASK_ORDER_PROJECT_PREFIX)) key.removePrefix(TASK_ORDER_PROJECT_PREFIX).toLongOrNull() else null
+
+    // Work and Personal (sections 11.3 and 22): which projects and tasks are work.
+
+    /** The work label's id, or no entry (section 22.1). */
+    const val WORK_LABEL = WorkScopeRules.WORK_LABEL_KEY
+
+    /** `true` (work) or `false` (not work) for one project, or no entry (section 22.1). */
+    fun workProjectOf(projectId: Long): String = WorkScopeRules.workProjectKey(projectId)
 
     private const val PROJECT_ICON_PREFIX = "project_icon."
 
@@ -74,8 +103,11 @@ object SyncedPrefKeys {
     /** The icon value of a project, and the icon key of a custom list, drawn without an icon. */
     const val ICON_NONE = "none"
 
-    /** The order a person dragged a task's subtasks into (section 19). */
+    /** Version 1 of a task's subtask order (section 19.1): read until the next move, then cleared, never written. */
     fun subtaskOrderOf(taskId: Long): String = "subtask_order.$taskId"
+
+    /** Where a task's done subtasks show (section 19.2): `"end"`, `"hide"`, or no entry for in their place. */
+    fun subtaskDoneOf(taskId: Long): String = "subtask_done.$taskId"
 
     private const val TEMPLATE_PREFIX = "template."
 
@@ -85,6 +117,15 @@ object SyncedPrefKeys {
     /** The template of a `template.<id>` key, or null for any other key. */
     fun templateId(key: String): String? =
         key.takeIf { it.startsWith(TEMPLATE_PREFIX) }?.removePrefix(TEMPLATE_PREFIX)?.takeIf { it.isNotEmpty() }
+
+    private const val EVENT_PREFIX = "event."
+
+    /** One of your own Events on the Plan screen (section 20.3), or null when it was deleted. */
+    fun eventOf(id: String): String = "$EVENT_PREFIX$id"
+
+    /** The Event of an `event.<id>` key, or null for any other key. */
+    fun eventId(key: String): String? =
+        key.takeIf { it.startsWith(EVENT_PREFIX) }?.removePrefix(EVENT_PREFIX)?.takeIf { it.isNotEmpty() }
 
     private const val ROUTINE_REMINDERS_PREFIX = "routine_reminders."
     private const val ROUTINE_HIDDEN_PREFIX = "routine_hidden."
@@ -102,6 +143,51 @@ object SyncedPrefKeys {
     /** The routine of a `routine_hidden.<id>` key, or null for any other key. */
     fun routineHiddenRoutine(key: String): String? =
         key.takeIf { it.startsWith(ROUTINE_HIDDEN_PREFIX) }?.removePrefix(ROUTINE_HIDDEN_PREFIX)?.takeIf { it.isNotEmpty() }
+
+    // Pro (sections 11.3 and 21): written only while Pro is on, kept by every version.
+
+    /** The project categories promises and the portfolio apply in (section 21.1). */
+    const val PRO_AREA = ProSettings.AREA_KEY
+
+    /** `"sequential"` or `"single"`; parallel has no entry. */
+    fun projectModeOf(projectId: Long): String = ProPrefs.projectModeKey(projectId)
+
+    /** `"on_hold"`, or no entry. */
+    fun projectStatusOf(projectId: Long): String = ProPrefs.projectStatusKey(projectId)
+
+    /** `"on_hold"`, or no entry. */
+    fun labelStatusOf(labelId: Long): String = ProPrefs.labelStatusKey(labelId)
+
+    /** `"person"`, or no entry. */
+    fun labelKindOf(labelId: Long): String = ProPrefs.labelKindKey(labelId)
+
+    /** `{ "until"?, "count"?, "catch_up"? }` beside the task's repeat (section 21.13). */
+    fun repeatRuleOf(taskId: Long): String = ProPrefs.repeatRuleKey(taskId)
+
+    /** True for one of Pro's keys: the area, or a Pro prefix and an id. */
+    fun isProKey(key: String): Boolean = key == PRO_AREA || ProPrefs.isProKey(key)
+
+    /**
+     * Whether Pro may write [value] to [key] (the desktop's `isWritablePref` for the Pro keys):
+     * null resets any of them; otherwise only the values the registry allows.
+     */
+    fun isWritableProValue(key: String, value: JsonElement?): Boolean {
+        if (!isProKey(key)) return false
+        if (value == null || value is JsonNull) return true
+        val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
+        return when {
+            key == PRO_AREA ->
+                WorkScopeRules.isWorkProArea(value) || (value is JsonArray && ProSettings.readArea(value).size == value.size)
+            ProPrefs.idOfKey(key, ProPrefs.PROJECT_MODE_PREFIX) != null -> text == "sequential" || text == "single"
+            ProPrefs.idOfKey(key, ProPrefs.PROJECT_STATUS_PREFIX) != null ||
+                ProPrefs.idOfKey(key, ProPrefs.LABEL_STATUS_PREFIX) != null -> text == "on_hold"
+            ProPrefs.idOfKey(key, ProPrefs.LABEL_KIND_PREFIX) != null -> text == "person" || text == "group" || text == "private"
+            // A 90-day plan (section 21.20): its two days, in order; other fields are kept as they are.
+            ProPrefs.idOfKey(key, ProPrefs.PROJECT_PLAN_PREFIX) != null -> ProjectPlans.readPlan(value) != null
+            ProPrefs.idOfKey(key, ProPrefs.REPEAT_RULE_PREFIX) != null -> ProPrefs.readRepeatRule(value) != null
+            else -> false
+        }
+    }
 }
 
 /**

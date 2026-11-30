@@ -45,7 +45,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.work_mode_personal
+import com.rendyhd.vicu.resources.work_mode_work
+import com.rendyhd.vicu.util.WorkMode
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -65,13 +71,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.zIndex
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.resources.plan_complete_task
+import com.rendyhd.vicu.resources.plan_events_open
+import com.rendyhd.vicu.resources.plan_mark_not_done
+import com.rendyhd.vicu.resources.plan_timeline_block_desc
+import com.rendyhd.vicu.resources.plan_timeline_block_desc_mode
+import com.rendyhd.vicu.resources.plan_timeline_length_of
+import com.rendyhd.vicu.resources.plan_timeline_marker_desc
+import com.rendyhd.vicu.resources.plan_timeline_routine
+import com.rendyhd.vicu.resources.plan_two_parts
 import com.rendyhd.vicu.ui.components.assistant.dashedOutline
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
 import com.rendyhd.vicu.ui.theme.LocalVicuColors
+import com.rendyhd.vicu.util.CalendarEvent
 import com.rendyhd.vicu.util.DateDisplay
 import com.rendyhd.vicu.util.GestureRange
 import com.rendyhd.vicu.util.PlacedBlock
+import com.rendyhd.vicu.util.PlacedEvent
 import com.rendyhd.vicu.util.PlannerHours
 import com.rendyhd.vicu.util.PlannerTimeline
 import com.rendyhd.vicu.util.TimeBlocks
@@ -88,6 +105,9 @@ private val GutterWidth12h = 62.dp
 
 /** How far the hour labels and the width kept for them follow the text size. */
 private const val HourLabelMaxScale = 1.5f
+
+/** A block of the mode that is not on screen: still busy time, drawn quieter (contract 22.4). */
+private const val OTHER_MODE_ALPHA = 0.5f
 
 /** How far the day strip's labels follow the text size. */
 internal const val StripLabelMaxScale = 1.2f
@@ -181,6 +201,15 @@ private data class BlockGesture(
     val startDay: LocalDate,
 )
 
+/** What a gesture on one of your own Events is doing (contract 20.7): the block gestures, by event id. */
+private data class EventGesture(
+    val id: String,
+    val moving: Boolean,
+    val base: GestureRange,
+    val draggedPx: Float,
+    val scrollAtStart: Int,
+)
+
 /**
  * The timeline of one day. Read-only unless [canEdit] says otherwise (Today's Day view: it only opens
  * and ticks). A press and hold moves a block, its handle changes the length, both in 15-minute steps;
@@ -221,7 +250,23 @@ internal fun PlanTimeline(
     onBlockDrag: (Task, Offset?) -> Unit = { _, _ -> },
     onBlockDropOutside: (Task) -> Boolean = { false },
     scrollsUnder: (Offset) -> Boolean = { true },
+    /**
+     * Events beside the blocks (contract 20.7). Only the Plan screen passes them: never Today's Day
+     * view. A press opens one; [canEditEvent] (your own Events) adds the block gestures, and the
+     * stretch they end on goes to [onEventChange].
+     */
+    events: List<PlacedEvent> = emptyList(),
+    eventColor: (String) -> Color = { Color.Unspecified },
+    onEventClick: (CalendarEvent) -> Unit = {},
+    canEditEvent: (CalendarEvent) -> Boolean = { false },
+    onEventChange: (CalendarEvent, GestureRange) -> Unit = { _, _ -> },
+    /** A press and hold on an empty time: something new there (a task or an Event). */
+    onLongPressTime: ((Int) -> Unit)? = null,
+    /** The mode a block's task belongs to when it is the other one (contract 22.4): drawn muted and named. */
+    otherModeOf: (Task) -> WorkMode? = { null },
 ) {
+    val workName = stringResource(Res.string.work_mode_work)
+    val personalName = stringResource(Res.string.work_mode_personal)
     val density = LocalDensity.current
     val zone = LocalClockDay.current.zone
     val format = LocalDateFormat.current
@@ -236,6 +281,7 @@ internal fun PlanTimeline(
     val workEnd = TimeBlocks.clockMinutes(hours.end)
 
     var gesture by remember { mutableStateOf<BlockGesture?>(null) }
+    var eventGesture by remember { mutableStateOf<EventGesture?>(null) }
     // The block being moved, kept while another day is on screen: its gesture lives on it.
     var carried by remember { mutableStateOf<PlacedBlock?>(null) }
     val latestDay by rememberUpdatedState(day)
@@ -255,9 +301,19 @@ internal fun PlanTimeline(
         }
     }
 
-    // A block dragged near an edge scrolls the grid under it.
-    LaunchedEffect(gesture != null) {
-        if (gesture == null) return@LaunchedEffect
+    fun eventRangeOf(g: EventGesture, scroll: Int): GestureRange {
+        val delta = g.draggedPx + (scroll - g.scrollAtStart)
+        return if (g.moving) {
+            PlannerTimeline.movedRange(g.base, delta / minutePx.toDouble())
+        } else {
+            PlannerTimeline.endEdgeRange(g.base, g.base.endMinute + delta / minutePx.toDouble())
+        }
+    }
+
+    // A block or an Event dragged near an edge scrolls the grid under it.
+    val dragging = gesture != null || eventGesture != null
+    LaunchedEffect(dragging) {
+        if (!dragging) return@LaunchedEffect
         while (true) {
             withFrameNanos { }
             val port = viewport ?: continue
@@ -273,7 +329,7 @@ internal fun PlanTimeline(
                 viewport = it
                 onViewportPlaced(it)
             }
-            .verticalScroll(scrollState, enabled = gesture == null),
+            .verticalScroll(scrollState, enabled = !dragging),
     ) {
         BoxWithConstraints(
             modifier = Modifier
@@ -294,6 +350,24 @@ internal fun PlanTimeline(
                     drawLine(lineColor, Offset(left, y), Offset(size.width, y), strokeWidth = 1f)
                 }
                 drawLine(lineColor, Offset(left, 0f), Offset(left, size.height), strokeWidth = 1f)
+            }
+
+            // A press and hold on an empty time; anything drawn over it takes its own presses first.
+            if (onLongPressTime != null) {
+                val latestLongPress by rememberUpdatedState(onLongPressTime)
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onLongPress = { offset ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val minute = PlannerTimeline.snapMinutes(offset.y / minutePx.toDouble() - TimeBlocks.STEP_MINUTES / 2.0)
+                                    latestLongPress(minute.coerceIn(0, PlannerTimeline.DAY_MINUTES - TimeBlocks.STEP_MINUTES))
+                                },
+                            )
+                        },
+                )
             }
 
             for (hour in 1..23) {
@@ -327,14 +401,15 @@ internal fun PlanTimeline(
                             done = routine.done,
                             color = LocalVicuColors.current.identity.routines,
                             maxWidth = 150.dp,
-                            semanticsLabel = "Routine ${routine.name}",
+                            semanticsLabel = stringResource(Res.string.plan_timeline_routine, routine.name),
                         )
                     }
                 }
             }
             for (marker in markers) {
                 key(marker.task.id) {
-                    val overBlock = PlannerTimeline.markerOverBlock(marker.minute, blocks)
+                    val overBlock = PlannerTimeline.markerOverBlock(marker.minute, blocks) ||
+                        events.any { marker.minute + 10 > it.startMinute && marker.minute - 10 < it.startMinute + it.drawnMinutes }
                     Row(
                         modifier = Modifier
                             .offset(y = minuteDp(marker.minute) - 10.dp)
@@ -348,10 +423,120 @@ internal fun PlanTimeline(
                             done = false,
                             color = colorOf(marker.task),
                             maxWidth = columnsWidth * (if (overBlock) 0.45f else 0.7f),
-                            semanticsLabel = "${marker.task.title}, due ${DateDisplay.formatTime(LocalTime(marker.minute / 60, marker.minute % 60), format)}",
+                            semanticsLabel = stringResource(
+                                Res.string.plan_timeline_marker_desc,
+                                marker.task.title,
+                                DateDisplay.formatTime(LocalTime(marker.minute / 60, marker.minute % 60), format),
+                            ),
                             leadingClock = true,
                             modifier = Modifier.clickable { onMarkerClick(marker.task) },
                         )
+                    }
+                }
+            }
+
+            for (placed in events) {
+                key(placed.event.id) {
+                    val event = placed.event
+                    val editable = canEditEvent(event)
+                    val current = eventGesture?.takeIf { it.id == event.id }
+                    val range = current?.let { eventRangeOf(it, scrollState.value) }
+                        ?: GestureRange(placed.startMinute, placed.endMinute)
+                    val columnWidth = columnsWidth / placed.columnCount
+                    val x = gutterWidth + columnWidth * placed.column
+                    val y = minuteDp(range.startMinute)
+                    // At least as tall as the shortest block, so its title fits; busy time keeps its real length.
+                    val height = if (current != null) minuteDp(range.endMinute) - y else minuteDp(placed.drawnMinutes)
+                    val latestPlaced by rememberUpdatedState(placed)
+                    val latestChange by rememberUpdatedState(onEventChange)
+                    val timeText = if (current != null) {
+                        stringResource(
+                            Res.string.plan_two_parts,
+                            rangeText(day, range, zone, format),
+                            PlannerTimeline.formatLength(range.endMinute - range.startMinute),
+                        )
+                    } else {
+                        eventTimeText(event, zone, format)
+                    }
+                    fun ownRange() = GestureRange(latestPlaced.startMinute, latestPlaced.endMinute)
+                    TimelineEventView(
+                        event = event,
+                        color = eventColor(event.calendarId),
+                        timeText = timeText,
+                        height = height,
+                        lifted = current != null,
+                        onClick = { onEventClick(event) },
+                        modifier = Modifier
+                            .offset(x = x, y = y)
+                            .zIndex(if (current != null) 4f else 1f)
+                            .size(columnWidth - 2.dp, height - 1.dp),
+                        gestures = if (editable) {
+                            Modifier.pointerInput(event.id) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        eventGesture = EventGesture(event.id, moving = true, ownRange(), 0f, scrollState.value)
+                                    },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        eventGesture = eventGesture?.let { it.copy(draggedPx = it.draggedPx + amount.y) }
+                                    },
+                                    onDragEnd = {
+                                        val finished = eventGesture
+                                        eventGesture = null
+                                        if (finished != null) {
+                                            val to = eventRangeOf(finished, scrollState.value)
+                                            if (to != finished.base) latestChange(latestPlaced.event, to)
+                                        }
+                                    },
+                                    onDragCancel = { eventGesture = null },
+                                )
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
+                    // Your own Event's length handle, on its bottom edge like a block's.
+                    if (editable) {
+                        val eventLengthDesc = stringResource(Res.string.plan_timeline_length_of, event.title)
+                        Box(
+                            modifier = Modifier
+                                .offset(x = x + (columnWidth - 2.dp - LengthHandleWidth) / 2, y = y + height - ShortHandleInside)
+                                .zIndex(if (current != null) 5f else 3f)
+                                .size(LengthHandleWidth, TouchTarget - ShortHandleInside)
+                                .semantics { contentDescription = eventLengthDesc }
+                                .pointerInput(event.id) {
+                                    detectVerticalDragGestures(
+                                        onDragStart = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            eventGesture = EventGesture(event.id, moving = false, ownRange(), 0f, scrollState.value)
+                                        },
+                                        onVerticalDrag = { change, amount ->
+                                            change.consume()
+                                            val slop = if (eventGesture?.draggedPx == 0f) viewConfiguration.touchSlop * sign(amount) else 0f
+                                            eventGesture = eventGesture?.let { it.copy(draggedPx = it.draggedPx + amount + slop) }
+                                        },
+                                        onDragEnd = {
+                                            val finished = eventGesture
+                                            eventGesture = null
+                                            if (finished != null) {
+                                                val to = eventRangeOf(finished, scrollState.value)
+                                                if (to != finished.base) latestChange(latestPlaced.event, to)
+                                            }
+                                        },
+                                        onDragCancel = { eventGesture = null },
+                                    )
+                                },
+                            contentAlignment = Alignment.TopCenter,
+                        ) {
+                            Box(
+                                Modifier
+                                    .padding(top = ShortHandleInside - 2.dp)
+                                    .size(28.dp, 4.dp)
+                                    .clip(CircleShape)
+                                    .background(eventColor(event.calendarId)),
+                            )
+                        }
                     }
                 }
             }
@@ -380,13 +565,18 @@ internal fun PlanTimeline(
                     TimelineBlock(
                         task = task,
                         done = done,
-                        timeText = "${rangeText(day, range, zone, format)} · ${PlannerTimeline.formatLength(minutesShown)}",
+                        timeText = stringResource(
+                            Res.string.plan_two_parts,
+                            rangeText(day, range, zone, format),
+                            PlannerTimeline.formatLength(minutesShown),
+                        ),
                         color = colorOf(task),
                         height = height,
                         wide = columnWidth >= NarrowColumn,
                         dashed = task.id in dashedIds,
                         showCheck = !draft && height >= BlockTooShortForCheck,
                         reason = reasonOf(task),
+                        otherModeName = otherModeOf(task)?.let { if (it == WorkMode.WORK) workName else personalName },
                         lifted = current != null,
                         onToggleDone = { onToggleDone(task) },
                         onClick = { onBlockClick(task) },
@@ -457,13 +647,14 @@ internal fun PlanTimeline(
                         val latestNext by rememberUpdatedState(next)
                         val latestNextTop by rememberUpdatedState(nextTop)
                         val latestClick by rememberUpdatedState(onBlockClick)
+                        val taskLengthDesc = stringResource(Res.string.plan_timeline_length_of, task.title)
                         Box(
                             modifier = Modifier
                                 .offset(x = x + (columnWidth - 2.dp - LengthHandleWidth) / 2, y = y + height - inside)
                                 .zIndex(if (current != null) 5f else 3f)
                                 .size(LengthHandleWidth, reach.height)
                                 .onGloballyPositioned { handleCoords = it }
-                                .semantics { contentDescription = "Length of ${task.title}" }
+                                .semantics { contentDescription = taskLengthDesc }
                                 .pointerInput(task.id) {
                                     detectTapGestures { offset ->
                                         val top = latestNextTop
@@ -533,7 +724,7 @@ internal fun PlanTimeline(
                         .padding(horizontal = 8.dp),
                 ) {
                     Text(
-                        text = "${rangeText(day, dropPreview, zone, format)} · $dropPreviewTitle",
+                        text = stringResource(Res.string.plan_two_parts, rangeText(day, dropPreview, zone, format), dropPreviewTitle),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurface,
                         maxLines = 1,
@@ -598,6 +789,8 @@ private fun TimelineBlock(
     dashed: Boolean,
     showCheck: Boolean,
     reason: String?,
+    /** "Work" or "Personal" for a block of the mode that is not on screen (contract 22.4). */
+    otherModeName: String?,
     lifted: Boolean,
     onToggleDone: () -> Unit,
     onClick: () -> Unit,
@@ -608,8 +801,16 @@ private fun TimelineBlock(
     val shape = MaterialTheme.shapes.small
     val tall = height >= BlockTallEnough
     val tiny = height < BlockTooShortForCheck
+    val openLabel = stringResource(Res.string.plan_events_open)
+    val blockDesc = if (otherModeName != null) {
+        stringResource(Res.string.plan_timeline_block_desc_mode, task.title, timeText, otherModeName)
+    } else {
+        stringResource(Res.string.plan_timeline_block_desc, task.title, timeText)
+    }
+    val toggleDesc = stringResource(if (done) Res.string.plan_mark_not_done else Res.string.plan_complete_task, task.title)
     Row(
         modifier = modifier
+            .then(if (otherModeName != null) Modifier.alpha(OTHER_MODE_ALPHA) else Modifier)
             .clip(shape)
             // The tint lies on the page colour, so the grid's lines do not run through the text.
             .background(colors.background)
@@ -621,10 +822,10 @@ private fun TimelineBlock(
                     Modifier.border(if (lifted) 2.dp else 1.dp, color.copy(alpha = if (done) 0.35f else 0.7f), shape)
                 },
             )
-            .clickable(onClickLabel = "Open") { onClick() }
+            .clickable(onClickLabel = openLabel) { onClick() }
             // Inside the click, so a press and hold sees the gesture first and its end is no tap.
             .then(gestures)
-            .semantics { contentDescription = "${task.title}, $timeText" }
+            .semantics { contentDescription = blockDesc }
             .padding(end = 4.dp),
         verticalAlignment = if (tall) Alignment.Top else Alignment.CenterVertically,
     ) {
@@ -635,7 +836,7 @@ private fun TimelineBlock(
                 modifier = Modifier
                     .size(if (wide) TouchTarget else NarrowCheckWidth, minOf(height, TouchTarget))
                     .toggleable(value = done, role = Role.Checkbox, onValueChange = { onToggleDone() })
-                    .semantics { contentDescription = if (done) "Mark ${task.title} not done" else "Complete ${task.title}" },
+                    .semantics { contentDescription = toggleDesc },
                 contentAlignment = if (tall) Alignment.TopCenter else Alignment.Center,
             ) {
                 Icon(

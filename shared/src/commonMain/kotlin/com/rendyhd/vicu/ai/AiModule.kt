@@ -12,6 +12,9 @@ import com.rendyhd.vicu.ai.dictation.DictationService
 import com.rendyhd.vicu.ai.dictation.DraftWriter
 import com.rendyhd.vicu.ai.dictation.KeptTranscriptStore
 import com.rendyhd.vicu.ai.dictation.PlanWriter
+import com.rendyhd.vicu.ai.notes.NotesController
+import com.rendyhd.vicu.ai.notes.NotesService
+import com.rendyhd.vicu.ai.notes.NotesSessionStore
 import com.rendyhd.vicu.ai.organize.OrganizeService
 import com.rendyhd.vicu.ai.organize.OrganizeSuggester
 import com.rendyhd.vicu.ai.organize.PlanDayService
@@ -21,12 +24,15 @@ import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.data.local.ReviewPrefsStore
 import com.rendyhd.vicu.data.local.createDataStore
 import com.rendyhd.vicu.data.repository.TaskOrderPreferences
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.stateOrOff
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.repository.CollaborationRepository
 import com.rendyhd.vicu.domain.repository.CustomListRepository
 import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.domain.repository.TaskRepository
+import com.rendyhd.vicu.location.LocationRepository
 import com.rendyhd.vicu.speech.SpeechEngineHost
 import com.rendyhd.vicu.speech.SpeechModelManager
 import com.rendyhd.vicu.util.AppDispatchers
@@ -49,6 +55,10 @@ class RepositoryAskBackend(
     private val auth: AuthManager,
     private val dayClock: DayClock,
     private val dictation: DictationService,
+    /** The mode the tools answer by (contract 22.4); none in tests. */
+    private val workMode: WorkModeSource? = null,
+    /** The location reminders, for a list's reminder condition (semantics 3.2); none in tests. */
+    private val locations: LocationRepository? = null,
 ) : AskBackend {
     override suspend fun snapshot(): AskSnapshot {
         dayClock.refresh()
@@ -68,6 +78,9 @@ class RepositoryAskBackend(
             reviewCadenceDays = review.defaultCadenceDays,
             reviewEnabled = review.enabled,
             reviewExcludeInbox = review.excludeInbox,
+            weekStart = day.weekStart,
+            work = workMode.stateOrOff().first(),
+            locatedTaskIds = locations?.allReminders()?.mapTo(HashSet()) { it.taskId }.orEmpty(),
         )
     }
 
@@ -78,7 +91,8 @@ class RepositoryAskBackend(
 }
 
 /**
- * The assistant's shared definitions. The platform modules bind [AiKeyStore] and the speech seams
+ * The assistant's shared definitions. The platform modules bind [AiKeyStore], the notes' files
+ * ([com.rendyhd.vicu.ai.notes.NotesFiles]) and the speech seams
  * (`SpeechEngineNative`, `AudioRecorder`, `SpeechOutput`, `SpeechStorage`).
  */
 val aiModule = module {
@@ -102,7 +116,7 @@ val aiModule = module {
             time = get(),
         )
     }
-    single { DraftWriter(tasks = get(), labels = get(), notificationPrefs = get(), locations = get()) }
+    single { DraftWriter(tasks = get(), labels = get(), notificationPrefs = get(), locations = get(), workMode = get()) }
     single { PlanWriter(projects = get(), drafts = get()) }
     single { Proposals(tasks = get(), labels = get(), drafts = get()) }
     single<OrganizeSuggester> { OrganizeService(providers = get(), settings = get(), backend = get(), dictation = get()) }
@@ -129,6 +143,34 @@ val aiModule = module {
             scope = get(),
         )
     }
+    single { NotesSessionStore(createDataStore(get(), "ai_notes_session")) }
+    single {
+        NotesService(
+            providers = get(),
+            settings = get(),
+            dictation = get(),
+            collaboration = get(),
+            behaviorPrefs = get(),
+            proWorld = getOrNull(),
+        )
+    }
+    single {
+        NotesController(
+            service = get(),
+            providers = get(),
+            settings = get(),
+            files = get(),
+            store = get(),
+            planWriter = get(),
+            tasks = get(),
+            collaboration = get(),
+            proLedger = getOrNull(),
+            proWorld = getOrNull(),
+            messages = get(),
+            dayClock = get(),
+            scope = get(),
+        )
+    }
     single { AskEntry() }
     single<AskBackend> {
         RepositoryAskBackend(
@@ -142,6 +184,8 @@ val aiModule = module {
             auth = get(),
             dayClock = get(),
             dictation = get(),
+            workMode = get(),
+            locations = get(),
         )
     }
 }

@@ -1,10 +1,13 @@
 package com.rendyhd.vicu.data.local
 
 import com.rendyhd.vicu.ai.ask.ConversationStore
+import com.rendyhd.vicu.ai.notes.NotesSessionStore
 import com.rendyhd.vicu.ai.dictation.KeptTranscriptStore
 import com.rendyhd.vicu.data.local.dao.LocalDataDao
 import com.rendyhd.vicu.data.repository.ListPositioner
+import com.rendyhd.vicu.data.repository.ProLedgerRepository
 import com.rendyhd.vicu.data.repository.SyncedPreferences
+import com.rendyhd.vicu.data.sync.AccountEpoch
 import com.rendyhd.vicu.data.sync.SyncStaleness
 import com.rendyhd.vicu.domain.repository.CustomListRepository
 import com.rendyhd.vicu.location.LocationReminderStore
@@ -58,10 +61,19 @@ class LocalDataWiper(
      */
     private val assistantConversations: ConversationStore? = null,
     private val keptTranscript: KeptTranscriptStore? = null,
+    /** Notes not added yet (docs/ai-assistant-v1.md, 4.9): their pages and plan go with the account. */
+    private val notesSession: NotesSessionStore? = null,
     /** What this device knows of the account's saved filters (cross-app semantics 3.7). */
     private val savedFilters: SavedFilterStore? = null,
     /** Copies of files waiting to upload; they go with the queue that names them. */
     private val offlineAttachments: OfflineAttachmentFiles? = null,
+    /** The account's Pro ledger copy; its unsynced changes count while Pro is on. */
+    private val proLedger: ProLedgerRepository? = null,
+    /**
+     * Moved on by [wipeEverything], so a refresh that started before the wipe cannot write the
+     * old account's rows or arm its reminders afterwards.
+     */
+    private val accountEpoch: AccountEpoch? = null,
 ) {
     /**
      * Entries of routine history that have not been uploaded to the server yet (the phone-only
@@ -73,9 +85,11 @@ class LocalDataWiper(
     suspend fun unsyncedActionCount(): Int = dao.countUnsyncedActions()
 
     private val prefsUnsynced: Flow<Boolean> = syncedPreferences?.hasUnsyncedChanges ?: flowOf(false)
+    private val proUnsynced: Flow<Boolean> = proLedger?.hasUnsyncedChanges ?: flowOf(false)
 
     /** Custom-list or synced-settings changes the server may not have yet; they are not in the queue. */
-    val syncedDataUnsynced: Flow<Boolean> = combine(customLists.hasUnsyncedChanges, prefsUnsynced) { lists, prefs -> lists || prefs }
+    val syncedDataUnsynced: Flow<Boolean> =
+        combine(customLists.hasUnsyncedChanges, prefsUnsynced, proUnsynced) { lists, prefs, pro -> lists || prefs || pro }
 
     /**
      * Everything [wipeEverything] would lose that has not reached the server: the queued changes,
@@ -84,7 +98,8 @@ class LocalDataWiper(
     suspend fun unsyncedChangeCount(): Int =
         unsyncedActionCount() +
             (if (customLists.hasUnsyncedChanges.first()) 1 else 0) +
-            (if (prefsUnsynced.first()) 1 else 0)
+            (if (prefsUnsynced.first()) 1 else 0) +
+            (if (proUnsynced.first()) 1 else 0)
 
     suspend fun clearCaches() {
         SyncEngine.exclusive {
@@ -102,33 +117,22 @@ class LocalDataWiper(
             // reads them back from their carriers.
             customLists.clearLocal()
             syncedPreferences?.clearLocal()
+            // The Pro ledger only while Pro is on: with it off its changes were not counted as unsynced.
+            if (proLedger?.isProOn() == true) proLedger.clearLocal()
             syncCursor.clear()
             syncStaleness.reset()
         }
     }
 
-    suspend fun wipeEverything() {
+    /**
+     * Wipes everything that belongs to the account. [before] runs first under the same sync lock
+     * (sign-out passes its server logout), so a running sync finishes before either starts and no
+     * sync can start in between.
+     */
+    suspend fun wipeEverything(before: suspend () -> Unit = {}) {
         SyncEngine.exclusive {
-            dao.clearEverything()
-            offlineAttachments?.sweep(keep = emptySet(), minAgeMillis = 0)
-            customLists.clearLocal()
-            syncedPreferences?.clearLocal()
-            bottomBarPrefs.clear()
-            // Preferences keyed by the old account's project and label ids, and the routine
-            // device id. A cache clear keeps them: the same account is synced again.
-            projectSectionPrefs.clear()
-            labelOrderPrefs.clear()
-            routinePrefs.clear()
-            widgetPrefs.clear()
-            carrierIds.clear()
-            listPositions.clear()
-            syncCursor.clear()
-            syncStaleness.reset()
-            // Clearing them stops the watched regions too (LocationReminderCoordinator).
-            locationReminders?.clear()
-            assistantConversations?.clear()
-            keptTranscript?.clear()
-            savedFilters?.clear()
+            before()
+            if (accountEpoch != null) accountEpoch.advance { clearAccountData() } else clearAccountData()
         }
         // The old account's reminders must not keep firing for a signed-out (or switched) account.
         platformHooks.cancelAllAlarms()
@@ -136,6 +140,33 @@ class LocalDataWiper(
         platformHooks.cancelAccountBackgroundWork()
         platformHooks.clearWidgetConfigurations()
         platformHooks.discardPendingShares()
+        // Pictures (avatars, attachment previews) cached for the old account.
+        platformHooks.clearImageCache()
         platformHooks.updateWidgets()
+    }
+
+    private suspend fun clearAccountData() {
+        dao.clearEverything()
+        offlineAttachments?.sweep(keep = emptySet(), minAgeMillis = 0)
+        customLists.clearLocal()
+        syncedPreferences?.clearLocal()
+        proLedger?.clearLocal()
+        bottomBarPrefs.clear()
+        // Preferences keyed by the old account's project and label ids, and the routine
+        // device id. A cache clear keeps them: the same account is synced again.
+        projectSectionPrefs.clear()
+        labelOrderPrefs.clear()
+        routinePrefs.clear()
+        widgetPrefs.clear()
+        carrierIds.clear()
+        listPositions.clear()
+        syncCursor.clear()
+        syncStaleness.reset()
+        // Clearing them stops the watched regions too (LocationReminderCoordinator).
+        locationReminders?.clear()
+        assistantConversations?.clear()
+        keptTranscript?.clear()
+        notesSession?.forget()
+        savedFilters?.clear()
     }
 }

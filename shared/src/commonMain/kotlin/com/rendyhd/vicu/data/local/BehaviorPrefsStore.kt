@@ -6,8 +6,27 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.rendyhd.vicu.util.EntryChip
+import com.rendyhd.vicu.util.EntryChipLayout
+import com.rendyhd.vicu.util.EntryChips
+import com.rendyhd.vicu.util.WorkMode
+import com.rendyhd.vicu.util.WorkModeSwitches
+import com.rendyhd.vicu.util.WorkScopeRules
+import com.rendyhd.vicu.util.pro.Focus
+import com.rendyhd.vicu.util.pro.FollowUps
+import com.rendyhd.vicu.util.pro.ProFocus
+import com.rendyhd.vicu.util.pro.ProLayer
+import com.rendyhd.vicu.util.pro.ProLayers
+import com.rendyhd.vicu.util.pro.ProSettings
+import com.rendyhd.vicu.util.pro.ProSwitches
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * App-wide behavior preferences that don't fit elsewhere:
@@ -33,10 +52,11 @@ enum class RowDensity(val titleLines: Int, val notesLines: Int) {
 enum class SubprojectDisplayMode { SECTIONS, PROJECT_ROWS }
 
 /**
- * A view the drawer lists above the projects, in the drawer's order. The user can hide each one
- * from the drawer (Settings, General, Drawer); a hidden view keeps working.
+ * A view the drawer can list, in the drawer's default order. The user chooses which ones it lists
+ * and where (Settings, General, Drawer; the rules are in `DrawerLayout`); a view that is not listed
+ * keeps working.
  */
-enum class DrawerView { TODAY, PLAN, UPCOMING, ANYTIME, LOGBOOK, ROUTINES, REVIEW, ASK }
+enum class DrawerView { INBOX, TODAY, PLAN, UPCOMING, ANYTIME, LOGBOOK, ROUTINES, REVIEW, ASK, FLAGGED, FOLLOW_UPS, WAITING_ON, PEOPLE }
 
 data class BehaviorPrefs(
     val completionSoundEnabled: Boolean = false,
@@ -46,6 +66,8 @@ data class BehaviorPrefs(
     val swipeRight: SwipeAction = SwipeAction.COMPLETE,
     val swipeLeft: SwipeAction = SwipeAction.CHOOSE_WHEN,
     val keepEntryOpen: Boolean = false,
+    /** Which chips the quick-add sheet always shows, their order, and whether it opens at full height. */
+    val entryChips: EntryChipLayout = EntryChipLayout(),
     val fabAlignStart: Boolean = false,
     val subtaskDisplayMode: SubtaskDisplayMode = SubtaskDisplayMode.INSIDE_TASK,
     val rowDensity: RowDensity = RowDensity.COMPACT,
@@ -56,6 +78,10 @@ data class BehaviorPrefs(
     val showProjectTaskCount: Boolean = false,
     /** The views the user took out of the drawer. */
     val hiddenDrawerViews: Set<DrawerView> = emptySet(),
+    /** The views of the bottom bar the user also wants in the drawer; without this a bar view is not listed there. */
+    val drawerBarViews: Set<DrawerView> = emptySet(),
+    /** The drawer's order as the user arranged it (`DrawerEntry.key`s); empty is the default order. */
+    val drawerOrder: List<String> = emptyList(),
     /** The Plan screen and Today's Day view (contract 16.9); off means nothing of them shows or is fetched. */
     val plannerEnabled: Boolean = false,
     /** Routines as small pills on the timeline. */
@@ -66,7 +92,74 @@ data class BehaviorPrefs(
     val plannerSource: String = "",
     /** "HH:mm" of the evening nudge to plan tomorrow (contract 14.10), per device; null is off. */
     val plannerNudge: String? = null,
-)
+    /** Pro's switch (contract 21.1), per device and never synced; off by default. */
+    val proEnabled: Boolean = false,
+    /** Pro's layers; a layer not turned off is on. */
+    val proLayers: ProLayers = ProLayers.DEFAULT,
+    /** Available, Remaining or All per list key (`anytime`, `project:12`, `tag:4`, `list:<id>`). */
+    val proListViews: Map<String, ProListView> = emptyMap(),
+    /** Focus (contract 21.14), or null for none. */
+    val proFocus: ProFocus? = null,
+    /** Pro data reaches the assistant only while this is on. */
+    val proAssistant: Boolean = false,
+    /** "Ask me tomorrow" per promise (by task id): the due day asked about and the day to ask again. */
+    val proVerdictSnooze: Map<String, VerdictSnooze> = emptyMap(),
+    /** The first-run notice about start dates set elsewhere was shown. */
+    val proOnboardingSeen: Boolean = false,
+    /** "Dismiss for today" of the follow-up lines (contract 21.18): a line's key and the local day it shows again. */
+    val proFollowUpDismissed: Map<String, String> = emptyMap(),
+    /** Work and Personal (contract section 22), per device and never synced; off by default. */
+    val workModeEnabled: Boolean = false,
+    /** The mode last chosen: `personal`, `work` or `all` (only read while the feature is on). */
+    val workMode: String = "all",
+    /** Whether the switch offers All as a third option after Personal and Work (off by default). */
+    val workModeShowAll: Boolean = false,
+    /** Whether task rows still show the work label chip while in Work mode (off by default: hidden). */
+    val workModeShowWorkLabel: Boolean = false,
+    /** With the feature on, Pro shows only in All and Work mode (contract 22.8). */
+    val proOnlyInWork: Boolean = false,
+) {
+    /** The device settings the work rules read. This app has no standalone mode. */
+    val workSwitches: WorkModeSwitches
+        get() = WorkModeSwitches(
+            workModeEnabled = workModeEnabled,
+            workMode = workMode,
+            workModeShowAll = workModeShowAll,
+            workModeShowWorkLabel = workModeShowWorkLabel,
+            proOnlyInWork = proOnlyInWork,
+        )
+
+    /** The mode in effect: [WorkMode.ALL] while the feature is off. */
+    val effectiveWorkMode: WorkMode get() = WorkScopeRules.effectiveWorkMode(workSwitches)
+
+    /** The switch and layers as the Pro rules read them. This app has no standalone mode. */
+    val proSwitches: ProSwitches get() = ProSwitches(proEnabled = proEnabled, proLayers = proLayers)
+
+    /**
+     * Pro shows: it is switched on (and with a [layer], that layer too) and the work mode lets it
+     * (contract 22.8: "Pro only in Work" makes Personal mode act as Pro off). Everything Pro shows asks this.
+     */
+    fun isProEnabled(layer: ProLayer? = null): Boolean =
+        WorkScopeRules.proAllowedInWorkMode(workSwitches) && ProSettings.isEnabled(proSwitches, layer)
+
+    /** Pro's own switch alone: the ledger keeps syncing in Personal mode, so sync and clean-up ask this. */
+    fun isProSwitchedOn(layer: ProLayer? = null): Boolean = ProSettings.isEnabled(proSwitches, layer)
+}
+
+/** What a list shows while Pro's availability layer is on (contract 21.2). */
+enum class ProListView(val key: String) {
+    AVAILABLE("available"),
+    REMAINING("remaining"),
+    ALL("all"),
+    ;
+
+    companion object {
+        fun of(key: String?): ProListView? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/** A promise's verdict put off once: [due] is the due day asked about, [until] the day to ask again. */
+data class VerdictSnooze(val due: String, val until: String)
 
 class BehaviorPrefsStore(
     private val dataStore: DataStore<Preferences>,
@@ -93,6 +186,9 @@ class BehaviorPrefsStore(
         internal fun legacySwipeLeft(scheduleAction: String?): SwipeAction =
             if (scheduleAction == "PRIORITY_URGENT") SwipeAction.URGENT else SwipeAction.CHOOSE_WHEN
         private val KEY_KEEP_ENTRY_OPEN = booleanPreferencesKey("keep_entry_open")
+        private val KEY_ENTRY_CHIP_ORDER = stringPreferencesKey("entry_chip_order")
+        private val KEY_ENTRY_CHIPS_PINNED = stringPreferencesKey("entry_chips_pinned")
+        private val KEY_ENTRY_OPEN_FULL = booleanPreferencesKey("entry_open_full")
         private val KEY_FAB_ALIGN_START = booleanPreferencesKey("fab_align_start")
         private val KEY_SUBTASK_DISPLAY_MODE = stringPreferencesKey("subtask_display_mode")
         private val KEY_ROW_DENSITY = stringPreferencesKey("row_density")
@@ -100,11 +196,49 @@ class BehaviorPrefsStore(
         private val KEY_SHOW_PROJECT_PROGRESS = booleanPreferencesKey("show_project_progress")
         private val KEY_SHOW_PROJECT_TASK_COUNT = booleanPreferencesKey("show_project_task_count")
         private val KEY_HIDDEN_DRAWER_VIEWS = stringSetPreferencesKey("hidden_drawer_views")
+        private val KEY_DRAWER_BAR_VIEWS = stringSetPreferencesKey("drawer_bar_views")
+        private val KEY_DRAWER_ORDER = stringPreferencesKey("drawer_order")
         private val KEY_PLANNER_ENABLED = booleanPreferencesKey("planner_enabled")
         private val KEY_PLANNER_SHOW_ROUTINES = booleanPreferencesKey("planner_show_routines")
         private val KEY_PLANNER_TODAY_DAY_VIEW = booleanPreferencesKey("planner_today_day_view")
         private val KEY_PLANNER_SOURCE = stringPreferencesKey("planner_source")
         private val KEY_PLANNER_NUDGE = stringPreferencesKey("planner_nudge")
+        private val KEY_PRO_ENABLED = booleanPreferencesKey("pro_enabled")
+        private val KEY_PRO_LAYERS = stringPreferencesKey("pro_layers")
+        private val KEY_PRO_LIST_VIEWS = stringPreferencesKey("pro_list_views")
+        private val KEY_PRO_FOCUS = stringPreferencesKey("pro_focus")
+        private val KEY_PRO_ASSISTANT = booleanPreferencesKey("pro_assistant")
+        private val KEY_PRO_VERDICT_SNOOZE = stringPreferencesKey("pro_verdict_snooze")
+        private val KEY_PRO_ONBOARDING_SEEN = booleanPreferencesKey("pro_onboarding_seen")
+        private val KEY_PRO_FOLLOWUP_DISMISSED = stringPreferencesKey("pro_followup_dismissed")
+        private val KEY_WORK_MODE_ENABLED = booleanPreferencesKey("work_mode_enabled")
+        private val KEY_WORK_MODE = stringPreferencesKey("work_mode")
+        private val KEY_WORK_MODE_SHOW_ALL = booleanPreferencesKey("work_mode_show_all")
+        private val KEY_WORK_MODE_SHOW_WORK_LABEL = booleanPreferencesKey("work_mode_show_work_label")
+        private val KEY_PRO_ONLY_IN_WORK = booleanPreferencesKey("pro_only_in_work")
+
+        /** A stored JSON value, or null when there is none or it does not read. */
+        private fun parseJson(raw: String?): JsonElement? =
+            raw?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
+
+        private fun objectOf(raw: String?): JsonObject = parseJson(raw) as? JsonObject ?: JsonObject(emptyMap())
+
+        private fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+        internal fun readListViews(raw: String?): Map<String, ProListView> =
+            objectOf(raw).mapNotNull { (key, value) -> ProListView.of(value.text())?.let { key to it } }.toMap()
+
+        internal fun readVerdictSnooze(raw: String?): Map<String, VerdictSnooze> =
+            objectOf(raw).mapNotNull { (key, value) ->
+                val entry = value as? JsonObject ?: return@mapNotNull null
+                val due = entry["due"].text() ?: return@mapNotNull null
+                val until = entry["until"].text() ?: return@mapNotNull null
+                key to VerdictSnooze(due, until)
+            }.toMap()
+
+        /** `pro_followup_dismissed`: a line's key and the day it shows again; anything else is left out. */
+        internal fun readFollowUpDismissed(raw: String?): Map<String, String> =
+            objectOf(raw).mapNotNull { (key, value) -> value.text()?.let { key to it } }.toMap()
     }
 
     fun getPrefs(): Flow<BehaviorPrefs> =
@@ -117,6 +251,11 @@ class BehaviorPrefsStore(
                 swipeRight = swipeAction(prefs[KEY_SWIPE_RIGHT], SwipeAction.COMPLETE),
                 swipeLeft = swipeAction(prefs[KEY_SWIPE_LEFT], legacySwipeLeft(prefs[KEY_SCHEDULE_ACTION])),
                 keepEntryOpen = prefs[KEY_KEEP_ENTRY_OPEN] ?: false,
+                entryChips = EntryChipLayout(
+                    order = EntryChips.readOrder(prefs[KEY_ENTRY_CHIP_ORDER]),
+                    pinned = EntryChips.readPinned(prefs[KEY_ENTRY_CHIPS_PINNED]),
+                    openFull = prefs[KEY_ENTRY_OPEN_FULL] ?: false,
+                ),
                 fabAlignStart = prefs[KEY_FAB_ALIGN_START] ?: false,
                 subtaskDisplayMode = prefs[KEY_SUBTASK_DISPLAY_MODE]
                     ?.let { runCatching { SubtaskDisplayMode.valueOf(it) }.getOrNull() }
@@ -130,11 +269,27 @@ class BehaviorPrefsStore(
                 // A name this version does not know (written by a newer one) is left out.
                 hiddenDrawerViews = prefs[KEY_HIDDEN_DRAWER_VIEWS].orEmpty()
                     .mapNotNullTo(HashSet()) { name -> DrawerView.entries.firstOrNull { it.name == name } },
+                drawerBarViews = prefs[KEY_DRAWER_BAR_VIEWS].orEmpty()
+                    .mapNotNullTo(HashSet()) { name -> DrawerView.entries.firstOrNull { it.name == name } },
+                drawerOrder = prefs[KEY_DRAWER_ORDER].orEmpty().split(',').filter { it.isNotEmpty() },
                 plannerEnabled = prefs[KEY_PLANNER_ENABLED] ?: false,
                 plannerShowRoutines = prefs[KEY_PLANNER_SHOW_ROUTINES] ?: true,
                 plannerTodayDayView = prefs[KEY_PLANNER_TODAY_DAY_VIEW] ?: false,
                 plannerSource = prefs[KEY_PLANNER_SOURCE].orEmpty(),
                 plannerNudge = prefs[KEY_PLANNER_NUDGE],
+                proEnabled = prefs[KEY_PRO_ENABLED] ?: false,
+                proLayers = ProSettings.readLayers(parseJson(prefs[KEY_PRO_LAYERS])),
+                proListViews = readListViews(prefs[KEY_PRO_LIST_VIEWS]),
+                proFocus = Focus.readProFocus(parseJson(prefs[KEY_PRO_FOCUS])),
+                proAssistant = prefs[KEY_PRO_ASSISTANT] ?: false,
+                proVerdictSnooze = readVerdictSnooze(prefs[KEY_PRO_VERDICT_SNOOZE]),
+                proOnboardingSeen = prefs[KEY_PRO_ONBOARDING_SEEN] ?: false,
+                proFollowUpDismissed = readFollowUpDismissed(prefs[KEY_PRO_FOLLOWUP_DISMISSED]),
+                workModeEnabled = prefs[KEY_WORK_MODE_ENABLED] ?: false,
+                workMode = WorkScopeRules.parseWorkMode(prefs[KEY_WORK_MODE]).key,
+                workModeShowAll = prefs[KEY_WORK_MODE_SHOW_ALL] ?: false,
+                workModeShowWorkLabel = prefs[KEY_WORK_MODE_SHOW_WORK_LABEL] ?: false,
+                proOnlyInWork = prefs[KEY_PRO_ONLY_IN_WORK] ?: false,
             )
         }
 
@@ -171,6 +326,23 @@ class BehaviorPrefsStore(
 
     suspend fun setKeepEntryOpen(enabled: Boolean) {
         dataStore.edit { it[KEY_KEEP_ENTRY_OPEN] = enabled }
+    }
+
+    /** The quick-add chips in the user's order; chips of a newer version keep their place at the end. */
+    suspend fun setEntryChipOrder(order: List<EntryChip>) {
+        dataStore.edit { it[KEY_ENTRY_CHIP_ORDER] = EntryChips.write(order, it[KEY_ENTRY_CHIP_ORDER]) }
+    }
+
+    /** The quick-add chips always on the row; empty is Minimal. */
+    suspend fun setEntryChipsPinned(pinned: Set<EntryChip>) {
+        dataStore.edit {
+            // In the default order, so the stored value does not depend on the order they were picked in.
+            it[KEY_ENTRY_CHIPS_PINNED] = EntryChips.write(EntryChip.entries.filter { chip -> chip in pinned }, it[KEY_ENTRY_CHIPS_PINNED])
+        }
+    }
+
+    suspend fun setEntryOpenFull(enabled: Boolean) {
+        dataStore.edit { it[KEY_ENTRY_OPEN_FULL] = enabled }
     }
 
     suspend fun setFabAlignStart(enabled: Boolean) {
@@ -217,12 +389,131 @@ class BehaviorPrefsStore(
         dataStore.edit { if (time == null) it.remove(KEY_PLANNER_NUDGE) else it[KEY_PLANNER_NUDGE] = time }
     }
 
+    /** Work and Personal on or off on this device (contract 22.1); the chosen mode is kept. */
+    suspend fun setWorkModeEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_WORK_MODE_ENABLED] = enabled }
+    }
+
+    suspend fun setWorkMode(mode: WorkMode) {
+        dataStore.edit { it[KEY_WORK_MODE] = mode.key }
+    }
+
+    suspend fun setWorkModeShowAll(shown: Boolean) {
+        dataStore.edit { it[KEY_WORK_MODE_SHOW_ALL] = shown }
+    }
+
+    suspend fun setWorkModeShowWorkLabel(shown: Boolean) {
+        dataStore.edit { it[KEY_WORK_MODE_SHOW_WORK_LABEL] = shown }
+    }
+
+    suspend fun setProOnlyInWork(enabled: Boolean) {
+        dataStore.edit { it[KEY_PRO_ONLY_IN_WORK] = enabled }
+    }
+
+    /** Turns Pro on or off here. Only this switch changes: turning Pro off writes nothing else. */
+    suspend fun setProEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_PRO_ENABLED] = enabled }
+    }
+
+    /** Turns one layer on or off. Layers a newer version stored are kept. */
+    suspend fun setProLayer(layer: ProLayer, on: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_PRO_LAYERS] = JsonObject(objectOf(prefs[KEY_PRO_LAYERS]) + (layer.key to JsonPrimitive(on))).toString()
+        }
+    }
+
+    /** What list [listKey] shows; null is the default (Available). Other lists are kept. */
+    suspend fun setProListView(listKey: String, view: ProListView?) {
+        dataStore.edit { prefs ->
+            val stored = objectOf(prefs[KEY_PRO_LIST_VIEWS])
+            val next = if (view == null) stored - listKey else stored + (listKey to JsonPrimitive(view.key))
+            if (next.isEmpty()) prefs.remove(KEY_PRO_LIST_VIEWS) else prefs[KEY_PRO_LIST_VIEWS] = JsonObject(next).toString()
+        }
+    }
+
+    /** The focus; null or an empty one is none. */
+    suspend fun setProFocus(focus: ProFocus?) {
+        dataStore.edit { prefs ->
+            if (focus == null || (focus.categories.isEmpty() && focus.projects.isEmpty())) {
+                prefs.remove(KEY_PRO_FOCUS)
+            } else {
+                prefs[KEY_PRO_FOCUS] = JsonObject(
+                    mapOf(
+                        "categories" to JsonArray(focus.categories.map(::JsonPrimitive)),
+                        "projects" to JsonArray(focus.projects.map(::JsonPrimitive)),
+                    ),
+                ).toString()
+            }
+        }
+    }
+
+    suspend fun setProAssistant(enabled: Boolean) {
+        dataStore.edit { it[KEY_PRO_ASSISTANT] = enabled }
+    }
+
+    /** "Ask me tomorrow" for the promise of task [taskId]; null forgets it. */
+    suspend fun setVerdictSnooze(taskId: String, snooze: VerdictSnooze?) {
+        dataStore.edit { prefs ->
+            val stored = objectOf(prefs[KEY_PRO_VERDICT_SNOOZE])
+            val next = if (snooze == null) {
+                stored - taskId
+            } else {
+                stored + (taskId to JsonObject(mapOf("due" to JsonPrimitive(snooze.due), "until" to JsonPrimitive(snooze.until))))
+            }
+            if (next.isEmpty()) prefs.remove(KEY_PRO_VERDICT_SNOOZE) else prefs[KEY_PRO_VERDICT_SNOOZE] = JsonObject(next).toString()
+        }
+    }
+
+    /**
+     * Hides the follow-up line [key] until [until] (a local day). Entries whose day has come by
+     * [today] are dropped on the way (`FollowUps.pruneDismissed`).
+     */
+    suspend fun dismissFollowUp(key: String, until: LocalDate, today: LocalDate) {
+        dataStore.edit { prefs ->
+            val stored = readFollowUpDismissed(prefs[KEY_PRO_FOLLOWUP_DISMISSED])
+            val next = FollowUps.pruneDismissed(stored + (key to until.toString()), today)
+            if (next.isEmpty()) {
+                prefs.remove(KEY_PRO_FOLLOWUP_DISMISSED)
+            } else {
+                prefs[KEY_PRO_FOLLOWUP_DISMISSED] = JsonObject(next.mapValues { JsonPrimitive(it.value) }).toString()
+            }
+        }
+    }
+
+    suspend fun setProOnboardingSeen(seen: Boolean) {
+        dataStore.edit { it[KEY_PRO_ONBOARDING_SEEN] = seen }
+    }
+
     /** Shows [view] in the drawer again, or takes it out. Names this version does not know are kept. */
     suspend fun setDrawerViewHidden(view: DrawerView, hidden: Boolean) {
         dataStore.edit {
             val current = it[KEY_HIDDEN_DRAWER_VIEWS].orEmpty()
             val next = if (hidden) current + view.name else current - view.name
             if (next.isEmpty()) it.remove(KEY_HIDDEN_DRAWER_VIEWS) else it[KEY_HIDDEN_DRAWER_VIEWS] = next
+        }
+    }
+
+    /** Lists [view] in the drawer while the bottom bar holds it too, or not. Names this version does not know are kept. */
+    suspend fun setDrawerBarViewShown(view: DrawerView, shown: Boolean) {
+        dataStore.edit {
+            val current = it[KEY_DRAWER_BAR_VIEWS].orEmpty()
+            val next = if (shown) current + view.name else current - view.name
+            if (next.isEmpty()) it.remove(KEY_DRAWER_BAR_VIEWS) else it[KEY_DRAWER_BAR_VIEWS] = next
+        }
+    }
+
+    /**
+     * The drawer's order: every entry this version knows, as `DrawerEntry.key`s. An empty list is
+     * the default order again. Keys only a newer version knows are kept, after the ones given.
+     */
+    suspend fun setDrawerOrder(keys: List<String>) {
+        dataStore.edit {
+            if (keys.isEmpty()) {
+                it.remove(KEY_DRAWER_ORDER)
+            } else {
+                val fromNewer = it[KEY_DRAWER_ORDER].orEmpty().split(',').filter { key -> key.isNotEmpty() && key !in keys }
+                it[KEY_DRAWER_ORDER] = (keys + fromNewer).joinToString(",")
+            }
         }
     }
 }

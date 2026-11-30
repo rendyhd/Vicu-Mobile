@@ -27,6 +27,18 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.settings_assistant_choose_model_first
+import com.rendyhd.vicu.resources.settings_assistant_choose_model_first_dot
+import com.rendyhd.vicu.resources.settings_assistant_data_deleted
+import com.rendyhd.vicu.resources.settings_assistant_key_removed
+import com.rendyhd.vicu.resources.settings_assistant_key_stored
+import com.rendyhd.vicu.resources.settings_assistant_models_none
+import com.rendyhd.vicu.resources.settings_assistant_no_structured
+import com.rendyhd.vicu.resources.settings_assistant_no_tool
+import com.rendyhd.vicu.resources.settings_assistant_not_tested
+import com.rendyhd.vicu.resources.settings_assistant_wifi
+import com.rendyhd.vicu.i18n.UiText
 
 /** A feature waiting for the consent sheet before it is switched on (section 7.1). */
 enum class AssistantFeature { DICTATION, ASK, TALK }
@@ -36,7 +48,7 @@ data class AssistantUiState(
     val hasKey: Boolean = false,
     val models: List<String> = emptyList(),
     val loadingModels: Boolean = false,
-    val modelsError: String? = null,
+    val modelsError: UiText? = null,
     val testing: Boolean = false,
     val test: ConnectionTest? = null,
     val testedModel: String? = null,
@@ -45,7 +57,7 @@ data class AssistantUiState(
     /** The native speech engine is on this device. */
     val localSpeechAvailable: Boolean = false,
     val consentFor: AssistantFeature? = null,
-    val message: String? = null,
+    val message: UiText? = null,
 )
 
 /**
@@ -164,7 +176,7 @@ class AssistantSettingsViewModel(
             val settings = store.current()
             if (settings.providerId == null) return@launch
             providers.setKey(settings, key.trim().ifEmpty { null })
-            local.update { it.copy(test = null, message = if (key.isBlank()) "Key removed" else "Key saved on this device") }
+            local.update { it.copy(test = null, message = if (key.isBlank()) UiText.Res(Res.string.settings_assistant_key_removed) else UiText.Res(Res.string.settings_assistant_key_stored)) }
             refreshKey()
             testNewModels()
         }
@@ -182,6 +194,15 @@ class AssistantSettingsViewModel(
         viewModelScope.launch {
             store.update { it.copy(dictationModel = model.trim(), askModel = if (askToo) model.trim() else it.askModel).withSavedModels() }
             testNewModels()
+        }
+    }
+
+    /** The model that reads pictures of notes when neither the dictation nor Ask's model does (section 4.9.1). */
+    fun setReadModel(model: String) {
+        viewModelScope.launch {
+            store.update { it.copy(readModel = model.trim()).withSavedModels() }
+            val picked = store.current().readModel
+            if (picked.isNotBlank() && store.current().capabilities(picked)?.vision == null) providers.testVision(picked)
         }
     }
 
@@ -208,11 +229,11 @@ class AssistantSettingsViewModel(
             local.update { it.copy(loadingModels = true, modelsError = null) }
             try {
                 val models = providers.listModels(store.current())
-                local.update { it.copy(models = models, loadingModels = false, modelsError = if (models.isEmpty()) "The provider lists no models. Type the model's name." else null) }
+                local.update { it.copy(models = models, loadingModels = false, modelsError = if (models.isEmpty()) UiText.Res(Res.string.settings_assistant_models_none) else null) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: LlmException) {
-                local.update { it.copy(loadingModels = false, modelsError = e.message) }
+                local.update { it.copy(loadingModels = false, modelsError = e.message?.let { UiText.Raw(it) }) }
             }
         }
     }
@@ -225,7 +246,7 @@ class AssistantSettingsViewModel(
             val settings = store.current()
             val models = listOf(settings.dictationModel, settings.askModel).filter { it.isNotBlank() }.distinct()
             if (models.isEmpty()) {
-                local.update { it.copy(testing = false, message = "Choose a model first") }
+                local.update { it.copy(testing = false, message = UiText.Res(Res.string.settings_assistant_choose_model_first)) }
                 return@launch
             }
             var last: ConnectionTest? = null
@@ -236,9 +257,10 @@ class AssistantSettingsViewModel(
                     structured = result.structured,
                     tools = result.tools,
                     problems = last.problems + result.problems,
+                    vision = result.vision,
                 )
                 store.update { s ->
-                    s.copy(tested = s.tested + (s.modelKey(model) to ModelCapabilities(result.structured?.wire, result.tools)))
+                    s.copy(tested = s.tested + (s.modelKey(model) to ModelCapabilities(result.structured?.wire, result.tools, result.vision)))
                 }
                 if (result.models != null && local.value.models.isEmpty()) local.update { it.copy(models = result.models) }
             }
@@ -278,15 +300,15 @@ class AssistantSettingsViewModel(
         }
         val s = store.current()
         // The test's own words say best why it failed (no key, no connection, a refused request).
-        val why = local.value.test?.problems?.firstOrNull()
+        val why = local.value.test?.problems?.firstOrNull()?.let { UiText.Raw(it) }
         val problem = when {
             !on -> null
-            model.isBlank() -> "Choose a model first."
-            s.capabilities(model) == null -> why ?: "The model could not be tested. Check the key and the connection."
+            model.isBlank() -> UiText.Res(Res.string.settings_assistant_choose_model_first_dot)
+            s.capabilities(model) == null -> why ?: UiText.Res(Res.string.settings_assistant_not_tested)
             feature == AssistantFeature.DICTATION && s.capabilities(model)?.structured == null ->
-                why ?: "This model did not give a structured answer in the test, which dictation needs. Choose another model."
+                why ?: UiText.Res(Res.string.settings_assistant_no_structured)
             feature != AssistantFeature.DICTATION && s.capabilities(model)?.tools != true ->
-                why ?: "This model did not call a tool in the test, which Ask needs. Choose another model."
+                why ?: UiText.Res(Res.string.settings_assistant_no_tool)
             else -> null
         }
         if (problem != null) {
@@ -322,7 +344,7 @@ class AssistantSettingsViewModel(
         val spec = SpeechModelSpec.byId(id) ?: return
         viewModelScope.launch {
             if (!speechModels.canDownloadNow(store.current().allowMobileData)) {
-                local.update { it.copy(message = "Connect to Wi-Fi to download ${spec.label}, or allow mobile data below.") }
+                local.update { it.copy(message = UiText.Res(Res.string.settings_assistant_wifi, spec.label)) }
                 return@launch
             }
             speechModels.download(spec)
@@ -361,7 +383,7 @@ class AssistantSettingsViewModel(
             conversations.clear()
             keptTranscripts.clear()
             speechHost.release()
-            local.update { AssistantUiState(localSpeechAvailable = it.localSpeechAvailable, suggestedSpeechModel = it.suggestedSpeechModel, message = "Assistant data deleted") }
+            local.update { AssistantUiState(localSpeechAvailable = it.localSpeechAvailable, suggestedSpeechModel = it.suggestedSpeechModel, message = UiText.Res(Res.string.settings_assistant_data_deleted)) }
         }
     }
 

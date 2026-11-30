@@ -15,6 +15,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.guided_last_done
+import com.rendyhd.vicu.resources.guided_not_done_yet
+import com.rendyhd.vicu.resources.guided_weekly_done_title
 
 /** A step of the weekly review and whether it is done. */
 data class WeeklyStepUi(val step: WeeklyStep, val done: Boolean)
@@ -26,7 +31,7 @@ data class WeeklyReviewUiState(
     val recentlyDone: List<Task> = emptyList(),
     val lookAhead: List<Task> = emptyList(),
     /** "Last done 9 days ago", or "Not done yet". */
-    val lastDone: String = "",
+    val lastDone: UiText? = null,
     val dictationReady: Boolean = false,
     val finished: Boolean = false,
 ) {
@@ -66,7 +71,7 @@ class WeeklyReviewViewModel(
                     steps = steps,
                     recentlyDone = Guided.recentlyDone(w),
                     lookAhead = Guided.lookAhead(w),
-                    lastDone = if (age == null) "Not done yet" else "Last done ${Guided.ago(age)}",
+                    lastDone = if (age == null) UiText.Res(Res.string.guided_not_done_yet) else UiText.Res(Res.string.guided_last_done, Guided.ago(age)),
                     dictationReady = ai.dictationReady,
                 )
             }.collect { next -> _uiState.update { next.copy(finished = it.finished) } }
@@ -81,7 +86,7 @@ class WeeklyReviewViewModel(
         viewModelScope.launch {
             weekly.finish(dayClock.day.value.date)
             _uiState.update { it.copy(finished = true) }
-            messages.post("Weekly review done")
+            messages.post(UiText.Res(Res.string.guided_weekly_done_title))
         }
     }
 }

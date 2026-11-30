@@ -1,9 +1,12 @@
 package com.rendyhd.vicu.ui.screens.search
 
+import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.WorkState
+import com.rendyhd.vicu.data.repository.stateOrOff
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.domain.model.Task
-import com.rendyhd.vicu.data.sync.refreshErrorToShow
+import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.domain.repository.LabelRepository
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.repository.ProjectRepository
@@ -14,10 +17,12 @@ import com.rendyhd.vicu.ui.screens.shared.CompletionToast
 import com.rendyhd.vicu.ui.screens.shared.NoCompletionToast
 import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.ui.screens.shared.SEARCH_REFRESH_DEBOUNCE_MS
+import com.rendyhd.vicu.util.DayClock
 import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.SearchFilters
 import com.rendyhd.vicu.util.SystemTimeSource
 import com.rendyhd.vicu.util.TimeSource
+import com.rendyhd.vicu.util.WeekStart
 import com.rendyhd.vicu.util.withoutNestedSubtasks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -36,6 +41,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
 
 data class SearchUiState(
     val query: String = "",
@@ -48,7 +54,7 @@ data class SearchUiState(
     val resultsReady: Boolean = false,
     /** True from a new text until the server has answered it (or could not): the cached matches are on screen meanwhile. */
     val isRefreshing: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val completedTaskIds: Set<Long> = emptySet(),
 )
 
@@ -67,7 +73,17 @@ class SearchViewModel(
     navigationTicker: NavigationTicker = NavigationTicker(),
     completionToast: CompletionToast = NoCompletionToast,
     private val time: TimeSource = SystemTimeSource,
+    /** Where "this week" ends: the week start the day clock carries (contract section 2.1); Monday without it. */
+    private val dayClock: DayClock? = null,
+    /** Work and Personal (contract 22.4): search finds everything and marks the tasks of the other mode; none in tests. */
+    workMode: WorkModeSource? = null,
 ) : ViewModel() {
+
+    /** The mode in effect and what work is: only used to mark results, never to leave one out. */
+    val work: StateFlow<WorkState> = workMode.stateOrOff()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), WorkState.OFF)
+
+    private val weekStart: WeekStart get() = dayClock?.day?.value?.weekStart ?: WeekStart.DEFAULT
 
     /** The projects, so a row can name its own: the results mix them without headers. */
     val projects: StateFlow<List<Project>> = projectRepository.getAll()
@@ -127,9 +143,9 @@ class SearchViewModel(
                 try {
                     val zone = time.zone()
                     val today = time.now().toLocalDateTime(zone).date
-                    val refreshed = taskRepository.refreshAll(set.serverParams(text, today, zone))
+                    val refreshed = taskRepository.refreshAll(set.serverParams(text, today, zone, weekStart))
                     // Offline stays quiet (the cached matches are shown); other failures are reported.
-                    refreshed.refreshErrorToShow(manual = false)?.let { message ->
+                    refreshed.refreshErrorShown(manual = false)?.let { message ->
                         _uiState.update { it.copy(error = message) }
                     }
                 } finally {
@@ -150,7 +166,7 @@ class SearchViewModel(
         val today = time.now().toLocalDateTime(zone).date
         // Nest what matched: a matching subtask shows by itself when its parent did not match.
         val matched = tasks
-            .filter { it.projectId in activeIds && set.matches(it, today, zone) }
+            .filter { it.projectId in activeIds && set.matches(it, today, zone, weekStart) }
             .withoutNestedSubtasks(hideChildrenOfCompletedParents = false)
         Matches(
             text = text,
@@ -208,7 +224,7 @@ class SearchViewModel(
                     // Hard failure: put the row back to normal along with surfacing the error,
                     // otherwise it stays struck through.
                     completions.release(task.id)
-                    _uiState.update { it.copy(error = result.message) }
+                    _uiState.update { it.copy(error = result.shown) }
                 }
                 else -> {}
             }
@@ -222,7 +238,7 @@ class SearchViewModel(
             completions.undoing(task.id)
             val result = taskRepository.setDone(task.id, false)
             completions.release(task.id)
-            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.message) }
+            if (result is NetworkResult.Error) _uiState.update { it.copy(error = result.shown) }
         }
     }
 

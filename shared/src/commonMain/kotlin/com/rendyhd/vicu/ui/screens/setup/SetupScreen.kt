@@ -84,8 +84,58 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.auth.isTotpPasscodeComplete
+import com.rendyhd.vicu.util.devicePlatformName
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_back
+import com.rendyhd.vicu.resources.setup_api_token
+import com.rendyhd.vicu.resources.setup_api_token_hint
+import com.rendyhd.vicu.resources.setup_browser_android_note
+import com.rendyhd.vicu.resources.setup_browser_continue
+import com.rendyhd.vicu.resources.setup_browser_continue_with
+import com.rendyhd.vicu.resources.setup_browser_passkey_prompted
+import com.rendyhd.vicu.resources.setup_browser_redirect
+import com.rendyhd.vicu.resources.setup_browser_title
+import com.rendyhd.vicu.resources.setup_choose_method
+import com.rendyhd.vicu.resources.setup_cleartext_warning
+import com.rendyhd.vicu.resources.setup_complete
+import com.rendyhd.vicu.resources.setup_completing
+import com.rendyhd.vicu.resources.setup_connect
+import com.rendyhd.vicu.resources.setup_continue
+import com.rendyhd.vicu.resources.setup_continue_sso
+import com.rendyhd.vicu.resources.setup_copied
+import com.rendyhd.vicu.resources.setup_copy
+import com.rendyhd.vicu.resources.setup_enter_server
+import com.rendyhd.vicu.resources.setup_hide_password
+import com.rendyhd.vicu.resources.setup_hide_token
+import com.rendyhd.vicu.resources.setup_manual_token
+import com.rendyhd.vicu.resources.setup_passkey_browser
+import com.rendyhd.vicu.resources.setup_password
+import com.rendyhd.vicu.resources.setup_redirect_clip_label
+import com.rendyhd.vicu.resources.setup_select_inbox
+import com.rendyhd.vicu.resources.setup_select_inbox_hint
+import com.rendyhd.vicu.resources.setup_server_empty_hint
+import com.rendyhd.vicu.resources.setup_server_url
+import com.rendyhd.vicu.resources.setup_show_password
+import com.rendyhd.vicu.resources.setup_show_token
+import com.rendyhd.vicu.resources.setup_sign_in
+import com.rendyhd.vicu.resources.setup_sign_in_password
+import com.rendyhd.vicu.resources.setup_sign_in_with
+import com.rendyhd.vicu.resources.setup_sign_up_line
+import com.rendyhd.vicu.resources.setup_sign_up_link
+import com.rendyhd.vicu.resources.setup_totp_code
+import com.rendyhd.vicu.resources.setup_two_factor_code
+import com.rendyhd.vicu.resources.setup_two_factor_hint
+import com.rendyhd.vicu.resources.setup_two_factor_title
+import com.rendyhd.vicu.resources.setup_use_token
+import com.rendyhd.vicu.resources.setup_use_web_view
+import com.rendyhd.vicu.resources.setup_username
+import com.rendyhd.vicu.resources.setup_username_and_password
+import com.rendyhd.vicu.resources.setup_verify
+import com.rendyhd.vicu.resources.setup_welcome
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.text
 
 @Composable
 fun SetupScreen(
@@ -121,13 +171,13 @@ fun SetupScreen(
     ) {
         if (state.canGoBack) {
             IconButton(onClick = { viewModel.goBack() }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.common_back))
             }
         }
 
         AnimatedContent(
             targetState = state.step,
-            label = "setup_step",
+            label = "setup_step", // i18n-ignore: an animation name
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) { step ->
             when (step) {
@@ -135,7 +185,7 @@ fun SetupScreen(
                     ServerUrlStep(
                         url = state.serverUrl,
                         isLoading = state.isLoading,
-                        error = state.error,
+                        error = state.error?.text(),
                         showCleartextWarning = state.showCleartextWarning,
                         onUrlChange = viewModel::updateServerUrl,
                         onContinue = viewModel::discoverServer,
@@ -145,7 +195,7 @@ fun SetupScreen(
                     AuthMethodPickerStep(
                         localAuthEnabled = state.localAuthEnabled,
                         oidcProviders = state.oidcProviders,
-                        error = state.error,
+                        error = state.error?.text(),
                         showCleartextWarning = state.showCleartextWarning,
                         onSelectPassword = viewModel::selectPasswordLogin,
                         onSelectApiToken = viewModel::selectApiTokenEntry,
@@ -166,7 +216,7 @@ fun SetupScreen(
                             provider = provider,
                             providers = state.oidcProviders,
                             passkeyPrompted = state.passkeyPrompted,
-                            error = state.error,
+                            error = state.error?.text(),
                             onContinue = { chosen ->
                                 viewModel.showOidcBrowser(chosen, state.passkeyPrompted)
                                 val params = viewModel.getOidcAuthParams()
@@ -185,7 +235,7 @@ fun SetupScreen(
                         totpPasscode = state.totpPasscode,
                         showTotpField = state.showTotpField,
                         isLoading = state.isLoading,
-                        error = state.error,
+                        error = state.error?.text(),
                         showCleartextWarning = state.showCleartextWarning,
                         onUsernameChange = viewModel::updateUsername,
                         onPasswordChange = viewModel::updatePassword,
@@ -197,7 +247,7 @@ fun SetupScreen(
                     TotpStep(
                         passcode = state.totpPasscode,
                         isLoading = state.isLoading,
-                        error = state.error,
+                        error = state.error?.text(),
                         onPasscodeChange = viewModel::updateTotpPasscode,
                         onSubmit = {
                             val params = viewModel.retryOidcWithTotp()
@@ -211,7 +261,7 @@ fun SetupScreen(
                     ApiTokenEntryStep(
                         apiToken = state.apiToken,
                         isLoading = state.isLoading,
-                        error = state.error,
+                        error = state.error?.text(),
                         showCleartextWarning = state.showCleartextWarning,
                         onTokenChange = viewModel::updateApiToken,
                         onSubmit = viewModel::submitApiToken,
@@ -222,7 +272,7 @@ fun SetupScreen(
                 SetupStep.ProjectSelection -> ProjectSelectionStep(
                     projects = state.projects,
                     selectedProjectId = state.selectedProjectId,
-                    error = state.error,
+                    error = state.error?.text(),
                     onSelectProject = viewModel::selectProject,
                     onConfirm = viewModel::confirmSetup,
                 )
@@ -280,9 +330,7 @@ private fun CleartextWarning(modifier: Modifier = Modifier) {
         ) {
             Icon(Icons.Filled.Warning, contentDescription = null)
             Text(
-                text = "This address is not encrypted (http://). Your password or token would cross " +
-                    "the network in plain text. Use https:// unless this server is only reachable " +
-                    "on your own network.",
+                text = stringResource(Res.string.setup_cleartext_warning),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -295,6 +343,8 @@ private fun SecretField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
+    showDescription: String,
+    hideDescription: String,
     imeAction: ImeAction,
     keyboardActions: KeyboardActions,
     enabled: Boolean,
@@ -318,7 +368,7 @@ private fun SecretField(
             IconButton(onClick = { visible = !visible }) {
                 Icon(
                     imageVector = if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                    contentDescription = if (visible) "Hide ${label.lowercase()}" else "Show ${label.lowercase()}",
+                    contentDescription = if (visible) hideDescription else showDescription,
                 )
             }
         },
@@ -340,11 +390,11 @@ private fun ServerUrlStep(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            text = "Welcome to Vicu",
+            text = stringResource(Res.string.setup_welcome),
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            text = "Enter your Vikunja server URL to get started.",
+            text = stringResource(Res.string.setup_enter_server),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -352,8 +402,8 @@ private fun ServerUrlStep(
         OutlinedTextField(
             value = url,
             onValueChange = onUrlChange,
-            label = { Text("Server URL") },
-            placeholder = { Text("https://app.vikunja.cloud") },
+            label = { Text(stringResource(Res.string.setup_server_url)) },
+            placeholder = { Text("https://app.vikunja.cloud") }, // i18n-ignore: an example address
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(
@@ -366,7 +416,7 @@ private fun ServerUrlStep(
             isError = error != null,
             supportingText = when {
                 error != null -> ({ Text(error, color = MaterialTheme.colorScheme.error) })
-                url.isBlank() -> ({ Text("Leave empty to use Vikunja Cloud") })
+                url.isBlank() -> ({ Text(stringResource(Res.string.setup_server_empty_hint)) })
                 else -> null
             },
             enabled = !isLoading,
@@ -381,18 +431,28 @@ private fun ServerUrlStep(
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 Spacer(modifier = Modifier.width(8.dp))
             }
-            Text("Continue")
+            Text(stringResource(Res.string.setup_continue))
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        val signUpLink = stringResource(Res.string.setup_sign_up_link)
+        val signUpLine = stringResource(Res.string.setup_sign_up_line, signUpLink)
+        val linkStart = signUpLine.indexOf(signUpLink)
         val signUpText = buildAnnotatedString {
-            withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
-                append("Don't have an account? ")
-            }
-            withLink(LinkAnnotation.Url("https://vikunja.cloud/register")) {
-                withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)) {
-                    append("Sign up")
+            if (linkStart < 0) {
+                append(signUpLine)
+            } else {
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                    append(signUpLine.substring(0, linkStart))
+                }
+                withLink(LinkAnnotation.Url("https://vikunja.cloud/register")) {
+                    withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)) {
+                        append(signUpLink)
+                    }
+                }
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                    append(signUpLine.substring(linkStart + signUpLink.length))
                 }
             }
         }
@@ -420,11 +480,11 @@ private fun AuthMethodPickerStep(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "Sign In",
+            text = stringResource(Res.string.setup_sign_in),
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            text = "Choose how to authenticate with your server.",
+            text = stringResource(Res.string.setup_choose_method),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -449,15 +509,15 @@ private fun AuthMethodPickerStep(
                     Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
-                        Text("Sign in with ${provider.name}", style = MaterialTheme.typography.titleSmall)
-                        Text("OpenID Connect", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(Res.string.setup_sign_in_with, provider.name), style = MaterialTheme.typography.titleSmall)
+                        Text("OpenID Connect", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) // i18n-ignore: the protocol name
                     }
                 }
             }
         }
         oidcProviders.firstOrNull()?.let { provider ->
             TextButton(onClick = { onSelectOidcBrowser(provider) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Uses a passkey? Sign in through your browser")
+                Text(stringResource(Res.string.setup_passkey_browser))
             }
         }
 
@@ -475,8 +535,8 @@ private fun AuthMethodPickerStep(
                     Icon(Icons.Filled.Lock, contentDescription = null)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
-                        Text("Sign in with password", style = MaterialTheme.typography.titleSmall)
-                        Text("Username and password", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(Res.string.setup_sign_in_password), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(Res.string.setup_username_and_password), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -495,8 +555,8 @@ private fun AuthMethodPickerStep(
                 Icon(Icons.Filled.Key, contentDescription = null)
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
-                    Text("Use API token", style = MaterialTheme.typography.titleSmall)
-                    Text("Manual token entry", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(Res.string.setup_use_token), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(Res.string.setup_manual_token), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -522,7 +582,7 @@ private fun PasswordLoginStep(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "Sign In",
+            text = stringResource(Res.string.setup_sign_in),
             style = MaterialTheme.typography.headlineMedium,
         )
         Spacer(modifier = Modifier.height(4.dp))
@@ -535,7 +595,7 @@ private fun PasswordLoginStep(
         OutlinedTextField(
             value = username,
             onValueChange = onUsernameChange,
-            label = { Text("Username") },
+            label = { Text(stringResource(Res.string.setup_username)) },
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
@@ -550,7 +610,9 @@ private fun PasswordLoginStep(
         SecretField(
             value = password,
             onValueChange = onPasswordChange,
-            label = "Password",
+            label = stringResource(Res.string.setup_password),
+            showDescription = stringResource(Res.string.setup_show_password),
+            hideDescription = stringResource(Res.string.setup_hide_password),
             imeAction = if (showTotpField) ImeAction.Next else ImeAction.Go,
             keyboardActions = if (!showTotpField) KeyboardActions(onGo = { onSubmit() }) else KeyboardActions.Default,
             enabled = !isLoading,
@@ -560,7 +622,7 @@ private fun PasswordLoginStep(
             OutlinedTextField(
                 value = totpPasscode,
                 onValueChange = onTotpChange,
-                label = { Text("TOTP Code") },
+                label = { Text(stringResource(Res.string.setup_totp_code)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(
@@ -569,7 +631,7 @@ private fun PasswordLoginStep(
                 ),
                 keyboardActions = KeyboardActions(onGo = { onSubmit() }),
                 enabled = !isLoading,
-                placeholder = { Text("000000") },
+                placeholder = { Text("000000") }, // i18n-ignore: an example code
             )
         }
         Button(
@@ -584,7 +646,7 @@ private fun PasswordLoginStep(
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 Spacer(modifier = Modifier.width(8.dp))
             }
-            Text(if (showTotpField) "Verify" else "Sign In")
+            Text(stringResource(if (showTotpField) Res.string.setup_verify else Res.string.setup_sign_in))
         }
     }
 }
@@ -605,22 +667,32 @@ private fun OidcBrowserStep(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var copied by rememberSaveable { mutableStateOf(false) }
+    val redirectClipLabel = stringResource(Res.string.setup_redirect_clip_label)
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "Sign in with your browser",
+            text = stringResource(Res.string.setup_browser_title),
             style = MaterialTheme.typography.headlineMedium,
         )
         if (passkeyPrompted) {
             Text(
-                text = "${provider.name} asked for a passkey. Passkeys can't be used in the in-app sign-in, so sign in through your browser instead.",
+                text = stringResource(Res.string.setup_browser_passkey_prompted, provider.name),
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
+        // On Android another app can claim the address the browser returns to, and Vikunja's
+        // sign-in takes no PKCE that would make a caught code useless (review finding S-2). iOS
+        // ties the return to this sign-in, so it says nothing there.
+        if (devicePlatformName() == "Android") {
+            Text(
+                text = stringResource(Res.string.setup_browser_android_note),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         Text(
-            text = "Your browser returns to Vicu at the address below. Add it once as a redirect URL (callback URL) of the Vikunja client in ${provider.name}:",
+            text = stringResource(Res.string.setup_browser_redirect, provider.name),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -637,13 +709,13 @@ private fun OidcBrowserStep(
             }
             OutlinedButton(onClick = {
                 scope.launch {
-                    clipboard.copyPlainText("Redirect URL", OidcBrowserSignIn.REDIRECT_URI)
+                    clipboard.copyPlainText(redirectClipLabel, OidcBrowserSignIn.REDIRECT_URI)
                     copied = true
                     delay(1500)
                     copied = false
                 }
             }) {
-                Text(if (copied) "Copied" else "Copy")
+                Text(stringResource(if (copied) Res.string.setup_copied else Res.string.setup_copy))
             }
         }
         if (error != null) {
@@ -652,16 +724,16 @@ private fun OidcBrowserStep(
         if (providers.size > 1) {
             providers.forEach { option ->
                 Button(onClick = { onContinue(option) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Continue in browser with ${option.name}")
+                    Text(stringResource(Res.string.setup_browser_continue_with, option.name))
                 }
             }
         } else {
             Button(onClick = { onContinue(provider) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Continue in browser")
+                Text(stringResource(Res.string.setup_browser_continue))
             }
         }
         TextButton(onClick = onUseWebView, modifier = Modifier.fillMaxWidth()) {
-            Text("Use the in-app sign-in instead")
+            Text(stringResource(Res.string.setup_use_web_view))
         }
     }
 }
@@ -679,11 +751,11 @@ private fun TotpStep(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "Two-Factor Authentication",
+            text = stringResource(Res.string.setup_two_factor_title),
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            text = "Enter the 6-digit code from your authenticator app, then complete SSO once more.",
+            text = stringResource(Res.string.setup_two_factor_hint),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -693,8 +765,8 @@ private fun TotpStep(
         OutlinedTextField(
             value = passcode,
             onValueChange = onPasscodeChange,
-            label = { Text("Two-Factor Code") },
-            placeholder = { Text("000000") },
+            label = { Text(stringResource(Res.string.setup_two_factor_code)) },
+            placeholder = { Text("000000") }, // i18n-ignore: an example code
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(
@@ -713,7 +785,7 @@ private fun TotpStep(
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 Spacer(modifier = Modifier.width(8.dp))
             }
-            Text("Continue with SSO")
+            Text(stringResource(Res.string.setup_continue_sso))
         }
     }
 }
@@ -732,11 +804,11 @@ private fun ApiTokenEntryStep(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "API Token",
+            text = stringResource(Res.string.setup_api_token),
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            text = "Paste an API token from your Vikunja settings.",
+            text = stringResource(Res.string.setup_api_token_hint),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -750,7 +822,9 @@ private fun ApiTokenEntryStep(
         SecretField(
             value = apiToken,
             onValueChange = onTokenChange,
-            label = "API Token",
+            label = stringResource(Res.string.setup_api_token),
+            showDescription = stringResource(Res.string.setup_show_token),
+            hideDescription = stringResource(Res.string.setup_hide_token),
             imeAction = ImeAction.Go,
             keyboardActions = KeyboardActions(onGo = { onSubmit() }),
             enabled = !isLoading,
@@ -764,7 +838,7 @@ private fun ApiTokenEntryStep(
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 Spacer(modifier = Modifier.width(8.dp))
             }
-            Text("Connect")
+            Text(stringResource(Res.string.setup_connect))
         }
     }
 }
@@ -778,7 +852,7 @@ private fun OidcInProgressStep() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator()
             Spacer(modifier = Modifier.height(16.dp))
-            Text("Completing sign-in...", style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(Res.string.setup_completing), style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
@@ -796,11 +870,11 @@ private fun ProjectSelectionStep(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "Select Inbox Project",
+            text = stringResource(Res.string.setup_select_inbox),
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            text = "Choose which project to use as your Inbox.",
+            text = stringResource(Res.string.setup_select_inbox_hint),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -837,7 +911,7 @@ private fun ProjectSelectionStep(
             modifier = Modifier.fillMaxWidth(),
             enabled = selectedProjectId != null,
         ) {
-            Text("Complete Setup")
+            Text(stringResource(Res.string.setup_complete))
         }
     }
 }

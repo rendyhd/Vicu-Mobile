@@ -33,7 +33,8 @@ home").
 Holding the + button (`AppFab`) for 400 ms listens in the app, on both platforms. A card over the
 screen shows the words as they are recognized, with the parsed parts in the quick add colours and
 the fields as pills under them (`voicePreview`, the same reading as `TextTaskCreator`). Letting go
-adds the task through `TextTaskCreator` and says what was added on the app snackbar, with Undo
+adds the task through `TextTaskCreator` and says "Task added" on the app snackbar, or where it went
+("Added to Inbox") when that is not the list on screen, with Undo
 (which deletes the task). The task goes to the list the + was held in, as that list's quick add
 would put it (`TaskDefaults`, handed over by the screen's `ScreenFab`): a project screen's project,
 the Inbox, a custom list's "add to" project, today's date on Today; Upcoming, Anytime and a tag add
@@ -69,6 +70,9 @@ fade, and the microphone's ring brightens with the voice instead of growing.
 | Permission | `RECORD_AUDIO`, asked on the first hold, never at start | Speech recognition, then the microphone, on the first hold |
 | Refused | The system speech screen (`VoiceAddActivity`, no permission needed) | A message with Settings |
 | No recognizer | The system speech screen, else quick add | Quick add |
+
+The phone's own recognizer may send the audio to Google (Android) or Apple (iOS) for recognition,
+under their terms, unless a local speech model is downloaded in Settings, Assistant.
 
 The pieces: `SpeechInput` (the platform seam), `HoldToTalk` (the session: listening, joining
 utterances, release, cancel, the message), `FabGesture` (tap, hold and drag told apart by time and

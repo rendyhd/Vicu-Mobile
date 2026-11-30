@@ -6,6 +6,7 @@ import com.rendyhd.vicu.data.local.ProjectSectionPrefsStore
 import com.rendyhd.vicu.data.repository.InMemorySyncedEntries
 import com.rendyhd.vicu.data.repository.TaskOrderPreferences
 import com.rendyhd.vicu.data.repository.InMemoryPreferencesDataStore
+import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.ui.FakeLabelRepository
@@ -89,6 +90,43 @@ class ProjectViewModelStateTest {
         assertFalse(vm.moveTaskBy(99, offset = 1), "a task that is not on the screen")
     }
 
+    @Test
+    fun `picked labels narrow the page and its sections and Show all brings everything back`() = runTest {
+        val rig = Rig(listOf(Project(id = 1, title = "Trip"), Project(id = 2, title = "Bookings", parentProjectId = 1)))
+        val booking = Label(id = 30, title = "Booking")
+        val errand = Label(id = 31, title = "Errand")
+        rig.tasks.put(Task(id = 5, title = "Book flights", projectId = 1, position = 100.0, labels = listOf(booking)))
+        rig.tasks.put(Task(id = 6, title = "Buy adapter", projectId = 1, position = 200.0, labels = listOf(errand)))
+        rig.tasks.put(Task(id = 7, title = "Day plan", projectId = 1, position = 300.0))
+        rig.tasks.put(Task(id = 8, title = "Reserve hotel", projectId = 2, position = 100.0, labels = listOf(booking)))
+        val vm = rig.viewModel()
+        runCurrent()
+        assertEquals(listOf(30L to 2, 31L to 1), vm.uiState.value.labelChoices.map { it.label.id to it.count })
+
+        vm.toggleLabel(errand)
+        runCurrent()
+        var state = vm.uiState.value
+        assertEquals(listOf(6L), state.unsectionedTasks.map { it.id })
+        assertTrue(state.sections.isEmpty(), "a section without such a task is not drawn")
+        assertEquals(3, state.labelHidden)
+        assertEquals(setOf(31L), state.pickedLabels)
+        assertEquals(listOf(30L to 2, 31L to 1), state.labelChoices.map { it.label.id to it.count }, "picking does not change the counts")
+
+        vm.toggleLabel(booking)
+        runCurrent()
+        state = vm.uiState.value
+        assertEquals(listOf(5L, 6L), state.unsectionedTasks.map { it.id })
+        assertEquals(listOf(8L), state.sections.single().tasks.map { it.id })
+        assertEquals(1, state.labelHidden)
+
+        vm.clearLabels()
+        runCurrent()
+        state = vm.uiState.value
+        assertEquals(listOf(5L, 6L, 7L), state.unsectionedTasks.map { it.id })
+        assertEquals(0, state.labelHidden)
+        assertTrue(state.pickedLabels.isEmpty())
+    }
+
     private fun Rig.abc() {
         tasks.put(Task(id = 5, title = "A", projectId = 1, position = 100.0))
         tasks.put(Task(id = 6, title = "B", projectId = 1, position = 200.0))
@@ -139,7 +177,7 @@ class ProjectViewModelStateTest {
 
         assertTrue(rig.tasks.appliedPositions.isEmpty(), "nothing is sent")
         assertEquals(listOf(5L, 6L, 7L), vm.uiState.value.unsectionedTasks.map { it.id })
-        assertEquals("Can't reach the server, so the task stayed where it was", vm.uiState.value.error)
+        assertEquals("Can't reach the server, so the task stayed where it was", vm.uiState.value.error?.name)
     }
 
     @Test
@@ -153,7 +191,7 @@ class ProjectViewModelStateTest {
         assertTrue(vm.moveTaskBy(7, offset = -1))
         runCurrent()
 
-        assertEquals("Could not save the new order", vm.uiState.value.error)
+        assertEquals("Could not save the new order", vm.uiState.value.error?.name)
         assertEquals(listOf(5L, 6L, 7L), vm.uiState.value.unsectionedTasks.map { it.id })
     }
 
@@ -179,7 +217,7 @@ class ProjectViewModelStateTest {
         val rig = Rig(emptyList())
         val vm = rig.viewModel()
         runCurrent()
-        assertEquals("Project not found", vm.uiState.value.error)
+        assertEquals("project_screen_not_found", vm.uiState.value.error?.name)
 
         rig.projects.projects.value = listOf(Project(id = 1, title = "Arrived"))
         runCurrent()
@@ -211,12 +249,12 @@ class ProjectViewModelStateTest {
 
         vm.toggleDone(rig.tasks.current(5)!!)
         runCurrent()
-        assertEquals("Could not complete", vm.uiState.value.error)
+        assertEquals("Could not complete", vm.uiState.value.error?.name)
 
         rig.tasks.put(Task(id = 6, title = "Another", projectId = 1))
         runCurrent()
 
-        assertEquals("Could not complete", vm.uiState.value.error)
+        assertEquals("Could not complete", vm.uiState.value.error?.name)
     }
 
     @Test

@@ -11,6 +11,17 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.guided_counts_completed
+import com.rendyhd.vicu.resources.guided_counts_deleted
+import com.rendyhd.vicu.resources.guided_counts_list
+import com.rendyhd.vicu.resources.guided_counts_moved
+import com.rendyhd.vicu.resources.guided_counts_nothing
+import com.rendyhd.vicu.resources.guided_counts_renamed
+import com.rendyhd.vicu.resources.guided_counts_scheduled
+import com.rendyhd.vicu.resources.guided_counts_sorted
+import com.rendyhd.vicu.resources.guided_counts_unscheduled
 
 /** What a card writes and how a session counts what it did (contract section 14.3). */
 class GuidedCardsTest {
@@ -66,8 +77,17 @@ class GuidedCardsTest {
         log.completed(task(3))
         log.deleted(task(4))
         assertEquals(GuidedCounts(sorted = 4, scheduled = 1, unscheduled = 1, moved = 1, completed = 1, deleted = 1), log.counts())
-        assertEquals("Sorted 4: 1 scheduled, 1 without a date now, 1 moved, 1 completed, 1 deleted", log.counts().text)
-        assertEquals("Nothing changed", GuidedLog().counts().text)
+        assertEquals(
+            listOf(
+                UiText.Plural(Res.plurals.guided_counts_scheduled, 1),
+                UiText.Plural(Res.plurals.guided_counts_unscheduled, 1),
+                UiText.Plural(Res.plurals.guided_counts_moved, 1),
+                UiText.Plural(Res.plurals.guided_counts_completed, 1),
+                UiText.Plural(Res.plurals.guided_counts_deleted, 1),
+            ),
+            log.counts().parts,
+        )
+        assertEquals(UiText.Res(Res.string.guided_counts_nothing), GuidedLog().counts().summary)
     }
 
     @Test
@@ -80,6 +100,11 @@ class GuidedCardsTest {
         val entry = log.all.single()
         assertEquals(a, entry.before)
         assertEquals("Renamed", entry.after.title)
-        assertEquals("Sorted 1: 1 scheduled, 1 renamed", log.counts().text)
+        val scheduledAndRenamed = UiText.Res(
+            Res.string.guided_counts_list,
+            UiText.Plural(Res.plurals.guided_counts_scheduled, 1),
+            UiText.Plural(Res.plurals.guided_counts_renamed, 1),
+        )
+        assertEquals(UiText.Plural(Res.plurals.guided_counts_sorted, 1, listOf(1, scheduledAndRenamed)), log.counts().summary)
     }
 }

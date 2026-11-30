@@ -127,6 +127,6 @@ class AndroidDeviceLocation(private val context: Context) : DeviceLocation {
 /** A fired location reminder as a task reminder notification (Mark Complete, Snooze). */
 class AndroidLocationNotifier(private val context: Context) : LocationNotifier {
     override fun show(taskId: Long, title: String, body: String, sound: Boolean) {
-        TaskReminderNotification.post(context, taskId, title, body, sound)
+        TaskReminderNotification.post(context, taskId, title, body, sound, occurrenceDue = null)
     }
 }

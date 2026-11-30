@@ -11,4 +11,89 @@
     <string name="quick_add_widget_description">Add a task by voice or open quick add</string>
     <string name="shortcut_add_task">Add task</string>
     <string name="shortcut_dictate">Dictate</string>
+    <!-- Notification channel names and descriptions, shown in the system's notification settings. -->
+    <string name="channel_task_reminders_name">Task Reminders</string>
+    <string name="channel_task_reminders_description">Notifications for task reminders</string>
+    <string name="channel_daily_summary_name">Daily Summary</string>
+    <string name="channel_daily_summary_description">Daily task summary digest</string>
+    <string name="channel_routines_name">Routine Reminders</string>
+    <string name="channel_routines_description">Reminders for your routines</string>
+    <string name="channel_planner_name">Plan tomorrow</string>
+    <string name="channel_planner_description">The evening nudge to plan tomorrow</string>
+    <string name="channel_today_count_name">Today count</string>
+    <string name="channel_today_count_description">The number of tasks due today on the app icon</string>
+    <!-- Widgets: accessibility labels of the buttons. -->
+    <string name="widget_add_by_voice">Add a task by voice</string>
+    <string name="widget_add_task">Add task</string>
+    <string name="widget_completed">Completed</string>
+    <string name="widget_mark_complete">Mark complete</string>
+    <string name="widget_complete">Complete</string>
+    <string name="widget_undo">Undo</string>
+    <!-- Widgets: accessibility labels of the priority mark of a task. -->
+    <string name="widget_priority_low">Low priority</string>
+    <string name="widget_priority_medium">Medium priority</string>
+    <string name="widget_priority_high">High priority</string>
+    <string name="widget_priority_urgent">Urgent priority</string>
+    <string name="widget_priority_do_now">Do now priority</string>
+    <!-- Task list widget: shown when the list has no tasks. -->
+    <string name="widget_no_tasks">No tasks</string>
+    <!-- Routines widget. -->
+    <string name="routine_widget_title">Routines</string>
+    <!-- Small routines widget title: the number done of the number scheduled today. -->
+    <string name="routine_widget_title_with_count">Routines  %1$d/%2$d</string>
+    <string name="routine_widget_all_done">All done for today</string>
+    <string name="routine_widget_nothing_scheduled">Nothing scheduled</string>
+    <!-- Widget configuration screen. -->
+    <string name="widget_config_title">Configure Widget</string>
+    <string name="widget_config_save">Save widget</string>
+    <string name="widget_config_appearance">Appearance</string>
+    <string name="widget_config_transparent">Transparent background</string>
+    <string name="widget_config_smart_lists">Smart Lists</string>
+    <string name="widget_config_projects">Projects</string>
+    <string name="widget_config_custom_lists">Custom Lists</string>
+    <string name="widget_config_all_tasks">All tasks</string>
+    <string name="widget_config_group_by_project">Group by project</string>
+    <string name="widget_config_task_sort">Sort tasks within projects</string>
+    <string name="widget_config_view_order">View order</string>
+    <string name="widget_config_project_order">Project order</string>
+    <string name="widget_config_hide_order">Hide</string>
+    <string name="widget_config_reorder">Reorder</string>
+    <string name="widget_config_move_project_up">Move %1$s up</string>
+    <string name="widget_config_move_project_down">Move %1$s down</string>
+    <string name="widget_config_reset_order">Reset to alphabetical</string>
+    <string name="widget_add_task_to_project">Add task to %1$s</string>
+    <string name="widget_showing_tasks">Showing %1$d of %2$d tasks</string>
+    <!-- Widget configuration: the built-in lists a widget can show; also the widget title. -->
+    <string name="widget_view_today">Today</string>
+    <string name="widget_view_inbox">Inbox</string>
+    <string name="widget_view_upcoming">Upcoming</string>
+    <string name="widget_view_anytime">Anytime</string>
+    <!-- Notification actions of a task reminder. -->
+    <string name="notification_action_mark_complete">Mark Complete</string>
+    <string name="notification_action_snooze">Snooze 15min</string>
+    <!-- Notification actions of a routine reminder. -->
+    <string name="notification_action_complete">Complete</string>
+    <string name="notification_action_skip">Skip</string>
+    <!-- Routine reminder notification: title of the follow-up, with the routine's name. -->
+    <string name="routine_notification_still_time">Still time for %1$s</string>
+    <string name="routine_notification_follow_up">Tap Complete when you’ve done it</string>
+    <string name="routine_notification_reminder">Routine reminder</string>
+    <!-- Settings, Notifications, Send test notification. -->
+    <string name="notification_test_title">Test Notification</string>
+    <string name="notification_test_text">Task reminders are working!</string>
+    <!-- A task reminder notification: the title when the task's own is not known, and the text under the task's title. -->
+    <string name="notification_task_reminder_title">Task Reminder</string>
+    <string name="notification_task_reminder_text">Task reminder</string>
+    <!-- Sign-in with the browser, when the phone has no browser to open. -->
+    <string name="oidc_no_browser">No browser is installed</string>
+    <!-- Add by voice (the launcher shortcut and the widget's microphone). -->
+    <string name="voice_add_not_caught">Didn\'t catch that. Try again.</string>
+    <string name="voice_add_failed">Could not listen. Try again.</string>
+    <!-- The prompt of the system's speech screen for Add by voice. -->
+    <string name="voice_add_prompt">What\'s the task?</string>
+    <!-- Local speech: the microphone stopped while listening; %1$d is the system's error code. -->
+    <string name="mic_stopped_code">The microphone stopped (error %1$d).</string>
+    <!-- Local speech: the microphone stopped while listening; %1$s is the system's reason. -->
+    <string name="mic_stopped_reason">The microphone stopped: %1$s</string>
+    <string name="mic_in_use">Another app is using the microphone.</string>
 </resources>

@@ -7,6 +7,15 @@ import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.ProjectAccess
 import com.rendyhd.vicu.domain.model.Routine
 import com.rendyhd.vicu.domain.model.User
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.routines_delete_project_note_many
+import com.rendyhd.vicu.resources.routines_delete_project_note_one
+import com.rendyhd.vicu.resources.routines_done_by
+import com.rendyhd.vicu.resources.routines_shared_by
+import com.rendyhd.vicu.resources.routines_shared_with_many
+import com.rendyhd.vicu.resources.routines_shared_with_one
+import com.rendyhd.vicu.resources.routines_skipped_by_you
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -78,19 +87,22 @@ class RoutineSharingTest {
 
     @Test
     fun `the card says who shared it and with whom`() {
-        assertEquals("Shared with Maya and Sam", RoutineSharing.cardText(routine(36, owner = 1), state))
-        assertEquals("Shared with Maya", RoutineSharing.cardText(routine(10, owner = 1), state))
-        assertEquals("Shared by Maya", RoutineSharing.cardText(routine(37, owner = 2), state))
+        assertEquals(UiText.Res(Res.string.routines_shared_with_many, "Maya", "Sam"), RoutineSharing.cardText(routine(36, owner = 1), state))
+        assertEquals(UiText.Res(Res.string.routines_shared_with_one, "Maya"), RoutineSharing.cardText(routine(10, owner = 1), state))
+        assertEquals(UiText.Res(Res.string.routines_shared_by, "Maya"), RoutineSharing.cardText(routine(37, owner = 2), state))
         assertNull(RoutineSharing.cardText(routine(36, owner = 1, shared = false), state), "not flagged")
         assertNull(RoutineSharing.cardText(routine(5, owner = 1), state), "nobody else sees the project")
-        assertEquals("Shared with Maya, Sam and Lee", RoutineSharing.sharedWithText(listOf(me, maya, sam, lee), me = 1))
+        assertEquals(
+            UiText.Res(Res.string.routines_shared_with_many, "Maya, Sam", "Lee"),
+            RoutineSharing.sharedWithText(listOf(me, maya, sam, lee), me = 1),
+        )
     }
 
     @Test
     fun `a finished occurrence names who did it`() {
         val shared = routine(36, owner = 2)
-        assertEquals("Done by Maya", RoutineSharing.loggedText(shared, OccurrenceStatus.COMPLETED, 2, state))
-        assertEquals("Skipped by you", RoutineSharing.loggedText(shared, OccurrenceStatus.SKIPPED, 1, state))
+        assertEquals(UiText.Res(Res.string.routines_done_by, "Maya"), RoutineSharing.loggedText(shared, OccurrenceStatus.COMPLETED, 2, state))
+        assertEquals(UiText.Res(Res.string.routines_skipped_by_you), RoutineSharing.loggedText(shared, OccurrenceStatus.SKIPPED, 1, state))
         assertNull(RoutineSharing.loggedText(shared, OccurrenceStatus.COMPLETED, null, state))
         assertNull(RoutineSharing.loggedText(shared, OccurrenceStatus.COMPLETED, 99, state), "not a member any more")
         assertNull(RoutineSharing.loggedText(shared, OccurrenceStatus.PENDING, 2, state))
@@ -113,11 +125,11 @@ class RoutineSharingTest {
         assertFalse(RoutineSharing.asksBeforeDeleting(confirmBeforeDelete = false, emptyList()))
         assertTrue(RoutineSharing.asksBeforeDeleting(confirmBeforeDelete = true, emptyList()))
         assertEquals(
-            "It also holds the shared routine \"Feed the cat\". Deleting the project deletes the routine and its history for everyone.",
+            UiText.Res(Res.string.routines_delete_project_note_one, "\"Feed the cat\""),
             RoutineSharing.deleteProjectNote(listOf("Feed the cat")),
         )
         assertEquals(
-            "It also holds the shared routines \"A\", \"B\" and \"C\". Deleting the project deletes the routines and their history for everyone.",
+            UiText.Res(Res.string.routines_delete_project_note_many, "\"A\", \"B\"", "\"C\""),
             RoutineSharing.deleteProjectNote(listOf("A", "B", "C")),
         )
         val child = Project(id = 40, title = "Kitchen", parentProjectId = 10)

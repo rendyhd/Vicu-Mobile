@@ -1,5 +1,35 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_remove
+import com.rendyhd.vicu.resources.editor_link_add
+import com.rendyhd.vicu.resources.editor_link_blank
+import com.rendyhd.vicu.resources.editor_link_edit
+import com.rendyhd.vicu.resources.editor_link_invalid
+import com.rendyhd.vicu.resources.editor_link_text
+import com.rendyhd.vicu.resources.editor_link_url
+import com.rendyhd.vicu.resources.editor_toolbar_bold
+import com.rendyhd.vicu.resources.editor_toolbar_bullet_list
+import com.rendyhd.vicu.resources.editor_toolbar_checklist
+import com.rendyhd.vicu.resources.editor_toolbar_hide_keyboard
+import com.rendyhd.vicu.resources.editor_toolbar_indent_decrease
+import com.rendyhd.vicu.resources.editor_toolbar_indent_increase
+import com.rendyhd.vicu.resources.editor_toolbar_inline_code
+import com.rendyhd.vicu.resources.editor_toolbar_italic
+import com.rendyhd.vicu.resources.editor_toolbar_link
+import com.rendyhd.vicu.resources.editor_toolbar_mixed
+import com.rendyhd.vicu.resources.editor_toolbar_move_down
+import com.rendyhd.vicu.resources.editor_toolbar_move_up
+import com.rendyhd.vicu.resources.editor_toolbar_numbered_list
+import com.rendyhd.vicu.resources.editor_toolbar_off
+import com.rendyhd.vicu.resources.editor_toolbar_on
+import com.rendyhd.vicu.resources.editor_toolbar_redo
+import com.rendyhd.vicu.resources.editor_toolbar_strikethrough
+import com.rendyhd.vicu.resources.editor_toolbar_underline
+import com.rendyhd.vicu.resources.editor_toolbar_undo
+import com.rendyhd.vicu.resources.common_apply
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,33 +101,36 @@ import io.github.linreal.cascade.editor.richtext.LinkValidationResult
 import io.github.linreal.cascade.editor.richtext.StyleStatus
 import io.github.linreal.cascade.editor.state.EditorStateHolder
 import io.github.linreal.cascade.editor.ui.CascadeEditorToolbarController
+import org.jetbrains.compose.resources.StringResource
 
 private val ToolbarShape = RoundedCornerShape(12.dp)
 
 private data class FormattingButton(
     val icon: ImageVector,
-    val label: String,
+    val label: StringResource,
     val style: SpanStyle,
 )
 
 private val FormattingButtons = listOf(
-    FormattingButton(Icons.Default.FormatBold, "Bold", SpanStyle.Bold),
-    FormattingButton(Icons.Default.FormatItalic, "Italic", SpanStyle.Italic),
-    FormattingButton(Icons.Default.FormatUnderlined, "Underline", SpanStyle.Underline),
-    FormattingButton(Icons.Default.StrikethroughS, "Strikethrough", SpanStyle.StrikeThrough),
-    FormattingButton(Icons.Default.Code, "Inline code", SpanStyle.InlineCode),
+    FormattingButton(Icons.Default.FormatBold, Res.string.editor_toolbar_bold, SpanStyle.Bold),
+    FormattingButton(Icons.Default.FormatItalic, Res.string.editor_toolbar_italic, SpanStyle.Italic),
+    FormattingButton(Icons.Default.FormatUnderlined, Res.string.editor_toolbar_underline, SpanStyle.Underline),
+    FormattingButton(Icons.Default.StrikethroughS, Res.string.editor_toolbar_strikethrough, SpanStyle.StrikeThrough),
+    FormattingButton(Icons.Default.Code, Res.string.editor_toolbar_inline_code, SpanStyle.InlineCode),
 )
 
 private data class BlockTypeButton(
     val icon: ImageVector,
-    val label: String,
+    val label: StringResource,
     val type: BlockType,
 )
 
+// The list buttons open the toolbar: they work on whole lines, and on a narrow phone the end of
+// the row is out of view (the desktop's list row under the notes has the same order).
 private val BlockTypeButtons = listOf(
-    BlockTypeButton(Icons.AutoMirrored.Filled.FormatListBulleted, "Bullet list", BlockType.BulletList),
-    BlockTypeButton(Icons.Default.FormatListNumbered, "Numbered list", BlockType.NumberedList()),
-    BlockTypeButton(Icons.Default.Checklist, "Checklist", BlockType.Todo()),
+    BlockTypeButton(Icons.Default.Checklist, Res.string.editor_toolbar_checklist, BlockType.Todo()),
+    BlockTypeButton(Icons.AutoMirrored.Filled.FormatListBulleted, Res.string.editor_toolbar_bullet_list, BlockType.BulletList),
+    BlockTypeButton(Icons.Default.FormatListNumbered, Res.string.editor_toolbar_numbered_list, BlockType.NumberedList()),
 )
 
 @Composable
@@ -139,18 +172,6 @@ internal fun DescriptionEditorToolbar(
                     .padding(start = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FormattingButtons.forEach { button ->
-                    ToolbarButton(
-                        icon = button.icon,
-                        label = button.label,
-                        status = formatting.styleStatusOf(button.style),
-                        enabled = formatting.canFormat,
-                        onClick = { controller.formattingActions.toggleStyle(button.style) },
-                    )
-                }
-
-                ToolbarDivider()
-
                 BlockTypeButtons.forEach { button ->
                     ToolbarButton(
                         icon = button.icon,
@@ -171,31 +192,45 @@ internal fun DescriptionEditorToolbar(
 
                 ToolbarButton(
                     icon = Icons.AutoMirrored.Filled.FormatIndentDecrease,
-                    label = "Decrease indent",
+                    label = Res.string.editor_toolbar_indent_decrease,
                     enabled = indentation.canIndentBackward,
                     onClick = controller.indentationActions::indentBackward,
                 )
                 ToolbarButton(
                     icon = Icons.AutoMirrored.Filled.FormatIndentIncrease,
-                    label = "Increase indent",
+                    label = Res.string.editor_toolbar_indent_increase,
                     enabled = indentation.canIndentForward,
                     onClick = controller.indentationActions::indentForward,
                 )
 
-                // Reordering is for lists: a plain line shows no extra buttons.
+                ToolbarDivider()
+
+                FormattingButtons.forEach { button ->
+                    ToolbarButton(
+                        icon = button.icon,
+                        label = button.label,
+                        status = formatting.styleStatusOf(button.style),
+                        enabled = formatting.canFormat,
+                        onClick = { controller.formattingActions.toggleStyle(button.style) },
+                    )
+                }
+
+                // Reordering is for lists: a plain line shows no extra buttons. They follow the
+                // formatting, so Bold and Italic stay in view on a list line too.
                 if (focusedType.isListLine() && !editorState.state.hasSelection) {
                     val focusedId = editorState.state.focusedBlockId
                     val blocks = editorState.state.blocks
                     val focusedIndex = blocks.indexOfFirst { it.id == focusedId }
+                    ToolbarDivider()
                     ToolbarButton(
                         icon = Icons.Default.ArrowUpward,
-                        label = "Move line up",
+                        label = Res.string.editor_toolbar_move_up,
                         enabled = focusedIndex > 0,
                         onClick = { focusedId?.let { onMoveBlock(MoveBlocks(setOf(it), focusedIndex - 1)) } },
                     )
                     ToolbarButton(
                         icon = Icons.Default.ArrowDownward,
-                        label = "Move line down",
+                        label = Res.string.editor_toolbar_move_down,
                         enabled = focusedIndex in 0 until blocks.lastIndex,
                         onClick = { focusedId?.let { onMoveBlock(MoveBlocks(setOf(it), focusedIndex + 1)) } },
                     )
@@ -205,7 +240,7 @@ internal fun DescriptionEditorToolbar(
 
                 ToolbarButton(
                     icon = Icons.Default.Link,
-                    label = "Link",
+                    label = Res.string.editor_toolbar_link,
                     status = when {
                         link.existingUrl != null -> StyleStatus.FullyActive
                         link.intersectsLink -> StyleStatus.Partial
@@ -216,13 +251,13 @@ internal fun DescriptionEditorToolbar(
                 )
                 ToolbarButton(
                     icon = Icons.AutoMirrored.Filled.Undo,
-                    label = "Undo",
+                    label = Res.string.editor_toolbar_undo,
                     enabled = editorState.canUndo,
                     onClick = editorState::undo,
                 )
                 ToolbarButton(
                     icon = Icons.AutoMirrored.Filled.Redo,
-                    label = "Redo",
+                    label = Res.string.editor_toolbar_redo,
                     enabled = editorState.canRedo,
                     onClick = editorState::redo,
                 )
@@ -230,7 +265,7 @@ internal fun DescriptionEditorToolbar(
             ToolbarDivider()
             ToolbarButton(
                 icon = Icons.Default.KeyboardHide,
-                label = "Hide keyboard",
+                label = Res.string.editor_toolbar_hide_keyboard,
                 enabled = editorState.state.focusedBlockId != null,
                 onClick = onHideKeyboard,
             )
@@ -248,12 +283,16 @@ internal fun DescriptionEditorToolbar(
 @Composable
 private fun ToolbarButton(
     icon: ImageVector,
-    label: String,
+    label: StringResource,
     enabled: Boolean,
     onClick: () -> Unit,
     status: StyleStatus? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val labelText = stringResource(label)
+    val stateOn = stringResource(Res.string.editor_toolbar_on)
+    val stateMixed = stringResource(Res.string.editor_toolbar_mixed)
+    val stateOff = stringResource(Res.string.editor_toolbar_off)
     val background = when (status) {
         StyleStatus.FullyActive -> colors.primaryContainer
         StyleStatus.Partial -> colors.secondaryContainer
@@ -277,16 +316,16 @@ private fun ToolbarButton(
             )
             .focusProperties { canFocus = false }
             .semantics {
-                contentDescription = label
+                contentDescription = labelText
                 role = Role.Button
                 if (status != null) {
                     if (status != StyleStatus.Partial) {
                         selected = status == StyleStatus.FullyActive
                     }
                     stateDescription = when (status) {
-                        StyleStatus.FullyActive -> "On"
-                        StyleStatus.Partial -> "Mixed"
-                        StyleStatus.Absent -> "Off"
+                        StyleStatus.FullyActive -> stateOn
+                        StyleStatus.Partial -> stateMixed
+                        StyleStatus.Absent -> stateOff
                     }
                 }
             },
@@ -352,7 +391,7 @@ private class DescriptionLinkEditorState {
         private set
     var url by mutableStateOf("")
     var title by mutableStateOf("")
-    var validationError by mutableStateOf<String?>(null)
+    var validationError by mutableStateOf<StringResource?>(null)
         private set
     var canRemove by mutableStateOf(false)
         private set
@@ -383,7 +422,7 @@ private class DescriptionLinkEditorState {
         val capturedTarget = target ?: return dismiss()
         val normalizedUrl = normalizeDescriptionHref(url)
         if (normalizedUrl == null) {
-            validationError = "Use an http://, https://, or mailto: link"
+            validationError = Res.string.editor_link_invalid
             return
         }
         when (
@@ -396,7 +435,7 @@ private class DescriptionLinkEditorState {
             is LinkValidationResult.Valid -> dismiss()
             is LinkValidationResult.Invalid -> {
                 validationError = when (result.error) {
-                    LinkValidationError.Blank -> "Enter a URL"
+                    LinkValidationError.Blank -> Res.string.editor_link_blank
                 }
             }
         }
@@ -426,7 +465,7 @@ private fun DescriptionLinkDialog(
 ) {
     AlertDialog(
         onDismissRequest = state::dismiss,
-        title = { Text(if (state.canRemove) "Edit link" else "Add link") },
+        title = { Text(stringResource(if (state.canRemove) Res.string.editor_link_edit else Res.string.editor_link_add)) },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -434,21 +473,21 @@ private fun DescriptionLinkDialog(
                 OutlinedTextField(
                     value = state.url,
                     onValueChange = state::updateUrl,
-                    label = { Text("URL") },
-                    placeholder = { Text("https://example.com") },
+                    label = { Text(stringResource(Res.string.editor_link_url)) },
+                    placeholder = { Text("https://example.com") }, // i18n-ignore: a format example
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     isError = state.validationError != null,
                     supportingText = state.validationError?.let {
                         {
-                            Text(it)
+                            Text(stringResource(it))
                         }
                     },
                 )
                 OutlinedTextField(
                     value = state.title,
                     onValueChange = { state.title = it },
-                    label = { Text("Text") },
+                    label = { Text(stringResource(Res.string.editor_link_text)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -456,18 +495,18 @@ private fun DescriptionLinkDialog(
         },
         confirmButton = {
             TextButton(onClick = { state.apply(linkActions) }) {
-                Text("Apply")
+                Text(stringResource(Res.string.common_apply))
             }
         },
         dismissButton = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (state.canRemove) {
                     TextButton(onClick = { state.remove(linkActions) }) {
-                        Text("Remove")
+                        Text(stringResource(Res.string.common_remove))
                     }
                 }
                 TextButton(onClick = state::dismiss) {
-                    Text("Cancel")
+                    Text(stringResource(Res.string.common_cancel))
                 }
             }
         },

@@ -11,27 +11,27 @@ import kotlinx.serialization.json.JsonPrimitive
  * parent that has one, then the global choice. Synced with the other devices and the desktop
  * ([key] is the synced form, never rename one).
  */
-enum class TaskOrder(val key: String, val label: String) {
+enum class TaskOrder(val key: String) {
     /** Dated tasks first by due date, then the rest in their manual order: the desktop's order. */
-    DUE_DATE_FIRST("due_date_first", "Due date, then manual"),
+    DUE_DATE_FIRST("due_date_first"),
 
     /** Dated tasks first by due date, then the rest by priority (highest first), then manual. */
-    DUE_DATE_THEN_PRIORITY("due_date_priority", "Due date, then priority"),
+    DUE_DATE_THEN_PRIORITY("due_date_priority"),
 
     /** Every task in its manual order, dated or not; every row can be dragged. */
-    MANUAL("manual", "Manual"),
+    MANUAL("manual"),
 
     /** Highest priority first, then by due date, then in manual order. */
-    PRIORITY("priority", "Priority"),
+    PRIORITY("priority"),
 
     /** By title, A to Z. */
-    TITLE("title", "Title"),
+    TITLE("title"),
 
     /** The most recently created first. */
-    NEWEST("newest", "Newest first"),
+    NEWEST("newest"),
 
     /** The longest-standing first. */
-    OLDEST("oldest", "Oldest first"),
+    OLDEST("oldest"),
     ;
 
     companion object {

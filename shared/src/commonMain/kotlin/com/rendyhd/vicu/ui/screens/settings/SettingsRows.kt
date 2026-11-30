@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.settings
 
+import androidx.compose.material.icons.outlined.Check
+import com.rendyhd.vicu.ui.components.WorkModeMark
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +63,50 @@ import com.rendyhd.vicu.util.CustomListRule
 import com.rendyhd.vicu.util.DateDisplay
 import com.rendyhd.vicu.util.parseHexColor
 import kotlinx.datetime.LocalTime
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_add
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.common_edit
+import com.rendyhd.vicu.resources.nav_anytime
+import com.rendyhd.vicu.resources.nav_inbox
+import com.rendyhd.vicu.resources.nav_plan
+import com.rendyhd.vicu.resources.nav_today
+import com.rendyhd.vicu.resources.nav_upcoming
+import com.rendyhd.vicu.resources.settings_bottom_bar_custom_list
+import com.rendyhd.vicu.resources.settings_bottom_bar_deleted_list
+import com.rendyhd.vicu.resources.settings_bottom_bar_deleted_project
+import com.rendyhd.vicu.resources.settings_bottom_bar_edit_slot
+import com.rendyhd.vicu.resources.settings_bottom_bar_project
+import com.rendyhd.vicu.resources.settings_bottom_bar_smart_list
+import com.rendyhd.vicu.resources.settings_more_options
+import com.rendyhd.vicu.resources.settings_projects_archived
+import com.rendyhd.vicu.resources.settings_projects_collapse
+import com.rendyhd.vicu.resources.settings_projects_expand
+import com.rendyhd.vicu.resources.settings_projects_restore_named
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.settings_filter_assigned_me
+import com.rendyhd.vicu.resources.settings_filter_assigned_others
+import com.rendyhd.vicu.resources.settings_filter_changed_days
+import com.rendyhd.vicu.resources.settings_filter_changed_today
+import com.rendyhd.vicu.resources.settings_filter_excl_overdue
+import com.rendyhd.vicu.resources.settings_filter_incl_done
+import com.rendyhd.vicu.resources.settings_filter_labels
+import com.rendyhd.vicu.resources.settings_filter_projects
+import com.rendyhd.vicu.resources.settings_filter_rule
+import com.rendyhd.vicu.resources.settings_filter_shared_only
+import com.rendyhd.vicu.resources.settings_filter_unassigned
+import com.rendyhd.vicu.resources.settings_filter_unread_comments
+import com.rendyhd.vicu.resources.settings_filter_window_has_due_date
+import com.rendyhd.vicu.resources.settings_filter_window_no_due_date
+import com.rendyhd.vicu.resources.settings_filter_window_overdue
+import com.rendyhd.vicu.resources.settings_filter_window_this_month
+import com.rendyhd.vicu.resources.settings_filter_window_this_week
+import com.rendyhd.vicu.resources.settings_filter_window_today
+import com.rendyhd.vicu.resources.settings_filter_with_comments
+import com.rendyhd.vicu.resources.settings_filter_with_reminder
+import com.rendyhd.vicu.resources.settings_filter_without_reminder
 
 @Composable
 internal fun SectionHeader(
@@ -220,7 +266,7 @@ internal fun SectionTitle(
         IconButton(onClick = onAdd) {
             Icon(
                 Icons.Default.Add,
-                contentDescription = "Add",
+                contentDescription = stringResource(Res.string.common_add),
                 tint = MaterialTheme.colorScheme.primary,
             )
         }
@@ -241,8 +287,10 @@ internal fun SubsectionHeading(title: String) {
 
 /** One entry of a row's overflow menu. A [destructive] one is drawn in the error colour. */
 internal class RowMenuItem(
-    val label: String,
+    val label: UiText,
     val destructive: Boolean = false,
+    /** A tick in front of the label: a choice that is on (the work project mark); null for a plain entry. */
+    val checked: Boolean? = null,
     val onClick: () -> Unit,
 )
 
@@ -266,10 +314,11 @@ internal fun RowOverflowMenu(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            item.label,
+                            item.label.text(),
                             color = if (item.destructive) MaterialTheme.colorScheme.error else Color.Unspecified,
                         )
                     },
+                    leadingIcon = if (item.checked == true) ({ Icon(Icons.Outlined.Check, contentDescription = null) }) else null,
                     onClick = {
                         open = false
                         item.onClick()
@@ -281,13 +330,14 @@ internal fun RowOverflowMenu(
 }
 
 /** What a screen reader says for the "more" button of the row of [title]. */
-internal fun moreOptionsDescription(title: String): String = "More options for $title"
+@Composable
+internal fun moreOptionsDescription(title: String): String = stringResource(Res.string.settings_more_options, title)
 
 /** The small "Inbox" tag on the Inbox project's row. */
 @Composable
 private fun InboxChip() {
     Text(
-        text = "Inbox",
+        text = stringResource(Res.string.nav_inbox),
         modifier = Modifier
             .background(MaterialTheme.colorScheme.surfaceVariant, VicuChipShape)
             .padding(horizontal = 8.dp, vertical = 2.dp),
@@ -312,12 +362,14 @@ internal fun SettingsProjectRow(
     onEdit: () -> Unit,
     menuItems: List<RowMenuItem>,
     modifier: Modifier = Modifier,
+    /** A work project (contract 22.7): a small mark after its title. */
+    isWork: Boolean = false,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(onClickLabel = "Edit", onClick = onEdit)
+            .clickable(onClickLabel = stringResource(Res.string.common_edit), onClick = onEdit)
             .padding(start = settingsProjectIndent(depth), end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -343,6 +395,10 @@ internal fun SettingsProjectRow(
                 Spacer(modifier = Modifier.width(8.dp))
                 InboxChip()
             }
+            if (isWork) {
+                Spacer(modifier = Modifier.width(8.dp))
+                WorkModeMark(work = true)
+            }
         }
         RowOverflowMenu(contentDescription = moreOptionsDescription(project.title), items = menuItems)
     }
@@ -358,21 +414,22 @@ internal fun ArchivedGroupRow(
     expanded: Boolean,
     onToggle: () -> Unit,
 ) {
+    val stateText = sectionStateDescription(expanded).text()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(
-                onClickLabel = if (expanded) "Collapse" else "Expand",
+                onClickLabel = if (expanded) stringResource(Res.string.settings_projects_collapse) else stringResource(Res.string.settings_projects_expand),
                 role = Role.Button,
                 onClick = onToggle,
             )
-            .semantics { stateDescription = sectionStateDescription(expanded) }
+            .semantics { stateDescription = stateText }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Archived",
+            text = stringResource(Res.string.settings_projects_archived),
             style = MaterialTheme.typography.bodyLarge,
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -429,7 +486,7 @@ internal fun ArchivedProjectRow(
         IconButton(onClick = onRestore) {
             Icon(
                 Icons.Outlined.Unarchive,
-                contentDescription = "Restore ${project.title}",
+                contentDescription = stringResource(Res.string.settings_projects_restore_named, project.title),
                 tint = MaterialTheme.colorScheme.primary,
             )
         }
@@ -450,7 +507,7 @@ internal fun LabelRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(onClickLabel = "Edit", onClick = onEdit)
+            .clickable(onClickLabel = stringResource(Res.string.common_edit), onClick = onEdit)
             .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -471,8 +528,8 @@ internal fun LabelRow(
         RowOverflowMenu(
             contentDescription = moreOptionsDescription(label.title),
             items = listOf(
-                RowMenuItem("Edit", onClick = onEdit),
-                RowMenuItem("Delete", destructive = true, onClick = onDelete),
+                RowMenuItem(UiText.Res(Res.string.common_edit), onClick = onEdit),
+                RowMenuItem(UiText.Res(Res.string.common_delete), destructive = true, onClick = onDelete),
             ),
         )
     }
@@ -489,7 +546,7 @@ internal fun CustomListRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(onClickLabel = "Edit", onClick = onEdit)
+            .clickable(onClickLabel = stringResource(Res.string.common_edit), onClick = onEdit)
             .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -507,7 +564,7 @@ internal fun CustomListRow(
                 text = customList.name,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            val filterSummary = buildFilterSummary(customList)
+            val filterSummary = filterSummaryParts(customList).map { it.text() }.joinToString(" · ") // i18n-ignore: the dot between the parts
             if (filterSummary.isNotBlank()) {
                 Text(
                     text = filterSummary,
@@ -519,8 +576,8 @@ internal fun CustomListRow(
         RowOverflowMenu(
             contentDescription = moreOptionsDescription(customList.name),
             items = listOf(
-                RowMenuItem("Edit", onClick = onEdit),
-                RowMenuItem("Delete", destructive = true, onClick = onDelete),
+                RowMenuItem(UiText.Res(Res.string.common_edit), onClick = onEdit),
+                RowMenuItem(UiText.Res(Res.string.common_delete), destructive = true, onClick = onDelete),
             ),
         )
     }
@@ -543,24 +600,25 @@ internal fun BottomBarSlotRow(
         ?: parseHexColor(slot.colorHex)
         ?: MaterialTheme.colorScheme.onSurfaceVariant
     val label = when (slot.type) {
-        BottomBarSlotType.TODAY -> "Today"
-        BottomBarSlotType.PLAN -> "Plan"
-        BottomBarSlotType.UPCOMING -> "Upcoming"
-        BottomBarSlotType.ANYTIME -> "Anytime"
+        BottomBarSlotType.TODAY -> stringResource(Res.string.nav_today)
+        BottomBarSlotType.PLAN -> stringResource(Res.string.nav_plan)
+        BottomBarSlotType.UPCOMING -> stringResource(Res.string.nav_upcoming)
+        BottomBarSlotType.ANYTIME -> stringResource(Res.string.nav_anytime)
         BottomBarSlotType.PROJECT -> {
-            projects.find { it.id.toString() == slot.referenceId }?.title ?: "Deleted project"
+            projects.find { it.id.toString() == slot.referenceId }?.title ?: stringResource(Res.string.settings_bottom_bar_deleted_project)
         }
         BottomBarSlotType.CUSTOM_LIST -> {
-            customLists.find { it.id == slot.referenceId }?.name ?: "Deleted list"
+            customLists.find { it.id == slot.referenceId }?.name ?: stringResource(Res.string.settings_bottom_bar_deleted_list)
         }
     }
     val typeLabel = when (slot.type) {
-        BottomBarSlotType.TODAY -> "Smart List"
-        BottomBarSlotType.PLAN -> "Smart List"
-        BottomBarSlotType.UPCOMING -> "Smart List"
-        BottomBarSlotType.ANYTIME -> "Smart List"
-        BottomBarSlotType.PROJECT -> "Project"
-        BottomBarSlotType.CUSTOM_LIST -> "Custom List"
+        BottomBarSlotType.TODAY,
+        BottomBarSlotType.PLAN,
+        BottomBarSlotType.UPCOMING,
+        BottomBarSlotType.ANYTIME,
+        -> stringResource(Res.string.settings_bottom_bar_smart_list)
+        BottomBarSlotType.PROJECT -> stringResource(Res.string.settings_bottom_bar_project)
+        BottomBarSlotType.CUSTOM_LIST -> stringResource(Res.string.settings_bottom_bar_custom_list)
     }
 
     Row(
@@ -571,7 +629,7 @@ internal fun BottomBarSlotRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "${slotIndex + 1}",
+            text = "${slotIndex + 1}", // i18n-ignore: a number
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(20.dp),
@@ -598,51 +656,67 @@ internal fun BottomBarSlotRow(
         }
         Icon(
             Icons.Default.Edit,
-            contentDescription = "Edit slot",
+            contentDescription = stringResource(Res.string.settings_bottom_bar_edit_slot),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),
         )
     }
 }
 
-internal fun buildFilterSummary(list: CustomList): String {
-    val parts = mutableListOf<String>()
+/** The parts of the one-line summary under a custom list; the screen joins them with a dot. */
+internal fun filterSummaryParts(list: CustomList): List<UiText> {
+    val parts = mutableListOf<UiText>()
     val f = list.filter
     if (f.dueDateFilter != "all") {
-        parts.add(f.dueDateFilter.replace("_", " "))
+        parts.add(
+            when (f.dueDateFilter) {
+                "today" -> UiText.Res(Res.string.settings_filter_window_today)
+                "this_week" -> UiText.Res(Res.string.settings_filter_window_this_week)
+                "this_month" -> UiText.Res(Res.string.settings_filter_window_this_month)
+                "overdue" -> UiText.Res(Res.string.settings_filter_window_overdue)
+                "has_due_date" -> UiText.Res(Res.string.settings_filter_window_has_due_date)
+                "no_due_date" -> UiText.Res(Res.string.settings_filter_window_no_due_date)
+                // A window of a newer version: its own name.
+                else -> UiText.Raw(f.dueDateFilter.replace("_", " "))
+            },
+        )
         // Overdue tasks are part of the today / this week / this month windows unless the list
         // turned them off; say so, because it changes what the list shows.
         if (!f.includesOverdue && CustomListFilterBuilder.windowHonorsIncludeOverdue(f.dueDateFilter)) {
-            parts.add("excl. overdue")
+            parts.add(UiText.Res(Res.string.settings_filter_excl_overdue))
         }
     }
     if (f.projectIds.isNotEmpty()) {
-        parts.add("${f.projectIds.size} project(s)")
+        parts.add(UiText.Res(Res.string.settings_filter_projects, f.projectIds.size))
     }
     if (f.labelIds.isNotEmpty()) {
-        parts.add("${f.labelIds.size} label(s)")
+        parts.add(UiText.Res(Res.string.settings_filter_labels, f.labelIds.size))
     }
     when (f.assigned) {
-        "me" -> parts.add("assigned to me")
-        "others" -> parts.add("assigned to others")
-        "nobody" -> parts.add("unassigned")
+        "me" -> parts.add(UiText.Res(Res.string.settings_filter_assigned_me))
+        "others" -> parts.add(UiText.Res(Res.string.settings_filter_assigned_others))
+        "nobody" -> parts.add(UiText.Res(Res.string.settings_filter_unassigned))
     }
     when (f.comments) {
-        "unread" -> parts.add("unread comments")
-        "any" -> parts.add("with comments")
+        "unread" -> parts.add(UiText.Res(Res.string.settings_filter_unread_comments))
+        "any" -> parts.add(UiText.Res(Res.string.settings_filter_with_comments))
     }
-    if (f.sharedOnly) parts.add("shared only")
+    if (f.sharedOnly) parts.add(UiText.Res(Res.string.settings_filter_shared_only))
+    when (f.reminder) {
+        "any" -> parts.add(UiText.Res(Res.string.settings_filter_with_reminder))
+        "none" -> parts.add(UiText.Res(Res.string.settings_filter_without_reminder))
+    }
     when (val days = f.changedDays) {
         null -> {}
-        1 -> parts.add("changed today")
-        else -> parts.add("changed in $days days")
+        1 -> parts.add(UiText.Res(Res.string.settings_filter_changed_today))
+        else -> parts.add(UiText.Res(Res.string.settings_filter_changed_days, days))
     }
     val rule = f.rule?.takeIf { it.isNotBlank() }
-    if (rule != null) parts.add("rule")
+    if (rule != null) parts.add(UiText.Res(Res.string.settings_filter_rule))
     // An imported list includes done tasks so that its rule decides (contract 3.7); when the rule
     // says something about done itself, "incl. done" would be wrong.
     if (f.includeDone && (rule == null || CustomListRule.terms(rule).none { it.field == "done" })) {
-        parts.add("incl. done")
+        parts.add(UiText.Res(Res.string.settings_filter_incl_done))
     }
-    return parts.joinToString(" · ")
+    return parts
 }

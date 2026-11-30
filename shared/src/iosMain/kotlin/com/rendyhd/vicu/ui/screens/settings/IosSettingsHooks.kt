@@ -5,6 +5,10 @@ import com.rendyhd.vicu.notification.IosNotificationScheduler
 import com.rendyhd.vicu.permission.NotificationPermissionPlatform
 import com.rendyhd.vicu.widget.IosWidgetSnapshots
 import com.rendyhd.vicu.worker.SyncRequester
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.settings_msg_test_sent
+import com.rendyhd.vicu.resources.settings_quick_add_hint_ios
+import com.rendyhd.vicu.i18n.UiText
 
 /** The iOS side of Settings. */
 class IosSettingsHooks(
@@ -17,9 +21,7 @@ class IosSettingsHooks(
     // The Control Center control takes the tile's place on iOS.
     override val supportsQuickAddTile: Boolean = false
 
-    override val quickAddHint: String =
-        "Add a task from Control Center, the Lock Screen or the Action Button: open Control Center, " +
-            "tap +, then Add a Control, and search for Vicu. You can also ask Siri to \"Add a task in Vicu\"."
+    override val quickAddHint: UiText = UiText.Res(Res.string.settings_quick_add_hint_ios)
 
     override fun updateWidgets() {
         widgets().requestWrite()
@@ -35,13 +37,13 @@ class IosSettingsHooks(
         notifications().requestReplan()
     }
 
-    override fun sendTestNotification(): String? {
-        if (!permission.isGranted()) throw Exception("Notification permission not granted")
+    override fun sendTestNotification(): UiText? {
+        if (!permission.isGranted()) throw NotificationPermissionMissingException()
         notifications().sendTest()
-        return "Test notification sent"
+        return UiText.Res(Res.string.settings_msg_test_sent)
     }
 
-    override fun requestQuickAddTile(onResult: (String) -> Unit) {}
+    override fun requestQuickAddTile(onResult: (UiText) -> Unit) {}
 
     override fun triggerImmediateSync() {
         syncRequester().request()

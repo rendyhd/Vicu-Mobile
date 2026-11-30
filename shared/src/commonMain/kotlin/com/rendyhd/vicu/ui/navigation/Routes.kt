@@ -23,6 +23,23 @@ import kotlinx.serialization.Serializable
 @Serializable object SettingsRoute
 @Serializable object AskRoute
 
+/** Pro (docs/cross-app-semantics-v1.md, section 21): only while its layer is on. */
+@Serializable object FlaggedRoute
+@Serializable object WaitingOnRoute
+@Serializable object PeopleRoute
+
+/** Follow-ups (section 21.18): what needs a move from you. */
+@Serializable object FollowUpsRoute
+
+/** A group's page (section 21.16), by the group's label. */
+@Serializable data class GroupRoute(val labelId: Long)
+
+/** A 90-day plan's page (section 21.20), by the plan's project. */
+@Serializable data class ProjectPlanRoute(val projectId: Long)
+
+/** A person's page: a label marked as a person. */
+@Serializable data class PersonRoute(val labelId: Long)
+
 /** A guided session over one queue (docs/cross-app-semantics-v1.md, section 14.2): `inbox`, `overdue` or `waiting`. */
 @Serializable data class GuidedSortRoute(val kind: String)
 

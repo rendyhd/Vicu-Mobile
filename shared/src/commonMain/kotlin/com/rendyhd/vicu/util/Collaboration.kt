@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.util
 
+import com.rendyhd.vicu.ui.components.task.MarkdownInput
 import kotlin.time.Instant
 
 /**
@@ -37,6 +38,12 @@ sealed interface CommentSegment {
     data class Text(val text: String) : CommentSegment
     data class Mention(val mention: String, val label: String) : CommentSegment
 
+    /**
+     * A link to a web or mail address (section 9.5): an `a` whose `href` qualifies, or a bare address.
+     * [link] always qualifies ([MarkdownInput.markdownHref]); [text] is what the comment shows.
+     */
+    data class Link(val link: String, val text: String) : CommentSegment
+
     /** A task attachment the comment points at (section 9.5). */
     data class Attachment(
         val attachmentId: Long,
@@ -53,7 +60,7 @@ data class DecodedComment(
     val segments: List<CommentSegment>,
     /**
      * Only `p`, `br`, `mention-user` and attachments, with nothing after the first attachment but more
-     * of them: Vicu can edit it without losing anything.
+     * of them: Vicu can edit it without losing anything. A bare address is text; an `a` link is not plain.
      */
     val plain: Boolean,
     /** The text the editor starts from (mentions as `@username`); null when the comment is not plain. */
@@ -86,7 +93,8 @@ object Collaboration {
 
     fun orderPeople(people: List<CollabUser>, me: Long?): List<CollabUser> = orderPeople(people, me) { it.id }
 
-    private fun namesOf(people: List<CollabUser>, me: Long?, you: String): List<String> =
+    /** The names of [people], you first and named [you]; a screen joins them in its own words. */
+    fun namesOf(people: List<CollabUser>, me: Long?, you: String): List<String> =
         orderPeople(people, me).map { if (it.id == me) you else displayName(it) }
 
     /** "You, Maya": the names joined with ", ", you first as "You". */
@@ -382,6 +390,33 @@ object Collaboration {
         val text = StringBuilder()
     }
 
+    private class OpenWebLink(val href: String) {
+        val text = StringBuilder()
+    }
+
+    /** The text split at its bare addresses (section 9.5, "Bare addresses"). */
+    private fun withBareLinks(text: String): List<CommentSegment> {
+        val out = mutableListOf<CommentSegment>()
+        var from = 0
+        var i = 0
+        while (i < text.length) {
+            val ch = text[i]
+            val mayStart = (ch == 'h' || ch == 'H') &&
+                (i == 0 || MarkdownInput.isMarkdownSpace(text[i - 1]) || text[i - 1] == '(')
+            val url = if (mayStart) MarkdownInput.bareUrl(text, i) else null
+            if (url == null) {
+                i++
+                continue
+            }
+            if (i > from) out += CommentSegment.Text(text.substring(from, i))
+            out += CommentSegment.Link(url.second, text.substring(i, url.first))
+            from = url.first
+            i = url.first
+        }
+        if (from < text.length) out += CommentSegment.Text(text.substring(from))
+        return out
+    }
+
     /**
      * What a comment shows (section 9.5): text and mentions, line breaks for `<br>` and block ends,
      * everything else as its text. Mentions take the member's display name when the member is known.
@@ -395,6 +430,7 @@ object Collaboration {
         var wroteAny = false
         var mention: OpenMention? = null
         var fileLink: OpenFileLink? = null
+        var webLink: OpenWebLink? = null
 
         fun pushText(text: String) {
             if (text.isEmpty()) return
@@ -426,6 +462,11 @@ object Collaboration {
                 link.text.append(raw)
                 return
             }
+            val web = webLink
+            if (web != null) {
+                web.text.append(raw)
+                return
+            }
             val text = raw.replace("\r\n", " ").replace('\r', ' ').replace('\n', ' ')
             if (text.isEmpty()) return
             if (pendingBreak && trimBoth(text).isEmpty()) return
@@ -454,6 +495,15 @@ object Collaboration {
             val link = fileLink ?: return
             fileLink = null
             addAttachment(CommentSegment.Attachment(link.attachmentId, trimBoth(link.text.toString()), image = false, url = link.url))
+        }
+
+        fun finishWebLink() {
+            val link = webLink ?: return
+            webLink = null
+            flush()
+            val text = trimBoth(link.text.toString().replace("\r\n", " ").replace('\r', ' ').replace('\n', ' '))
+            segments += CommentSegment.Link(link.href, text.ifEmpty { link.href })
+            wroteAny = true
         }
 
         var i = 0
@@ -489,6 +539,14 @@ object Collaboration {
                         }
                         continue
                     }
+                    if (webLink != null) {
+                        if (tag.name == "a" && tag.closing) {
+                            finishWebLink()
+                            continue
+                        }
+                        // Every tag inside a link is dropped; only script and style go on, to skip their content.
+                        if (tag.closing || tag.name !in SKIPPED_CONTENT) continue
+                    }
                     if (mention == null && !tag.closing) {
                         if (tag.name == "img") {
                             val url = tag.attrs["data-src"]?.takeIf { it.isNotEmpty() } ?: tag.attrs["src"]
@@ -505,6 +563,13 @@ object Collaboration {
                             if (id != null && url != null) {
                                 fileLink = OpenFileLink(id, url)
                                 if (tag.selfClosing) finishFileLink()
+                                continue
+                            }
+                            val href = url?.let(MarkdownInput::markdownHref)
+                            if (href != null) {
+                                plain = false
+                                webLink = OpenWebLink(href)
+                                if (tag.selfClosing) finishWebLink()
                                 continue
                             }
                         }
@@ -550,6 +615,7 @@ object Collaboration {
         }
         finishMention()
         finishFileLink()
+        finishWebLink()
 
         // Text next to an attachment loses its spaces and line breaks on that side.
         for (index in segments.indices.reversed()) {
@@ -571,6 +637,16 @@ object Collaboration {
             if (trimmed.isEmpty()) segments.removeAt(segments.lastIndex) else segments[segments.lastIndex] = CommentSegment.Text(trimmed)
         }
 
+        // Bare addresses in the text are links too.
+        for (index in segments.indices.reversed()) {
+            val segment = segments[index] as? CommentSegment.Text ?: continue
+            val parts = withBareLinks(segment.text)
+            if (parts.size != 1 || parts[0] !is CommentSegment.Text) {
+                segments.removeAt(index)
+                segments.addAll(index, parts)
+            }
+        }
+
         // An edit puts the attachments back after the text, so only that order can be edited.
         val firstAttachment = segments.indexOfFirst { it is CommentSegment.Attachment }
         if (firstAttachment != -1 && segments.drop(firstAttachment).any { it !is CommentSegment.Attachment }) plain = false
@@ -580,6 +656,8 @@ object Collaboration {
                 when (s) {
                     is CommentSegment.Text -> s.text
                     is CommentSegment.Mention -> "@${s.mention}"
+                    // A plain comment's links are bare addresses, whose text is the address as written.
+                    is CommentSegment.Link -> s.text
                     is CommentSegment.Attachment -> ""
                 }
             }
@@ -589,12 +667,13 @@ object Collaboration {
         return DecodedComment(segments, plain, editText)
     }
 
-    /** The comment as plain text, mentions as "@" and the label: for previews and search. */
+    /** The comment as plain text, mentions as "@" and the label, links as their text: for previews and search. */
     fun commentPlainText(html: String, members: List<CollabUser>): String =
         decodeCommentHtml(html, members).segments.joinToString("") { s ->
             when (s) {
                 is CommentSegment.Text -> s.text
                 is CommentSegment.Mention -> "@${s.label}"
+                is CommentSegment.Link -> s.text
                 is CommentSegment.Attachment -> ""
             }
         }

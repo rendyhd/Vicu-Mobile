@@ -44,22 +44,46 @@ import com.rendyhd.vicu.ui.screens.taskdetail.priorityName
 import com.rendyhd.vicu.util.DateDisplay
 import com.rendyhd.vicu.util.SearchFilters
 import kotlinx.datetime.LocalDate
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_selected
+import com.rendyhd.vicu.resources.search_date_any
+import com.rendyhd.vicu.resources.search_date_none
+import com.rendyhd.vicu.resources.search_date_overdue
+import com.rendyhd.vicu.resources.search_date_this_month
+import com.rendyhd.vicu.resources.search_date_this_week
+import com.rendyhd.vicu.resources.search_date_today
+import com.rendyhd.vicu.resources.search_filter_clear
+import com.rendyhd.vicu.resources.search_filter_date
+import com.rendyhd.vicu.resources.search_filter_labels
+import com.rendyhd.vicu.resources.search_filter_priority
+import com.rendyhd.vicu.resources.search_filter_status
+import com.rendyhd.vicu.resources.search_first_day
+import com.rendyhd.vicu.resources.search_labels_count
+import com.rendyhd.vicu.resources.search_last_day
+import com.rendyhd.vicu.resources.search_pick_dates
+import com.rendyhd.vicu.resources.search_priorities_count
+import com.rendyhd.vicu.resources.search_range
+import com.rendyhd.vicu.resources.search_status_all
+import com.rendyhd.vicu.resources.search_status_done
+import com.rendyhd.vicu.resources.search_status_open
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private enum class OpenFilter { DATE, STATUS, LABELS, PRIORITY }
 
 private val DATE_CHOICES = listOf(
-    SearchFilters.DATE_ALL to "Any",
-    "overdue" to "Overdue",
-    "today" to "Today",
-    "this_week" to "This week",
-    "this_month" to "This month",
-    "no_due_date" to "No date",
+    SearchFilters.DATE_ALL to Res.string.search_date_any,
+    "overdue" to Res.string.search_date_overdue,
+    "today" to Res.string.search_date_today,
+    "this_week" to Res.string.search_date_this_week,
+    "this_month" to Res.string.search_date_this_month,
+    "no_due_date" to Res.string.search_date_none,
 )
 
 private val STATUS_CHOICES = listOf(
-    SearchFilters.STATUS_ALL to "All",
-    SearchFilters.STATUS_OPEN to "Open",
-    SearchFilters.STATUS_DONE to "Completed",
+    SearchFilters.STATUS_ALL to Res.string.search_status_all,
+    SearchFilters.STATUS_OPEN to Res.string.search_status_open,
+    SearchFilters.STATUS_DONE to Res.string.search_status_done,
 )
 
 private val PRIORITY_CHOICES = listOf(1, 2, 3, 4, 5)
@@ -91,24 +115,24 @@ internal fun SearchFilterBar(
             val from = filters.from
             val to = filters.to
             when {
-                from == null || to == null -> "Pick dates"
+                from == null || to == null -> stringResource(Res.string.search_pick_dates)
                 from == to -> day(from)
-                from < to -> "${day(from)} to ${day(to)}"
-                else -> "${day(to)} to ${day(from)}"
+                from < to -> stringResource(Res.string.search_range, day(from), day(to))
+                else -> stringResource(Res.string.search_range, day(to), day(from))
             }
         }
-        else -> DATE_CHOICES.firstOrNull { it.first == filters.date }?.second
+        else -> DATE_CHOICES.firstOrNull { it.first == filters.date }?.second?.let { stringResource(it) }
     }
-    val statusText = STATUS_CHOICES.firstOrNull { it.first == filters.status && it.first != SearchFilters.STATUS_ALL }?.second
+    val statusText = STATUS_CHOICES.firstOrNull { it.first == filters.status && it.first != SearchFilters.STATUS_ALL }?.second?.let { stringResource(it) }
     val labelsText = when (filters.labelIds.size) {
         0 -> null
-        1 -> labels.firstOrNull { it.id in filters.labelIds }?.title ?: "1 label"
-        else -> "${filters.labelIds.size} labels"
+        1 -> labels.firstOrNull { it.id in filters.labelIds }?.title ?: pluralStringResource(Res.plurals.search_labels_count, 1, 1)
+        else -> pluralStringResource(Res.plurals.search_labels_count, filters.labelIds.size, filters.labelIds.size)
     }
     val priorityText = when (filters.priorities.size) {
         0 -> null
         1 -> priorityName(filters.priorities.first())
-        else -> "${filters.priorities.size} priorities"
+        else -> pluralStringResource(Res.plurals.search_priorities_count, filters.priorities.size, filters.priorities.size)
     }
 
     Row(
@@ -116,23 +140,23 @@ internal fun SearchFilterBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilterChip("Date", dateText, { show(OpenFilter.DATE) }) { onChange(filters.copy(date = SearchFilters.DATE_ALL, from = null, to = null)) }
-        FilterChip("Status", statusText, { show(OpenFilter.STATUS) }) { onChange(filters.copy(status = SearchFilters.STATUS_ALL)) }
-        FilterChip("Labels", labelsText, { show(OpenFilter.LABELS) }) { onChange(filters.copy(labelIds = emptySet())) }
-        FilterChip("Priority", priorityText, { show(OpenFilter.PRIORITY) }) { onChange(filters.copy(priorities = emptySet())) }
+        FilterChip(stringResource(Res.string.search_filter_date), dateText, { show(OpenFilter.DATE) }) { onChange(filters.copy(date = SearchFilters.DATE_ALL, from = null, to = null)) }
+        FilterChip(stringResource(Res.string.search_filter_status), statusText, { show(OpenFilter.STATUS) }) { onChange(filters.copy(status = SearchFilters.STATUS_ALL)) }
+        FilterChip(stringResource(Res.string.search_filter_labels), labelsText, { show(OpenFilter.LABELS) }) { onChange(filters.copy(labelIds = emptySet())) }
+        FilterChip(stringResource(Res.string.search_filter_priority), priorityText, { show(OpenFilter.PRIORITY) }) { onChange(filters.copy(priorities = emptySet())) }
     }
 
     when (open) {
         OpenFilter.DATE -> DateSheet(filters, onChange) { open = null }
-        OpenFilter.STATUS -> FilterSheet("Status", { open = null }) {
+        OpenFilter.STATUS -> FilterSheet(stringResource(Res.string.search_filter_status), { open = null }) {
             STATUS_CHOICES.forEach { (value, label) ->
-                ChoiceRow(label, selected = filters.status == value) {
+                ChoiceRow(stringResource(label), selected = filters.status == value) {
                     onChange(filters.copy(status = value))
                     open = null
                 }
             }
         }
-        OpenFilter.LABELS -> FilterSheet("Labels", { open = null }) {
+        OpenFilter.LABELS -> FilterSheet(stringResource(Res.string.search_filter_labels), { open = null }) {
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 items(labels, key = { it.id }) { label ->
                     val ticked = label.id in filters.labelIds
@@ -142,7 +166,7 @@ internal fun SearchFilterBar(
                 }
             }
         }
-        OpenFilter.PRIORITY -> FilterSheet("Priority", { open = null }) {
+        OpenFilter.PRIORITY -> FilterSheet(stringResource(Res.string.search_filter_priority), { open = null }) {
             PRIORITY_CHOICES.forEach { level ->
                 val ticked = level in filters.priorities
                 TickRow(ticked, { onChange(filters.copy(priorities = if (ticked) filters.priorities - level else filters.priorities + level)) }) {
@@ -166,7 +190,7 @@ private fun FilterChip(name: String, value: String?, onClick: () -> Unit, onClea
             onClick = onClick,
             selected = true,
             onRemove = onClear,
-            removeDescription = "Clear $name filter",
+            removeDescription = stringResource(Res.string.search_filter_clear, name),
         )
     }
 }
@@ -192,7 +216,7 @@ private fun DateSheet(filters: SearchFilters, onChange: (SearchFilters) -> Unit,
     var picking by remember { mutableStateOf(false) }
     var first by remember { mutableStateOf<LocalDate?>(null) }
     if (picking) {
-        FilterSheet(if (first == null) "First day" else "Last day", onDismiss) {
+        FilterSheet(stringResource(if (first == null) Res.string.search_first_day else Res.string.search_last_day), onDismiss) {
             MonthCalendar(
                 selected = first ?: filters.from,
                 onSelect = { day ->
@@ -209,14 +233,14 @@ private fun DateSheet(filters: SearchFilters, onChange: (SearchFilters) -> Unit,
         }
         return
     }
-    FilterSheet("Date", onDismiss) {
+    FilterSheet(stringResource(Res.string.search_filter_date), onDismiss) {
         DATE_CHOICES.forEach { (value, label) ->
-            ChoiceRow(label, selected = filters.date == value) {
+            ChoiceRow(stringResource(label), selected = filters.date == value) {
                 onChange(filters.copy(date = value, from = null, to = null))
                 onDismiss()
             }
         }
-        ChoiceRow("Pick dates", selected = filters.date == SearchFilters.DATE_RANGE) {
+        ChoiceRow(stringResource(Res.string.search_pick_dates), selected = filters.date == SearchFilters.DATE_RANGE) {
             first = null
             picking = true
         }
@@ -234,7 +258,7 @@ private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        if (selected) Icon(Icons.Outlined.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+        if (selected) Icon(Icons.Outlined.Check, contentDescription = stringResource(Res.string.common_selected), tint = MaterialTheme.colorScheme.primary)
     }
 }
 

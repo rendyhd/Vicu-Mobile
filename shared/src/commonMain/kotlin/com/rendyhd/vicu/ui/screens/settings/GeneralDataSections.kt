@@ -1,6 +1,5 @@
 package com.rendyhd.vicu.ui.screens.settings
 
-import com.rendyhd.vicu.util.countOf
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,6 +27,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.auth.AuthDebugLog
 import com.rendyhd.vicu.util.BuildInfo
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.settings_auth_log_title
+import com.rendyhd.vicu.resources.settings_background_activity
+import com.rendyhd.vicu.resources.settings_data_auth_log_description
+import com.rendyhd.vicu.resources.settings_data_background_description
+import com.rendyhd.vicu.resources.settings_data_clear_cache
+import com.rendyhd.vicu.resources.settings_data_clear_cache_description
+import com.rendyhd.vicu.resources.settings_data_clear_failed
+import com.rendyhd.vicu.resources.settings_data_connected
+import com.rendyhd.vicu.resources.settings_data_failed
+import com.rendyhd.vicu.resources.settings_data_offline
+import com.rendyhd.vicu.resources.settings_data_pending
+import com.rendyhd.vicu.resources.settings_data_retry_all
+import com.rendyhd.vicu.resources.settings_data_sync_now
+import com.rendyhd.vicu.resources.settings_data_title
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 
 internal fun LazyListScope.dataSyncSection(
     state: SettingsUiState,
@@ -36,7 +52,7 @@ internal fun LazyListScope.dataSyncSection(
     backgroundActivity: Boolean = false,
 ) {
     item(key = "data_header") {
-        SectionHeader(icon = Icons.Outlined.Sync, title = "Data & Sync")
+        SectionHeader(icon = Icons.Outlined.Sync, title = stringResource(Res.string.settings_data_title))
     }
 
     item(key = "sync_status") {
@@ -55,19 +71,19 @@ internal fun LazyListScope.dataSyncSection(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (state.isOnline) "Connected" else "Offline",
+                    text = if (state.isOnline) stringResource(Res.string.settings_data_connected) else stringResource(Res.string.settings_data_offline),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 if (state.pendingActionCount > 0) {
                     Text(
-                        text = countOf(state.pendingActionCount, "pending change"),
+                        text = pluralStringResource(Res.plurals.settings_data_pending, state.pendingActionCount, state.pendingActionCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (state.failedActionCount > 0) {
                     Text(
-                        text = countOf(state.failedActionCount, "failed change"),
+                        text = pluralStringResource(Res.plurals.settings_data_failed, state.failedActionCount, state.failedActionCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -87,14 +103,14 @@ internal fun LazyListScope.dataSyncSection(
                 onClick = viewModel::triggerSync,
                 enabled = state.isOnline,
             ) {
-                Text("Sync Now")
+                Text(stringResource(Res.string.settings_data_sync_now))
             }
             if (state.failedActionCount > 0) {
                 FilledTonalButton(onClick = viewModel::retryFailedActions) {
-                    Text("Retry All")
+                    Text(stringResource(Res.string.settings_data_retry_all))
                 }
                 TextButton(onClick = { openDialog(SettingsDialog.ClearFailedActions) }) {
-                    Text("Clear Failed")
+                    Text(stringResource(Res.string.settings_data_clear_failed))
                 }
             }
         }
@@ -117,11 +133,11 @@ internal fun LazyListScope.dataSyncSection(
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text(
-                    text = "Clear Cache & Re-sync",
+                    text = stringResource(Res.string.settings_data_clear_cache),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Text(
-                    text = "Delete local data and fetch everything from the server",
+                    text = stringResource(Res.string.settings_data_clear_cache_description),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -146,11 +162,11 @@ internal fun LazyListScope.dataSyncSection(
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text(
-                    text = "Background activity",
+                    text = stringResource(Res.string.settings_background_activity),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Text(
-                    text = "When the app last synced while it was closed",
+                    text = stringResource(Res.string.settings_data_background_description),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -176,11 +192,11 @@ internal fun LazyListScope.dataSyncSection(
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text(
-                    text = "Auth Debug Log",
+                    text = stringResource(Res.string.settings_auth_log_title),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Text(
-                    text = "View token refresh and auth state history",
+                    text = stringResource(Res.string.settings_data_auth_log_description),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

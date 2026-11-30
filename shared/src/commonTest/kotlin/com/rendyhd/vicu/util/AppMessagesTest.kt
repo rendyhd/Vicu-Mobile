@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.refused_schedule_task
 
 class AppMessagesTest {
     @Test
@@ -69,9 +72,9 @@ class AppMessagesTest {
     fun `a refused write is said in the snackbar and a successful one is not`() = runTest {
         val messages = AppMessages()
 
-        assertEquals(false, messages.postIfRefused(NetworkResult.Success(Unit), "schedule the task"))
-        assertEquals(true, messages.postIfRefused(NetworkResult.Error("boom"), "schedule the task"))
+        assertEquals(false, messages.postIfRefused(NetworkResult.Success(Unit), Res.string.refused_schedule_task))
+        assertEquals(true, messages.postIfRefused(NetworkResult.Error("boom"), Res.string.refused_schedule_task))
 
-        assertEquals("Could not schedule the task: boom", messages.messages.first().text)
+        assertEquals(UiText.Res(Res.string.refused_schedule_task, UiText.Raw("boom")), messages.messages.first().content)
     }
 }

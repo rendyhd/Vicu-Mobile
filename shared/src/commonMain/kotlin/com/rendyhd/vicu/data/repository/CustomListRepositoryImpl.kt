@@ -28,17 +28,24 @@ import com.rendyhd.vicu.util.randomUuid
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.sync_custom_lists_failed
+import com.rendyhd.vicu.resources.sync_custom_lists_malformed
+import com.rendyhd.vicu.resources.sync_custom_lists_no_inbox
+import com.rendyhd.vicu.resources.sync_custom_lists_offline
+import com.rendyhd.vicu.resources.sync_custom_lists_update_required
 
 /** The custom-list carrier (docs/cross-app-semantics-v1.md, sections 3 and 10) for [SyncedDocumentSync]. */
 class CustomListCodec(private val json: Json) : SyncedDocumentCodec<CustomListSyncDocumentV1> {
     override val spec = CarrierSpec.CUSTOM_LISTS
     override val carrierTitle = CustomListEnvelope.CARRIER_TITLE
     override val messages = SyncedDocumentMessages(
-        updateRequired = "Update Vicu to sync custom lists",
-        malformed = "A malformed custom-list carrier was ignored; valid data was preserved",
-        noInbox = "Choose an Inbox project before syncing custom lists",
-        offline = "Custom-list sync is offline",
-        failed = "Custom-list sync failed",
+        updateRequired = UiText.Res(Res.string.sync_custom_lists_update_required),
+        malformed = UiText.Res(Res.string.sync_custom_lists_malformed),
+        noInbox = UiText.Res(Res.string.sync_custom_lists_no_inbox),
+        offline = UiText.Res(Res.string.sync_custom_lists_offline),
+        failed = UiText.Res(Res.string.sync_custom_lists_failed),
     )
 
     override fun parse(description: String?): CarrierRead<CustomListSyncDocumentV1> {
@@ -163,14 +170,20 @@ class CustomListRepositoryImpl(
         val state = ensureState()
         var document = CustomListEnvelope.normalize(state.document)
         for (list in lists) {
-            val value = list.toWire()
+            // A list that is there already is rewritten in place (importing again, section 3.7):
+            // it keeps its place and the fields this version does not know.
+            val previous = document.lists[list.id]
+            val value = list.toWire(preserving = previous?.value)
+            val revision = CustomListEnvelope.nextRevision(document, state.deviceId, now())
             document = document.copy(
-                lists = document.lists + (value.id to CustomListSyncRecord(value, CustomListEnvelope.nextRevision(document, state.deviceId, now()))),
+                lists = document.lists + (value.id to (previous?.copy(value = value, revision = revision) ?: CustomListSyncRecord(value, revision))),
             )
-            document = document.copy(order = document.order.copy(
-                ids = document.order.ids.filterNot { it == value.id } + value.id,
-                revision = CustomListEnvelope.nextRevision(document, state.deviceId, now()),
-            ))
+            if (value.id !in document.order.ids) {
+                document = document.copy(order = document.order.copy(
+                    ids = document.order.ids + value.id,
+                    revision = CustomListEnvelope.nextRevision(document, state.deviceId, now()),
+                ))
+            }
         }
         document = document.copy(
             importedSavedFilters = CustomListEnvelope.unionImported(document.importedSavedFilters, filterIds.toList()),

@@ -55,6 +55,33 @@ import com.rendyhd.vicu.location.LocationTrigger
 import com.rendyhd.vicu.location.PlaceReminder
 import com.rendyhd.vicu.location.PlaceSuggestion
 import com.rendyhd.vicu.location.SavedPlace
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_remove
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.common_name
+import com.rendyhd.vicu.resources.location_access_needed
+import com.rendyhd.vicu.resources.location_allow
+import com.rendyhd.vicu.resources.location_clear_search
+import com.rendyhd.vicu.resources.location_distance
+import com.rendyhd.vicu.resources.location_finding
+import com.rendyhd.vicu.resources.location_name_hint
+import com.rendyhd.vicu.resources.location_no_places_found
+import com.rendyhd.vicu.resources.location_not_on_this_phone
+import com.rendyhd.vicu.resources.location_places
+import com.rendyhd.vicu.resources.location_places_empty
+import com.rendyhd.vicu.resources.location_radius_meters
+import com.rendyhd.vicu.resources.location_remind_me
+import com.rendyhd.vicu.resources.location_reminder_title
+import com.rendyhd.vicu.resources.location_save_as_place
+import com.rendyhd.vicu.resources.location_save_place_title
+import com.rendyhd.vicu.resources.location_search_places
+import com.rendyhd.vicu.resources.location_searching
+import com.rendyhd.vicu.resources.location_use_current
+import com.rendyhd.vicu.resources.location_when_arrive
+import com.rendyhd.vicu.resources.location_when_leave
+import com.rendyhd.vicu.i18n.text
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Sets the one location reminder of [taskId]: arrive at or leave a saved place, a searched place
@@ -119,7 +146,7 @@ fun LocationReminderDialog(
             viewModel.clearSearch()
             onDismiss()
         },
-        title = { Text("Location reminder") },
+        title = { Text(stringResource(Res.string.location_reminder_title)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -132,28 +159,28 @@ fun LocationReminderDialog(
                     ) {
                         Column(modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp)) {
                             Text(
-                                LocationCopy.ACCESS_NEEDED,
+                                stringResource(Res.string.location_access_needed),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                             )
                             TextButton(onClick = viewModel::askForAccess, modifier = Modifier.align(Alignment.End)) {
-                                Text("Allow")
+                                Text(stringResource(Res.string.location_allow))
                             }
                         }
                     }
                 }
 
-                Text("Remind me", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(Res.string.location_remind_me), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = trigger == LocationTrigger.ARRIVE.name,
                         onClick = { trigger = LocationTrigger.ARRIVE.name },
-                        label = { Text("When I arrive") },
+                        label = { Text(stringResource(Res.string.location_when_arrive)) },
                     )
                     FilterChip(
                         selected = trigger == LocationTrigger.LEAVE.name,
                         onClick = { trigger = LocationTrigger.LEAVE.name },
-                        label = { Text("When I leave") },
+                        label = { Text(stringResource(Res.string.location_when_leave)) },
                     )
                 }
 
@@ -176,7 +203,7 @@ fun LocationReminderDialog(
                     }
                     if (!chosenLocated) {
                         Text(
-                            LocationCopy.notOnThisPhone(chosenName),
+                            stringResource(Res.string.location_not_on_this_phone, chosenName),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -184,14 +211,14 @@ fun LocationReminderDialog(
                     if (chosenPlaceId == null) {
                         TextButton(onClick = {
                             naming = PlaceSuggestion(chosenName, chosenAddress, chosenLat, chosenLon)
-                        }) { Text("Save as place…") }
+                        }) { Text(stringResource(Res.string.location_save_as_place)) }
                     }
                 }
 
-                Text("Places", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(Res.string.location_places), style = MaterialTheme.typography.labelLarge)
                 if (places.isEmpty()) {
                     Text(
-                        "Save places like Home or Work to pick them quickly.",
+                        stringResource(Res.string.location_places_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -228,16 +255,16 @@ fun LocationReminderDialog(
                 ) {
                     Icon(Icons.Outlined.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (locating) "Finding your location…" else "Use current location")
+                    Text(stringResource(if (locating) Res.string.location_finding else Res.string.location_use_current))
                 }
 
-                Text("Distance", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(Res.string.location_distance), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LocationReminder.RADIUS_OPTIONS.forEach { meters ->
                         FilterChip(
                             selected = radius == meters,
                             onClick = { radius = meters },
-                            label = { Text("$meters m") },
+                            label = { Text(stringResource(Res.string.location_radius_meters, meters)) },
                         )
                     }
                 }
@@ -261,7 +288,7 @@ fun LocationReminderDialog(
                     viewModel.clearSearch()
                     onSaved()
                 },
-            ) { Text("Save") }
+            ) { Text(stringResource(Res.string.common_save)) }
         },
         dismissButton = {
             Row {
@@ -270,19 +297,19 @@ fun LocationReminderDialog(
                         viewModel.removeReminder(taskId)
                         viewModel.clearSearch()
                         onDismiss()
-                    }) { Text("Remove") }
+                    }) { Text(stringResource(Res.string.common_remove)) }
                 }
                 TextButton(onClick = {
                     viewModel.clearSearch()
                     onDismiss()
-                }) { Text("Cancel") }
+                }) { Text(stringResource(Res.string.common_cancel)) }
             }
         },
     )
 
     naming?.let { suggestion ->
         PlaceNameDialog(
-            title = "Save place",
+            title = stringResource(Res.string.location_save_place_title),
             initial = suggestion.name.takeUnless { it == "Current location" }.orEmpty(),
             onSave = { name ->
                 viewModel.addPlace(name, suggestion) { place -> choose(place) }
@@ -311,10 +338,10 @@ internal fun PlaceSearchField(
             onValueChange = onQueryChange,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            placeholder = { Text("Search places", maxLines = 1) },
+            placeholder = { Text(stringResource(Res.string.location_search_places), maxLines = 1) },
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
             trailingIcon = if (query.isNotEmpty()) {
-                { IconButton(onClick = onClear) { Icon(Icons.Outlined.Close, contentDescription = "Clear search") } }
+                { IconButton(onClick = onClear) { Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.location_clear_search)) } }
             } else {
                 null
             },
@@ -322,11 +349,11 @@ internal fun PlaceSearchField(
         )
         when (results) {
             PlaceSearchState.Idle -> {}
-            PlaceSearchState.Searching -> SearchNote("Searching…")
-            is PlaceSearchState.Failed -> SearchNote(results.message, error = true)
+            PlaceSearchState.Searching -> SearchNote(stringResource(Res.string.location_searching))
+            is PlaceSearchState.Failed -> SearchNote(results.message.text(), error = true)
             is PlaceSearchState.Results -> {
                 if (results.places.isEmpty()) {
-                    SearchNote("No places found")
+                    SearchNote(stringResource(Res.string.location_no_places_found))
                 } else {
                     results.places.take(MAX_RESULTS).forEach { place ->
                         Row(
@@ -395,16 +422,16 @@ internal fun PlaceNameDialog(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                label = { Text("Name") },
-                placeholder = { Text("Home, Work, Parents…") },
+                label = { Text(stringResource(Res.string.common_name)) },
+                placeholder = { Text(stringResource(Res.string.location_name_hint)) },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
             )
         },
         confirmButton = {
-            TextButton(onClick = { onSave(name.text.trim()) }, enabled = name.text.isNotBlank()) { Text("Save") }
+            TextButton(onClick = { onSave(name.text.trim()) }, enabled = name.text.isNotBlank()) { Text(stringResource(Res.string.common_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) } },
     )
 }
 

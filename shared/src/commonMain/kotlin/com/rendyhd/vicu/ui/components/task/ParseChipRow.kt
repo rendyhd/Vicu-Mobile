@@ -1,5 +1,26 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.entry_chip_every_day
+import com.rendyhd.vicu.resources.entry_chip_every_month
+import com.rendyhd.vicu.resources.entry_chip_every_week
+import com.rendyhd.vicu.resources.entry_chip_every_year
+import com.rendyhd.vicu.resources.entry_chip_remove_block
+import com.rendyhd.vicu.resources.entry_chip_remove_check_on
+import com.rendyhd.vicu.resources.entry_chip_remove_date
+import com.rendyhd.vicu.resources.entry_chip_remove_estimate
+import com.rendyhd.vicu.resources.entry_chip_remove_flag
+import com.rendyhd.vicu.resources.entry_chip_remove_label
+import com.rendyhd.vicu.resources.entry_chip_remove_person
+import com.rendyhd.vicu.resources.entry_chip_remove_place
+import com.rendyhd.vicu.resources.entry_chip_remove_priority
+import com.rendyhd.vicu.resources.entry_chip_remove_project
+import com.rendyhd.vicu.resources.entry_chip_remove_repeat
+import com.rendyhd.vicu.resources.entry_chip_remove_request
+import com.rendyhd.vicu.resources.entry_chip_remove_start
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -51,7 +72,7 @@ fun ParseChipRow(
                     Icon(
                         Icons.Default.Close,
                         // The chip is the button; the icon only says what pressing it removes.
-                        contentDescription = chipDismissDescription(type, label),
+                        contentDescription = chipDismissDescription(type, label).text(),
                         modifier = Modifier.size(14.dp),
                     )
                 },
@@ -71,6 +92,7 @@ fun ParseChipRow(
 
 private data class ChipInfo(val type: TokenType, val label: String)
 
+@Composable
 private fun buildChipList(result: ParseResult, today: LocalDate, dateFormat: DateDisplayFormat): List<ChipInfo> {
     val chips = mutableListOf<ChipInfo>()
 
@@ -81,7 +103,7 @@ private fun buildChipList(result: ParseResult, today: LocalDate, dateFormat: Dat
         chips.add(ChipInfo(TokenType.LENGTH, DateDisplay.formatBlockRange(block.start, block.end, dateFormat)))
     }
     if (result.priority != null) {
-        chips.add(ChipInfo(TokenType.PRIORITY, formatPriorityChip(result.priority)))
+        chips.add(ChipInfo(TokenType.PRIORITY, priorityNameText(result.priority) ?: "P${result.priority}"))
     }
     for (label in result.labels) {
         chips.add(ChipInfo(TokenType.LABEL, label))
@@ -96,14 +118,20 @@ private fun buildChipList(result: ParseResult, today: LocalDate, dateFormat: Dat
 }
 
 /** What a screen reader says for the close icon of a chip: it names what is removed. */
-internal fun chipDismissDescription(type: TokenType, label: String): String = when (type) {
-    TokenType.DATE -> "Remove due date"
-    TokenType.LENGTH -> "Remove time block"
-    TokenType.PRIORITY -> "Remove priority"
-    TokenType.LABEL -> "Remove label $label"
-    TokenType.PROJECT -> "Remove project $label"
-    TokenType.RECURRENCE -> "Remove repeat"
-    TokenType.PLACE -> "Remove location reminder"
+internal fun chipDismissDescription(type: TokenType, label: String): UiText = when (type) {
+    TokenType.DATE -> UiText.Res(Res.string.entry_chip_remove_date)
+    TokenType.LENGTH -> UiText.Res(Res.string.entry_chip_remove_block)
+    TokenType.PRIORITY -> UiText.Res(Res.string.entry_chip_remove_priority)
+    TokenType.LABEL -> UiText.Res(Res.string.entry_chip_remove_label, label)
+    TokenType.PROJECT -> UiText.Res(Res.string.entry_chip_remove_project, label)
+    TokenType.RECURRENCE -> UiText.Res(Res.string.entry_chip_remove_repeat)
+    TokenType.PLACE -> UiText.Res(Res.string.entry_chip_remove_place)
+    TokenType.PERSON, TokenType.REQUESTER -> UiText.Res(Res.string.entry_chip_remove_person)
+    TokenType.CHECK_ON -> UiText.Res(Res.string.entry_chip_remove_check_on)
+    TokenType.START -> UiText.Res(Res.string.entry_chip_remove_start)
+    TokenType.ESTIMATE -> UiText.Res(Res.string.entry_chip_remove_estimate)
+    TokenType.FLAG -> UiText.Res(Res.string.entry_chip_remove_flag)
+    TokenType.REQUEST -> UiText.Res(Res.string.entry_chip_remove_request)
 }
 
 /**
@@ -114,20 +142,13 @@ internal fun chipDismissDescription(type: TokenType, label: String): String = wh
 internal fun formatDateChip(date: LocalDateTime, hasTime: Boolean, today: LocalDate, dateFormat: DateDisplayFormat): String =
     DateDisplay.format(DateContext.CHIP, date, today, dateOnly = !hasTime, fmt = dateFormat)
 
-private fun formatPriorityChip(priority: Int): String = when (priority) {
-    1 -> "Low"
-    2 -> "Medium"
-    3 -> "High"
-    4 -> "Urgent"
-    else -> "P$priority"
-}
-
+@Composable
 private fun formatRecurrenceChip(r: ParsedRecurrence): String {
-    val unitStr = when (r.unit) {
-        RecurrenceUnit.DAY -> if (r.interval == 1) "day" else "days"
-        RecurrenceUnit.WEEK -> if (r.interval == 1) "week" else "weeks"
-        RecurrenceUnit.MONTH -> if (r.interval == 1) "month" else "months"
-        RecurrenceUnit.YEAR -> if (r.interval == 1) "year" else "years"
+    val plural = when (r.unit) {
+        RecurrenceUnit.DAY -> Res.plurals.entry_chip_every_day
+        RecurrenceUnit.WEEK -> Res.plurals.entry_chip_every_week
+        RecurrenceUnit.MONTH -> Res.plurals.entry_chip_every_month
+        RecurrenceUnit.YEAR -> Res.plurals.entry_chip_every_year
     }
-    return if (r.interval == 1) "Every $unitStr" else "Every ${r.interval} $unitStr"
+    return pluralStringResource(plural, r.interval, r.interval)
 }

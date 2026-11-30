@@ -3,19 +3,27 @@ package com.rendyhd.vicu.ui.screens.taskentry
 import com.rendyhd.vicu.location.PlaceMatch
 import com.rendyhd.vicu.util.parser.ParseResult
 import com.rendyhd.vicu.util.parser.TokenType
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.entry_chip_labels_count
+import com.rendyhd.vicu.resources.entry_chip_no_such_project
+import com.rendyhd.vicu.resources.picker_priority_high
+import com.rendyhd.vicu.resources.picker_priority_low
+import com.rendyhd.vicu.resources.picker_priority_medium
+import com.rendyhd.vicu.resources.picker_priority_urgent
 
 // The words on the chips of the new-task sheet (design review 3.6): a chip shows the value in
 // words, whether it came from the typed text or from the chip's own picker. The date phrase is
 // DateDisplay's chip context and is built where the zone and the clock are known (the sheet).
 
 /** "Low", "Medium", "High" or "Urgent"; null for no priority. */
-internal fun entryPriorityName(priority: Int): String? = when (priority) {
+internal fun entryPriorityName(priority: Int): UiText? = when (priority) {
     0 -> null
-    1 -> "Low"
-    2 -> "Medium"
-    3 -> "High"
-    4 -> "Urgent"
-    else -> "P$priority"
+    1 -> UiText.Res(Res.string.picker_priority_low)
+    2 -> UiText.Res(Res.string.picker_priority_medium)
+    3 -> UiText.Res(Res.string.picker_priority_high)
+    4 -> UiText.Res(Res.string.picker_priority_urgent)
+    else -> UiText.Raw("P$priority") // i18n-ignore: Vikunja's own priority number
 }
 
 /**
@@ -28,12 +36,12 @@ internal fun entryProjectChipLabel(
     projectTitle: String,
     title: String,
     parsed: ParseResult?,
-): String {
+): UiText {
     val name = fields.parsedProjectName
-    if (!fields.projectNotFound || name == null) return projectTitle
+    if (!fields.projectNotFound || name == null) return UiText.Raw(projectTitle)
     val token = parsed?.tokens?.firstOrNull { it.type == TokenType.PROJECT }
     val open = token != null && title.substring(token.end.coerceIn(0, title.length)).isEmpty()
-    return if (open) name else "$name (no such project)"
+    return if (open) UiText.Raw(name) else UiText.Res(Res.string.entry_chip_no_such_project, name)
 }
 
 /**
@@ -41,15 +49,15 @@ internal fun entryProjectChipLabel(
  * in words. Null when there are none (the chip then says "Labels"). One or two names are listed,
  * more are counted.
  */
-internal fun entryLabelsWords(pickedTitles: List<String>, parsedNames: List<String>): String? {
+internal fun entryLabelsWords(pickedTitles: List<String>, parsedNames: List<String>): UiText? {
     val seen = HashSet<String>()
     val all = (pickedTitles + parsedNames).filter { seen.add(it.lowercase()) }
     return when {
         all.isEmpty() -> null
-        all.size <= 2 -> all.joinToString(", ")
-        else -> "${all.size} labels"
+        all.size <= 2 -> UiText.Raw(all.joinToString(", "))
+        else -> UiText.Plural(Res.plurals.entry_chip_labels_count, all.size)
     }
 }
 
 /** The place chip: "Arrive: Home" or "Leave: Work", as the reminder shows everywhere else. */
-internal fun entryPlaceChipLabel(match: PlaceMatch): String = entryPlaceLabel(match.place.name, match.trigger)
+internal fun entryPlaceChipLabel(match: PlaceMatch): UiText = entryPlaceLabel(match.place.name, match.trigger)

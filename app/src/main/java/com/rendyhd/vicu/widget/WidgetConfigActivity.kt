@@ -48,16 +48,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.lifecycle.lifecycleScope
+import com.rendyhd.vicu.R
 import com.rendyhd.vicu.data.local.CustomListStore
 import com.rendyhd.vicu.data.local.dao.ProjectDao
 import com.rendyhd.vicu.data.local.entity.ProjectEntity
 import com.rendyhd.vicu.domain.model.CustomList
 import com.rendyhd.vicu.domain.model.TaskOrder
 import com.rendyhd.vicu.ui.components.shared.SmartListIdentity
+import com.rendyhd.vicu.ui.components.shared.taskOrderLabel
 import com.rendyhd.vicu.ui.theme.LocalVicuColors
 import com.rendyhd.vicu.ui.theme.VicuTheme
 import kotlinx.coroutines.flow.first
@@ -129,6 +132,10 @@ private fun ConfigScreen(
     onSelect: (WidgetConfig) -> Unit,
 ) {
     val context = LocalContext.current
+    val todayName = stringResource(R.string.widget_view_today)
+    val inboxName = stringResource(R.string.widget_view_inbox)
+    val upcomingName = stringResource(R.string.widget_view_upcoming)
+    val anytimeName = stringResource(R.string.widget_view_anytime)
     val identity = LocalVicuColors.current.identity
     var projects by remember { mutableStateOf<List<ProjectEntity>>(emptyList()) }
     var customLists by remember { mutableStateOf<List<CustomList>>(emptyList()) }
@@ -144,7 +151,7 @@ private fun ConfigScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Configure Widget") })
+            TopAppBar(title = { Text(stringResource(R.string.widget_config_title)) })
         },
         bottomBar = {
             Button(
@@ -152,7 +159,7 @@ private fun ConfigScreen(
                 enabled = configLoaded,
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
             ) {
-                Text("Save widget")
+                Text(stringResource(R.string.widget_config_save))
             }
         },
     ) { padding ->
@@ -162,7 +169,7 @@ private fun ConfigScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            SectionLabel("Appearance")
+            SectionLabel(stringResource(R.string.widget_config_appearance))
             Row(
                 modifier = Modifier.fillMaxWidth()
                     .clickable {
@@ -173,7 +180,7 @@ private fun ConfigScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Transparent background", modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.widget_config_transparent), modifier = Modifier.weight(1f))
                 Switch(
                     checked = selectedConfig.transparentBackground,
                     onCheckedChange = {
@@ -187,7 +194,7 @@ private fun ConfigScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Group by project", modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.widget_config_group_by_project), modifier = Modifier.weight(1f))
                 Switch(
                     checked = selectedConfig.groupByProject,
                     onCheckedChange = { selectedConfig = selectedConfig.copy(groupByProject = it) },
@@ -201,56 +208,57 @@ private fun ConfigScreen(
                 )
             }
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            SectionLabel("Smart Lists")
+            SectionLabel(stringResource(R.string.widget_config_smart_lists))
+            val allTasksName = stringResource(R.string.widget_config_all_tasks)
             ConfigOption(
                 icon = Icons.AutoMirrored.Outlined.List,
-                label = "All tasks",
+                label = allTasksName,
                 selected = selectedConfig.viewType == WidgetViewType.ALL_TASKS,
                 onClick = {
-                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.ALL_TASKS, viewId = "", viewName = "All tasks")
+                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.ALL_TASKS, viewId = "", viewName = allTasksName)
                 },
             )
             ConfigOption(
                 icon = SmartListIdentity.TODAY.icon,
                 iconTint = SmartListIdentity.TODAY.color(identity),
-                label = "Today",
+                label = todayName,
                 selected = selectedConfig.viewType == WidgetViewType.TODAY,
                 onClick = {
-                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.TODAY, viewId = "", viewName = "Today")
+                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.TODAY, viewId = "", viewName = todayName)
                 },
             )
             ConfigOption(
                 icon = SmartListIdentity.INBOX.icon,
                 iconTint = SmartListIdentity.INBOX.color(identity),
-                label = "Inbox",
+                label = inboxName,
                 selected = selectedConfig.viewType == WidgetViewType.INBOX,
                 onClick = {
-                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.INBOX, viewId = "", viewName = "Inbox")
+                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.INBOX, viewId = "", viewName = inboxName)
                 },
             )
             ConfigOption(
                 icon = SmartListIdentity.UPCOMING.icon,
                 iconTint = SmartListIdentity.UPCOMING.color(identity),
-                label = "Upcoming",
+                label = upcomingName,
                 selected = selectedConfig.viewType == WidgetViewType.UPCOMING,
                 onClick = {
-                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.UPCOMING, viewId = "", viewName = "Upcoming")
+                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.UPCOMING, viewId = "", viewName = upcomingName)
                 },
             )
             ConfigOption(
                 icon = SmartListIdentity.ANYTIME.icon,
                 iconTint = SmartListIdentity.ANYTIME.color(identity),
-                label = "Anytime",
+                label = anytimeName,
                 selected = selectedConfig.viewType == WidgetViewType.ANYTIME,
                 onClick = {
-                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.ANYTIME, viewId = "", viewName = "Anytime")
+                    selectedConfig = selectedConfig.copy(viewType = WidgetViewType.ANYTIME, viewId = "", viewName = anytimeName)
                 },
             )
 
             val topLevelProjects = projects.filter { it.parentProjectId == 0L }
             if (topLevelProjects.isNotEmpty()) {
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                SectionLabel("Projects")
+                SectionLabel(stringResource(R.string.widget_config_projects))
                 topLevelProjects.forEach { project ->
                     ConfigOption(
                         icon = Icons.Outlined.Folder,
@@ -270,7 +278,7 @@ private fun ConfigScreen(
 
             if (customLists.isNotEmpty()) {
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                SectionLabel("Custom Lists")
+                SectionLabel(stringResource(R.string.widget_config_custom_lists))
                 customLists.forEach { list ->
                     ConfigOption(
                         icon = Icons.AutoMirrored.Outlined.List,
@@ -308,15 +316,15 @@ private fun GroupOrderSettings(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Sort tasks within projects", modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.widget_config_task_sort), modifier = Modifier.weight(1f))
         Box {
             TextButton(onClick = { taskMenuOpen = true }) {
-                Text(config.taskOrder?.label ?: "View order")
+                Text(config.taskOrder?.let { taskOrderLabel(it) } ?: stringResource(R.string.widget_config_view_order))
             }
             DropdownMenu(expanded = taskMenuOpen, onDismissRequest = { taskMenuOpen = false }) {
                 (listOf(null) + TaskOrder.entries).forEach { order ->
                     DropdownMenuItem(
-                        text = { Text(order?.label ?: "View order") },
+                        text = { Text(order?.let { taskOrderLabel(it) } ?: stringResource(R.string.widget_config_view_order)) },
                         onClick = {
                             onChange(config.copy(taskOrderKey = order?.key))
                             taskMenuOpen = false
@@ -330,11 +338,11 @@ private fun GroupOrderSettings(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Project order", modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.widget_config_project_order), modifier = Modifier.weight(1f))
         TextButton(
             onClick = { editProjects = !editProjects },
             enabled = orderedIds.isNotEmpty(),
-        ) { Text(if (editProjects) "Hide" else "Reorder") }
+        ) { Text(stringResource(if (editProjects) R.string.widget_config_hide_order else R.string.widget_config_reorder)) }
     }
     if (editProjects) {
         fun move(from: Int, to: Int) {
@@ -350,10 +358,10 @@ private fun GroupOrderSettings(
             ) {
                 Text(name, modifier = Modifier.weight(1f))
                 IconButton(onClick = { move(index, index - 1) }, enabled = index > 0) {
-                    Icon(Icons.Outlined.ArrowUpward, contentDescription = "Move $name up")
+                    Icon(Icons.Outlined.ArrowUpward, contentDescription = stringResource(R.string.widget_config_move_project_up, name))
                 }
                 IconButton(onClick = { move(index, index + 1) }, enabled = index < orderedIds.lastIndex) {
-                    Icon(Icons.Outlined.ArrowDownward, contentDescription = "Move $name down")
+                    Icon(Icons.Outlined.ArrowDownward, contentDescription = stringResource(R.string.widget_config_move_project_down, name))
                 }
             }
         }
@@ -361,7 +369,7 @@ private fun GroupOrderSettings(
             TextButton(
                 onClick = { onChange(config.copy(projectOrder = emptyList())) },
                 modifier = Modifier.padding(horizontal = 16.dp),
-            ) { Text("Reset to alphabetical") }
+            ) { Text(stringResource(R.string.widget_config_reset_order)) }
         }
     }
 }

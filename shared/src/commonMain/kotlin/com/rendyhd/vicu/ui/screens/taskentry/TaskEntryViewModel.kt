@@ -1,6 +1,8 @@
 package com.rendyhd.vicu.ui.screens.taskentry
 
+import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.util.AppMessages
+import com.rendyhd.vicu.util.EntryChipLayout
 import com.rendyhd.vicu.util.Logger
 import com.rendyhd.vicu.util.randomUuid
 import androidx.lifecycle.ViewModel
@@ -23,12 +25,14 @@ import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.location.LocationAccess
 import com.rendyhd.vicu.location.LocationPermissionPlatform
 import com.rendyhd.vicu.location.LocationRepository
+import com.rendyhd.vicu.data.repository.ProCapture
+import com.rendyhd.vicu.data.repository.ProCaptureSource
+import com.rendyhd.vicu.data.repository.ProLedgerRepository
 import com.rendyhd.vicu.data.repository.TaskTemplateStore
 import com.rendyhd.vicu.location.LocationTrigger
 import com.rendyhd.vicu.location.PlaceMatch
 import com.rendyhd.vicu.location.SavedPlace
 import com.rendyhd.vicu.util.Constants
-import com.rendyhd.vicu.util.DateDisplayFormat
 import com.rendyhd.vicu.util.DateUtils
 import com.rendyhd.vicu.util.DayClock
 import com.rendyhd.vicu.util.DefaultReminder
@@ -55,6 +59,20 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.taskentry_template_no_images
+import com.rendyhd.vicu.resources.taskentry_template_partial
+import com.rendyhd.vicu.resources.taskentry_template_removed
+import com.rendyhd.vicu.resources.taskentry_template_too_long
+import com.rendyhd.vicu.resources.refused_undo_task
+import com.rendyhd.vicu.resources.task_entry_save_failed
+import com.rendyhd.vicu.resources.common_settings
+import com.rendyhd.vicu.resources.entry_needs_always
+import com.rendyhd.vicu.resources.entry_person_not_made
+import com.rendyhd.vicu.resources.entry_person_not_made_because
+import com.rendyhd.vicu.resources.entry_pro_off
 
 
 data class TaskEntryUiState(
@@ -78,7 +96,7 @@ data class TaskEntryUiState(
     val manualRecurrence: RecurrenceValue? = null,
     val isSaving: Boolean = false,
     val savedTaskId: Long? = null,
-    val error: String? = null,
+    val error: UiText? = null,
     val allProjects: List<Project> = emptyList(),
     val allLabels: List<Label> = emptyList(),
     // NLP parser state
@@ -92,8 +110,15 @@ data class TaskEntryUiState(
     val pendingImages: Map<String, String> = emptyMap(),
     /** When true, keep the entry sheet open after saving (mass-add). */
     val keepEntryOpen: Boolean = false,
+    /** Which chips the sheet always shows, and whether it opens at full height (a device setting). */
+    val chipLayout: EntryChipLayout = EntryChipLayout(),
     /** The saved places "when I get home" in the title may name (TokenType.PLACE). */
     val places: List<SavedPlace> = emptyList(),
+    /** Pro's phrases and people (contract 5.5); off unless Pro is on here. */
+    val proCapture: ProCapture = ProCapture.OFF,
+    /** A promise read from `Jan:`: their words and how you will see it is done (contract 21.6). */
+    val promiseWords: String = "",
+    val promiseDoneWhen: String = "",
     /** Arrive or leave, set by tapping the place chip: wins over the words of the title. */
     val placeTrigger: LocationTrigger? = null,
     /** A place picked in the Remind tray: wins over a place the title names. */
@@ -146,6 +171,12 @@ class TaskEntryViewModel(
     private val locations: LocationRepository,
     private val locationPermission: LocationPermissionPlatform,
     private val templateStore: TaskTemplateStore? = null,
+    /** Pro's phrases while Pro is on; none in tests. */
+    private val proCaptureSource: ProCaptureSource? = null,
+    /** Where a captured promise and estimate are kept (contract 21.7); none in tests. */
+    private val proLedger: ProLedgerRepository? = null,
+    /** Work and Personal (contract 22.6): a new task gets the work label in Work mode when it would not be work; none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TaskEntryUiState())
@@ -163,6 +194,12 @@ class TaskEntryViewModel(
 
     /** The due date the opening screen asked for; a fresh draft (mass-add) starts from it again. */
     private var seedDueDate: String? = null
+
+    /** Labels the sheet was opened with (a person's page adding a 1:1 topic), picked again after a reset. */
+    private var seedLabelIds: Set<Long> = emptySet()
+
+    /** The project the sheet opened with, from the list it was opened in; null before it opened. */
+    private var entryProjectId: Long? = null
 
     /** What Clear took away, while Undo can still put it back. */
     private var clearedDraft: ClearedDraft? = null
@@ -223,7 +260,7 @@ class TaskEntryViewModel(
         }
         viewModelScope.launch {
             behaviorPrefsStore.getPrefs().collect { prefs ->
-                _uiState.update { it.copy(keepEntryOpen = prefs.keepEntryOpen) }
+                _uiState.update { it.copy(keepEntryOpen = prefs.keepEntryOpen, chipLayout = prefs.entryChips) }
             }
         }
         viewModelScope.launch {
@@ -233,7 +270,7 @@ class TaskEntryViewModel(
                     state.copy(
                         parserConfig = newConfig,
                         parseResult = if (state.title.isNotBlank()) {
-                            parse(state.title, newConfig, state.places)
+                            parse(state.title, newConfig, state.places, state.proCapture)
                         } else {
                             state.parseResult
                         },
@@ -247,7 +284,7 @@ class TaskEntryViewModel(
                     state.copy(
                         places = places,
                         parseResult = if (state.title.isNotBlank()) {
-                            parse(state.title, state.parserConfig, places)
+                            parse(state.title, state.parserConfig, places, state.proCapture)
                         } else {
                             state.parseResult
                         },
@@ -255,21 +292,44 @@ class TaskEntryViewModel(
                 }
             }
         }
+        proCaptureSource?.let { source ->
+            viewModelScope.launch {
+                source.capture.collect { pro ->
+                    _uiState.update { state ->
+                        state.copy(
+                            proCapture = pro,
+                            parseResult = if (state.title.isNotBlank()) {
+                                parse(state.title, state.parserConfig, state.places, pro)
+                            } else {
+                                state.parseResult
+                            },
+                        )
+                    }
+                }
+            }
+        }
     }
 
-    private fun parse(title: String, config: ParserConfig, places: List<SavedPlace>): ParseResult =
-        TaskParser.parse(title, config, places = places)
+    private fun parse(title: String, config: ParserConfig, places: List<SavedPlace>, pro: ProCapture): ParseResult =
+        TaskParser.parse(
+            // Quick add is the one path that makes a person from a `$` name that matches nobody (21.5).
+            title, pro.config(config, makesPeople = true), places = places, people = pro.parserPeople,
+            weekStart = dayClock.day.value.weekStart,
+        )
 
-    fun initWithDefaults(defaultProjectId: Long?, defaultDueDate: String? = null) {
+    fun initWithDefaults(defaultProjectId: Long?, defaultDueDate: String? = null, defaultLabelIds: Set<Long> = emptySet()) {
         isInitialized = true
         viewModelScope.launch {
             val projectId = resolveActiveProjectId(defaultProjectId)
+            entryProjectId = projectId
             seedDueDate = defaultDueDate?.takeIf { it.isNotBlank() }
+            seedLabelIds = defaultLabelIds
             _uiState.update {
                 it.copy(
                     projectId = projectId,
                     dueDate = seedDueDate ?: "",
                     dueDateIsManual = false,
+                    selectedLabelIds = seedLabelIds,
                 )
             }
         }
@@ -279,6 +339,7 @@ class TaskEntryViewModel(
         isInitialized = true
         viewModelScope.launch {
             val projectId = resolveActiveProjectId(defaultProjectId)
+            entryProjectId = projectId
             _uiState.update {
                 it.copy(
                     projectId = projectId,
@@ -314,7 +375,7 @@ class TaskEntryViewModel(
     /** Stage a pasted image: append `[[image-pending:uuid]]` to description and remember the URI. */
     fun stagePendingImage(uri: String) {
         if (_uiState.value.editingTemplate != null) {
-            appMessages.post("A template can't hold images")
+            appMessages.post(UiText.Res(Res.string.taskentry_template_no_images))
             return
         }
         val uuid = randomUuid().take(8)
@@ -348,7 +409,7 @@ class TaskEntryViewModel(
             val config = state.parserConfig.copy(suppressTypes = activeSuppressed)
             // A template's title is taken as typed (section 18.3).
             val parseResult = if (title.isNotBlank() && state.editingTemplate == null) {
-                parse(title, config, state.places)
+                parse(title, config, state.places, state.proCapture)
             } else {
                 null
             }
@@ -372,7 +433,7 @@ class TaskEntryViewModel(
             val newSuppressed = state.suppressedTypes + type
             val config = state.parserConfig.copy(suppressTypes = newSuppressed)
             val newResult = if (state.title.isNotBlank()) {
-                parse(state.title, config, state.places)
+                parse(state.title, config, state.places, state.proCapture)
             } else {
                 null
             }
@@ -388,6 +449,15 @@ class TaskEntryViewModel(
         _uiState.update { it.copy(description = description) }
     }
 
+    /** The promise's words, shown while the title names a person. */
+    fun setPromiseWords(words: String) {
+        _uiState.update { it.copy(promiseWords = words) }
+    }
+
+    fun setPromiseDoneWhen(doneWhen: String) {
+        _uiState.update { it.copy(promiseDoneWhen = doneWhen) }
+    }
+
     /** Stops the parser reading [type]: the user set it with its own control (see [pinnedTypes]). */
     private fun pin(type: TokenType) {
         pinnedTypes = pinnedTypes + type
@@ -397,7 +467,7 @@ class TaskEntryViewModel(
             state.copy(
                 suppressedTypes = suppressed,
                 parserConfig = config,
-                parseResult = if (state.title.isNotBlank()) parse(state.title, config, state.places) else null,
+                parseResult = if (state.title.isNotBlank()) parse(state.title, config, state.places, state.proCapture) else null,
             )
         }
     }
@@ -488,7 +558,7 @@ class TaskEntryViewModel(
                 is NetworkResult.Success ->
                     _uiState.update { it.copy(selectedLabelIds = it.selectedLabelIds + res.data.id) }
                 is NetworkResult.Error ->
-                    _uiState.update { it.copy(error = res.message) }
+                    _uiState.update { it.copy(error = res.shown) }
                 is NetworkResult.Loading -> {}
             }
         }
@@ -529,10 +599,10 @@ class TaskEntryViewModel(
             val fallback = _uiState.value.projectId.takeIf { it != 0L } ?: resolveActiveProjectId(null)
             when (val made = store.make(template, fallback)) {
                 is NetworkResult.Success -> {
-                    if (!made.data.complete) appMessages.post("Made the task, but some labels or subtasks could not be added")
+                    if (!made.data.complete) appMessages.post(UiText.Res(Res.string.taskentry_template_partial))
                     _uiState.update { it.copy(isSaving = false, madeFromTemplateId = made.data.task.id) }
                 }
-                is NetworkResult.Error -> _uiState.update { it.copy(isSaving = false, error = made.message) }
+                is NetworkResult.Error -> _uiState.update { it.copy(isSaving = false, error = made.shown) }
                 is NetworkResult.Loading -> _uiState.update { it.copy(isSaving = false) }
             }
         }
@@ -547,7 +617,7 @@ class TaskEntryViewModel(
         val store = templateStore ?: return
         viewModelScope.launch {
             store.remove(template)
-            appMessages.post("Removed \"${template.title}\"", actionLabel = "Undo") {
+            appMessages.post(UiText.Res(Res.string.taskentry_template_removed, template.title), UiText.Res(Res.string.common_undo)) {
                 viewModelScope.launch { store.put(template) }
             }
         }
@@ -619,7 +689,7 @@ class TaskEntryViewModel(
             subtasks = TaskTemplates.withSubtaskTitles(template.subtasks, state.subtasks),
         )
         viewModelScope.launch {
-            if (!store.put(edited)) appMessages.post("This template is too long to save")
+            if (!store.put(edited)) appMessages.post(UiText.Res(Res.string.taskentry_template_too_long))
         }
     }
 
@@ -637,10 +707,12 @@ class TaskEntryViewModel(
                     allProjects = now.allProjects,
                     allLabels = now.allLabels,
                     places = now.places,
+                    proCapture = now.proCapture,
                     templates = now.templates,
                     parserConfig = now.parserConfig.copy(suppressTypes = before.state.parserConfig.suppressTypes),
                     inboxProjectId = now.inboxProjectId,
                     keepEntryOpen = now.keepEntryOpen,
+                    chipLayout = now.chipLayout,
                     isSaving = false,
                     savedTaskId = null,
                     error = null,
@@ -651,8 +723,7 @@ class TaskEntryViewModel(
         }
     }
 
-    /** [format] phrases the date of the confirmation. */
-    fun save(format: DateDisplayFormat = DateDisplayFormat.system(is24Hour = true)) {
+    fun save() {
         val state = _uiState.value
         val config = state.parserConfig
         val parseResult = state.parseResult
@@ -684,10 +755,12 @@ class TaskEntryViewModel(
         // dismissed the Today chip — DATE is then in suppressTypes). A date picked by hand or typed
         // as a date phrase wins over it; a seeded date does not.
         val typedDate = fields.dueSource == FieldSource.TEXT
+        var bangApplied = false
         if (config.bangToday && TokenType.DATE !in config.suppressTypes && !manualDueDate && !typedDate) {
             val bang = extractBangToday(title)
             if (bang.dueDate != null) {
                 title = bang.title
+                bangApplied = true
                 // The "!" shortcut is today, date-only, in every entry point.
                 dueDate = DueDates.bang(day.date, day.zone).toString()
             }
@@ -712,8 +785,45 @@ class TaskEntryViewModel(
                 if (config.enabled && parseResult != null) {
                     resolvedLabelIds += resolveParsedLabels(parseResult.labels, state.allLabels, labelRepository)
                 }
+                // Pro on: `Jan:` adds that person's label, `starts monday` and `!flag` set their fields.
+                var proParsed = parseResult.takeIf { config.enabled }
+                var proCapture = state.proCapture
+                var personNotice = false
+                // `$Lalith` naming nobody yet (contract 21.5): the person is made first; without the
+                // server the phrase goes back into the title and the user is told.
+                proCapture.newPersonOf(proParsed)?.let { name ->
+                    val person = proParsed?.person
+                    val made = proCaptureSource?.makePerson(name) ?: NetworkResult.Error("Pro is off", text = UiText.Res(Res.string.entry_pro_off))
+                    if (made is NetworkResult.Success && person != null) {
+                        proCapture = proCapture.withPerson(made.data)
+                        proParsed = proParsed?.copy(person = person.copy(id = made.data.id, name = null))
+                    } else {
+                        val withoutPerson = parse(
+                            state.title,
+                            config.copy(suppressTypes = config.suppressTypes + TokenType.PERSON),
+                            state.places,
+                            proCapture,
+                        )
+                        title = withoutPerson.title
+                        if (bangApplied) title = extractBangToday(title).title
+                        proParsed = proParsed?.copy(person = null, title = title)
+                        appMessages.post(personNotMade(name, (made as? NetworkResult.Error)?.shown))
+                        personNotice = true
+                    }
+                }
+                // Who it was promised to (`for $Priya`, contract 5.5), when that names nobody yet:
+                // made a person too; when that fails the name is kept in words (21.6, `to.text`).
+                // The requester is never one of the task's labels.
+                proCapture.newRequesterOf(proParsed)?.let { name ->
+                    val made = proCaptureSource?.makePerson(name)
+                    if (made is NetworkResult.Success) {
+                        proCapture = proCapture.withPerson(made.data)
+                        proParsed = proParsed?.copy(requester = proParsed?.requester?.copy(id = made.data.id, name = null))
+                    }
+                }
+                proCapture.personLabelOf(proParsed)?.let { resolvedLabelIds += it }
 
-                val task = Task(
+                val plainTask = Task(
                     id = 0,
                     title = title,
                     description = descriptionAtSave,
@@ -726,6 +836,10 @@ class TaskEntryViewModel(
                     repeatAfter = recurrence.repeatAfter,
                     repeatMode = recurrence.repeatMode,
                 )
+                val task = proCapture.applyToNew(plainTask, proParsed, day.zone)
+                // Work mode (contract 22.6): the work label goes with the create like any label the task names.
+                workMode?.labelIdForNewTask(task.projectId, resolvedLabelIds)?.let { resolvedLabelIds += it }
+                val subtaskWorkLabel = if (subtasks.isEmpty()) null else workMode?.labelIdForNewTask(task.projectId, emptyList(), announce = false)
 
                 // Synthesize a default reminder when the user set a due date but no
                 // manual reminder (desktop parity).
@@ -749,15 +863,25 @@ class TaskEntryViewModel(
                         for (labelId in resolvedLabelIds) {
                             labelRepository.addToTask(createdTask.id, labelId)
                         }
+                        // Pro on: `Jan:` makes the task that person's promise, `~45m` gives its estimate.
+                        proLedger?.recordCapture(
+                            createdTask.id,
+                            proCapture.promiseOf(proParsed, state.promiseWords, state.promiseDoneWhen, resolvedLabelIds),
+                            proCapture.estimateOf(proParsed),
+                        )
                         // A newer message replaces the one on screen: what the user must act on or
                         // know about keeps the snackbar instead of the confirmation.
                         var somethingToSay = placeReminder != null && setLocationReminder(createdTask.id, placeReminder)
+                        if (personNotice) somethingToSay = true
                         // The checklist, in its order; one that fails is reported and the rest go on.
                         for (subtask in subtasks) {
                             val made = taskRepository.createSubtask(
                                 createdTask.id,
                                 Task(id = 0, title = subtask, projectId = createdTask.projectId),
                             )
+                            (made as? NetworkResult.Success)?.data?.id?.let { subtaskId ->
+                                subtaskWorkLabel?.let { labelRepository.addToTask(subtaskId, it) }
+                            }
                             if (made is NetworkResult.Error) {
                                 appMessages.post(made.message)
                                 somethingToSay = true
@@ -767,7 +891,7 @@ class TaskEntryViewModel(
                         val filesWaiting = (pendingUris.size + pendingImages.size)
                             .takeIf { it > 0 && attachmentRepository.waitsForServer(createdTask.id) } ?: 0
                         if (!somethingToSay && !state.keepEntryOpen) {
-                            confirmCreated(createdTask, state, format, filesWaiting)
+                            confirmCreated(createdTask, state, filesWaiting)
                         } else if (!somethingToSay && filesWaiting > 0) {
                             appMessages.post(WaitingUploadText.queuedCount(filesWaiting))
                         }
@@ -789,28 +913,30 @@ class TaskEntryViewModel(
                     }
                     is NetworkResult.Error -> {
                         _uiState.update {
-                            it.copy(isSaving = false, error = result.message)
+                            it.copy(isSaving = false, error = result.shown)
                         }
                     }
                     is NetworkResult.Loading -> {}
                 }
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(isSaving = false, error = e.message ?: "Failed to save task")
+                    it.copy(isSaving = false, error = e.message?.let(UiText::Raw) ?: UiText.Res(Res.string.task_entry_save_failed))
                 }
             }
         }
     }
 
-    /** The sheet has closed: the snackbar says what was added, with Open and Undo, as the other adds do. */
-    private fun confirmCreated(created: Task, state: TaskEntryUiState, format: DateDisplayFormat, filesWaiting: Int = 0) {
-        val project = state.allProjects.find { it.id == created.projectId }?.takeIf { it.id != state.inboxProjectId }?.title
-        val block = state.parseResult?.block.takeIf { !state.dueDateIsManual }
-        val confirmation = TextTaskCreator.confirmation(created.title, created.dueDate, project, dayClock.day.value, format, block = block)
+    /**
+     * The sheet has closed: the snackbar says a task was added, with Open and Undo, as the other adds
+     * do. It names the project only when that is not the one the sheet opened with.
+     */
+    private fun confirmCreated(created: Task, state: TaskEntryUiState, filesWaiting: Int = 0) {
+        val elsewhere = TextTaskCreator.elsewhereName(created.projectId, entryProjectId, state.inboxProjectId, state.allProjects)
+        val confirmation = TextTaskCreator.notice(elsewhere)
         // The confirmation is a phrase without a full stop; the files get a sentence of their own.
         val text = if (filesWaiting > 0) "$confirmation. ${WaitingUploadText.queuedCount(filesWaiting)}" else confirmation
-        appMessages.post(text, "Undo", openTaskId = created.id) {
-            viewModelScope.launch { appMessages.postIfRefused(taskRepository.delete(created.id), "undo the task") }
+        appMessages.post(UiText.Raw(text), UiText.Res(Res.string.common_undo), openTaskId = created.id) {
+            viewModelScope.launch { appMessages.postIfRefused(taskRepository.delete(created.id), Res.string.refused_undo_task) }
         }
     }
 
@@ -828,7 +954,7 @@ class TaskEntryViewModel(
                 true
             }
             locationPermission.access.value != LocationAccess.ALWAYS -> {
-                appMessages.post(NEEDS_ALWAYS, "Settings") { locationPermission.openSettings() }
+                appMessages.post(NEEDS_ALWAYS, UiText.Res(Res.string.common_settings)) { locationPermission.openSettings() }
                 true
             }
             else -> false
@@ -852,7 +978,8 @@ class TaskEntryViewModel(
         // rest go (a queued image is added when it is uploaded).
         val newDescription = ImageTokens.removePendingTokens(ImageTokens.replacePendingTokens(task.description, mapping))
         if (newDescription != task.description) {
-            taskRepository.update(task.copy(description = newDescription))
+            // The base is the notes the create just stored.
+            taskRepository.updateWithNotesBase(task.copy(description = newDescription), task.description)
         }
     }
 
@@ -865,6 +992,86 @@ class TaskEntryViewModel(
             }
             if (taskId > 0) attachmentRepository.refreshForTask(taskId)
         }
+    }
+
+    /**
+     * The draft for the instance state (see [TaskEntrySavedDraft]), or null when there is nothing
+     * to keep: no draft, a template being edited (it is opened again from the template), or a save
+     * already under way.
+     */
+    fun currentDraftJson(): String? {
+        val state = _uiState.value
+        if (!isInitialized || !state.hasDraft || state.editingTemplate != null || state.isSaving) return null
+        return TaskEntrySavedDraftCodec.encode(
+            TaskEntrySavedDraft(
+                title = state.title,
+                description = state.description,
+                pendingImages = state.pendingImages,
+                pendingAttachmentUris = state.pendingAttachmentUris,
+                pendingAttachmentMimeType = state.pendingAttachmentMimeType,
+                dueDate = state.dueDate,
+                dueDateIsManual = state.dueDateIsManual,
+                priority = state.priority,
+                priorityIsManual = state.priorityIsManual,
+                projectId = state.projectId,
+                projectIsManual = state.projectIsManual,
+                labelIds = state.selectedLabelIds.toList(),
+                reminders = state.reminders,
+                repeatAfter = state.manualRecurrence?.repeatAfter,
+                repeatMode = state.manualRecurrence?.repeatMode,
+                subtasks = state.subtasks,
+                promiseWords = state.promiseWords,
+                promiseDoneWhen = state.promiseDoneWhen,
+                suppressedTypes = state.suppressedTypes.map { it.name },
+                pinnedTypes = pinnedTypes.map { it.name },
+                suppressedRawTexts = suppressedRawTexts.mapKeys { it.key.name },
+                entryProjectId = entryProjectId,
+                seedDueDate = seedDueDate,
+            ),
+        )
+    }
+
+    /**
+     * Puts back a draft from the instance state after process death and marks the view model
+     * initialised, so the sheet does not start a new draft over it. Returns false (and changes
+     * nothing) when there is none or it does not read.
+     */
+    fun restoreDraft(json: String?): Boolean {
+        val draft = TaskEntrySavedDraftCodec.decode(json) ?: return false
+        fun types(names: List<String>) = names.mapNotNull { name -> TokenType.entries.firstOrNull { it.name == name } }.toSet()
+        isInitialized = true
+        entryProjectId = draft.entryProjectId
+        seedDueDate = draft.seedDueDate
+        pinnedTypes = types(draft.pinnedTypes)
+        suppressedRawTexts = draft.suppressedRawTexts.mapNotNull { (name, texts) ->
+            TokenType.entries.firstOrNull { it.name == name }?.let { it to texts }
+        }.toMap()
+        val suppressed = types(draft.suppressedTypes)
+        _uiState.update {
+            it.copy(
+                description = draft.description,
+                pendingImages = draft.pendingImages,
+                pendingAttachmentUris = draft.pendingAttachmentUris,
+                pendingAttachmentMimeType = draft.pendingAttachmentMimeType,
+                dueDate = draft.dueDate,
+                dueDateIsManual = draft.dueDateIsManual,
+                priority = draft.priority,
+                priorityIsManual = draft.priorityIsManual,
+                projectId = draft.projectId,
+                projectIsManual = draft.projectIsManual,
+                selectedLabelIds = draft.labelIds.toSet(),
+                reminders = draft.reminders,
+                manualRecurrence = draft.repeatAfter?.let { after -> RecurrenceValue(after, draft.repeatMode ?: 0) },
+                subtasks = draft.subtasks,
+                promiseWords = draft.promiseWords,
+                promiseDoneWhen = draft.promiseDoneWhen,
+                suppressedTypes = suppressed,
+                parserConfig = it.parserConfig.copy(suppressTypes = suppressed),
+            )
+        }
+        // The title last: it is parsed again with the suppressions in place.
+        setTitle(draft.title)
+        return true
     }
 
     /** The draft's clear button: everything goes, as after a save, and Undo can bring it back. */
@@ -888,10 +1095,12 @@ class TaskEntryViewModel(
                 allProjects = now.allProjects,
                 allLabels = now.allLabels,
                 places = now.places,
+                proCapture = now.proCapture,
                 templates = now.templates,
                 parserConfig = now.parserConfig.copy(suppressTypes = cleared.state.parserConfig.suppressTypes),
                 inboxProjectId = now.inboxProjectId,
                 keepEntryOpen = now.keepEntryOpen,
+                chipLayout = now.chipLayout,
                 isSaving = false,
                 savedTaskId = null,
                 error = null,
@@ -905,6 +1114,12 @@ class TaskEntryViewModel(
         clearedDraft = null
         _uiState.update { it.copy(canUndoClear = false) }
     }
+
+    /**
+     * The chip layout as stored, for the sheet's first frame: whether it opens at full height is
+     * decided before the state has caught up with the setting.
+     */
+    suspend fun chipLayoutNow(): EntryChipLayout = behaviorPrefsStore.getPrefs().first().entryChips
 
     fun reset() {
         clearedDraft = null
@@ -922,7 +1137,7 @@ class TaskEntryViewModel(
                 priority = 0,
                 priorityIsManual = false,
                 projectIsManual = false,
-                selectedLabelIds = emptySet(),
+                selectedLabelIds = seedLabelIds,
                 reminders = emptyList(),
                 manualRecurrence = null,
                 placeTrigger = null,
@@ -941,6 +1156,19 @@ class TaskEntryViewModel(
     }
 
     internal companion object {
-        const val NEEDS_ALWAYS = "Set location access to Always so Vicu can remind you there"
+        val NEEDS_ALWAYS: UiText = UiText.Res(Res.string.entry_needs_always)
+
+        /** `$Lalith` could not become a person (contract 21.5): the task was saved with the name in its title. */
+        fun personNotMade(name: String, reason: UiText?): UiText {
+            val why = when (reason) {
+                is UiText.Raw -> reason.value.trim().trimEnd('.').takeIf { it.isNotEmpty() }?.let(UiText::Raw)
+                else -> reason
+            }
+            return if (why == null) {
+                UiText.Res(Res.string.entry_person_not_made, name)
+            } else {
+                UiText.Res(Res.string.entry_person_not_made_because, name, why)
+            }
+        }
     }
 }

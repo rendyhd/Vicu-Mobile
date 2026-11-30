@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.navigation
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.nav_project_collapse
+import com.rendyhd.vicu.resources.nav_project_expand
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -74,7 +78,7 @@ class DrawerReorderTest {
 
     @Test
     fun `the button of a project says what it does to that project`() {
-        assertEquals("Collapse Work", projectToggleDescription("Work", expanded = true))
-        assertEquals("Expand Work", projectToggleDescription("Work", expanded = false))
+        assertEquals(UiText.Res(Res.string.nav_project_collapse, "Work"), projectToggleDescription("Work", expanded = true))
+        assertEquals(UiText.Res(Res.string.nav_project_expand, "Work"), projectToggleDescription("Work", expanded = false))
     }
 }

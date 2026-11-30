@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import com.rendyhd.vicu.i18n.UiText
 
 /**
  * One kind of synced document kept in a hidden carrier task: the custom lists, the preferences.
@@ -48,12 +49,15 @@ interface SyncedDocumentCodec<Doc> {
 
 /** What a sync says about one kind, in the words the user sees. */
 data class SyncedDocumentMessages(
-    val updateRequired: String,
-    val malformed: String,
-    val noInbox: String,
-    val offline: String,
-    val failed: String,
+    val updateRequired: UiText,
+    val malformed: UiText,
+    val noInbox: UiText,
+    val offline: UiText,
+    val failed: UiText,
 )
+
+/** A sync that cannot go on, with the words for it ([SyncedDocumentMessages.noInbox]). */
+private class SyncedDocumentProblem(val text: UiText) : Exception(text.name)
 
 /** A carrier description read: the document, or why there is none. */
 data class CarrierRead<out Doc>(
@@ -85,9 +89,9 @@ sealed interface SyncedDocumentStatus {
 
     /** The device holds changes the carrier does not have yet; a later sync sends them. */
     data object Pending : SyncedDocumentStatus
-    data class Offline(val message: String) : SyncedDocumentStatus
-    data class Error(val message: String) : SyncedDocumentStatus
-    data class UpdateRequired(val message: String) : SyncedDocumentStatus
+    data class Offline(val message: UiText) : SyncedDocumentStatus
+    data class Error(val message: UiText) : SyncedDocumentStatus
+    data class UpdateRequired(val message: UiText) : SyncedDocumentStatus
 }
 
 /**
@@ -157,10 +161,10 @@ class SyncedDocumentSync<Doc : Any>(
             } catch (_: Exception) {
                 // The failure above is the one worth reporting.
             }
-            if (isRetriableNetworkError(e)) {
-                SyncedDocumentStatus.Offline(e.message ?: codec.messages.offline)
-            } else {
-                SyncedDocumentStatus.Error(e.message ?: codec.messages.failed)
+            when {
+                e is SyncedDocumentProblem -> SyncedDocumentStatus.Error(e.text)
+                isRetriableNetworkError(e) -> SyncedDocumentStatus.Offline(e.message?.let(UiText::Raw) ?: codec.messages.offline)
+                else -> SyncedDocumentStatus.Error(e.message?.let(UiText::Raw) ?: codec.messages.failed)
             }
         }
         onStatus(status)
@@ -205,7 +209,7 @@ class SyncedDocumentSync<Doc : Any>(
             if (carrierId != null) {
                 write(carrierId, merged)
             } else {
-                val inbox = inboxProjectId()?.takeIf { it > 0L } ?: error(codec.messages.noInbox)
+                val inbox = inboxProjectId()?.takeIf { it > 0L } ?: throw SyncedDocumentProblem(codec.messages.noInbox)
                 carrierId = create(inbox, merged, server)
             }
         }

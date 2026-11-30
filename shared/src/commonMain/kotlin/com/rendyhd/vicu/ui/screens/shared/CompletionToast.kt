@@ -1,11 +1,16 @@
 package com.rendyhd.vicu.ui.screens.shared
 
 import com.rendyhd.vicu.domain.repository.TaskRepository
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.completion_toast
+import com.rendyhd.vicu.resources.completion_undo
 import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.resources.shared_reopen_failed
 
 /** Where a completed row goes when its hold ends: it has left its list and joins the app-wide toast. */
 interface CompletionToast {
@@ -45,9 +50,15 @@ class CompletionToastCenter(
         // was reopened somewhere else since (the machine cannot see that) and completed again.
         machine.forget(taskId, at)
         machine.collapseNow(taskId, at)
-        val text = machine.snapshot(at).toast ?: return
+        if (machine.snapshot(at).toast == null) return
         val ids = machine.toastIds()
-        messages.post(text, CompletionHold.TOAST_ACTION, CompletionHold.TOAST_MILLIS) { undo(ids) }
+        // The machine's own text is the contract's English (cross-app semantics section 7); what is
+        // shown is the same sentence from the catalog, in the reader's language.
+        messages.post(
+            UiText.Plural(Res.plurals.completion_toast, ids.size),
+            UiText.Res(Res.string.completion_undo),
+            CompletionHold.TOAST_MILLIS,
+        ) { undo(ids) }
     }
 
     /** Undo on the message that named [ids]: they are open again, so the machine forgets them too. */
@@ -58,7 +69,7 @@ class CompletionToastCenter(
         scope.launch {
             val failed = ids.count { taskRepository.setDone(it, false) is NetworkResult.Error }
             if (failed > 0) {
-                messages.post("Could not reopen $failed of ${ids.size} ${if (ids.size == 1) "task" else "tasks"}")
+                messages.post(UiText.Plural(Res.plurals.shared_reopen_failed, ids.size, listOf(failed, ids.size)))
             }
         }
     }

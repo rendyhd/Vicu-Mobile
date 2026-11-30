@@ -8,6 +8,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -28,6 +29,8 @@ object CrossAppFixture {
         val date: String? = null,
         val days: Int? = null,
         val from: String? = null,
+        /** The week start the vector runs with (section 2.1); Monday when absent. */
+        val weekStart: String? = null,
         val expect: String,
     )
 
@@ -35,7 +38,15 @@ object CrossAppFixture {
     data class DueDatesSection(val display: List<Display>, val setters: List<Setter>)
 
     @Serializable
-    data class Week(val today: String, val thisWeekEnd: String, val thisMonthEnd: String, val nextWeekStart: String)
+    data class Week(
+        val today: String,
+        val thisWeekEnd: String,
+        val thisMonthEnd: String,
+        val nextWeekStart: String,
+        /** The day "Next week" gives: the Monday in next week. */
+        val nextWeek: String,
+        val weekStart: String? = null,
+    )
 
     @Serializable
     data class FixtureTask(
@@ -62,7 +73,11 @@ object CrossAppFixture {
         val today: String,
         val filter: CustomListWireFilter,
         val expect: List<Long>,
-    )
+        val weekStart: String? = null,
+    ) {
+        /** The evaluator's context for this vector: nothing shared, and the vector's week start. */
+        val context: CustomListContext get() = CustomListContext(weekStart = WeekStart.fromKey(weekStart))
+    }
 
     /** A task of the `customListActivity` block: the collaboration fields next to the basics. */
     @Serializable
@@ -119,6 +134,31 @@ object CrossAppFixture {
         val expect: ReviewExpect,
     )
 
+    /** A reminder of the `customListReminders` block, in Vikunja's shape. */
+    @Serializable
+    data class ReminderEntry(
+        val reminder: String? = null,
+        @SerialName("relative_to") val relativeTo: String? = null,
+        @SerialName("relative_period") val relativePeriod: Long = 0,
+    )
+
+    @Serializable
+    data class ReminderTask(val id: Long, val due: String? = null, val done: Boolean, val reminders: List<ReminderEntry>)
+
+    @Serializable
+    data class ReminderVector(
+        val name: String,
+        val today: String,
+        /** Replaces the block's [ReminderBlock.located] when present. */
+        val located: List<Long>? = null,
+        val filter: CustomListWireFilter,
+        val expect: List<Long>,
+    )
+
+    /** Section 3.2, the reminder condition: the tasks with a location reminder, the tasks and the vectors. */
+    @Serializable
+    data class ReminderBlock(val located: List<Long>, val tasks: List<ReminderTask>, val vectors: List<ReminderVector>)
+
     @Serializable
     data class Fixture(
         val contractVersion: Int,
@@ -128,6 +168,7 @@ object CrossAppFixture {
         val smartLists: List<SmartList>,
         val customLists: List<CustomListVector>,
         val customListActivity: ActivityBlock,
+        val customListReminders: ReminderBlock,
         val review: List<Review>,
     )
 

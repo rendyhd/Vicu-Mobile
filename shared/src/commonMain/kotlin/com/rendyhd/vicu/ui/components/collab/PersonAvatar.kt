@@ -112,7 +112,7 @@ fun AvatarStack(
         }
         if (rest > 0) {
             Text(
-                text = "+$rest",
+                text = "+$rest", // i18n-ignore: a number
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

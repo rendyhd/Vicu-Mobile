@@ -56,13 +56,13 @@ class QuickAddWidget : GlanceAppWidget() {
                 ) {
                     RoundButton(
                         icon = R.drawable.ic_widget_mic,
-                        label = "Add a task by voice",
+                        label = context.getString(R.string.widget_add_by_voice),
                         action = actionStartActivity<VoiceAddActivity>(),
                     )
                     Spacer(GlanceModifier.width(12.dp))
                     RoundButton(
                         icon = R.drawable.ic_widget_add,
-                        label = "Add a task",
+                        label = context.getString(R.string.widget_add_task),
                         action = actionStartActivity(openQuickAdd),
                     )
                 }

@@ -1,5 +1,24 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_done
+import com.rendyhd.vicu.resources.common_none
+import com.rendyhd.vicu.resources.common_ok
+import com.rendyhd.vicu.resources.picker_when_choice_description
+import com.rendyhd.vicu.resources.picker_when_clear
+import com.rendyhd.vicu.resources.picker_when_custom
+import com.rendyhd.vicu.resources.picker_when_field
+import com.rendyhd.vicu.resources.picker_when_not_found
+import com.rendyhd.vicu.resources.picker_when_placeholder
+import com.rendyhd.vicu.resources.picker_when_set_time
+import com.rendyhd.vicu.resources.picker_when_time
+import com.rendyhd.vicu.resources.picker_when_title
+import com.rendyhd.vicu.ui.components.shared.LocalWhenChoices
+import com.rendyhd.vicu.util.WhenChoices
+import com.rendyhd.vicu.ui.screens.taskentry.dayChoiceHint
+import com.rendyhd.vicu.util.DateUtils
+import com.rendyhd.vicu.util.DateDisplay
+import androidx.compose.material3.AssistChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -48,16 +67,20 @@ import com.rendyhd.vicu.ui.components.shared.VicuDragHandle
 import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.SystemTimeSource
 import com.rendyhd.vicu.util.WhenLogic
-import com.rendyhd.vicu.util.WhenQuickChoice
 import com.rendyhd.vicu.util.WhenValue
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toLocalDateTime
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.when_choices_move_by
+import com.rendyhd.vicu.resources.when_choices_move_by_step
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.text
 
 /**
  * The When sheet (design review card 3.4b), the Android counterpart of the desktop When panel:
  * a text field read by the quick-add parser, the quick choices, a month calendar whose weeks start
- * on Monday ([MonthCalendar]) and a row of times. A quick choice or Done finishes; the calendar and the time chips only change the value,
+ * on the account's week start ([MonthCalendar]) and a row of times. A quick choice or Done finishes; the calendar and the time chips only change the value,
  * and the text follows them. The rules live in [WhenLogic]. A day without a time becomes a
  * date-only due date (local 23:59:59, see [DueDates]).
  *
@@ -122,18 +145,18 @@ fun WhenSheet(
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("When", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.picker_when_title), style = MaterialTheme.typography.titleMedium)
 
                 OutlinedTextField(
                     value = text,
                     onValueChange = { raw ->
                         text = raw
                         val now = SystemTimeSource.now().toLocalDateTime(zone)
-                        typed = WhenLogic.parseText(raw, now, zone, previous = selected.date)?.value
+                        typed = WhenLogic.parseText(raw, now, zone, previous = selected.date, weekStart = clockDay.weekStart)?.value
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Date and time") },
-                    placeholder = { Text("Type a day, a date or a time") },
+                    label = { Text(stringResource(Res.string.picker_when_field)) },
+                    placeholder = { Text(stringResource(Res.string.picker_when_placeholder)) },
                     singleLine = true,
                     isError = typedReadsNothing,
                     supportingText = {
@@ -141,25 +164,54 @@ fun WhenSheet(
                         when {
                             value != null && text != WhenLogic.text(value, today, fmt) ->
                                 Text(WhenLogic.text(value, today, fmt))
-                            typedReadsNothing -> Text("No date found")
+                            typedReadsNothing -> Text(stringResource(Res.string.picker_when_not_found))
                         }
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { typed?.let(::finish) }),
                 )
 
-                val choices = remember(today) { WhenLogic.quickChoices(today) }
+                // The account's day choices (contract section 23.2); a choice with its own time
+                // sets it, the others keep the time shown.
+                val whenChoices = LocalWhenChoices.current
+                val dayChoices = remember(today, clockDay.weekStart, whenChoices) {
+                    val now = SystemTimeSource.now().toLocalDateTime(zone)
+                    WhenChoices.days(whenChoices.days, now, whenChoices.times, clockDay.weekStart)
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (pair in choices.chunked(2)) {
+                    for (pair in dayChoices.chunked(2)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             for (choice in pair) {
                                 QuickChoiceButton(
-                                    choice = choice,
-                                    hint = WhenLogic.hint(choice, fmt),
-                                    onClick = { finish(WhenLogic.withDate(shown, choice.date)) },
+                                    label = choice.id.labelText().text(),
+                                    hint = dayChoiceHint(choice, fmt),
+                                    onClick = {
+                                        val time = choice.time
+                                        finish(if (time != null) WhenValue(choice.date, time) else WhenLogic.withDate(shown, choice.date))
+                                    },
                                     modifier = Modifier.weight(1f),
                                 )
                             }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+
+                // Move by (23.3): only for a task that has a date, counted from the stored due
+                // day or from today when that is earlier; the clock time stays.
+                val storedDue = remember(currentDate) { DateUtils.parseIsoDate(currentDate) }
+                if (initial.date != null && storedDue != null && whenChoices.moveBy.isNotEmpty()) {
+                    Text(stringResource(Res.string.when_choices_move_by), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (step in whenChoices.moveBy) {
+                            val day = WhenChoices.moveDay(initial.date, step, today)
+                            AssistChip(
+                                onClick = {
+                                    val moved = WhenChoices.moveBy(storedDue, step, today, zone)
+                                    close { onDateSelected(moved.toString()) }
+                                },
+                                label = { Text(stringResource(Res.string.when_choices_move_by_step, step.labelText().text(), DateDisplay.formatWeekdayDay(day, fmt))) },
+                            )
                         }
                     }
                 }
@@ -172,8 +224,9 @@ fun WhenSheet(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Text("Time", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val timeIsPreset = shown.time != null && shown.time in WhenLogic.TIME_CHOICES
+                Text(stringResource(Res.string.picker_when_time), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val namedTimes = whenChoices.times
+                val timeIsPreset = shown.time != null && namedTimes.any { it.time == shown.time }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -181,20 +234,20 @@ fun WhenSheet(
                     FilterChip(
                         selected = shown.time == null,
                         onClick = { apply(WhenLogic.withTime(shown, null, today)) },
-                        label = { Text("None") },
+                        label = { Text(stringResource(Res.string.common_none)) },
                     )
-                    for (time in WhenLogic.TIME_CHOICES) {
+                    for (timeOfDay in namedTimes) {
                         FilterChip(
-                            selected = shown.time == time,
-                            onClick = { apply(WhenLogic.withTime(shown, time, today)) },
-                            label = { Text(WhenLogic.timeLabel(time, fmt)) },
+                            selected = shown.time == timeOfDay.time,
+                            onClick = { apply(WhenLogic.withTime(shown, timeOfDay.time, today)) },
+                            label = { Text(timeOfDayLabel(timeOfDay, fmt)) },
                         )
                     }
                     FilterChip(
                         selected = shown.time != null && !timeIsPreset,
                         onClick = { showCustomTime = true },
                         label = {
-                            Text(shown.time?.takeIf { !timeIsPreset }?.let { WhenLogic.timeLabel(it, fmt) } ?: "Custom")
+                            Text(shown.time?.takeIf { !timeIsPreset }?.let { WhenLogic.timeLabel(it, fmt) } ?: stringResource(Res.string.picker_when_custom))
                         },
                     )
                 }
@@ -208,12 +261,12 @@ fun WhenSheet(
             ) {
                 if (initial.date != null) {
                     TextButton(onClick = { close(onClearDate) }) {
-                        Text("Clear date", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(Res.string.picker_when_clear), color = MaterialTheme.colorScheme.error)
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 Button(onClick = { if (shown.date != null) finish(shown) else close() }) {
-                    Text("Done")
+                    Text(stringResource(Res.string.common_done))
                 }
             }
         }
@@ -233,16 +286,17 @@ fun WhenSheet(
 
 @Composable
 private fun QuickChoiceButton(
-    choice: WhenQuickChoice,
+    label: String,
     hint: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val described = stringResource(Res.string.picker_when_choice_description, label, hint)
     Surface(
         onClick = onClick,
         modifier = modifier
             .heightIn(min = 48.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "${choice.label}, $hint" },
+            .semantics(mergeDescendants = true) { contentDescription = described },
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
@@ -251,7 +305,7 @@ private fun QuickChoiceButton(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(choice.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -267,9 +321,9 @@ internal fun CustomTimeDialog(initial: LocalTime, onPick: (LocalTime) -> Unit, o
     )
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Set time") },
+        title = { Text(stringResource(Res.string.picker_when_set_time)) },
         text = { TimePicker(state = state) },
-        confirmButton = { TextButton(onClick = { onPick(LocalTime(state.hour, state.minute)) }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onPick(LocalTime(state.hour, state.minute)) }) { Text(stringResource(Res.string.common_ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) } },
     )
 }

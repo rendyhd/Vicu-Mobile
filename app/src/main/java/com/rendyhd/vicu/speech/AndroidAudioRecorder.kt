@@ -12,6 +12,7 @@ import com.rendyhd.vicu.util.Logger
 import com.rendyhd.vicu.voice.AndroidSpeechInput
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import com.rendyhd.vicu.R
 
 /**
  * The microphone for local speech: `AudioRecord` from the voice-recognition source (no automatic
@@ -112,7 +113,7 @@ class AndroidAudioRecorder(private val permission: AndroidSpeechInput) : AudioRe
                 while (running) {
                     val read = record.read(pcm, 0, pcm.size)
                     if (read < 0) {
-                        fail("The microphone stopped (error $read).")
+                        fail(permission.context.getString(R.string.mic_stopped_code, read))
                         break
                     }
                     if (read == 0 || !running) continue
@@ -120,7 +121,7 @@ class AndroidAudioRecorder(private val permission: AndroidSpeechInput) : AudioRe
                     onSamples(samples)
                 }
             } catch (e: RuntimeException) {
-                fail("The microphone stopped: ${e.message}")
+                fail(permission.context.getString(R.string.mic_stopped_reason, e.message.orEmpty()))
             } finally {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) unwatchSilenced()
                 try {
@@ -145,7 +146,7 @@ class AndroidAudioRecorder(private val permission: AndroidSpeechInput) : AudioRe
             val callback = object : AudioManager.AudioRecordingCallback() {
                 override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>) {
                     val mine = configs.firstOrNull { it.clientAudioSessionId == record.audioSessionId } ?: return
-                    if (mine.isClientSilenced && running) fail("Another app is using the microphone.")
+                    if (mine.isClientSilenced && running) fail(permission.context.getString(R.string.mic_in_use))
                 }
             }
             record.registerAudioRecordingCallback(callbackExecutor, callback)

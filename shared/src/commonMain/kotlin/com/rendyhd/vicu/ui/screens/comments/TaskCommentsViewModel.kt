@@ -1,5 +1,11 @@
 package com.rendyhd.vicu.ui.screens.comments
 
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.comments_attach_failed
+import com.rendyhd.vicu.resources.comments_notifications_failed
+import com.rendyhd.vicu.resources.comments_remove_failed
+import com.rendyhd.vicu.resources.comments_task_not_synced
+import com.rendyhd.vicu.i18n.UiText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.auth.TokenStorage
@@ -29,6 +35,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.resources.refused_delete_comment
+import com.rendyhd.vicu.resources.refused_post_comment
+import com.rendyhd.vicu.resources.refused_save_comment
+import com.rendyhd.vicu.resources.attachment_download_failed
 
 /** A file added to the comment being written: on the task once [attachment] is known. */
 data class StagedAttachment(
@@ -195,7 +205,7 @@ class TaskCommentsViewModel(
                 )
             }
             val html = Collaboration.encodeCommentHtml(text, members, files)
-            appMessages.postIfRefused(collaboration.postComment(id, html), "post the comment")
+            appMessages.postIfRefused(collaboration.postComment(id, html), Res.string.refused_post_comment)
         }
         return true
     }
@@ -204,7 +214,7 @@ class TaskCommentsViewModel(
     fun attach(uriString: String) {
         val id = taskId.value.takeIf { it != 0L } ?: return
         if (id < 0) {
-            appMessages.post("This task has not reached the server yet. You can attach files once it has.")
+            appMessages.post(UiText.Res(Res.string.comments_task_not_synced))
             return
         }
         val key = nextStagedKey++
@@ -219,7 +229,7 @@ class TaskCommentsViewModel(
                 }
                 is NetworkResult.Error -> {
                     updateStaged(id) { list -> list.filterNot { it.key == key } }
-                    appMessages.post("Could not attach \"$name\": ${result.message}")
+                    appMessages.post(UiText.Res(Res.string.comments_attach_failed, name, result.message))
                 }
                 NetworkResult.Loading -> Unit
             }
@@ -236,7 +246,7 @@ class TaskCommentsViewModel(
         val file = item.attachment ?: return
         viewModelScope.launch {
             val result = attachmentRepository.delete(id, file.id)
-            if (result is NetworkResult.Error) appMessages.post("Could not remove \"${item.name}\": ${result.message}")
+            if (result is NetworkResult.Error) appMessages.post(UiText.Res(Res.string.comments_remove_failed, item.name, result.message))
         }
     }
 
@@ -274,27 +284,27 @@ class TaskCommentsViewModel(
     }
 
     /** Fetches the file to the app cache and offers it to other apps. */
-    fun shareAttachment(segment: CommentSegment.Attachment, report: ((String) -> Unit)? = null) {
+    fun shareAttachment(segment: CommentSegment.Attachment, report: ((UiText) -> Unit)? = null) {
         val file = attachmentFor(segment)
         withCached(file, report) { path -> platformFiles.shareFile(path, file.mimeType) }
     }
 
     /** Fetches the file and saves a copy where the user keeps files (Downloads; Files on iOS). */
-    fun saveAttachment(segment: CommentSegment.Attachment, report: ((String) -> Unit)? = null) {
+    fun saveAttachment(segment: CommentSegment.Attachment, report: ((UiText) -> Unit)? = null) {
         val file = attachmentFor(segment)
         withCached(file, report) { path -> platformFiles.saveFile(path, file.fileName, file.mimeType) }
     }
 
     /** What there is to say goes to [report] when given (the image viewer covers the snackbar). */
-    private fun withCached(file: Attachment, report: ((String) -> Unit)?, present: suspend (String) -> String?) {
+    private fun withCached(file: Attachment, report: ((UiText) -> Unit)?, present: suspend (String) -> String?) {
         if (file.id in status.value.downloading) return
         status.update { it.copy(downloading = it.downloading + file.id) }
         viewModelScope.launch {
             val result = attachmentRepository.downloadToCache(file)
             status.update { it.copy(downloading = it.downloading - file.id) }
             val message = when (result) {
-                is NetworkResult.Success -> present(result.data)
-                is NetworkResult.Error -> "Could not download \"${file.fileName}\": ${result.message}"
+                is NetworkResult.Success -> present(result.data)?.let(UiText::Raw)
+                is NetworkResult.Error -> UiText.Res(Res.string.attachment_download_failed, file.fileName, result.shown)
                 NetworkResult.Loading -> null
             } ?: return@launch
             if (report != null) report(message) else appMessages.post(message)
@@ -303,12 +313,12 @@ class TaskCommentsViewModel(
 
     fun edit(commentId: Long, html: String) {
         val id = taskId.value.takeIf { it != 0L } ?: return
-        viewModelScope.launch { appMessages.postIfRefused(collaboration.editComment(id, commentId, html), "save the comment") }
+        viewModelScope.launch { appMessages.postIfRefused(collaboration.editComment(id, commentId, html), Res.string.refused_save_comment) }
     }
 
     fun delete(commentId: Long) {
         val id = taskId.value.takeIf { it != 0L } ?: return
-        viewModelScope.launch { appMessages.postIfRefused(collaboration.deleteComment(id, commentId), "delete the comment") }
+        viewModelScope.launch { appMessages.postIfRefused(collaboration.deleteComment(id, commentId), Res.string.refused_delete_comment) }
     }
 
     /** "Notify me": switched at once, put back with a message when the server refuses. */
@@ -320,7 +330,7 @@ class TaskCommentsViewModel(
             val result = collaboration.setSubscribed(id, on)
             if (result is NetworkResult.Error) {
                 status.update { it.copy(subscribed = before) }
-                appMessages.post("Could not change notifications for the task: ${result.message}")
+                appMessages.post(UiText.Res(Res.string.comments_notifications_failed, result.message))
             }
         }
     }

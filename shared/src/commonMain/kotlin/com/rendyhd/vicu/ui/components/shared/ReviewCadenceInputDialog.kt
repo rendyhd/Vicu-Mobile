@@ -15,6 +15,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.shared_cadence_error
+import com.rendyhd.vicu.resources.shared_cadence_label
+import org.jetbrains.compose.resources.stringResource
 
 internal const val MIN_REVIEW_CADENCE_DAYS = 1
 internal const val MAX_REVIEW_CADENCE_DAYS = 365
@@ -45,9 +51,9 @@ fun ReviewCadenceInputDialog(
                 onValueChange = { value ->
                     if (value.all(Char::isDigit) && value.length <= 3) input = value
                 },
-                label = { Text("Cadence in days") },
+                label = { Text(stringResource(Res.string.shared_cadence_label)) },
                 supportingText = {
-                    if (days == null) Text("Enter a number from 1 to 365")
+                    if (days == null) Text(stringResource(Res.string.shared_cadence_error))
                 },
                 isError = days == null,
                 singleLine = true,
@@ -64,11 +70,11 @@ fun ReviewCadenceInputDialog(
                 enabled = days != null,
                 onClick = { confirm() },
             ) {
-                Text("Save")
+                Text(stringResource(Res.string.common_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         },
     )
 }

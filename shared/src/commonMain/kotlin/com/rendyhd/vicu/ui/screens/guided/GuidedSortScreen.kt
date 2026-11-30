@@ -56,13 +56,39 @@ import com.rendyhd.vicu.util.DateDisplay
 import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.GuidedQueue
 import org.koin.compose.viewmodel.koinViewModel
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_back
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_close
+import com.rendyhd.vicu.resources.common_complete
+import com.rendyhd.vicu.resources.common_delete
+import com.rendyhd.vicu.resources.common_next
+import com.rendyhd.vicu.resources.common_open
+import com.rendyhd.vicu.resources.guided_delete_text
+import com.rendyhd.vicu.resources.guided_delete_title
+import com.rendyhd.vicu.resources.guided_field_project
+import com.rendyhd.vicu.resources.guided_field_title
+import com.rendyhd.vicu.resources.guided_field_when
+import com.rendyhd.vicu.resources.guided_progress
+import com.rendyhd.vicu.resources.guided_skip
+import com.rendyhd.vicu.resources.guided_sort_done_title
+import com.rendyhd.vicu.resources.guided_sort_none_summary
+import com.rendyhd.vicu.resources.guided_sort_none_title
+import com.rendyhd.vicu.resources.guided_title_inbox
+import com.rendyhd.vicu.resources.guided_title_overdue
+import com.rendyhd.vicu.resources.guided_title_waiting
+import org.jetbrains.compose.resources.stringResource
 
 /** The title of a session over [queue]. */
-internal fun GuidedQueue.sessionTitle(): String = when (this) {
-    GuidedQueue.INBOX -> "Sort the Inbox"
-    GuidedQueue.OVERDUE -> "Sort out overdue"
-    GuidedQueue.WAITING -> "Waiting a long time"
-}
+@Composable
+internal fun GuidedQueue.sessionTitle(): String = stringResource(
+    when (this) {
+        GuidedQueue.INBOX -> Res.string.guided_title_inbox
+        GuidedQueue.OVERDUE -> Res.string.guided_title_overdue
+        GuidedQueue.WAITING -> Res.string.guided_title_waiting
+    },
+)
 
 /**
  * A guided session over the Inbox, the overdue tasks or the ones waiting a long time
@@ -89,7 +115,7 @@ fun GuidedSortScreen(
                             Text(state.queue.sessionTitle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (!state.finished && state.total > 0) {
                                 Text(
-                                    "${state.index + 1} of ${state.total}",
+                                    stringResource(Res.string.guided_progress, state.index + 1, state.total),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -97,7 +123,7 @@ fun GuidedSortScreen(
                         }
                     },
                     navigationIcon = {
-                        IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = "Close") }
+                        IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.common_close)) }
                     },
                 )
                 if (!state.finished && state.total > 0) {
@@ -125,8 +151,8 @@ fun GuidedSortScreen(
             when {
                 state.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 state.finished -> FinishedPane(
-                    title = if (state.total == 0) "Nothing to sort" else "All done",
-                    summary = if (state.total == 0) "There is nothing here right now." else state.summary,
+                    title = stringResource(if (state.total == 0) Res.string.guided_sort_none_title else Res.string.guided_sort_done_title),
+                    summary = if (state.total == 0) stringResource(Res.string.guided_sort_none_summary) else state.summary.text(),
                     canUndo = state.canUndo,
                     busy = state.busy,
                     onUndo = viewModel::undoAll,
@@ -146,15 +172,15 @@ fun GuidedSortScreen(
     confirmDelete?.let { task ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text("Delete \"${task.title}\"?") },
-            text = { Text("Deleting cannot be undone.") },
+            title = { Text(stringResource(Res.string.guided_delete_title, task.title)) },
+            text = { Text(stringResource(Res.string.guided_delete_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = null
                     viewModel.delete()
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(Res.string.common_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(Res.string.common_cancel)) } },
         )
     }
 }
@@ -179,7 +205,7 @@ private fun SortCard(
                 value = draft.title ?: task.title,
                 onValueChange = viewModel::setTitle,
                 textStyle = MaterialTheme.typography.titleMedium,
-                label = { Text("Title") },
+                label = { Text(stringResource(Res.string.guided_field_title)) },
                 modifier = Modifier.fillMaxWidth().dashedOutline(outline, CardDraft.FIELD_TITLE in draft.suggested),
             )
             val meta = buildList {
@@ -194,11 +220,11 @@ private fun SortCard(
                     color = if (DueDates.isOverdue(task.dueDate, day.date, day.zone)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onOpenTask) { Text("Open") }
+                TextButton(onClick = onOpenTask) { Text(stringResource(Res.string.common_open)) }
             }
             SuggestionLine(state.suggestion, state.suggesting)
 
-            ChoiceHeading("When")
+            ChoiceHeading(stringResource(Res.string.guided_field_when))
             WhenChoices(
                 due = draft.due,
                 currentDue = task.dueDate,
@@ -206,7 +232,7 @@ private fun SortCard(
                 onChoose = viewModel::setDue,
             )
 
-            ChoiceHeading("Project")
+            ChoiceHeading(stringResource(Res.string.guided_field_project))
             val projectId = draft.projectId ?: task.projectId
             ProjectChoice(
                 path = state.pathOf(projectId).ifBlank { state.projectPath },
@@ -251,13 +277,13 @@ private fun SortCard(
 @Composable
 private fun CompleteLabel() {
     Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-    Text("Complete", modifier = Modifier.padding(start = 8.dp))
+    Text(stringResource(Res.string.common_complete), modifier = Modifier.padding(start = 8.dp))
 }
 
 @Composable
 private fun DeleteLabel() {
     Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-    Text("Delete", modifier = Modifier.padding(start = 8.dp))
+    Text(stringResource(Res.string.common_delete), modifier = Modifier.padding(start = 8.dp))
 }
 
 /** Back, Skip and [nextLabel] under every card or page; Next on a card without changes is Skip. */
@@ -268,16 +294,16 @@ internal fun CardButtons(
     onBack: () -> Unit,
     onSkip: () -> Unit,
     onNext: () -> Unit,
-    nextLabel: String = "Next",
+    nextLabel: String = stringResource(Res.string.common_next),
 ) {
     Surface(tonalElevation = 2.dp) {
         Row(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onBack, enabled = canGoBack && !busy) { Text("Back") }
+            TextButton(onClick = onBack, enabled = canGoBack && !busy) { Text(stringResource(Res.string.common_back)) }
             Spacer(Modifier.weight(1f))
-            OutlinedButton(onClick = onSkip, enabled = !busy) { Text("Skip") }
+            OutlinedButton(onClick = onSkip, enabled = !busy) { Text(stringResource(Res.string.guided_skip)) }
             Spacer(Modifier.size(8.dp))
             Button(onClick = onNext, enabled = !busy) { Text(nextLabel) }
         }

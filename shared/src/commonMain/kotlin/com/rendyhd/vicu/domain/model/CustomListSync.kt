@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.domain.model
 
+import com.rendyhd.vicu.util.pro.ProListFilter
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -8,6 +9,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonTransformingSerializer
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.sync_custom_lists_update_required
 
 /**
  * Where a list value or filter keeps the fields this version does not know, between decoding and
@@ -42,6 +46,8 @@ data class CustomListWireFilter(
     @SerialName("comments") @EncodeDefault(EncodeDefault.Mode.NEVER) val comments: String? = null,
     @SerialName("shared_only") @EncodeDefault(EncodeDefault.Mode.NEVER) val sharedOnly: Boolean? = null,
     @SerialName("changed_within_days") @EncodeDefault(EncodeDefault.Mode.NEVER) val changedWithinDays: Int? = null,
+    // The reminder condition (section 3.2), written only when set.
+    @SerialName("reminder") @EncodeDefault(EncodeDefault.Mode.NEVER) val reminder: String? = null,
     // The rule and the further sort keys (sections 3.5 and 3.6), written only when set.
     @SerialName("rule") @EncodeDefault(EncodeDefault.Mode.NEVER) val rule: String? = null,
     @SerialName("rule_include_nulls") @EncodeDefault(EncodeDefault.Mode.NEVER) val ruleIncludeNulls: Boolean? = null,
@@ -70,7 +76,53 @@ data class CustomListWire(
     /** The saved filter the list was imported from (section 3.7); written only when set. */
     @OptIn(ExperimentalSerializationApi::class)
     @SerialName("saved_filter_id") @EncodeDefault(EncodeDefault.Mode.NEVER) val savedFilterId: Long? = null,
+    /** The project view the list was imported from (section 3.9); written only when set. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @SerialName("project_view") @EncodeDefault(EncodeDefault.Mode.NEVER) val projectView: CustomListWireProjectView? = null,
+    /** What the last import took from Vikunja (section 3.7); written only when set. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @SerialName("import_base") @EncodeDefault(EncodeDefault.Mode.NEVER) val importBase: CustomListWireImportBase? = null,
     @SerialName(UNKNOWN_FIELDS_KEY) val unknown: JsonObject = NO_UNKNOWN_FIELDS,
+)
+
+/** `project_view` of a list (section 3.9). */
+@Serializable
+data class CustomListWireProjectView(
+    @SerialName("project_id") val projectId: Long,
+    @SerialName("view_id") val viewId: Long,
+)
+
+/** `import_base` of a list (section 3.7): `rule`, `rule_include_nulls` and `then_by` only when set. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class CustomListWireImportBase(
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val updated: String = "",
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val name: String = "",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rule: String? = null,
+    @SerialName("rule_include_nulls") @EncodeDefault(EncodeDefault.Mode.NEVER) val ruleIncludeNulls: Boolean? = null,
+    @SerialName("sort_by") @EncodeDefault(EncodeDefault.Mode.ALWAYS) val sortBy: String = "due_date",
+    @SerialName("order_by") @EncodeDefault(EncodeDefault.Mode.ALWAYS) val orderBy: String = "asc",
+    @SerialName("then_by") @EncodeDefault(EncodeDefault.Mode.NEVER) val thenBy: List<CustomListWireSortKey>? = null,
+)
+
+private fun ImportBase.toWire() = CustomListWireImportBase(
+    updated = updated,
+    name = name.trim(),
+    rule = rule?.takeIf { it.isNotBlank() },
+    ruleIncludeNulls = if (ruleIncludeNulls) true else null,
+    sortBy = sortBy,
+    orderBy = if (orderBy == "desc") "desc" else "asc",
+    thenBy = thenBy.takeIf { it.isNotEmpty() }?.map { CustomListWireSortKey(it.sortBy, if (it.orderBy == "desc") "desc" else "asc") },
+)
+
+private fun CustomListWireImportBase.toDomain() = ImportBase(
+    updated = updated,
+    name = name.trim(),
+    rule = rule?.takeIf { it.isNotBlank() },
+    ruleIncludeNulls = ruleIncludeNulls == true,
+    sortBy = sortBy,
+    orderBy = if (orderBy == "desc") "desc" else "asc",
+    thenBy = thenBy.orEmpty().map { ListSortKey(it.sortBy, if (it.orderBy == "desc") "desc" else "asc") },
 )
 
 /**
@@ -161,15 +213,24 @@ sealed interface CustomListSyncStatus {
     data object Idle : CustomListSyncStatus
     data object Syncing : CustomListSyncStatus
     data object Pending : CustomListSyncStatus
-    data class Offline(val message: String) : CustomListSyncStatus
-    data class Error(val message: String) : CustomListSyncStatus
-    data class UpdateRequired(val message: String = "Update Vicu to sync custom lists") : CustomListSyncStatus
+    data class Offline(val message: UiText) : CustomListSyncStatus
+    data class Error(val message: UiText) : CustomListSyncStatus
+    data class UpdateRequired(val message: UiText = UiText.Res(Res.string.sync_custom_lists_update_required)) : CustomListSyncStatus
 }
 
 /**
  * The wire form of this list. [preserving] is the value it replaces: the fields of it that this
  * version does not know are carried over, so an edit here does not drop what another app wrote.
  */
+/**
+ * Pro's keys (section 3.8) are carried in the wire filter's unknown fields, so every version keeps
+ * them. They are replaced only when the list's own Pro values differ from what [preserved] holds.
+ */
+private fun withProKeys(preserved: JsonObject, pro: ProListFilter): JsonObject {
+    if (ProListFilter.read(preserved) == pro) return preserved
+    return JsonObject(preserved.filterKeys { it !in ProListFilter.KEYS } + pro.toJson())
+}
+
 fun CustomList.toWire(preserving: CustomListWire? = null): CustomListWire = CustomListWire(
     id = id,
     name = name.trim(),
@@ -193,14 +254,17 @@ fun CustomList.toWire(preserving: CustomListWire? = null): CustomListWire = Cust
         comments = filter.comments?.takeIf { it.isNotEmpty() },
         sharedOnly = if (filter.sharedOnly) true else null,
         changedWithinDays = filter.changedDays,
+        reminder = filter.reminder?.takeIf { it.isNotEmpty() },
         rule = filter.ruleText,
         ruleIncludeNulls = if (filter.ruleIncludeNulls) true else null,
         thenBy = filter.thenBy.takeIf { it.isNotEmpty() }?.map {
             CustomListWireSortKey(it.sortBy, if (it.orderBy == "desc") "desc" else "asc")
         },
-        unknown = preserving?.filter?.unknown ?: NO_UNKNOWN_FIELDS,
+        unknown = withProKeys(preserving?.filter?.unknown ?: NO_UNKNOWN_FIELDS, filter.pro),
     ),
     savedFilterId = savedFilterId,
+    projectView = projectView?.let { CustomListWireProjectView(it.projectId, it.viewId) },
+    importBase = importBase?.toWire(),
     unknown = preserving?.unknown ?: NO_UNKNOWN_FIELDS,
 )
 
@@ -224,9 +288,13 @@ fun CustomListWire.toDomain(): CustomList = CustomList(
         comments = filter.comments?.takeIf { it.isNotEmpty() },
         sharedOnly = filter.sharedOnly == true,
         changedWithinDays = filter.changedWithinDays,
+        reminder = filter.reminder?.takeIf { it.isNotEmpty() },
         rule = filter.rule?.takeIf { it.isNotBlank() },
         ruleIncludeNulls = filter.ruleIncludeNulls == true,
         thenBy = filter.thenBy.orEmpty().map { ListSortKey(it.sortBy, if (it.orderBy == "desc") "desc" else "asc") },
+        pro = ProListFilter.read(filter.unknown),
     ),
     savedFilterId = savedFilterId,
+    projectView = projectView?.let { ProjectViewRef(it.projectId, it.viewId) },
+    importBase = importBase?.toDomain(),
 )

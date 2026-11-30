@@ -21,8 +21,37 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.util.PRESET_COLORS
-import com.rendyhd.vicu.util.PRESET_COLOR_NAMES
 import com.rendyhd.vicu.util.parseHexColor
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.color_amber
+import com.rendyhd.vicu.resources.color_blue
+import com.rendyhd.vicu.resources.color_custom
+import com.rendyhd.vicu.resources.color_indigo
+import com.rendyhd.vicu.resources.color_lime
+import com.rendyhd.vicu.resources.color_none
+import com.rendyhd.vicu.resources.color_orange
+import com.rendyhd.vicu.resources.color_purple
+import com.rendyhd.vicu.resources.color_red
+import com.rendyhd.vicu.resources.color_sky_blue
+import com.rendyhd.vicu.resources.color_teal
+import com.rendyhd.vicu.resources.color_yellow
+import org.jetbrains.compose.resources.stringResource
+
+/** What a screen reader calls a preset colour, in the catalog; the hex itself for another one. */
+@Composable
+private fun presetColorName(hex: String): String = when (hex) {
+    "#e8384f" -> stringResource(Res.string.color_red)
+    "#fd612c" -> stringResource(Res.string.color_orange)
+    "#fd9a00" -> stringResource(Res.string.color_amber)
+    "#eec300" -> stringResource(Res.string.color_yellow)
+    "#a4cf30" -> stringResource(Res.string.color_lime)
+    "#37c5ab" -> stringResource(Res.string.color_teal)
+    "#20aaea" -> stringResource(Res.string.color_sky_blue)
+    "#4186e0" -> stringResource(Res.string.color_blue)
+    "#7a6ff0" -> stringResource(Res.string.color_indigo)
+    "#aa62e3" -> stringResource(Res.string.color_purple)
+    else -> hex
+}
 
 /** The hex form [IconColorPicker] compares by: lower case with a leading `#`, or empty. */
 internal fun normalizedColorHex(hex: String): String {
@@ -57,10 +86,10 @@ fun IconColorPicker(
     val initialOther = remember { currentOther }
     val other = currentOther ?: initialOther
     FlowRow(modifier = modifier.selectableGroup()) {
-        ColorSwatch(name = "No colour", color = null, selected = selected.isEmpty(), onClick = { onSelect("") })
+        ColorSwatch(name = stringResource(Res.string.color_none), color = null, selected = selected.isEmpty(), onClick = { onSelect("") })
         PRESET_COLORS.forEach { hex ->
             ColorSwatch(
-                name = PRESET_COLOR_NAMES[hex] ?: hex,
+                name = presetColorName(hex),
                 color = parseHexColor(hex),
                 selected = selected == hex,
                 onClick = { onSelect(hex) },
@@ -68,7 +97,7 @@ fun IconColorPicker(
         }
         if (other != null) {
             ColorSwatch(
-                name = "Custom colour",
+                name = stringResource(Res.string.color_custom),
                 color = parseHexColor(other),
                 selected = selected == normalizedColorHex(other),
                 onClick = { onSelect(other) },

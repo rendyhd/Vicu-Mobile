@@ -215,6 +215,50 @@ class TaskWidgetStatesTest {
     }
 
     @Test
+    fun groupedAllTasksRespectsTheV3WorkMode() = runTest {
+        val task = today.first()
+        today = listOf(
+            task,
+            task.copy(id = 2, labelsJson = """[{"id":7}]"""),
+            task.copy(id = 3, projectId = 2),
+        )
+        val batch = states.Batch(
+            day = day,
+            projectNames = mapOf(1L to "Home", 2L to "Work"),
+            parentOf = emptyMap(),
+            orders = com.rendyhd.vicu.domain.model.TaskOrderSettings(),
+            smartAdd = true,
+            contextNav = true,
+            voiceButton = true,
+            inboxId = 1,
+            work = com.rendyhd.vicu.data.repository.WorkState(
+                mode = com.rendyhd.vicu.util.WorkMode.WORK,
+                scope = com.rendyhd.vicu.util.WorkScope(label = 7, projects = setOf(2L)),
+            ),
+        )
+        val config = WidgetConfig(viewType = WidgetViewType.ALL_TASKS, groupByProject = true)
+        val state = batch.build(config)
+        assertEquals(listOf(2L, 3L), state.tasks.map { it.id })
+        assertEquals(2, state.totalCount)
+    }
+
+    @Test
+    fun theAppIconCountIsTheTodayWidgetsCount() = runTest {
+        val widget = states.prepare(day).build(WidgetConfig(WidgetViewType.TODAY, "", "Today"))
+        // The same rows, the archived project's task left out, and no cap of twenty.
+        assertEquals(widget.totalCount, states.todayCount(day))
+        assertEquals(24, states.todayCount(day))
+    }
+
+    @Test
+    fun theAppIconCountForTomorrowReadsTomorrowsTodayList() = runTest {
+        todayBoundaries.clear()
+        states.todayCount(ClockDay(LocalDate(2026, 10, 13), zone))
+        // Due before the start of the day after tomorrow: overdue by then, or due tomorrow.
+        assertEquals(listOf("2026-10-13T22:00:00Z"), todayBoundaries)
+    }
+
+    @Test
     fun aWidgetForAnArchivedProjectSaysSo() = runTest {
         val state = states.prepare(day).build(WidgetConfig(WidgetViewType.PROJECT, "9", "Old"))
         assertEquals(TaskWidgetStates.PROJECT_UNAVAILABLE, state.error)

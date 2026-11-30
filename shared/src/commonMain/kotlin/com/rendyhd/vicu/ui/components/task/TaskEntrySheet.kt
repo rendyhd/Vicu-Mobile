@@ -1,5 +1,36 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.resources.common_add
+import com.rendyhd.vicu.resources.common_clear
+import com.rendyhd.vicu.resources.common_close
+import com.rendyhd.vicu.resources.common_save
+import com.rendyhd.vicu.resources.common_undo
+import com.rendyhd.vicu.resources.entry_add_subtask
+import com.rendyhd.vicu.resources.entry_attachment_file
+import com.rendyhd.vicu.resources.entry_attachments
+import com.rendyhd.vicu.resources.entry_chip_date_block
+import com.rendyhd.vicu.resources.entry_chip_priority
+import com.rendyhd.vicu.resources.entry_chip_project
+import com.rendyhd.vicu.resources.entry_chip_remind
+import com.rendyhd.vicu.resources.entry_chip_template
+import com.rendyhd.vicu.resources.entry_chip_when
+import com.rendyhd.vicu.resources.entry_clear_draft
+import com.rendyhd.vicu.resources.entry_close_without_saving
+import com.rendyhd.vicu.resources.entry_edit_template
+import com.rendyhd.vicu.resources.entry_new_task
+import com.rendyhd.vicu.resources.entry_notes
+import com.rendyhd.vicu.resources.entry_remove_attachment
+import com.rendyhd.vicu.resources.entry_remove_subtask
+import com.rendyhd.vicu.resources.entry_row_description
+import com.rendyhd.vicu.resources.entry_row_none
+import com.rendyhd.vicu.resources.entry_save_task
+import com.rendyhd.vicu.resources.entry_show_all
+import com.rendyhd.vicu.resources.entry_show_fewer
+import com.rendyhd.vicu.resources.entry_subtasks
+import com.rendyhd.vicu.resources.entry_template_subtasks
+import com.rendyhd.vicu.resources.picker_when_clear
+import org.jetbrains.compose.resources.pluralStringResource
+import com.rendyhd.vicu.ui.components.pro.PromiseCaptureFields
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -20,6 +51,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -75,10 +107,12 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -123,6 +157,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import coil3.compose.AsyncImage
 import com.rendyhd.vicu.domain.model.SharedContent
 import com.rendyhd.vicu.permission.NotificationPermissionCoordinator
+import com.rendyhd.vicu.ui.components.picker.WhenChoicesDialog
 import com.rendyhd.vicu.ui.components.picker.CustomTimeDialog
 import com.rendyhd.vicu.ui.components.picker.RecurrencePickerDialog
 import com.rendyhd.vicu.ui.components.picker.ReminderPickerDialog
@@ -130,6 +165,7 @@ import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
 import com.rendyhd.vicu.ui.components.shared.VicuDragHandle
 import com.rendyhd.vicu.ui.keyboardTargetHeight
+import com.rendyhd.vicu.ui.rememberCameraCapture
 import com.rendyhd.vicu.ui.rememberImagePicker
 import com.rendyhd.vicu.ui.screens.taskdetail.PropertyDivider
 import com.rendyhd.vicu.ui.screens.taskdetail.PropertyGroup
@@ -139,7 +175,6 @@ import com.rendyhd.vicu.ui.screens.taskdetail.reminderPresets
 import com.rendyhd.vicu.ui.screens.taskentry.FieldSource
 import com.rendyhd.vicu.ui.screens.taskentry.TaskEntryViewModel
 import com.rendyhd.vicu.ui.screens.taskentry.entryLabelsWords
-import com.rendyhd.vicu.ui.screens.taskentry.entryPriorityName
 import com.rendyhd.vicu.ui.screens.taskentry.entryProjectChipLabel
 import com.rendyhd.vicu.ui.screens.taskentry.entryRemindWords
 import com.rendyhd.vicu.ui.screens.taskentry.resolveEntryFields
@@ -147,6 +182,8 @@ import com.rendyhd.vicu.ui.theme.VicuMotion
 import com.rendyhd.vicu.util.DateContext
 import com.rendyhd.vicu.util.DateDisplay
 import com.rendyhd.vicu.util.DateUtils
+import com.rendyhd.vicu.util.EntryChip
+import com.rendyhd.vicu.util.EntryChips
 import com.rendyhd.vicu.util.PlatformFiles
 import com.rendyhd.vicu.util.SystemTimeSource
 import com.rendyhd.vicu.util.TaskTemplate
@@ -161,30 +198,39 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.entry_chips_labels
+import com.rendyhd.vicu.resources.entry_chips_repeat
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.ui.screens.taskentry.entryPlaceLabel
 
 /**
  * The new-task sheet (design concept 3, "one sheet, two heights"), drawn over the screens.
  *
  * Compact, it sits on the keyboard: the title (its parsed words highlighted), a Notes line, and one
- * line of chips for Project, When, Remind and Priority that say their value in words (tags and a
- * repeat join it once they hold something). A chip opens
+ * line of chips that say their value in words: the ones the setting pins ([EntryChips]; Standard is
+ * When, Remind, Priority and Template), and any other once it holds something. A chip opens
  * its tray where the keyboard was, at the keyboard's height, so the sheet does not move; tapping
  * the title (or the chip again) brings the keyboard back. A chip shows what the parser read from
  * the title unless the user set it in its tray; then the tray wins and the word loses its
  * highlight ([resolveEntryFields]).
  *
  * The expand button (or a drag up on the handle) grows the same sheet to full height: the title,
- * the notes, a checklist and a row per property, each opening the same tray content in place.
+ * the notes, the subtasks and a row per property, each opening the same tray content in place.
  * Nothing is saved until Send or Add, and collapsing keeps everything.
  *
  * The sheet rides on the keyboard: the room at its foot follows the keyboard frame by frame
  * ([SheetLayout]), so it opens with the keyboard, appearing on the navigation bar and going up with
  * it, and its title has the focus from the first frame.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TaskEntrySheet(
     defaultProjectId: Long?,
     defaultDueDate: String? = null,
+    /** Labels picked from the start (a person's page adding a 1:1 topic); none by default. */
+    defaultLabelIds: Set<Long> = emptySet(),
     onDismiss: () -> Unit,
     onTaskCreated: (Long) -> Unit,
     sharedContent: SharedContent? = null,
@@ -202,6 +248,23 @@ fun TaskEntrySheet(
     val notificationPermission = koinInject<NotificationPermissionCoordinator>()
     val isDarkTheme = isSystemInDarkTheme()
 
+    // The draft goes into the saved instance state when the activity saves it, so it comes back if
+    // the system ends the app while the camera is open (Take photo) or the app is in the background.
+    // Restored during composition, before any effect: a photo the camera took meanwhile is handed
+    // over when its launcher registers below, and lands on top of the restored draft. A view model
+    // that survived (rotation) keeps its own draft.
+    val savedDraft = rememberSaveable(
+        saver = Saver<SavedEntryDraft, String>(
+            save = { viewModel.currentDraftJson() },
+            restore = { SavedEntryDraft(it) },
+        ),
+    ) { SavedEntryDraft(null) }
+    remember(savedDraft) { if (!viewModel.isInitialized) viewModel.restoreDraft(savedDraft.restored) }
+    // Out here rather than in the notes, so they register on the first frame after the app was
+    // recreated, when the camera's answer is waiting for them.
+    val entryImagePickerLauncher = rememberImagePicker(viewModel::stagePendingImage)
+    val entryCameraLauncher = rememberCameraCapture(viewModel::stagePendingImage)
+
     var expanded by rememberSaveable { mutableStateOf(false) }
     // The chip whose tray replaces the keyboard (compact), or the row that is open (full height).
     var trayName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -209,6 +272,7 @@ fun TaskEntrySheet(
     var showReminderPicker by remember { mutableStateOf(false) }
     var showRecurrencePicker by remember { mutableStateOf(false) }
     var showCustomTime by remember { mutableStateOf(false) }
+    var editingWhenChoices by rememberSaveable { mutableStateOf(false) }
 
     // Shared text arrives as notes, so they show at once then, and keep showing while the user
     // edits them down to nothing.
@@ -231,7 +295,7 @@ fun TaskEntrySheet(
     // saved with the instance state; a new view model (process death) is initialised as usual.
     var initializedBeforeRecreation by rememberSaveable { mutableStateOf(false) }
     var firstRun by remember { mutableStateOf(true) }
-    LaunchedEffect(defaultProjectId, defaultDueDate, sharedContent, editTemplateId) {
+    LaunchedEffect(defaultProjectId, defaultDueDate, defaultLabelIds, sharedContent, editTemplateId) {
         val recreated = firstRun && initializedBeforeRecreation && viewModel.isInitialized
         firstRun = false
         if (!recreated) {
@@ -241,8 +305,11 @@ fun TaskEntrySheet(
             } else if (sharedContent != null) {
                 viewModel.initWithSharedContent(defaultProjectId, sharedContent)
             } else {
-                viewModel.initWithDefaults(defaultProjectId, defaultDueDate)
+                viewModel.initWithDefaults(defaultProjectId, defaultDueDate, defaultLabelIds)
             }
+            // "Open at full height" (Settings, Input): read from the store, since the state may not
+            // have caught up with the setting yet when the sheet first opens.
+            if (editTemplateId == null && viewModel.chipLayoutNow().openFull) expanded = true
         }
         initializedBeforeRecreation = true
     }
@@ -424,7 +491,8 @@ fun TaskEntrySheet(
             textFieldValue = TextFieldValue("")
             notesShown = false
             trayName = null
-            expanded = false
+            // The next task opens as the sheet does.
+            expanded = keepOpen && state.chipLayout.openFull
             if (keepOpen) {
                 // Mass-add: stay open and re-focus for the next task.
                 focusTitle()
@@ -465,7 +533,7 @@ fun TaskEntrySheet(
             viewModel.saveTemplateEdit()
             endTemplateEdit()
         } else {
-            viewModel.save(dateFormat)
+            viewModel.save()
         }
     }
 
@@ -474,22 +542,36 @@ fun TaskEntrySheet(
         val due = DateDisplay.formatDue(DateContext.CHIP, fields.dueDate, day.date, day.zone, dateFormat)
         // A time block holds the time: the due date alone would read as a day without one.
         parseResult?.block?.takeIf { fields.blockStart.isNotEmpty() }
-            ?.let { "$due, ${DateDisplay.formatBlockRange(it.start, it.end, dateFormat)}" }
+            ?.let { stringResource(Res.string.entry_chip_date_block, due, DateDisplay.formatBlockRange(it.start, it.end, dateFormat)) }
             ?: due
     } else {
         null
     }
-    val remindWords = entryRemindWords(state.reminders, state.placeReminder, dateFormat)
-    val priorityWords = entryPriorityName(fields.priority)
+    val placeWords = state.placeReminder?.let { entryPlaceLabel(it.place.name, it.trigger).text() }
+    val remindWords = entryRemindWords(state.reminders, placeWords, dateFormat)
+    val priorityWords = priorityNameText(fields.priority)
     val pickedLabels = state.allLabels.filter { it.id in state.selectedLabelIds }.map { it.title }
     val parsedLabels = parseResult?.labels.orEmpty()
-    val labelWords = entryLabelsWords(pickedLabels, parsedLabels)
-    val projectTitle = state.allProjects.find { it.id == fields.projectId }?.title ?: "Project"
-    val projectWords = entryProjectChipLabel(fields, projectTitle, state.title, parseResult)
+    val labelWords = entryLabelsWords(pickedLabels, parsedLabels)?.text()
+    val projectTitle = state.allProjects.find { it.id == fields.projectId }?.title ?: stringResource(Res.string.entry_chip_project)
+    val projectWords = entryProjectChipLabel(fields, projectTitle, state.title, parseResult).text()
     val repeatWords = if (fields.recurrence.isRecurring) {
         DateUtils.formatRecurrence(fields.recurrence.repeatAfter, fields.recurrence.repeatMode)
     } else {
         null
+    }
+
+    // Which chips there are (Template only while the account has a template), and which hold a
+    // value: those are on the row whatever the setting says.
+    val placeFromTitle = state.pickedPlace == null && state.placeMatch != null
+    val availableChips = if (state.templates.isEmpty()) EntryChip.entries.toSet() - EntryChip.TEMPLATE else EntryChip.entries.toSet()
+    val heldChips = buildSet {
+        if (hasDate) add(EntryChip.WHEN)
+        if (remindWords != null || placeFromTitle) add(EntryChip.REMIND)
+        if (priorityWords != null) add(EntryChip.PRIORITY)
+        if (labelWords != null) add(EntryChip.LABELS)
+        if (fields.parsedProjectName != null || state.projectIsManual) add(EntryChip.PROJECT)
+        if (repeatWords != null) add(EntryChip.REPEAT)
     }
 
     /** What a tray or row holds; the compact tray and the full-height row show the same. */
@@ -504,6 +586,7 @@ fun TaskEntrySheet(
                     now = LocalTime(now.hour, now.minute),
                     onPick = { value -> pickWhen(viewModel, value, day.zone) },
                     onCustomTime = { showCustomTime = true },
+                    onEditChoices = { editingWhenChoices = true },
                 )
             }
             EntryTray.REMIND -> {
@@ -544,10 +627,7 @@ fun TaskEntrySheet(
                 projects = state.allProjects,
                 inboxProjectId = state.inboxProjectId,
                 selectedId = fields.projectId,
-                onPick = { projectId ->
-                    viewModel.setProjectId(projectId)
-                    if (!expanded) toggleTray(EntryTray.PROJECT)
-                },
+                onPick = viewModel::setProjectId,
             )
             EntryTray.REPEAT -> RepeatTrayContent(
                 current = fields.recurrence,
@@ -556,11 +636,11 @@ fun TaskEntrySheet(
             )
             EntryTray.TEMPLATE -> TemplateTrayContent(
                 templates = state.templates,
-                details = { template ->
+                details = @Composable { template ->
                     val due = template.due?.let {
                         DateDisplay.formatDue(DateContext.CHIP, TaskTemplates.dueDateOf(it, day.date, day.zone), day.date, day.zone, dateFormat)
                     }
-                    val subtasks = template.subtasks.size.takeIf { it > 0 }?.let { if (it == 1) "1 subtask" else "$it subtasks" }
+                    val subtasks = template.subtasks.size.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.entry_template_subtasks, it, it) }
                     listOfNotNull(due, subtasks).joinToString(", ").ifEmpty { null }
                 },
                 onUse = viewModel::useTemplate,
@@ -584,7 +664,7 @@ fun TaskEntrySheet(
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClickLabel = "Close",
+                        onClickLabel = stringResource(Res.string.common_close),
                         onClick = ::dismiss,
                     ),
             )
@@ -613,7 +693,7 @@ fun TaskEntrySheet(
                                 transitionSpec = {
                                     fadeIn(VicuMotion.fastEffectsSpec()) togetherWith fadeOut(VicuMotion.fastEffectsSpec())
                                 },
-                                label = "entryTray",
+                                label = "entryTray", // i18n-ignore: animation name
                             ) { which -> TrayContent(which) }
                         }
                     }
@@ -634,8 +714,8 @@ fun TaskEntrySheet(
                             editingTemplate = editingTemplate,
                             clear = when {
                                 editingTemplate -> null
-                                state.hasDraft -> "Clear" to ::clearDraft
-                                state.canUndoClear -> "Undo" to ::undoClearDraft
+                                state.hasDraft -> stringResource(Res.string.common_clear) to ::clearDraft
+                                state.canUndoClear -> stringResource(Res.string.common_undo) to ::undoClearDraft
                                 else -> null
                             },
                         )
@@ -659,7 +739,7 @@ fun TaskEntrySheet(
                                     textFieldValue = newValue
                                     viewModel.setTitle(newValue.text)
                                 },
-                                placeholder = { Text("New task", style = titleStyle) },
+                                placeholder = { Text(stringResource(Res.string.entry_new_task), style = titleStyle) },
                                 maxLines = if (expanded) 6 else 3,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -708,22 +788,40 @@ fun TaskEntrySheet(
                                     viewModel.setTitle(newText)
                                 },
                                 anchorSize = fieldSize,
+                                // Pro's people after `$` (contract 5.5), while its promises are on.
+                                people = state.proCapture.parserPeople.map { it.title },
                             )
                             // The keyboard opens with the sheet: the title is focused as soon as
                             // it is there (the sheet's content is composed once it starts to rise).
                             LaunchedEffect(Unit) { titleFocus.requestFocus() }
                         }
 
+                        // Pro (contract 21.6): a person read from the title makes the task a promise; its
+                        // words and how you will see it is done can be said here.
+                        val promisePerson = parseResult?.person
+                        if (promisePerson != null && !editingTemplate) {
+                            PromiseCaptureFields(
+                                mine = promisePerson.mine,
+                                // `$Lalith` naming nobody: made a person when the task is saved (21.5).
+                                newPerson = promisePerson.name?.takeIf { promisePerson.id == null },
+                                words = state.promiseWords,
+                                doneWhen = state.promiseDoneWhen,
+                                onWords = viewModel::setPromiseWords,
+                                onDoneWhen = viewModel::setPromiseDoneWhen,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                        }
+
                         // Notes can be written before the task exists: the Notes button on the keyboard
                         // row opens them under the title. At full height they are always there.
                         if (showNotes) {
-                            val entryImagePickerLauncher = rememberImagePicker(viewModel::stagePendingImage)
                             DescriptionField(
                                 value = state.description,
                                 onValueChange = viewModel::setDescription,
                                 taskId = 0L,
                                 isUploadingImage = false,
                                 onAddImageClick = entryImagePickerLauncher,
+                                onTakePhotoClick = entryCameraLauncher,
                                 onRemoveImageAttachment = {},
                                 onImagePasted = viewModel::stagePendingImage,
                                 pendingImages = state.pendingImages,
@@ -736,7 +834,7 @@ fun TaskEntrySheet(
                         }
 
                         if (expanded) {
-                            Checklist(
+                            SubtaskList(
                                 items = state.subtasks,
                                 onAdd = viewModel::addSubtask,
                                 onRemove = viewModel::removeSubtask,
@@ -748,16 +846,18 @@ fun TaskEntrySheet(
                                     trayName = if (tray == which) null else which.name
                                 }
                                 val rows = listOfNotNull(
-                                    Triple(EntryTray.WHEN, Icons.Outlined.CalendarMonth, "When" to dateWords),
-                                    Triple(EntryTray.REMIND, Icons.Outlined.Notifications, "Remind" to remindWords),
-                                    Triple(EntryTray.PRIORITY, Icons.Outlined.Flag, "Priority" to priorityWords),
-                                    Triple(EntryTray.TAGS, Icons.AutoMirrored.Outlined.Label, "Labels" to labelWords),
-                                    Triple(EntryTray.REPEAT, Icons.Outlined.Repeat, "Repeat" to repeatWords),
-                                    Triple(EntryTray.PROJECT, Icons.Outlined.Folder, "Project" to projectWords),
-                                    Triple(EntryTray.TEMPLATE, Icons.Outlined.Description, "Template" to null)
+                                    Triple(EntryTray.WHEN, Icons.Outlined.CalendarMonth, stringResource(Res.string.entry_chip_when) to dateWords),
+                                    Triple(EntryTray.REMIND, Icons.Outlined.Notifications, stringResource(Res.string.entry_chip_remind) to remindWords),
+                                    Triple(EntryTray.PRIORITY, Icons.Outlined.Flag, stringResource(Res.string.entry_chip_priority) to priorityWords),
+                                    Triple(EntryTray.TAGS, Icons.AutoMirrored.Outlined.Label, stringResource(Res.string.entry_chips_labels) to labelWords),
+                                    Triple(EntryTray.REPEAT, Icons.Outlined.Repeat, stringResource(Res.string.entry_chips_repeat) to repeatWords),
+                                    Triple(EntryTray.PROJECT, Icons.Outlined.Folder, stringResource(Res.string.entry_chip_project) to projectWords),
+                                    Triple(EntryTray.TEMPLATE, Icons.Outlined.Description, stringResource(Res.string.entry_chip_template) to null)
                                         .takeIf { state.templates.isNotEmpty() && !editingTemplate },
                                 )
-                                rows.forEachIndexed { index, (which, icon, words) ->
+                                // In the order of the chips (Settings, Input, Quick add).
+                                val rowOrder = state.chipLayout.order.map(::trayOf)
+                                rows.sortedBy { (which, _, _) -> rowOrder.indexOf(which) }.forEachIndexed { index, (which, icon, words) ->
                                     if (index > 0) PropertyDivider()
                                     EntryRow(
                                         icon = icon,
@@ -769,78 +869,86 @@ fun TaskEntrySheet(
                                 }
                             }
                         } else {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            // Keep the destination in view at the start of the scrolling chip row.
-                            Row(
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                TaskEntryChip(
-                                    label = projectWords,
-                                    icon = Icons.Outlined.Folder,
-                                    modifier = Modifier.widthIn(max = 160.dp),
-                                    onClick = { toggleTray(EntryTray.PROJECT) },
-                                    selected = tray == EntryTray.PROJECT,
-                                    tint = if (fields.parsedProjectName != null) tokenChipColor(TokenType.PROJECT, isDarkTheme) else null,
-                                    tokenRect = { tokenRectOf(TokenType.PROJECT) },
-                                )
-                                TaskEntryChip(
-                                    label = dateWords ?: "When",
-                                    icon = Icons.Outlined.CalendarMonth,
-                                    onClick = { toggleTray(EntryTray.WHEN) },
-                                    selected = tray == EntryTray.WHEN,
-                                    tint = tint(fields.dueSource, TokenType.DATE),
-                                    clearDescription = if (hasDate) "Clear date" else null,
-                                    onClear = if (hasDate) viewModel::clearDueDate else null,
-                                    tokenRect = { tokenRectOf(TokenType.DATE) },
-                                )
-                                val placeFromTitle = state.pickedPlace == null && state.placeMatch != null
-                                TaskEntryChip(
-                                    label = remindWords ?: "Remind",
-                                    icon = Icons.Outlined.Notifications,
-                                    onClick = { toggleTray(EntryTray.REMIND) },
-                                    selected = tray == EntryTray.REMIND,
-                                    tint = if (placeFromTitle && state.reminders.isEmpty()) tokenChipColor(TokenType.PLACE, isDarkTheme) else null,
-                                    tokenRect = { tokenRectOf(TokenType.PLACE) },
-                                )
-                                TaskEntryChip(
-                                    label = priorityWords ?: "Priority",
-                                    icon = Icons.Outlined.Flag,
-                                    onClick = { toggleTray(EntryTray.PRIORITY) },
-                                    selected = tray == EntryTray.PRIORITY,
-                                    tint = tint(fields.prioritySource, TokenType.PRIORITY),
-                                    tokenRect = { tokenRectOf(TokenType.PRIORITY) },
-                                )
-                                if (labelWords != null) {
-                                    TaskEntryChip(
-                                        label = labelWords,
+                            // The chips the setting pins and any that hold a value (typed in the title
+                            // or picked), so nothing the task will get is out of sight. A chip says its
+                            // value in words; the colour of a value read from the title is the colour of
+                            // its highlight. One line scrolls sideways.
+                            val shownChips = EntryChips.shown(state.chipLayout, availableChips, heldChips)
+
+                            @Composable
+                            fun Chip(chip: EntryChip) {
+                                when (chip) {
+                                    EntryChip.WHEN -> TaskEntryChip(
+                                        label = dateWords ?: stringResource(Res.string.entry_chip_when),
+                                        icon = Icons.Outlined.CalendarMonth,
+                                        onClick = { toggleTray(EntryTray.WHEN) },
+                                        selected = tray == EntryTray.WHEN,
+                                        tint = tint(fields.dueSource, TokenType.DATE),
+                                        clearDescription = if (hasDate) stringResource(Res.string.picker_when_clear) else null,
+                                        onClear = if (hasDate) viewModel::clearDueDate else null,
+                                        tokenRect = { tokenRectOf(TokenType.DATE) },
+                                    )
+                                    EntryChip.REMIND -> TaskEntryChip(
+                                        label = remindWords ?: stringResource(Res.string.entry_chip_remind),
+                                        icon = Icons.Outlined.Notifications,
+                                        onClick = { toggleTray(EntryTray.REMIND) },
+                                        selected = tray == EntryTray.REMIND,
+                                        tint = if (placeFromTitle && state.reminders.isEmpty()) tokenChipColor(TokenType.PLACE, isDarkTheme) else null,
+                                        tokenRect = { tokenRectOf(TokenType.PLACE) },
+                                    )
+                                    EntryChip.PRIORITY -> TaskEntryChip(
+                                        label = priorityWords ?: stringResource(Res.string.entry_chip_priority),
+                                        icon = Icons.Outlined.Flag,
+                                        onClick = { toggleTray(EntryTray.PRIORITY) },
+                                        selected = tray == EntryTray.PRIORITY,
+                                        tint = tint(fields.prioritySource, TokenType.PRIORITY),
+                                        tokenRect = { tokenRectOf(TokenType.PRIORITY) },
+                                    )
+                                    EntryChip.LABELS -> TaskEntryChip(
+                                        label = labelWords ?: stringResource(Res.string.entry_chips_labels),
                                         icon = Icons.AutoMirrored.Outlined.Label,
                                         onClick = { toggleTray(EntryTray.TAGS) },
                                         selected = tray == EntryTray.TAGS,
                                         tint = if (parsedLabels.isNotEmpty()) tokenChipColor(TokenType.LABEL, isDarkTheme) else null,
                                         tokenRect = { tokenRectOf(TokenType.LABEL) },
                                     )
-                                }
-                                if (repeatWords != null) {
-                                    TaskEntryChip(
-                                        label = repeatWords,
+                                    // Unpinned, the project the sheet was opened in goes without saying;
+                                    // one typed in the title or picked shows.
+                                    EntryChip.PROJECT -> TaskEntryChip(
+                                        label = projectWords,
+                                        icon = Icons.Outlined.Folder,
+                                        onClick = { toggleTray(EntryTray.PROJECT) },
+                                        selected = tray == EntryTray.PROJECT,
+                                        tint = if (fields.parsedProjectName != null) tokenChipColor(TokenType.PROJECT, isDarkTheme) else null,
+                                        tokenRect = { tokenRectOf(TokenType.PROJECT) },
+                                    )
+                                    EntryChip.REPEAT -> TaskEntryChip(
+                                        label = repeatWords ?: stringResource(Res.string.entry_chips_repeat),
                                         icon = Icons.Outlined.Repeat,
                                         onClick = { toggleTray(EntryTray.REPEAT) },
                                         selected = tray == EntryTray.REPEAT,
                                         tint = tint(fields.recurrenceSource, TokenType.RECURRENCE),
                                         tokenRect = { tokenRectOf(TokenType.RECURRENCE) },
                                     )
-                                }
-                                // Last, and only once there is a template to choose (section 18.3).
-                                if (state.templates.isNotEmpty()) {
-                                    TaskEntryChip(
-                                        label = "Template",
+                                    // Only while there is a template to choose (section 18.3).
+                                    EntryChip.TEMPLATE -> TaskEntryChip(
+                                        label = stringResource(Res.string.entry_chip_template),
                                         icon = Icons.Outlined.Description,
                                         onClick = { toggleTray(EntryTray.TEMPLATE) },
                                         selected = tray == EntryTray.TEMPLATE,
                                         tokenRect = { null },
                                     )
+                                }
+                            }
+
+                            if (shownChips.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    shownChips.forEach { chip -> key(chip) { Chip(chip) } }
                                 }
                             }
                         }
@@ -849,7 +957,7 @@ fun TaskEntrySheet(
                         if (state.pendingAttachmentUris.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "Attachments",
+                                text = stringResource(Res.string.entry_attachments),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -866,7 +974,7 @@ fun TaskEntrySheet(
                         if (state.error != null) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = state.error ?: "",
+                                text = state.error?.text().orEmpty(),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
                             )
@@ -896,24 +1004,24 @@ fun TaskEntrySheet(
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.Notes, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Notes", style = MaterialTheme.typography.bodyLarge)
+                                    Text(stringResource(Res.string.entry_notes), style = MaterialTheme.typography.bodyLarge)
                                 }
                             }
                             Spacer(Modifier.weight(1f))
                             when {
                                 state.hasDraft -> IconButton(onClick = ::clearDraft) {
-                                    Icon(Icons.Outlined.Close, contentDescription = "Clear the draft")
+                                    Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.entry_clear_draft))
                                 }
                                 state.canUndoClear -> TextButton(
                                     onClick = ::undoClearDraft,
                                     modifier = Modifier.heightIn(min = 48.dp),
-                                ) { Text("Undo") }
+                                ) { Text(stringResource(Res.string.common_undo)) }
                             }
                             FilledTonalIconButton(onClick = ::expand) {
-                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Show all details")
+                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(Res.string.entry_show_all))
                             }
                             FilledIconButton(onClick = save, enabled = canSave) {
-                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Save task")
+                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.entry_save_task))
                             }
                         }
                     }
@@ -927,6 +1035,10 @@ fun TaskEntrySheet(
                 }
             }
         }
+    }
+
+    if (editingWhenChoices) {
+        WhenChoicesDialog(onDismiss = { editingWhenChoices = false })
     }
 
     if (showReminderPicker) {
@@ -964,6 +1076,17 @@ fun TaskEntrySheet(
     }
 }
 
+/** The tray a chip opens; at full height, its row. */
+private fun trayOf(chip: EntryChip): EntryTray = when (chip) {
+    EntryChip.WHEN -> EntryTray.WHEN
+    EntryChip.REMIND -> EntryTray.REMIND
+    EntryChip.PRIORITY -> EntryTray.PRIORITY
+    EntryChip.LABELS -> EntryTray.TAGS
+    EntryChip.PROJECT -> EntryTray.PROJECT
+    EntryChip.REPEAT -> EntryTray.REPEAT
+    EntryChip.TEMPLATE -> EntryTray.TEMPLATE
+}
+
 /** A When tray pick as the due date the task gets; null clears it. */
 private fun pickWhen(viewModel: TaskEntryViewModel, value: WhenValue?, zone: kotlinx.datetime.TimeZone) {
     val due = value?.let { WhenLogic.dueOf(it, zone) }
@@ -973,16 +1096,18 @@ private fun pickWhen(viewModel: TaskEntryViewModel, value: WhenValue?, zone: kot
 /** The compact sheet's handle: a drag up grows the sheet to full height, a drag down closes it. */
 @Composable
 private fun GrowHandle(onGrow: () -> Unit, onClose: () -> Unit) {
+    val showAllLabel = stringResource(Res.string.entry_show_all)
+    val closeLabel = stringResource(Res.string.common_close)
     val threshold = with(LocalDensity.current) { GROW_DRAG_DP.dp.toPx() }
     VicuDragHandle(
         modifier = Modifier
             .semantics {
                 customActions = listOf(
-                    CustomAccessibilityAction("Show all details") {
+                    CustomAccessibilityAction(showAllLabel) {
                         onGrow()
                         true
                     },
-                    CustomAccessibilityAction("Close") {
+                    CustomAccessibilityAction(closeLabel) {
                         onClose()
                         true
                     },
@@ -1041,11 +1166,11 @@ private fun ExpandedHeader(
         IconButton(onClick = onCollapse) {
             Icon(
                 if (editingTemplate) Icons.Outlined.Close else Icons.Outlined.KeyboardArrowDown,
-                contentDescription = if (editingTemplate) "Close without saving" else "Show fewer details",
+                contentDescription = stringResource(if (editingTemplate) Res.string.entry_close_without_saving else Res.string.entry_show_fewer),
             )
         }
         Text(
-            if (editingTemplate) "Edit template" else "New task",
+            stringResource(if (editingTemplate) Res.string.entry_edit_template else Res.string.entry_new_task),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f).padding(start = 4.dp).semantics { heading() },
         )
@@ -1053,7 +1178,7 @@ private fun ExpandedHeader(
             TextButton(onClick = action) { Text(label) }
             Spacer(Modifier.width(4.dp))
         }
-        Button(onClick = onAdd, enabled = canSave) { Text(if (editingTemplate) "Save" else "Add") }
+        Button(onClick = onAdd, enabled = canSave) { Text(stringResource(if (editingTemplate) Res.string.common_save else Res.string.common_add)) }
     }
 }
 
@@ -1071,7 +1196,7 @@ private fun EntryRow(
         icon = icon,
         name = name,
         value = value,
-        description = "$name: ${value ?: "none"}",
+        description = stringResource(Res.string.entry_row_description, name, value ?: stringResource(Res.string.entry_row_none)),
         onClick = onClick,
         expandable = true,
         open = open,
@@ -1105,7 +1230,7 @@ private fun SheetLayout(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val growth = animateFloatAsState(if (expanded) 1f else 0f, VicuMotion.defaultSpatialSpec(), label = "sheetGrowth")
+    val growth = animateFloatAsState(if (expanded) 1f else 0f, VicuMotion.defaultSpatialSpec(), label = "sheetGrowth") // i18n-ignore: animation name
     // The compact sheet's height when it was last compact, where growing to full height starts.
     val lastCompactHeight = remember { IntArray(1) }
     Surface(
@@ -1164,11 +1289,12 @@ private fun TrayPanel(height: Dp, content: @Composable () -> Unit) {
 }
 
 /**
- * The checklist of the full-height sheet: what becomes the task's subtasks when it is added. The
- * field keeps the keyboard up after each item, so a list is typed in one go.
+ * The subtasks of the full-height sheet: they become the task's subtasks when it is added. Named
+ * "Subtasks", not "Checklist", because a checklist is the notes' own list of boxes. The field keeps
+ * the keyboard up after each item, so a list is typed in one go.
  */
 @Composable
-private fun Checklist(items: List<String>, onAdd: (String) -> Unit, onRemove: (Int) -> Unit) {
+private fun SubtaskList(items: List<String>, onAdd: (String) -> Unit, onRemove: (Int) -> Unit) {
     var draft by rememberSaveable { mutableStateOf("") }
     val scheme = MaterialTheme.colorScheme
     Column {
@@ -1182,7 +1308,7 @@ private fun Checklist(items: List<String>, onAdd: (String) -> Unit, onRemove: (I
                 )
                 Text(item, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 IconButton(onClick = { onRemove(index) }) {
-                    Icon(Icons.Default.Close, contentDescription = "Remove $item", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.entry_remove_subtask, item), modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -1196,7 +1322,7 @@ private fun Checklist(items: List<String>, onAdd: (String) -> Unit, onRemove: (I
             TextField(
                 value = draft,
                 onValueChange = { draft = it },
-                placeholder = { Text(if (items.isEmpty()) "Checklist" else "Add an item") },
+                placeholder = { Text(stringResource(if (items.isEmpty()) Res.string.entry_subtasks else Res.string.entry_add_subtask)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
@@ -1224,7 +1350,8 @@ private fun AttachmentPreviewRow(
     onRemove: () -> Unit,
 ) {
     val platformFiles = koinInject<PlatformFiles>()
-    val fileName = remember(uri, platformFiles) { platformFiles.getDisplayName(uri) ?: "File" }
+    val unknownFile = stringResource(Res.string.entry_attachment_file)
+    val fileName = remember(uri, platformFiles, unknownFile) { platformFiles.getDisplayName(uri) ?: unknownFile }
 
     Row(
         modifier = Modifier
@@ -1260,7 +1387,7 @@ private fun AttachmentPreviewRow(
         IconButton(onClick = onRemove) {
             Icon(
                 Icons.Default.Close,
-                contentDescription = "Remove attachment",
+                contentDescription = stringResource(Res.string.entry_remove_attachment),
                 modifier = Modifier.size(16.dp),
             )
         }
@@ -1288,3 +1415,6 @@ private const val GROW_DRAG_DP = 40
 
 /** The scrim over the screens, as a Material bottom sheet draws it. */
 private const val SCRIM_ALPHA = 0.32f
+
+/** Carries quick add's draft through process death (see [TaskEntryViewModel.currentDraftJson]). */
+private class SavedEntryDraft(val restored: String?)

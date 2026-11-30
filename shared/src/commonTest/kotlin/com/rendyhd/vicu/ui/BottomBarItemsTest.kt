@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui
 
+import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.domain.model.BottomBarSlot
 import com.rendyhd.vicu.domain.model.BottomBarSlotType
 import com.rendyhd.vicu.domain.model.CustomList
@@ -40,7 +41,7 @@ class BottomBarItemsTest {
     fun `a project slot is named after its project`() {
         val result = items(listOf(BottomBarSlot(BottomBarSlotType.PROJECT, "7")))
 
-        assertEquals("Work", result.last().label)
+        assertEquals(UiText.Raw("Work"), result.last().label)
         assertEquals("ProjectRoute/7", result.last().routeName)
     }
 
@@ -48,7 +49,7 @@ class BottomBarItemsTest {
     fun `a custom list slot is named after its list`() {
         val result = items(listOf(BottomBarSlot(BottomBarSlotType.CUSTOM_LIST, "l1")))
 
-        assertEquals("Focus", result.last().label)
+        assertEquals(UiText.Raw("Focus"), result.last().label)
         assertEquals("CustomListRoute/l1", result.last().routeName)
     }
 

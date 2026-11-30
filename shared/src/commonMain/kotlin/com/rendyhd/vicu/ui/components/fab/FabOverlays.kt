@@ -72,6 +72,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.data.local.NlpPrefsStore
+import com.rendyhd.vicu.data.repository.ProCapture
+import com.rendyhd.vicu.data.repository.ProCaptureSource
 import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.location.LocationRepository
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
@@ -91,6 +93,23 @@ import com.rendyhd.vicu.voice.voicePreview
 import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_add
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_done
+import com.rendyhd.vicu.resources.fab_hint
+import com.rendyhd.vicu.resources.fab_hint_close
+import com.rendyhd.vicu.resources.fab_keep_talking
+import com.rendyhd.vicu.resources.fab_let_go_add
+import com.rendyhd.vicu.resources.fab_let_go_cancel
+import com.rendyhd.vicu.resources.fab_let_go_lock
+import com.rendyhd.vicu.resources.fab_listening
+import com.rendyhd.vicu.resources.fab_not_caught
+import com.rendyhd.vicu.resources.fab_say_a_task
+import com.rendyhd.vicu.resources.fab_try_again
+import com.rendyhd.vicu.resources.fab_turning_into_text
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.text
 
 /** Room the card and the hint leave under them for the + button: its 56 dp, and 16 dp on each side. */
 private val ABOVE_FAB = 88.dp
@@ -177,11 +196,12 @@ private fun VoiceCard(capture: VoiceCapture, controller: FabController, reduceMo
     val scheme = MaterialTheme.colorScheme
     val preview = rememberVoicePreview(capture.text, capture.defaults)
     val isDark = scheme.background.luminance() < 0.5f
+    val cardTitle = stringResource(Res.string.fab_say_a_task)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = 560.dp)
-            .semantics { paneTitle = "Say a task" },
+            .semantics { paneTitle = cardTitle },
         shape = MaterialTheme.shapes.extraLarge,
         color = scheme.surfaceContainerHigh,
         contentColor = scheme.onSurface,
@@ -197,9 +217,9 @@ private fun VoiceCard(capture: VoiceCapture, controller: FabController, reduceMo
                     if (words.isBlank()) {
                         Text(
                             text = when (capture.phase) {
-                                VoicePhase.LISTENING -> "Listening…"
-                                VoicePhase.FINISHING -> "Turning your words into text…"
-                                VoicePhase.HEARD -> "Didn't catch that"
+                                VoicePhase.LISTENING -> stringResource(Res.string.fab_listening)
+                                VoicePhase.FINISHING -> stringResource(Res.string.fab_turning_into_text)
+                                VoicePhase.HEARD -> stringResource(Res.string.fab_not_caught)
                             },
                             style = MaterialTheme.typography.titleMedium,
                             color = scheme.onSurfaceVariant,
@@ -229,7 +249,7 @@ private fun VoiceCard(capture: VoiceCapture, controller: FabController, reduceMo
                                     contentColor = tokenTextColor(pill.type, isDark),
                                 ) {
                                     Text(
-                                        pill.label,
+                                        pill.label.text(),
                                         style = MaterialTheme.typography.labelMedium,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     )
@@ -252,14 +272,14 @@ private fun VoiceCard(capture: VoiceCapture, controller: FabController, reduceMo
             } else if (capture.phase == VoicePhase.FINISHING) {
                 // The finger is off: a speech model on the phone can take a while with the last words.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = controller.holdToTalk::cancel) { Text("Cancel") }
+                    TextButton(onClick = controller.holdToTalk::cancel) { Text(stringResource(Res.string.common_cancel)) }
                 }
             } else {
                 Text(
                     text = when {
-                        capture.cancelArmed -> "Let go to cancel"
-                        capture.canLock -> "Let go to add · slide up to keep talking · down to cancel"
-                        else -> "Let go to add · slide down to cancel"
+                        capture.cancelArmed -> stringResource(Res.string.fab_let_go_cancel)
+                        capture.canLock -> stringResource(Res.string.fab_let_go_lock)
+                        else -> stringResource(Res.string.fab_let_go_add)
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = if (capture.cancelArmed) scheme.error else scheme.onSurfaceVariant,
@@ -274,17 +294,17 @@ private fun VoiceCard(capture: VoiceCapture, controller: FabController, reduceMo
 private fun HandsFreeButtons(capture: VoiceCapture, controller: FabController) {
     val voice = controller.holdToTalk
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = voice::cancel) { Text("Cancel") }
+        TextButton(onClick = voice::cancel) { Text(stringResource(Res.string.common_cancel)) }
         if (capture.canLock) {
             // Smart dictation: the microphone stays on and the words become task cards.
-            TextButton(onClick = voice::lock) { Text("Keep talking") }
+            TextButton(onClick = voice::lock) { Text(stringResource(Res.string.fab_keep_talking)) }
         }
         Spacer(Modifier.size(8.dp))
         if (capture.phase == VoicePhase.HEARD && capture.text.isBlank()) {
-            Button(onClick = voice::listenAgain) { Text("Try again") }
+            Button(onClick = voice::listenAgain) { Text(stringResource(Res.string.fab_try_again)) }
         } else {
             Button(onClick = voice::release, enabled = capture.phase != VoicePhase.FINISHING) {
-                Text(if (capture.phase == VoicePhase.LISTENING) "Done" else "Add")
+                Text(stringResource(if (capture.phase == VoicePhase.LISTENING) Res.string.common_done else Res.string.common_add))
             }
         }
     }
@@ -298,7 +318,7 @@ private fun HandsFreeButtons(capture: VoiceCapture, controller: FabController) {
 internal fun MicPulse(level: Float, listening: Boolean, reduceMotion: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val target = if (listening) level else 0f
-    val animated by animateFloatAsState(target, VicuMotion.fastEffects.spec(), label = "micLevel")
+    val animated by animateFloatAsState(target, VicuMotion.fastEffects.spec(), label = "micLevel") // i18n-ignore: an animation name
     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier
@@ -350,10 +370,12 @@ private fun rememberVoicePreview(text: String, defaults: TaskDefaults): VoicePre
     val inboxId by produceState(0L, authManager) { value = authManager.getInboxProjectId() ?: 0L }
     val locations: LocationRepository = koinInject()
     val places by locations.places.collectAsState(initial = emptyList())
+    val proCapture: ProCaptureSource = koinInject()
+    val pro by proCapture.capture.collectAsState(initial = ProCapture.OFF)
     val day = LocalClockDay.current
     val format = LocalDateFormat.current
-    return remember(text, config, projects, inboxId, day, format, defaults, places) {
-        voicePreview(text, config, time.now().toLocalDateTime(day.zone), day, projects, inboxId, format, defaults, places)
+    return remember(text, config, projects, inboxId, day, format, defaults, places, pro) {
+        voicePreview(text, config, time.now().toLocalDateTime(day.zone), day, projects, inboxId, format, defaults, places, pro)
     }
 }
 
@@ -393,16 +415,13 @@ private fun FabHintBubble(onClose: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp)) {
             Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.size(8.dp))
-            Text(HINT_TEXT, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(Res.string.fab_hint), style = MaterialTheme.typography.bodyMedium)
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, contentDescription = "Close the hint", modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.fab_hint_close), modifier = Modifier.size(18.dp))
             }
         }
     }
 }
-
-/** Shown in a little bubble above the + after the fifth task added with it. */
-internal const val HINT_TEXT = "Hold + to say a task"
 
 private val GHOST_SIZE = 56.dp
 private const val SCRIM_ALPHA = 0.32f

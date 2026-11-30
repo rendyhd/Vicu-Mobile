@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui.screens.anytime
 
+import com.rendyhd.vicu.ui.components.pro.proHiddenItem
+import com.rendyhd.vicu.ui.components.pro.proViewSwitchItem
+import com.rendyhd.vicu.util.pro.AvailabilityView
 import com.rendyhd.vicu.ui.components.shared.listScrollbar
 import com.rendyhd.vicu.ui.components.fab.FabDropTarget
 import com.rendyhd.vicu.ui.components.fab.fabDropTarget
@@ -53,6 +56,13 @@ import com.rendyhd.vicu.ui.components.shared.VicuTopAppBar
 import com.rendyhd.vicu.ui.components.shared.rememberVicuTopBarScroll
 import com.rendyhd.vicu.ui.components.task.SwipeableTaskItem
 import com.rendyhd.vicu.util.parseHexColor
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.anytime_empty
+import com.rendyhd.vicu.resources.anytime_empty_subtitle
+import com.rendyhd.vicu.resources.common_retry
+import com.rendyhd.vicu.resources.nav_anytime
+import org.jetbrains.compose.resources.stringResource
+import com.rendyhd.vicu.i18n.load
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,6 +104,7 @@ fun AnytimeScreen(
                     onSchedule = { selectionAction = SelectionAction.SCHEDULE },
                     onSetPriority = { selectionAction = SelectionAction.SET_PRIORITY },
                     onMove = { selectionAction = SelectionAction.MOVE_PROJECT },
+                    onMakeSubtask = { selectionAction = SelectionAction.MAKE_SUBTASK },
                     onApplyLabel = { selectionAction = SelectionAction.APPLY_LABEL },
                     onRemove = { selectionAction = SelectionAction.REMOVE },
                     onAssign = selectionVm.assignAction { selectionAction = SelectionAction.ASSIGN },
@@ -102,7 +113,7 @@ fun AnytimeScreen(
                 )
             } else {
                 VicuTopAppBar(
-                    title = { Text("Anytime") },
+                    title = { Text(stringResource(Res.string.nav_anytime)) },
                     onOpenDrawer = onOpenDrawer,
                     scroll = topBarScroll,
                     onNavigateToSearch = onNavigateToSearch,
@@ -129,12 +140,13 @@ fun AnytimeScreen(
                 .padding(padding),
         ) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize().listScrollbar(listState), contentPadding = PaddingValues(bottom = FabClearance)) {
-                if (state.rows.isEmpty() && !state.isLoading) {
+                proViewSwitchItem(state.proView, viewModel::setProView)
+                if (state.rows.isEmpty() && !state.isLoading && state.proHidden == 0) {
                     item {
                         EmptyState(
                             icon = Icons.Outlined.AllInclusive,
-                            title = "No open tasks",
-                            subtitle = "Open tasks from all your projects appear here",
+                            title = stringResource(Res.string.anytime_empty),
+                            subtitle = stringResource(Res.string.anytime_empty_subtitle),
                         )
                     }
                 } else {
@@ -186,15 +198,17 @@ fun AnytimeScreen(
                         }
                     }
                 }
+                proHiddenItem(state.proView, state.proHidden) { viewModel.setProView(AvailabilityView.REMAINING) }
             }
         }
     }
 
+    val retryLabel = stringResource(Res.string.common_retry)
     LaunchedEffect(state.error) {
         state.error?.let { msg ->
             val result = snackbarHostState.showSnackbar(
-                message = msg,
-                actionLabel = "Retry",
+                message = msg.load(),
+                actionLabel = retryLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {

@@ -1,8 +1,13 @@
 package com.rendyhd.vicu.ui.components.shared
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.custom_list_changed_days
+import com.rendyhd.vicu.resources.custom_list_newer_version
 import com.rendyhd.vicu.domain.model.CustomList
 import com.rendyhd.vicu.domain.model.CustomListFilter
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.domain.model.TaskReminder
 import com.rendyhd.vicu.domain.model.toWire
 import com.rendyhd.vicu.util.CustomListFilterBuilder
 import kotlin.test.Test
@@ -44,8 +49,8 @@ class CustomListEditorTest {
 
     @Test
     fun `the editor offers every sort the evaluator understands`() {
-        assertEquals(CustomListFilterBuilder.SORT_KEYS, SORT_BY_OPTIONS.map { it.first })
-        assertEquals(SORT_BY_OPTIONS.size, SORT_BY_OPTIONS.map { it.second }.toSet().size, "labels are distinct")
+        assertEquals(CustomListFilterBuilder.SORT_KEYS, SORT_BY_CHOICES.map { it.first })
+        assertEquals(SORT_BY_CHOICES.size, SORT_BY_CHOICES.map { it.second }.toSet().size, "labels are distinct")
     }
 
     @Test
@@ -65,10 +70,11 @@ class CustomListEditorTest {
                 percentDone = n / 10.0,
                 priority = n.toInt(),
                 position = n.toDouble(),
+                reminders = listOf(TaskReminder(reminder = "2026-01-0${n}T10:00:00Z")),
             )
         }
         // Done has two values; it is checked on its own below.
-        for ((key, _) in SORT_BY_OPTIONS.filter { it.first != "done" }) {
+        for ((key, _) in SORT_BY_CHOICES.filter { it.first != "done" }) {
             assertEquals(listOf(1L, 2L, 3L), CustomListFilterBuilder.sortTasks(tasks, key, "asc").map { it.id }, key)
         }
         val oneDone = tasks.map { if (it.id == 3L) it else it.copy(done = true) }
@@ -89,7 +95,7 @@ class CustomListEditorTest {
     fun `the changed choices keep a value from another device selectable`() {
         assertEquals(listOf("0", "1", "3", "7", "30"), changedOptions(null).map { it.first })
         assertEquals(changedOptions(null), changedOptions(7))
-        assertEquals("14" to "In the last 14 days", changedOptions(14).last())
+        assertEquals("14" to UiText.Res(Res.string.custom_list_changed_days, 14), changedOptions(14).last())
     }
 
     @Test
@@ -97,6 +103,10 @@ class CustomListEditorTest {
         assertEquals(listOf("") + CustomListFilter.ASSIGNED_VALUES, ASSIGNED_OPTIONS.map { it.first })
         assertEquals(listOf("") + CustomListFilter.COMMENTS_VALUES, COMMENTS_OPTIONS.map { it.first })
         assertEquals(ASSIGNED_OPTIONS, withKeptValue(ASSIGNED_OPTIONS, "me"))
-        assertEquals("team" to "Set by a newer version", withKeptValue(ASSIGNED_OPTIONS, "team").last())
+        assertEquals("team" to UiText.Res(Res.string.custom_list_newer_version), withKeptValue(ASSIGNED_OPTIONS, "team").last())
+        assertEquals(
+            SORT_BY_CHOICES.map { orderChoices(it.first).map { order -> order.first } },
+            SORT_BY_CHOICES.map { orderPhrases(it.first).map { order -> order.first } },
+        )
     }
 }

@@ -21,15 +21,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.voice.TaskDefaults
 import kotlinx.coroutines.CancellationException
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.fab_say_a_task
+import org.jetbrains.compose.resources.stringResource
 
 /** How far below the + the finger slides before letting go cancels. */
 private val CANCEL_DISTANCE = 56.dp
 
 /** How far above the + the finger slides to lock: smart dictation keeps listening. */
 private val LOCK_DISTANCE = 72.dp
-
-/** Read by a screen reader as the + button's extra action: hold has no equivalent for it. */
-internal const val SAY_A_TASK = "Say a task"
 
 /**
  * The + button's hold and drag ([FabGesture]) on top of its own tap. The pointer is watched before
@@ -48,6 +48,8 @@ internal fun Modifier.fabGestures(
     openQuickAdd: () -> Unit,
 ): Modifier {
     val haptics = LocalHapticFeedback.current
+    // Read by a screen reader as the + button's extra action: hold has no equivalent for it.
+    val sayATask = stringResource(Res.string.fab_say_a_task)
     val currentScreen by rememberUpdatedState(screen)
     val currentOpen by rememberUpdatedState(openQuickAdd)
     val currentDefaults by rememberUpdatedState(defaults)
@@ -58,7 +60,7 @@ internal fun Modifier.fabGestures(
         .graphicsLayer { alpha = if (controller.dragPoint != null) DRAGGED_FAB_ALPHA else 1f }
         .semantics {
             customActions = listOf(
-                CustomAccessibilityAction(SAY_A_TASK) {
+                CustomAccessibilityAction(sayATask) {
                     controller.sayTask(currentDefaults) { currentOpen() }
                     true
                 },

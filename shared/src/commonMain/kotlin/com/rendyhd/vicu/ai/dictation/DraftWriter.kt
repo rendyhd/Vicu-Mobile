@@ -2,6 +2,7 @@ package com.rendyhd.vicu.ai.dictation
 
 import com.rendyhd.vicu.ai.AiText
 import com.rendyhd.vicu.data.local.NotificationPrefsStore
+import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.model.TaskReminder
@@ -19,8 +20,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 
-/** What Add created: the new tasks' ids (temp ids while offline) and how many failed. */
-data class AddedDrafts(val taskIds: List<Long>, val failed: Int, val firstError: String?)
+/**
+ * What Add created: the new tasks' ids (temp ids while offline) and how many failed; [byDraft] has
+ * each draft's id in the drafts' order, null where it failed.
+ */
+data class AddedDrafts(val taskIds: List<Long>, val failed: Int, val firstError: String?, val byDraft: List<Long?> = emptyList())
 
 /**
  * Creates checked drafts through the path quick add uses (`docs/ai-assistant-v1.md`, section 4.5):
@@ -32,12 +36,15 @@ class DraftWriter(
     private val labels: LabelRepository,
     private val notificationPrefs: NotificationPrefsStore,
     private val locations: LocationRepository?,
+    /** Work and Personal (contract 22.6): in Work mode a draft that would not be work gets the work label; none in tests. */
+    private val workMode: WorkModeSource? = null,
 ) {
     /** Creates [drafts] in their order; [parentTaskId] makes them subtasks of that task (Break into steps). */
     suspend fun add(drafts: List<CheckedDraft>, zone: TimeZone, parentTaskId: Long? = null): AddedDrafts {
         val prefs = notificationPrefs.getPrefs().first()
         val known = labels.getAll().first().toMutableList()
         val created = mutableListOf<Long>()
+        val byDraft = mutableListOf<Long?>()
         var failed = 0
         var firstError: String? = null
         val places = locations?.allPlaces().orEmpty()
@@ -54,14 +61,19 @@ class DraftWriter(
                 if (id != null) labelIds += id
             }
             val task = taskOf(draft, zone, prefs.defaultReminderOffset, prefs.defaultReminderRelativeTo)
+            workMode?.labelIdForNewTask(task.projectId, labelIds)?.let { labelIds += it }
             val result = if (parentTaskId != null) tasks.createSubtask(parentTaskId, task) else tasks.createQueued(task)
             when (result) {
                 is NetworkResult.Success -> {
                     val id = result.data.id
                     created += id
+                    byDraft += id
                     for (labelId in labelIds) labels.addToTask(id, labelId)
+                    val subtaskLabel = if (draft.subtasks.isEmpty()) null else workMode?.labelIdForNewTask(draft.projectId, emptyList(), announce = false)
                     for (title in draft.subtasks) {
-                        tasks.createSubtask(id, Task(id = 0, title = title, projectId = draft.projectId))
+                        val subtask = tasks.createSubtask(id, Task(id = 0, title = title, projectId = draft.projectId))
+                        val subtaskId = (subtask as? NetworkResult.Success)?.data?.id
+                        if (subtaskLabel != null && subtaskId != null) labels.addToTask(subtaskId, subtaskLabel)
                     }
                     val place = draft.place?.let { p -> places.firstOrNull { it.id == p.placeId }?.let { it to p.trigger } }
                     if (place != null && locations != null) {
@@ -70,13 +82,17 @@ class DraftWriter(
                     }
                 }
                 is NetworkResult.Error -> {
+                    byDraft += null
                     failed++
                     if (firstError == null) firstError = result.message
                 }
-                NetworkResult.Loading -> failed++
+                NetworkResult.Loading -> {
+                    byDraft += null
+                    failed++
+                }
             }
         }
-        return AddedDrafts(created, failed, firstError)
+        return AddedDrafts(created, failed, firstError, byDraft)
     }
 
     /** Undo of Add: deletes what was created (with its subtasks). */

@@ -7,12 +7,10 @@ At the shortest supported height the widget still shows its compact header. Make
 it taller to see the scrollable task list.
 
 Choose **All tasks** to see every incomplete task from active projects in one
-scrollable list, including your Inbox and tasks without a due date.
+scrollable list, including your Inbox and tasks without a due date. The widget follows the app's Work or Personal mode when it is active.
 
 Tap **+** beside a project heading to start a task in that project. The main
-**+** in **All tasks** starts in your configured Inbox. In either case the
-folder chip in Quick Add shows the current destination. Tap it to choose
-another project before saving.
+**+** in **All tasks** starts in your configured Inbox. To keep the Project chip visible in Quick Add, pin it in **Settings → Input → Quick add**.
 
 The selected view supplies the filters. Grouped mode displays open tasks from
 active projects, including subprojects. A section disappears when its last

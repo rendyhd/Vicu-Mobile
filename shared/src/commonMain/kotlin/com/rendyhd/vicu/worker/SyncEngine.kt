@@ -10,6 +10,8 @@ import com.rendyhd.vicu.data.local.dao.normalizeQueuedPatchPayload
 import com.rendyhd.vicu.data.local.dao.TaskDao
 import com.rendyhd.vicu.data.local.dao.CollabQueue
 import com.rendyhd.vicu.data.local.dao.AttachmentQueue
+import com.rendyhd.vicu.data.local.dao.RelationQueue
+import com.rendyhd.vicu.data.local.dao.remapRelationAction
 import com.rendyhd.vicu.domain.repository.CollaborationRepository
 import com.rendyhd.vicu.data.local.entity.PendingActionEntity
 import com.rendyhd.vicu.data.mapper.LabelMapper
@@ -23,8 +25,12 @@ import com.rendyhd.vicu.data.remote.api.VikunjaApiException
 import com.rendyhd.vicu.data.remote.api.VikunjaApiService
 import com.rendyhd.vicu.data.remote.BaseUrlHolder
 import com.rendyhd.vicu.data.repository.ListPositioner
+import com.rendyhd.vicu.data.repository.ProLedgerRepository
 import com.rendyhd.vicu.data.repository.RoutineCarrierWriter
+import com.rendyhd.vicu.data.repository.SubtaskPlacer
+import com.rendyhd.vicu.data.repository.TaskSendCheck
 import com.rendyhd.vicu.data.repository.TaskWriteGate
+import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.data.local.entity.TaskEntity
 import com.rendyhd.vicu.data.sync.LabelRefresher
 import com.rendyhd.vicu.data.sync.ProjectRefresher
@@ -44,6 +50,8 @@ import com.rendyhd.vicu.util.isRetriableNetworkError
 import com.rendyhd.vicu.util.mayHaveReachedServer
 import com.rendyhd.vicu.util.Logger
 import com.rendyhd.vicu.util.RelationKind
+import com.rendyhd.vicu.util.NotesMerge
+import com.rendyhd.vicu.util.RepeatCompletion
 import com.rendyhd.vicu.util.RoutineEnvelope
 import com.rendyhd.vicu.util.HiddenTasks
 import io.ktor.client.plugins.ResponseException
@@ -109,6 +117,12 @@ class SyncEngine(
     private val savedFilters: SavedFilterImporter? = null,
     /** Uploads the files attached while the server could not be reached. */
     private val attachmentSync: AttachmentUploadSync? = null,
+    /** The Pro ledger (cross-app semantics 21.7); it syncs only while Pro is on. */
+    private val proLedger: ProLedgerRepository? = null,
+    /** Says once that notes changed on two devices were merged. */
+    private val messages: AppMessages? = null,
+    /** Moves a subtask created offline to the end of its parent's list once it is linked (section 19.1). */
+    private val subtaskPlacer: SubtaskPlacer? = null,
 ) {
     private val missing = MissingResourceCheck(api)
     private val carrierWriter = RoutineCarrierWriter(api, json)
@@ -200,6 +214,12 @@ class SyncEngine(
                 SyncedDocumentStatus.Idle -> locations?.moveLocalData()
                 else -> Unit
             }
+            // Nothing is read or written here while Pro is off (contract 21.1).
+            when (proLedger?.sync()) {
+                SyncedDocumentStatus.Pending,
+                is SyncedDocumentStatus.Offline -> run.hasRetriableFailures = true
+                else -> Unit
+            }
             val outcome = refreshAllFromServer()
             uploadLocalRoutineHistory(carriersAuthoritative = outcome?.carriersAuthoritative == true)
             // The project refresh has just listed the saved filters (section 3.7).
@@ -229,6 +249,13 @@ class SyncEngine(
 
         /** Actions this run has already tried; each is sent at most once per run. */
         val attempted = HashSet<Long>()
+
+        /**
+         * Tasks whose assignee or relation change reached the server in this run. A refresh skipped
+         * them while the change waited and its cursor moved on, so they are read back once the
+         * replay is over (a rename or new date made elsewhere meanwhile, and its reminder).
+         */
+        val readBack = LinkedHashSet<Long>()
         var hasRetriableFailures = false
         var pausedForAuth = false
     }
@@ -236,9 +263,15 @@ class SyncEngine(
     /**
      * Sends what waits in the queue, creates first. Changes queued while a pass runs (the user kept
      * editing, or a change joined the queue behind one that was being sent) are sent by a further
-     * pass of the same run instead of waiting for the next one.
+     * pass of the same run instead of waiting for the next one. Then the tasks of the assignee and
+     * relation changes that went out are read back ([RunState.readBack]).
      */
     private suspend fun replayQueue(run: RunState) {
+        replayPasses(run)
+        readBackTasks(run)
+    }
+
+    private suspend fun replayPasses(run: RunState) {
         repeat(MAX_REPLAY_PASSES) {
             val actions = pendingActionDao.getRetryable()
                 .filter { it.id !in run.attempted }
@@ -260,6 +293,41 @@ class SyncEngine(
         }
     }
 
+    /** The tasks an assignee or relation change touched, by their server ids; nothing for other kinds. */
+    private fun readBackIds(action: PendingActionEntity, tempIdMap: Map<Long, Long>): List<Long> {
+        fun real(id: Long) = tempIdMap[id] ?: id
+        val ids = when (action.entityType) {
+            CollabQueue.ASSIGNEE -> listOf(real(action.entityId))
+            RelationQueue.ENTITY_TYPE ->
+                listOfNotNull(real(action.entityId), RelationQueue.decode(action.payload)?.otherTaskId?.let(::real))
+            else -> emptyList()
+        }
+        return ids.filter { it > 0L }
+    }
+
+    /**
+     * Reads back the tasks of [RunState.readBack] (see there). A failure never fails the sync: a
+     * full reconcile is asked for instead, which brings them in at the next refresh.
+     */
+    private suspend fun readBackTasks(run: RunState) {
+        if (run.readBack.isEmpty()) return
+        val ids = run.readBack.toList()
+        run.readBack.clear()
+        if (run.pausedForAuth) {
+            // Nothing can be read while signed out; the next refresh after signing in does it.
+            taskRefresher.requestFullReconcile()
+            return
+        }
+        try {
+            if (!taskRefresher.refreshTasks(ids)) taskRefresher.requestFullReconcile()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.w(TAG, "Could not read back ${ids.size} tasks after their changes were sent: ${e.message}")
+            taskRefresher.requestFullReconcile()
+        }
+    }
+
     private suspend fun replayAction(action: PendingActionEntity, run: RunState) {
         val waitingFor = unresolvedTempId(action, run.tempIdMap)
         if (waitingFor != null) {
@@ -274,6 +342,7 @@ class SyncEngine(
                 return
             }
             pendingActionDao.updateStatus(action.id, "completed")
+            run.readBack += readBackIds(action, run.tempIdMap)
             Logger.d(TAG, "Action ${action.id} (${action.entityType}/${action.actionType}) completed")
         } catch (e: Exception) {
             if (e is CancellationException && !currentCoroutineContext().isActive) {
@@ -298,9 +367,11 @@ class SyncEngine(
                     // change already happened there), so retrying can never work and
                     // "failed" would only nag. The local rows were cleaned up.
                     pendingActionDao.updateStatus(action.id, "completed")
+                    run.readBack += readBackIds(action, run.tempIdMap)
                 }
                 isRetriableNetworkError(e) -> {
-                    // Offline, a timeout, a 5xx or a 429: the change is fine, the server is
+                    // Offline, a timeout, a 5xx or a 429, or an answer that was not Vikunja's
+                    // (a network's sign-in page, a firewall): the change is fine, the server is
                     // not. It stays queued however often that happens (the count is only
                     // kept for the record); WorkManager's backoff spaces the attempts.
                     pendingActionDao.updateStatus(action.id, "pending", action.retryCount + 1)
@@ -341,6 +412,15 @@ class SyncEngine(
                 action.entityId.takeIf(::unresolved)?.let { TempRef("label", it) }
             action.entityType in CollabQueue.ENTITY_TYPES || action.entityType == AttachmentQueue.ENTITY_TYPE ->
                 action.entityId.takeIf(::unresolved)?.let { TempRef("task", it) }
+            // A relation names two tasks; either may still wait for its create (a failed one fails it too).
+            action.entityType == RelationQueue.ENTITY_TYPE -> {
+                val other = RelationQueue.decode(action.payload)?.otherTaskId
+                when {
+                    unresolved(action.entityId) -> TempRef("task", action.entityId)
+                    other != null && unresolved(other) -> TempRef("task", other)
+                    else -> null
+                }
+            }
             else -> null
         }
     }
@@ -403,6 +483,7 @@ class SyncEngine(
                 dropGoneTask(taskId, "${action.entityType}/${action.actionType}")
                 true
             }
+            RelationQueue.ENTITY_TYPE -> resolveRelation(action, e, tempIdMap)
             AttachmentQueue.ENTITY_TYPE -> {
                 // The task is gone: there is nothing to attach the file to.
                 val taskId = tempIdMap[action.entityId] ?: action.entityId
@@ -471,6 +552,50 @@ class SyncEngine(
         }
     }
 
+    /**
+     * A relation refused in a way that means it is done or can never apply (the desktop's
+     * `classify.ts`): already there (409) on an add and already gone (404) on a removal are done; a
+     * 404 on an add whose task, or other task, is confirmed gone drops it. Vikunja names a missing
+     * task with one code for either side, so each is asked for.
+     */
+    private suspend fun resolveRelation(action: PendingActionEntity, e: VikunjaApiException, tempIdMap: Map<Long, Long>): Boolean {
+        val payload = RelationQueue.decode(action.payload) ?: return false
+        val taskId = tempIdMap[action.entityId] ?: action.entityId
+        val otherId = tempIdMap[payload.otherTaskId] ?: payload.otherTaskId
+        return when (action.actionType) {
+            RelationQueue.ADD -> when {
+                e.httpStatus == 409 -> true
+                e.httpStatus != 404 -> false
+                confirmedGone(taskId) -> {
+                    dropGoneTask(taskId, "relation/${action.actionType}")
+                    true
+                }
+                confirmedGone(otherId) -> {
+                    taskDao.getByIdSync(taskId)?.let { row ->
+                        taskDao.upsert(with(taskMapper) { row.withRelatedTaskRemoved(payload.kind, otherId) })
+                    }
+                    Logger.w(TAG, "Task $otherId is gone on the server; dropped the relation from task $taskId")
+                    true
+                }
+                else -> false
+            }
+            RelationQueue.REMOVE -> e.httpStatus == 404
+            else -> false
+        }
+    }
+
+    /** True when the server says task [taskId] does not exist; a bare 404 or another failure says nothing. */
+    private suspend fun confirmedGone(taskId: Long): Boolean = try {
+        api.getTask(taskId)
+        false
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: VikunjaApiException) {
+        e.httpStatus == 404 && e.problem?.code == MissingResourceCheck.TASK_DOES_NOT_EXIST
+    } catch (_: Exception) {
+        false
+    }
+
     /** The task and label ids of an add_label / remove_label payload ("taskId:labelId"), remapped from temp ids. */
     private fun labelTaskIds(payload: String, tempIdMap: Map<Long, Long>): Pair<Long, Long>? {
         val parts = payload.split(":")
@@ -506,6 +631,7 @@ class SyncEngine(
             collabSync?.handles(action) == true ->
                 return collabSync.process(action, tempIdMap) { tempId, realId -> tempIds?.rememberRealId(tempId, realId) }
             attachmentSync?.handles(action) == true -> attachmentSync.process(action, tempIdMap)
+            action.entityType == RelationQueue.ENTITY_TYPE -> processRelationAction(action, tempIdMap)
             else -> Logger.w(TAG, "Unknown entity type: ${action.entityType}")
         }
         return true
@@ -600,6 +726,11 @@ class SyncEngine(
                     finalEntity = with(taskMapper) { doneDto.toEntity() }
                     taskDao.upsert(finalEntity)
                 }
+                // Pro's flag of a task created offline goes on its own, as online (contract 21.4).
+                if (task.isFavorite && !finalEntity.isFavorite) {
+                    finalEntity = with(taskMapper) { api.updateTask(responseEntity.id, MergePatches.taskFlag(true)).toEntity() }
+                    taskDao.upsert(finalEntity)
+                }
                 val created = with(taskMapper) { finalEntity.toDomain() }
                 if (created.done) {
                     platformHooks.cancelAlarm(created.id)
@@ -620,10 +751,17 @@ class SyncEngine(
             }
             "update", "toggle_done" -> {
                 val taskId = tempIdMap[action.entityId] ?: action.entityId
-                val patch = json.decodeFromString(
-                    JsonObject.serializer(),
-                    normalizeQueuedPatchPayload("task", action.payload),
+                // A completion of a repeating task carries the due date it completed (contract 7.5),
+                // a notes edit the notes it started from (description format, "Notes changed in two
+                // places"); neither key is sent.
+                val queued = RepeatCompletion.fromQueued(
+                    json.decodeFromString(
+                        JsonObject.serializer(),
+                        normalizeQueuedPatchPayload("task", action.payload),
+                    ),
                 )
+                val notes = NotesMerge.fromQueued(queued.patch)
+                val patch = notes.patch
                 val localEntity = taskDao.getByIdSync(taskId)
                 // A routine carrier is merged with the server's copy and written conditionally
                 // (cross-app semantics 6.8). Never over a carrier this version cannot read: the
@@ -633,7 +771,7 @@ class SyncEngine(
                 } else {
                     null
                 }
-                val responseDto = carrierWrite ?: api.updateTask(taskId, patch)
+                val responseDto = carrierWrite ?: sendChecked(taskId, patch, queued.completedDue, notes.base)
                 val responseEntity = with(taskMapper) { responseDto.toEntity() }
                 taskDao.upsert(responseEntity)
                 val updated = with(taskMapper) { responseEntity.toDomain() }
@@ -647,6 +785,25 @@ class SyncEngine(
                 api.deleteTask(tempIdMap[action.entityId] ?: action.entityId)
             }
         }
+    }
+
+    /**
+     * Sends a queued change of task [taskId]. A completion of a repeating task (contract 7.5) and a
+     * notes edit with its base (description format, "Notes changed in two places") read the task
+     * first, once for both: a completion of an occurrence completed elsewhere is taken out, notes
+     * that need nothing sent are taken out, notes changed on both sides are merged and the app says
+     * so. When nothing is left, the server's task is returned to be stored. A read that fails because
+     * the server cannot be reached throws, so the action waits.
+     */
+    private suspend fun sendChecked(taskId: Long, patch: JsonObject, completedDue: String?, notesBase: String?): TaskDto {
+        val plan = TaskSendCheck.plan(api, taskId, patch, completedDue, notesBase)
+        if (plan.completionSkipped) {
+            Logger.d(TAG, "Task $taskId: this occurrence was completed elsewhere; the queued completion is not sent")
+        }
+        val server = plan.server
+        val response = if (plan.sendsNothing && server != null) server else api.updateTask(taskId, plan.patch)
+        if (plan.notesMerged) messages?.post(NotesMerge.MERGED_MESSAGE)
+        return response
     }
 
     /**
@@ -669,6 +826,8 @@ class SyncEngine(
             }
         }
         if (writeGate != null) writeGate.withTaskLock(tempId) { swap() } else swap()
+        // The ledger's keys and task ids of the offline-created task follow it (section 21.7).
+        if (tempId != created.id) proLedger?.remapTask(tempId, created.id)
     }
 
     /**
@@ -692,6 +851,22 @@ class SyncEngine(
                 // 409: the pair is already linked (an earlier attempt got this far).
                 if (e.httpStatus != 409) throw e
             }
+            subtaskPlacer?.placeAtEndInBackground(parentId, childId)
+        }
+    }
+
+    /** A queued relation (Pro's "after"): both ids are the server's by now (see [unresolvedTempId]). */
+    private suspend fun processRelationAction(action: PendingActionEntity, tempIdMap: Map<Long, Long>) {
+        val payload = RelationQueue.decode(action.payload) ?: run {
+            Logger.w(TAG, "Dropped unreadable relation action ${action.id}")
+            return
+        }
+        val taskId = tempIdMap[action.entityId] ?: action.entityId
+        val otherId = tempIdMap[payload.otherTaskId] ?: payload.otherTaskId
+        when (action.actionType) {
+            RelationQueue.ADD -> api.createRelation(taskId, CreateRelationDto(otherTaskId = otherId, relationKind = payload.kind))
+            RelationQueue.REMOVE -> api.deleteRelation(taskId, payload.kind, otherId)
+            else -> Logger.w(TAG, "Unknown relation action: ${action.actionType}")
         }
     }
 
@@ -766,6 +941,9 @@ class SyncEngine(
                 // A label edit or delete queued behind its create while that create was being sent.
                 a.entityType == "label" && a.entityId == tempId && a.actionType in LABEL_DEPENDENT_ACTIONS ->
                     pendingActionDao.remapEntity(a.id, realId, a.payload, "pending")
+                // A relation names the task on either side.
+                a.entityType == RelationQueue.ENTITY_TYPE ->
+                    remapRelationAction(a, tempId, realId)?.let { pendingActionDao.remapEntity(a.id, it.entityId, it.payload, "pending") }
             }
         }
         // Assignee and comment changes of a task created offline, and its comments and signals.
