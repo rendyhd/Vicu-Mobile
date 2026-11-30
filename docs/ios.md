@@ -32,8 +32,8 @@ most iOS breakage without a Mac.
   Gradle's `embedAndSignAppleFrameworkForXcode`), so Xcode builds it on every run. A Release
   build (an archive) links it with optimizations, which takes about 10 minutes and needs more
   memory than the Android build. `gradle.properties` runs the Kotlin/Native compiler in its own
-  process with a 10 GB heap (`kotlin.native.disableCompilerDaemon`, `kotlin.native.jvmArgs`; its
-  live heap peaks near 7.6 GB, in the devirtualization analysis, and a 6 GB heap runs out) and
+  process with a 12 GB heap (`kotlin.native.disableCompilerDaemon`, `kotlin.native.jvmArgs`; the
+  devirtualization analysis needs the most: 3.0.0 ran out of a 10 GB heap, 2.x of a 6 GB one) and
   keeps the Gradle daemon at 2 GB. Build it on a Mac with 16 GB of memory. GitHub's standard
   macOS runner has 7 GB, too little for the TestFlight job in `ios.yml`: it needs a larger
   runner (or a link that needs less memory). Until then, upload from a Mac with
