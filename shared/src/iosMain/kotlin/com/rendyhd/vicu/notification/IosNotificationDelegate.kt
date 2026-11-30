@@ -111,11 +111,22 @@ class IosNotificationDelegate(
                 withCompletionHandler()
             }
             ACTION_COMPLETE -> runAction(withCompletionHandler) {
-                taskId?.let { actions.completeTask(it, text(LocalNotification.KEY_DUE)) }
+                taskId?.let {
+                    actions.completeTask(
+                        it,
+                        text(LocalNotification.KEY_DUE),
+                        text(LocalNotification.KEY_REMINDER_AT)?.toLongOrNull(),
+                    )
+                }
             }
             ACTION_SNOOZE -> runAction(withCompletionHandler, sync = false) {
                 taskId?.let {
-                    actions.snoozeTask(it, text(LocalNotification.KEY_TITLE).orEmpty().ifBlank { "Task Reminder" }, text(LocalNotification.KEY_DUE))
+                    actions.snoozeTask(
+                        it,
+                        text(LocalNotification.KEY_TITLE).orEmpty().ifBlank { "Task Reminder" },
+                        text(LocalNotification.KEY_DUE),
+                        text(LocalNotification.KEY_REMINDER_AT)?.toLongOrNull(),
+                    )
                 }
             }
             ACTION_ROUTINE_COMPLETE, ACTION_ROUTINE_SKIP -> runAction(withCompletionHandler) {

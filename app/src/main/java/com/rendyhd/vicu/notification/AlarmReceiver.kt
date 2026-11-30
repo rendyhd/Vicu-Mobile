@@ -46,11 +46,11 @@ class AlarmReceiver : BroadcastReceiver(), KoinComponent {
         Log.d(TAG, "Alarm fired for taskId=$taskId")
 
         // A snooze remembers the occurrence it was snoozed for.
-        val snoozedDue = if (isSnooze) {
+        val snoozeEntry = if (isSnooze) {
             runBlocking {
                 val entry = snoozeStore.all().firstOrNull { it.taskId == taskId }
                 snoozeStore.remove(taskId)
-                entry?.due
+                entry
             }
         } else {
             null
@@ -62,7 +62,7 @@ class AlarmReceiver : BroadcastReceiver(), KoinComponent {
             taskDao.getByIdSync(taskId)?.let { entity -> with(taskMapper) { entity.toDomain() } }
         }
         // A repeating task completed since the snooze has moved on to its next occurrence.
-        if (isSnooze && ReminderOccurrence.isStale(task, snoozedDue)) {
+        if (isSnooze && ReminderOccurrence.isStale(task, snoozeEntry?.due, snoozeEntry?.reminderAtMillis)) {
             Log.d(TAG, "Snooze of taskId=$taskId is for an occurrence completed since, showing nothing")
             return
         }
@@ -81,7 +81,10 @@ class AlarmReceiver : BroadcastReceiver(), KoinComponent {
             return
         }
 
-        val occurrenceDue = snoozedDue ?: task?.let { ReminderOccurrence.dueOf(it) }
+        val occurrenceDue = snoozeEntry?.due ?: task?.let { ReminderOccurrence.dueOf(it) }
+        // A fresh reminder is for the time the alarm was set for. A snooze keeps the one it was
+        // snoozed for (its alarm is at the snooze time, not the reminder's).
+        val occurrenceReminderAt = if (isSnooze) snoozeEntry?.reminderAtMillis else triggerAtMillis
         TaskReminderNotification.post(
             context,
             taskId,
@@ -89,6 +92,7 @@ class AlarmReceiver : BroadcastReceiver(), KoinComponent {
             context.getString(R.string.notification_task_reminder_text),
             prefs.soundEnabled,
             occurrenceDue,
+            occurrenceReminderAt,
         )
     }
 }
