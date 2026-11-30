@@ -268,8 +268,12 @@ object CustomListFilterBuilder {
             "today" -> bounded(today)
             "this_week" -> bounded(DueDates.endOfWeek(today, weekStart))
             "this_month" -> bounded(DueDates.endOfMonth(today))
+            // Vikunja keeps "no date" as SQL NULL, and NULL != x is not true either: this clause
+            // drops the tasks without a date, which is what it is for.
             "has_due_date" -> notNull
-            "no_due_date" -> "due_date = '${Constants.NULL_DATE_STRING}'"
+            // No clause: `due_date = '<null date>'` matches nothing, because Vikunja keeps "no date"
+            // as SQL NULL and no comparison is true for it. The device keeps the undated tasks.
+            "no_due_date" -> null
             else -> null
         }
     }

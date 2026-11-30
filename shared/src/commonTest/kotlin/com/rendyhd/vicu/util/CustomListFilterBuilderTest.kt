@@ -242,7 +242,8 @@ class CustomListFilterBuilderTest {
     fun `overdue - has a due date and no due date`() {
         assertEquals("done = false && due_date < '2026-10-05T22:00:00Z' && $nullDate", serverFilter(CustomListFilter(dueDateFilter = "overdue")))
         assertEquals("done = false && $nullDate", serverFilter(CustomListFilter(dueDateFilter = "has_due_date")))
-        assertEquals("done = false && due_date = '0001-01-01T00:00:00Z'", serverFilter(CustomListFilter(dueDateFilter = "no_due_date")))
+        // No clause: the server keeps no date as NULL, which `due_date = '0001-01-01T00:00:00Z'` never matches.
+        assertEquals("done = false", serverFilter(CustomListFilter(dueDateFilter = "no_due_date")))
         assertEquals("done = false", serverFilter(CustomListFilter(dueDateFilter = "all")))
         assertEquals("", serverFilter(CustomListFilter(includeDone = true)))
     }
@@ -390,8 +391,11 @@ class CustomListFilterBuilderTest {
                         val accepted = CustomListFilterBuilder.matches(task, filter, today, zone)
                         val sent = server(rows[index])
                         if (accepted) assertTrue(sent, "dropped task ${task.id} due ${task.dueDate} ($label)")
-                        // A window-only list has no project rule to widen: the server sends exactly the window.
-                        if (rule == "none") assertEquals(accepted, sent, "task ${task.id} due ${task.dueDate} ($label)")
+                        // A window-only list has no project rule to widen: the server sends exactly the window,
+                        // except no_due_date, which sends no clause (the server keeps no date as NULL).
+                        if (rule == "none" && window != "no_due_date") {
+                            assertEquals(accepted, sent, "task ${task.id} due ${task.dueDate} ($label)")
+                        }
                     }
                 }
             }
