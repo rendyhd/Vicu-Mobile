@@ -236,10 +236,64 @@ private fun ScrollableWidget(state: TaskWidgetState) {
             }
         } else {
             LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
-                items(state.tasks, itemId = { it.id }) { task ->
-                    WidgetTaskRow(task)
+                if (state.groupByProject) {
+                    state.projectGroups().forEach { tasks ->
+                        items(tasks, itemId = { it.id }) { task ->
+                            if (task.id == tasks.first().id) {
+                                Column {
+                                    WidgetProjectHeader(task)
+                                    WidgetTaskRow(task)
+                                }
+                            } else {
+                                WidgetTaskRow(task)
+                            }
+                        }
+                    }
+                    if (state.viewType != WidgetViewType.ALL_TASKS && state.totalCount > state.tasks.size) {
+                        item {
+                            Text(
+                                text = LocalContext.current.getString(R.string.widget_showing_tasks, state.tasks.size, state.totalCount),
+                                modifier = GlanceModifier.padding(vertical = 8.dp).clickable(titleClickAction(state)),
+                                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+                            )
+                        }
+                    }
+                } else {
+                    items(state.tasks, itemId = { it.id }) { task ->
+                        WidgetTaskRow(task)
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun WidgetProjectHeader(task: WidgetTaskItem) {
+    Row(
+        modifier = GlanceModifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = task.projectName,
+            modifier = GlanceModifier.defaultWeight(),
+            style = TextStyle(
+                color = GlanceTheme.colors.onSurface,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+            ),
+            maxLines = 1,
+        )
+        Box(
+            modifier = GlanceModifier.size(48.dp).clickable(addTaskAction(task.projectId)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                provider = ImageProvider(R.drawable.ic_widget_add),
+                contentDescription = LocalContext.current.getString(R.string.widget_add_task_to_project, task.projectName),
+                modifier = GlanceModifier.size(32.dp),
+                colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface),
+            )
         }
     }
 }
@@ -291,9 +345,7 @@ private fun VoiceButton() {
 }
 
 @Composable
-private fun AddButton(state: TaskWidgetState) {
-    val projectId = resolveAddProjectId(state)
-    val action = actionStartActivity(
+private fun addTaskAction(projectId: Long): Action = actionStartActivity(
         mainActivityIntent(LocalContext.current).apply {
             putExtra(MainActivity.EXTRA_SHOW_TASK_ENTRY, true)
             if (projectId != 0L) {
@@ -301,6 +353,10 @@ private fun AddButton(state: TaskWidgetState) {
             }
         }
     )
+
+@Composable
+private fun AddButton(state: TaskWidgetState) {
+    val action = addTaskAction(resolveAddProjectId(state))
     Box(
         modifier = GlanceModifier
             .height(36.dp)
