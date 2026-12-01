@@ -192,4 +192,102 @@
         <item quantity="other">Nog %1$d taken in dit project</item>
     </plurals>
     <string name="project_label_show_all">Alles tonen</string>
+    <string name="picker_repeat_title">Herhalen</string>
+    <string name="picker_repeat_daily">Dagelijks</string>
+    <string name="picker_repeat_weekly">Wekelijks</string>
+    <string name="picker_repeat_monthly">Maandelijks</string>
+    <string name="picker_repeat_yearly">Jaarlijks</string>
+    <string name="picker_repeat_custom">Aangepast…</string>
+    <string name="picker_repeat_custom_title">Aangepaste herhaling</string>
+    <string name="picker_repeat_custom_hint_pro">Interval, vanaf voltooiing, einde, inhalen</string>
+    <string name="picker_repeat_custom_hint_basic">Interval &amp; vanaf voltooiing</string>
+    <string name="picker_repeat_dont_repeat">Niet herhalen</string>
+    <string name="picker_repeat_remove">Herhaling verwijderen</string>
+    <string name="picker_repeat_every_heading">HERHAAL ELKE</string>
+    <plurals name="picker_repeat_unit_day">
+        <item quantity="one">Dag</item>
+        <item quantity="other">Dagen</item>
+    </plurals>
+    <plurals name="picker_repeat_unit_week">
+        <item quantity="one">Week</item>
+        <item quantity="other">Weken</item>
+    </plurals>
+    <string name="picker_repeat_unit_month">Maand</string>
+    <plurals name="picker_repeat_unit_year">
+        <item quantity="one">Jaar</item>
+        <item quantity="other">Jaren</item>
+    </plurals>
+    <plurals name="picker_repeat_every_days">
+        <item quantity="one">Elke %1$d dag</item>
+        <item quantity="other">Elke %1$d dagen</item>
+    </plurals>
+    <plurals name="picker_repeat_every_weeks">
+        <item quantity="one">Elke %1$d week</item>
+        <item quantity="other">Elke %1$d weken</item>
+    </plurals>
+    <string name="picker_repeat_every_month_fixed">Elke 1 maand (vast)</string>
+    <plurals name="picker_repeat_every_years">
+        <item quantity="one">Elk %1$d jaar</item>
+        <item quantity="other">Elke %1$d jaar</item>
+    </plurals>
+    <string name="picker_repeat_decrease_interval">Interval verlagen</string>
+    <string name="picker_repeat_increase_interval">Interval verhogen</string>
+    <string name="picker_repeat_from_heading">HERHALEN VANAF</string>
+    <string name="picker_repeat_anchor_due">Vervaldatum</string>
+    <string name="picker_repeat_anchor_due_sub">Vast schema</string>
+    <string name="picker_repeat_anchor_due_monthly">Zelfde kalenderdag</string>
+    <string name="picker_repeat_anchor_completion">Voltooiing</string>
+    <string name="picker_repeat_anchor_completion_sub">Na afronden</string>
+    <string name="picker_repeat_anchor_not_monthly">Niet voor maandelijks</string>
+    <string name="picker_repeat_no_due_hint">Voeg een vervaldatum toe aan de taak om het schema te starten.</string>
+    <string name="picker_repeat_hint_daily">Elke dag</string>
+    <string name="picker_repeat_hint_weekly_day">Elke %1$s</string>
+    <string name="picker_repeat_hint_weekly">Elke 7 dagen</string>
+    <string name="picker_repeat_hint_monthly_day">Op de %1$se</string>
+    <string name="picker_repeat_hint_monthly">Zelfde dag elke maand</string>
+    <string name="picker_repeat_hint_yearly">Elke 365 dagen</string>
+    <string name="picker_repeat_summary_every_day">elke dag</string>
+    <string name="picker_repeat_summary_every_days">elke %1$d dagen</string>
+    <string name="picker_repeat_summary_every_week">elke week</string>
+    <string name="picker_repeat_summary_every_weeks">elke %1$d weken</string>
+    <string name="picker_repeat_summary_every_week_on">elke week op %1$s</string>
+    <string name="picker_repeat_summary_every_weeks_on">elke %1$d weken op %2$s</string>
+    <string name="picker_repeat_summary_every_month_on">elke maand op de %1$se</string>
+    <string name="picker_repeat_summary_every_month">elke maand op dezelfde datum</string>
+    <string name="picker_repeat_summary_every_year_on">elk jaar op %1$s</string>
+    <string name="picker_repeat_summary_every_year">elk jaar</string>
+    <string name="picker_repeat_summary_every_years">elke %1$d jaar</string>
+    <plurals name="picker_repeat_summary_completion_day">
+        <item quantity="one">1 dag</item>
+        <item quantity="other">%1$d dagen</item>
+    </plurals>
+    <plurals name="picker_repeat_summary_completion_week">
+        <item quantity="one">1 week</item>
+        <item quantity="other">%1$d weken</item>
+    </plurals>
+    <plurals name="picker_repeat_summary_completion_year">
+        <item quantity="one">1 jaar</item>
+        <item quantity="other">%1$d jaar</item>
+    </plurals>
+    <string name="picker_repeat_summary_from_due">Herhaalt %1$s</string>
+    <string name="picker_repeat_summary_from_completion">Herhaalt %1$s nadat je het afrondt</string>
+    <string name="picker_repeat_chip_after_done">%1$s · na afronden</string>
+    <string name="picker_repeat_chip_times_left">%1$s (nog %2$d)</string>
+    <string name="picker_repeat_chip_until">%1$s · tot %2$s</string>
+    <string name="pro_repeat_badge">PRO</string>
+    <string name="pro_repeat_ends">EINDIGT</string>
+    <string name="pro_repeat_never">Nooit</string>
+    <string name="pro_repeat_on_date">Op datum</string>
+    <string name="pro_repeat_after">Na</string>
+    <string name="pro_repeat_last_day">Laatste dag</string>
+    <string name="pro_repeat_times_including">Keer (incl. deze)</string>
+    <string name="pro_repeat_decrease_count">Aantal verlagen</string>
+    <string name="pro_repeat_increase_count">Aantal verhogen</string>
+    <string name="pro_repeat_skip_missed">Gemiste datums overslaan</string>
+    <string name="pro_repeat_skip_missed_hint">Schuif door bij laat voltooien</string>
+    <string name="pro_repeat_skip_missed_completion_hint">Telt altijd vanaf voltooiing</string>
+    <string name="pro_repeat_summary_until">, tot %1$s</string>
+    <string name="pro_repeat_summary_final">, laatste keer</string>
+    <string name="pro_repeat_summary_times_total">, in totaal %1$d keer</string>
+    <string name="pro_repeat_summary_skips_missed">slaat gemiste datums over</string>
 </resources>

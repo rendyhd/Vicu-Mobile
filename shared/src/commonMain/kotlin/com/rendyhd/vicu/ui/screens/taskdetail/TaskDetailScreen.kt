@@ -53,8 +53,6 @@ import com.rendyhd.vicu.resources.editor_pro_waits_on_nothing
 import com.rendyhd.vicu.resources.editor_relations
 import com.rendyhd.vicu.resources.editor_remove_relation
 import com.rendyhd.vicu.resources.editor_reopen
-import com.rendyhd.vicu.resources.editor_repeat_custom
-import com.rendyhd.vicu.resources.editor_repeat_none
 import com.rendyhd.vicu.resources.editor_row_none_never
 import com.rendyhd.vicu.resources.editor_save_named
 import com.rendyhd.vicu.resources.editor_share_named
@@ -77,9 +75,6 @@ import com.rendyhd.vicu.resources.entry_tray_pick_time
 import com.rendyhd.vicu.resources.entry_tray_remove_reminder
 import com.rendyhd.vicu.resources.picker_reminders_remove_location
 import com.rendyhd.vicu.resources.picker_reminders_title
-import com.rendyhd.vicu.resources.picker_repeat_daily
-import com.rendyhd.vicu.resources.picker_repeat_monthly
-import com.rendyhd.vicu.resources.picker_repeat_weekly
 import com.rendyhd.vicu.resources.task_complete_confirm_all
 import com.rendyhd.vicu.resources.task_complete_confirm_title
 import org.jetbrains.compose.resources.pluralStringResource
@@ -140,13 +135,10 @@ import com.rendyhd.vicu.location.LocationReminder
 import com.rendyhd.vicu.ui.components.location.LocationDisclosureSheet
 import com.rendyhd.vicu.ui.components.task.DeleteTaskDialog
 import com.rendyhd.vicu.ui.components.task.PriorityMark
-import com.rendyhd.vicu.util.RecurrencePreset
 import com.rendyhd.vicu.util.RecurrenceValue
 import com.rendyhd.vicu.util.SystemTimeSource
 import com.rendyhd.vicu.util.WhenLogic
 import com.rendyhd.vicu.util.WhenQuickChoice
-import com.rendyhd.vicu.util.detectRecurrencePreset
-import com.rendyhd.vicu.util.recurrenceForPreset
 import com.rendyhd.vicu.ui.rememberCameraCapture
 import com.rendyhd.vicu.ui.rememberImagePicker
 import com.rendyhd.vicu.ui.rememberFilePicker
@@ -291,7 +283,8 @@ import com.rendyhd.vicu.ui.components.picker.ProjectPickerDialog
 import com.rendyhd.vicu.ui.components.picker.RelationTaskPickerDialog
 import com.rendyhd.vicu.ui.components.picker.SubtaskParentPicker
 import com.rendyhd.vicu.ui.components.picker.ReminderPickerDialog
-import com.rendyhd.vicu.ui.components.picker.RecurrencePickerDialog
+import com.rendyhd.vicu.ui.components.picker.RecurrencePickerSheet
+import com.rendyhd.vicu.ui.components.picker.formatRecurrenceChipLabel
 import com.rendyhd.vicu.ui.components.picker.WhenSheet
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.copyPlainText
@@ -864,7 +857,9 @@ fun TaskDetailScreen(
                 val overdue = hasDueDate && DateUtils.isOverdue(task.dueDate, clockDay.date, clockDay.zone)
                 val priorityLabel = priorityName(task.priority)
                 val recurrence = RecurrenceValue(task.repeatAfter, task.repeatMode)
-                val recurrenceLabel = DateUtils.formatRecurrence(task.repeatAfter, task.repeatMode)
+                val proWorld = LocalPro.current.world
+                val repeatRule = proWorld.repeatRuleOf(task.id)
+                val recurrenceLabel = formatRecurrenceChipLabel(recurrence, repeatRule, proWorld.availabilityOn)
                 val locationLabel = locationReminder?.label()
                 val hasReminder = task.reminders.isNotEmpty() || locationLabel != null
                 val reminderText = if (!hasReminder) "" else ReminderFormat.summary(task.reminders, dateFormat, locationLabel)
@@ -1060,36 +1055,14 @@ fun TaskDetailScreen(
                             PresetChip(label = stringResource(Res.string.entry_tray_pick_time), onClick = { showReminderPicker = true })
                         }
                     },
-                    EditorEntry("repeat", set = recurrence.isRecurring, addLabel = Res.string.entry_chips_repeat, addDescription = Res.string.editor_add_description_repeat, addIcon = Icons.Outlined.Repeat, onAdd = { toggle("repeat") }) {
+                    EditorEntry("repeat", set = recurrence.isRecurring, addLabel = Res.string.entry_chips_repeat, addDescription = Res.string.editor_add_description_repeat, addIcon = Icons.Outlined.Repeat, onAdd = { showRecurrencePicker = true }) {
                         PropertyRow(
                             icon = Icons.Outlined.Repeat,
                             name = stringResource(Res.string.entry_chips_repeat),
                             value = recurrenceLabel.ifBlank { null },
                             description = stringResource(Res.string.entry_row_description, stringResource(Res.string.entry_chips_repeat), recurrenceLabel.ifBlank { stringResource(Res.string.editor_row_none_never) }),
-                            onClick = { toggle("repeat") },
-                            expandable = true,
-                            open = openRow == "repeat",
+                            onClick = { showRecurrencePicker = true },
                         )
-                        RowPresets(visible = openRow == "repeat") {
-                            val current = detectRecurrencePreset(recurrence)
-                            listOf(
-                                RecurrencePreset.DAILY to Res.string.picker_repeat_daily,
-                                RecurrencePreset.WEEKLY to Res.string.picker_repeat_weekly,
-                                RecurrencePreset.MONTHLY to Res.string.picker_repeat_monthly,
-                            ).forEach { (preset, label) ->
-                                PresetChip(label = stringResource(label), selected = current == preset, onClick = {
-                                    viewModel.setRecurrence(recurrenceForPreset(preset, recurrence.fromCompletion))
-                                    openRow = null
-                                })
-                            }
-                            PresetChip(label = stringResource(Res.string.editor_repeat_custom), selected = current == RecurrencePreset.CUSTOM, onClick = { showRecurrencePicker = true })
-                            if (recurrence.isRecurring) {
-                                PresetChip(label = stringResource(Res.string.editor_repeat_none), danger = true, onClick = {
-                                    viewModel.setRecurrence(RecurrenceValue.NONE)
-                                    openRow = null
-                                })
-                            }
-                        }
                     },
                     // A task always has a project, so this one is always a row.
                     EditorEntry("project", set = true) {
@@ -1870,10 +1843,24 @@ fun TaskDetailScreen(
     }
 
     if (showRecurrencePicker) {
-        RecurrencePickerDialog(
-            repeatAfter = state.task?.repeatAfter ?: 0L,
-            repeatMode = state.task?.repeatMode ?: 0,
-            onPick = viewModel::setRecurrence,
+        val zone = LocalClockDay.current.zone
+        val taskDueDate = state.task?.dueDate
+            ?.let { DateUtils.parseIsoDate(it) }
+            ?.let { DueDates.localDateOf(it, zone) }
+        val activeTask = state.task
+        val proAvailable = pro.world.availabilityOn && activeTask != null && activeTask.id > 0L
+        RecurrencePickerSheet(
+            repeatAfter = activeTask?.repeatAfter ?: 0L,
+            repeatMode = activeTask?.repeatMode ?: 0,
+            dueDate = taskDueDate,
+            proEnabled = proAvailable,
+            repeatRule = if (proAvailable) pro.world.repeatRuleOf(activeTask.id) else null,
+            onSave = { value, rule ->
+                viewModel.setRecurrence(value)
+                if (proAvailable) {
+                    pro.actions?.setRepeatRule(activeTask.id, rule)
+                }
+            },
             onDismiss = { showRecurrencePicker = false },
         )
     }

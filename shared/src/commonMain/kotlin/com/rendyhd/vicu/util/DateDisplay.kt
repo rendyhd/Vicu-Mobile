@@ -296,6 +296,18 @@ object DateDisplay {
     fun formatWeekdayShort(date: LocalDate, fmt: DateDisplayFormat): String =
         phrasesFor(fmt.localeTag).weekdayShort(date.atTime(0, 0))
 
+    /** The full weekday of a day ("Tuesday"); used by the repeat picker hints and summary. */
+    fun formatWeekdayLong(date: LocalDate, fmt: DateDisplayFormat): String =
+        phrasesFor(fmt.localeTag).names.weekdaysLong[date.dayOfWeek.ordinal]
+
+    /** The short month and day without a year ("Dec 1", "1 dec"); used by the repeat picker's yearly hint. */
+    fun formatMonthDayNoYear(date: LocalDate, fmt: DateDisplayFormat): String =
+        phrasesFor(fmt.localeTag).dayMonth(date.atTime(0, 0), withYear = false)
+
+    /** The short date ("Mar 1" in [today]'s year, "Mar 1, 2027" otherwise); used for repeat end dates. */
+    fun formatShortMonthDay(date: LocalDate, today: LocalDate, fmt: DateDisplayFormat): String =
+        phrasesFor(fmt.localeTag).shortDate(date.atTime(0, 0), today)
+
     /** The short weekday and day of the month of a day ("Mon 12"). */
     fun formatWeekdayDay(date: LocalDate, fmt: DateDisplayFormat): String =
         phrasesFor(fmt.localeTag).weekdayDay(date.atTime(0, 0))
