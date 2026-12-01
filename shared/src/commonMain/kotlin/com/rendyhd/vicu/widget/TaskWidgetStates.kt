@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.widget
 
+import com.rendyhd.vicu.data.repository.AnytimePreferences
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.WorkState
 import kotlinx.serialization.json.Json
@@ -22,6 +23,7 @@ import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.domain.repository.customListTasks
 import com.rendyhd.vicu.util.ClockDay
 import com.rendyhd.vicu.util.CustomListContext
+import com.rendyhd.vicu.util.DateUtils
 import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.WorkScopeRules
 import com.rendyhd.vicu.util.TimeBlocks
@@ -56,6 +58,8 @@ class TaskWidgetStates(
     private val weekStart: suspend () -> WeekStart = { WeekStart.DEFAULT },
     /** Work and Personal (contract 22.4): widgets and the app icon count follow the mode; none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** "Hide dated tasks in Anytime" (contract 11.3); none in tests. */
+    private val anytimePreferences: AnytimePreferences? = null,
 ) {
     /** Signed in with a token the widget's data can belong to. */
     suspend fun isSignedIn(): Boolean =
@@ -83,6 +87,7 @@ class TaskWidgetStates(
             voiceButton = widgetPrefsStore.voiceButton.first(),
             inboxId = tokenStorage.getInboxProjectId() ?: 0L,
             work = workMode?.currentState() ?: WorkState.OFF,
+            anytimeExcludeDated = anytimePreferences?.current() ?: false,
         )
     }
 
@@ -101,6 +106,8 @@ class TaskWidgetStates(
         private val inboxId: Long,
         /** The mode in effect when the batch was read; [WorkState.OFF] in All. */
         private val work: WorkState = WorkState.OFF,
+        /** "Hide dated tasks in Anytime" (contract 11.3). */
+        private val anytimeExcludeDated: Boolean = false,
     ) {
         private val activeProjectIds: Set<Long> get() = projectNames.keys
 
@@ -168,7 +175,10 @@ class TaskWidgetStates(
                     inboxId,
                 )
                 WidgetViewType.UPCOMING -> taskDao.getUpcomingTasksSync(startOfTomorrow, upcomingLimit).map { it.toRow() }
-                WidgetViewType.ANYTIME -> taskDao.getAnytimeTasksSync(inboxId, upcomingLimit).map { it.toRow() }
+                WidgetViewType.ANYTIME -> taskDao
+                    .getAnytimeTasksSync(inboxId, if (work.filtering || anytimeExcludeDated) NO_LIMIT else MAX_WIDGET_TASKS)
+                    .let { rows -> if (anytimeExcludeDated) rows.filter { DateUtils.parseIsoDate(it.dueDate) == null } else rows }
+                    .map { it.toRow() }
                 WidgetViewType.PROJECT -> {
                     val projectId = config.viewId.toLongOrNull() ?: 0L
                     inProjectOrder(taskDao.getByProjectIdSync(projectId, NO_LIMIT), projectId)

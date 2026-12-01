@@ -276,6 +276,8 @@ val repositoryModule = module {
     single { PlannerPreferences(synced = get<SyncedPreferences>()) }
     // "Show completed tasks" (contract 12.6) and the Completed row the Project and Inbox screens share.
     single { ProjectShowDonePreferences(synced = get<SyncedPreferences>()) }
+    // "Hide dated tasks in Anytime" (contract 11.3).
+    single { AnytimePreferences(synced = get<SyncedPreferences>(), hooks = get()) }
     single {
         ProjectCompletedRows(
             tasks = get(),
@@ -489,6 +491,7 @@ val commonModule = module {
             taskOrders = get(),
             weekStart = { get<WeekStartPreferences>().current() },
             workMode = get(),
+            anytimePreferences = get(),
         )
     }
     single { AppIconCount(states = get(), notificationPrefs = get(), dayClock = get()) }

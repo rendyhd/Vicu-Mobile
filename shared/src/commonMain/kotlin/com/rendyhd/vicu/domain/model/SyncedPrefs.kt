@@ -75,6 +75,9 @@ object SyncedPrefKeys {
 
     /** `true`: every project ends with its Completed row (section 12.6); no entry is off. */
     const val PROJECTS_SHOW_DONE = "projects.show_done"
+
+    /** `true`: Anytime leaves out tasks that have a due date (section 11.3); no entry is off. */
+    const val ANYTIME_EXCLUDE_DATED = "anytime.exclude_dated"
     private const val TASK_ORDER_PROJECT_PREFIX = "task_order.project."
 
     fun taskOrderOf(projectId: Long): String = "$TASK_ORDER_PROJECT_PREFIX$projectId"

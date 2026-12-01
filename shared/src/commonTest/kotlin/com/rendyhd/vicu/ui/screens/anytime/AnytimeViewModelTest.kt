@@ -4,6 +4,8 @@ import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.auth.FakeNetworkMonitor
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
 import com.rendyhd.vicu.auth.RecordingAuthHooks
+import com.rendyhd.vicu.data.repository.AnytimePreferences
+import com.rendyhd.vicu.data.repository.InMemorySyncedEntries
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.ui.FakeLabelRepository
@@ -60,9 +62,10 @@ class AnytimeViewModelTest {
             networkMonitor = FakeNetworkMonitor(),
         )
 
-        fun viewModel() = AnytimeViewModel(
+        fun viewModel(anytimePreferences: AnytimePreferences? = null) = AnytimeViewModel(
             tasks, this.projects, labels, auth,
             fakeScreenRefresher(tasks, this.projects, labels),
+            anytimePreferences = anytimePreferences,
         )
     }
 
@@ -143,6 +146,30 @@ class AnytimeViewModelTest {
 
         assertFalse(vm.uiState.value.isLoading)
         assertEquals(setOf(5L, 7L), vm.uiState.value.projectGroups.map { it.project.id }.toSet())
+        rig.scope.cancel()
+    }
+
+    @Test
+    fun `hides dated tasks when anytime exclude_dated is turned on`() = runTest {
+        val synced = InMemorySyncedEntries()
+        val prefs = AnytimePreferences(synced)
+        val rig = rig(listOf(inbox, work), inboxId = 5).apply {
+            tasks.put(taskIn(1, 7).copy(dueDate = "2026-10-09T23:59:59Z"))
+            tasks.put(taskIn(2, 7))
+            tasks.put(taskIn(3, 7).copy(dueDate = "0001-01-01T00:00:00Z"))
+        }
+        val vm = rig.viewModel(anytimePreferences = prefs)
+        runCurrent()
+
+        assertEquals(listOf(1L, 2L, 3L), vm.uiState.value.projectGroups.single().unsectionedTasks.map { it.id })
+
+        prefs.set(true)
+        runCurrent()
+        assertEquals(listOf(2L, 3L), vm.uiState.value.projectGroups.single().unsectionedTasks.map { it.id })
+
+        prefs.set(false)
+        runCurrent()
+        assertEquals(listOf(1L, 2L, 3L), vm.uiState.value.projectGroups.single().unsectionedTasks.map { it.id })
         rig.scope.cancel()
     }
 }

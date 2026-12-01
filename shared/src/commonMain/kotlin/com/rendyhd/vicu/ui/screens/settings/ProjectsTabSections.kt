@@ -26,7 +26,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rendyhd.vicu.data.repository.AnytimePreferences
 import com.rendyhd.vicu.data.repository.ProjectShowDonePreferences
+import com.rendyhd.vicu.resources.settings_anytime_exclude_dated_description
+import com.rendyhd.vicu.resources.settings_anytime_exclude_dated_title
 import com.rendyhd.vicu.resources.settings_show_done_description
 import com.rendyhd.vicu.resources.settings_show_done_title
 import kotlinx.coroutines.launch
@@ -239,6 +242,10 @@ internal fun LazyListScope.displaySection(
         ShowDoneSetting()
     }
 
+    item(key = "anytime_exclude_dated") {
+        AnytimeExcludeDatedSetting()
+    }
+
     item(key = "display_divider") {
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
     }
@@ -257,6 +264,23 @@ private fun ShowDoneSetting() {
         label = stringResource(Res.string.settings_show_done_title),
         description = stringResource(Res.string.settings_show_done_description),
         checked = showDone,
+        onCheckedChange = { on -> scope.launch { preferences.set(on) } },
+    )
+}
+
+/**
+ * "Hide dated tasks in Anytime" (contract 11.3), a synced setting: while it is on, Anytime leaves
+ * out tasks that have a due date.
+ */
+@Composable
+private fun AnytimeExcludeDatedSetting() {
+    val preferences = koinInject<AnytimePreferences>()
+    val scope = rememberCoroutineScope()
+    val excludeDated by preferences.excludeDated.collectAsStateWithLifecycle(false)
+    SwitchRow(
+        label = stringResource(Res.string.settings_anytime_exclude_dated_title),
+        description = stringResource(Res.string.settings_anytime_exclude_dated_description),
+        checked = excludeDated,
         onCheckedChange = { on -> scope.launch { preferences.set(on) } },
     )
 }

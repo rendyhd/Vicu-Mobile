@@ -1439,6 +1439,10 @@
     <string name="settings_show_done_title">Show completed tasks</string>
     <!-- Settings, Projects: Display: under that switch. -->
     <string name="settings_show_done_description">Each project ends with a Completed row you can open.</string>
+    <!-- Settings, Projects: Display: a switch; while on, Anytime hides tasks that have a due date. -->
+    <string name="settings_anytime_exclude_dated_title">Hide dated tasks in Anytime</string>
+    <!-- Settings, Projects: Display: under that switch. -->
+    <string name="settings_anytime_exclude_dated_description">Anytime shows only tasks without a due date.</string>
     <!-- Settings, Projects: Review: the heading. -->
     <string name="settings_review_title">Review</string>
     <!-- Settings, Projects: Review: a switch. -->

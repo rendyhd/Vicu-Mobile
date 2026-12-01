@@ -17,6 +17,7 @@ import com.rendyhd.vicu.util.Collaboration
 import com.rendyhd.vicu.util.CollabUser
 import com.rendyhd.vicu.util.CustomListContext
 import com.rendyhd.vicu.util.CustomListFilterBuilder
+import com.rendyhd.vicu.util.DateUtils
 import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.HiddenTasks
 import com.rendyhd.vicu.util.ReminderAlarms
@@ -73,6 +74,8 @@ class AskSnapshot(
     val work: WorkState = WorkState.OFF,
     /** The tasks with a location reminder: a list's reminder condition counts them (semantics 3.2). */
     val locatedTaskIds: Set<Long> = emptySet(),
+    /** "Hide dated tasks in Anytime" (contract 11.3). */
+    val anytimeExcludeDated: Boolean = false,
 ) {
     val tasks: List<Task> = tasks.filterNot { HiddenTasks.isHidden(it.description) }
     val byId: Map<Long, Task> = this.tasks.associateBy { it.id }
@@ -178,7 +181,9 @@ class AskSnapshot(
         val dueToday = TimeBlocks.splitToday(open, today, zone).today.size
         val upcoming = open.count { DueDates.isUpcoming(it.dueDate, today, zone) }
         val inbox = inboxId?.let { id -> open.count { it.projectId == id } } ?: 0
-        val anytime = open.count { it.projectId != inboxId }
+        val anytime = open.count {
+            it.projectId != inboxId && (!anytimeExcludeDated || DateUtils.parseIsoDate(it.dueDate) == null)
+        }
         return buildJsonObject {
             putJsonObject("counts") {
                 put("inbox", inbox)
@@ -302,7 +307,12 @@ class AskSnapshot(
                 .sortedWith(compareBy({ Instant.parse(it.dueDate) }, { it.position }, { it.id }))
             "anytime" -> projects.filter { !isArchived(it.id) && it.id != inboxId }
                 .sortedWith(compareBy({ path(it.id).lowercase() }, { it.id }))
-                .flatMap { p -> sortProjectTasks(open.filter { it.projectId == p.id }, order.orderFor(p.id, projects)) }
+                .flatMap { p ->
+                    sortProjectTasks(
+                        open.filter { it.projectId == p.id && (!anytimeExcludeDated || DateUtils.parseIsoDate(it.dueDate) == null) },
+                        order.orderFor(p.id, projects),
+                    )
+                }
             "logbook" -> inMode(logbook.filterNot { HiddenTasks.isHidden(it.description) })
                 .sortedByDescending { it.doneAt }
             "project" -> {
