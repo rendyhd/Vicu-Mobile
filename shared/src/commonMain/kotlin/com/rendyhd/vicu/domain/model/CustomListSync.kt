@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.domain.model
 
+import com.rendyhd.vicu.util.normalizeListColor
 import com.rendyhd.vicu.util.pro.ProListFilter
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -82,6 +83,9 @@ data class CustomListWire(
     /** What the last import took from Vikunja (section 3.7); written only when set. */
     @OptIn(ExperimentalSerializationApi::class)
     @SerialName("import_base") @EncodeDefault(EncodeDefault.Mode.NEVER) val importBase: CustomListWireImportBase? = null,
+    /** Optional 6-digit hex colour (`#rrggbb`, lowercase; section 3); written only when set. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @SerialName("color") @EncodeDefault(EncodeDefault.Mode.NEVER) val color: String? = null,
     @SerialName(UNKNOWN_FIELDS_KEY) val unknown: JsonObject = NO_UNKNOWN_FIELDS,
 )
 
@@ -265,6 +269,7 @@ fun CustomList.toWire(preserving: CustomListWire? = null): CustomListWire = Cust
     savedFilterId = savedFilterId,
     projectView = projectView?.let { CustomListWireProjectView(it.projectId, it.viewId) },
     importBase = importBase?.toWire(),
+    color = normalizeListColor(color),
     unknown = preserving?.unknown ?: NO_UNKNOWN_FIELDS,
 )
 
@@ -297,4 +302,5 @@ fun CustomListWire.toDomain(): CustomList = CustomList(
     savedFilterId = savedFilterId,
     projectView = projectView?.let { ProjectViewRef(it.projectId, it.viewId) },
     importBase = importBase?.toDomain(),
+    color = normalizeListColor(color).orEmpty(),
 )

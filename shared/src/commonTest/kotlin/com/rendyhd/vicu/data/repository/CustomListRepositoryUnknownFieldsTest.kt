@@ -53,7 +53,7 @@ class CustomListRepositoryUnknownFieldsTest {
             "list-1": {
               "value": {
                 "id": "list-1", "name": "Work", "icon": "work",
-                "color": "#ff8800",
+                "badge": "beta",
                 "pinned": {"slot": 2, "tags": ["a", "b"]},
                 "filter": {
                   "project_ids": [10], "project_filter_mode": "include", "add_to_project_id": 10,
@@ -156,7 +156,7 @@ class CustomListRepositoryUnknownFieldsTest {
         val written = rawDocument(rig.server.description)
         val value = written.getValue("lists").jsonObject.getValue("list-1").jsonObject.getValue("value").jsonObject
         assertEquals("Work (phone)", value.getValue("name").jsonPrimitive.content)
-        assertEquals(JsonPrimitive("#ff8800"), value.getValue("color"))
+        assertEquals(JsonPrimitive("beta"), value.getValue("badge"))
         assertEquals(Json.parseToJsonElement("""{"slot":2,"tags":["a","b"]}"""), value.getValue("pinned"))
 
         val filter = value.getValue("filter").jsonObject
@@ -212,8 +212,35 @@ class CustomListRepositoryUnknownFieldsTest {
         val state = assertNotNull(rig.store.getSyncState())
         val record = CustomListEnvelope.activeLists(state.document).single()
 
-        assertEquals(setOf("color", "pinned"), record.unknown.keys)
+        assertEquals(setOf("badge", "pinned"), record.unknown.keys)
         assertEquals(setOf("assignee_filter", "snooze_until", "future"), record.filter.unknown.keys)
         assertIs<CustomListSyncStatus.Idle>(rig.repository.syncStatus.value)
+    }
+
+    @Test
+    fun `custom list color syncs from server, updates, and clears cleanly`() = runTest {
+        val withColor = desktopDocument.replace(
+            "\"icon\": \"work\",",
+            "\"icon\": \"work\", \"color\": \"#3498DB\",",
+        )
+        val rig = rig(CarrierServer(marker(withColor)))
+
+        assertEquals(CustomListSyncStatus.Idle, rig.repository.sync())
+        val pulled = rig.repository.lists.first().single()
+        assertEquals("#3498db", pulled.color)
+
+        // Update color on mobile and sync back to server.
+        rig.repository.upsert(pulled.copy(color = "#e8384f"))
+        assertEquals(CustomListSyncStatus.Idle, rig.repository.sync())
+        val updatedValue = rawDocument(rig.server.description)
+            .getValue("lists").jsonObject.getValue("list-1").jsonObject.getValue("value").jsonObject
+        assertEquals(JsonPrimitive("#e8384f"), updatedValue.getValue("color"))
+
+        // Clear color on mobile and verify the key is omitted from the carrier.
+        rig.repository.upsert(pulled.copy(color = ""))
+        assertEquals(CustomListSyncStatus.Idle, rig.repository.sync())
+        val clearedValue = rawDocument(rig.server.description)
+            .getValue("lists").jsonObject.getValue("list-1").jsonObject.getValue("value").jsonObject
+        assertFalse("color" in clearedValue)
     }
 }

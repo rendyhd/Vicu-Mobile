@@ -114,16 +114,17 @@ object CustomListEnvelope {
 
     fun normalize(document: CustomListSyncDocumentV1): CustomListSyncDocumentV1 {
         require(document.version == CURRENT_VERSION) { "Custom-list payload version mismatch" }
-        document.lists.forEach { (id, record) ->
+        val normalizedLists = document.lists.mapValues { (id, record) ->
             require(record.revision.deviceId.isNotBlank()) { "Custom-list revision is invalid" }
-            record.value?.let {
-                require(it.id == id && it.name.isNotBlank()) { "Custom-list value $id is invalid" }
-                it.toDomain()
-            }
+            val value = record.value ?: return@mapValues record
+            require(value.id == id && value.name.isNotBlank()) { "Custom-list value $id is invalid" }
+            value.toDomain()
+            val normalizedColor = normalizeListColor(value.color)
+            if (normalizedColor == value.color) record else record.copy(value = value.copy(color = normalizedColor))
         }
         require(document.order.revision.deviceId.isNotBlank()) { "Custom-list order revision is invalid" }
         val normalizedOrder = activeLists(document).map { it.id }
-        return document.copy(order = document.order.copy(ids = normalizedOrder))
+        return document.copy(lists = normalizedLists, order = document.order.copy(ids = normalizedOrder))
     }
 
     fun merge(left: CustomListSyncDocumentV1, right: CustomListSyncDocumentV1): CustomListSyncDocumentV1 {

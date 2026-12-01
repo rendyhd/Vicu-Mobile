@@ -15,6 +15,8 @@ data class CustomList(
     val projectView: ProjectViewRef? = null,
     /** What the last import took from Vikunja (cross-app semantics 3.7); null for an older import. */
     val importBase: ImportBase? = null,
+    /** Optional 6-digit hex colour (`#rrggbb`, lowercase); empty means default icon colour. */
+    val color: String = "",
 )
 
 /** A project view a list was imported from (cross-app semantics 3.9). */

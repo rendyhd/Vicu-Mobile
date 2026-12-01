@@ -346,6 +346,7 @@ fun DrawerContent(
                                     liveLists = null
                                 },
                             ) { clickGuard ->
+                                val listColor = parseHexColor(list.color)
                                 NavigationDrawerItem(
                                     label = { Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     // None leaves the icon's room to the name (a null slot has no gap either).
@@ -354,7 +355,7 @@ fun DrawerContent(
                                             Icon(
                                                 vector,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = listColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
                                     },
