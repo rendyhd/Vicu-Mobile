@@ -299,7 +299,7 @@ class CustomListWireTest {
     }
 
     @Test
-    fun `color normalizes and round trips through wire, envelope, merge, and clearing`() {
+    fun `color normalizes and round trips through wire envelope merge and clearing`() {
         val decoded = decode(withDefaults, """{"id":"a","name":"A","color":"  E74C3C ","filter":{"due_date_filter":"all"}}""")
         assertEquals("#e74c3c", decoded.toDomain().color)
 

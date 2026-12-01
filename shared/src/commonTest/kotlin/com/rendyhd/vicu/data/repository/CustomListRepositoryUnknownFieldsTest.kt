@@ -218,7 +218,7 @@ class CustomListRepositoryUnknownFieldsTest {
     }
 
     @Test
-    fun `custom list color syncs from server, updates, and clears cleanly`() = runTest {
+    fun `custom list color syncs from server updates and clears cleanly`() = runTest {
         val withColor = desktopDocument.replace(
             "\"icon\": \"work\",",
             "\"icon\": \"work\", \"color\": \"#3498DB\",",
