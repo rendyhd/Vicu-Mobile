@@ -24,6 +24,8 @@ import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Unarchive
+import androidx.compose.material.icons.outlined.VisibilityOff
+import com.rendyhd.vicu.resources.project_standalone_badge
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -364,6 +366,8 @@ internal fun SettingsProjectRow(
     modifier: Modifier = Modifier,
     /** A work project (contract 22.7): a small mark after its title. */
     isWork: Boolean = false,
+    /** A standalone list (contract 25.3): a muted eye-off mark after its title. */
+    isStandalone: Boolean = false,
 ) {
     Row(
         modifier = modifier
@@ -398,6 +402,15 @@ internal fun SettingsProjectRow(
             if (isWork) {
                 Spacer(modifier = Modifier.width(8.dp))
                 WorkModeMark(work = true)
+            }
+            if (isStandalone) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    Icons.Outlined.VisibilityOff,
+                    contentDescription = stringResource(Res.string.project_standalone_badge),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.size(15.dp),
+                )
             }
         }
         RowOverflowMenu(contentDescription = moreOptionsDescription(project.title), items = menuItems)

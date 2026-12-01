@@ -5386,4 +5386,31 @@
     <string name="selection_task_gone">Task is no longer available</string>
     <!-- A bulk action's reason when something went wrong that has no words of its own. -->
     <string name="selection_unexpected_error">Unexpected error</string>
+    <!-- Project menu: toggle marking a project as a standalone list (hidden from passive views). -->
+    <string name="project_menu_standalone">Standalone list</string>
+    <!-- Drawer and Settings: screen-reader label for the muted eye-off mark on a standalone list. -->
+    <string name="project_standalone_badge">Standalone list</string>
+    <!-- Project menu and Completed row: reopen all completed tasks in the project and its sections. -->
+    <string name="project_menu_uncheck_all">Uncheck all</string>
+    <!-- Confirmation dialog title for Uncheck all. -->
+    <string name="project_uncheck_all_title">Uncheck all tasks?</string>
+    <!-- Confirmation dialog confirm button for Uncheck all. -->
+    <string name="project_uncheck_all_confirm">Uncheck all</string>
+    <!-- Confirmation dialog body for Uncheck all when only the project itself has completed tasks; %1$d is count, %2$s is project title. -->
+    <plurals name="project_uncheck_all_question">
+        <item quantity="one">Uncheck %1$d completed task in “%2$s”?</item>
+        <item quantity="other">Uncheck %1$d completed tasks in “%2$s”?</item>
+    </plurals>
+    <!-- Confirmation dialog body for Uncheck all when sections are included; %1$d is count, %2$s is project title. -->
+    <plurals name="project_uncheck_all_question_sections">
+        <item quantity="one">Uncheck %1$d completed task in “%2$s” and its sections?</item>
+        <item quantity="other">Uncheck %1$d completed tasks in “%2$s” and its sections?</item>
+    </plurals>
+    <!-- Snackbar after Uncheck all finishes; %1$d is count, %2$s is project title. -->
+    <plurals name="project_uncheck_all_done">
+        <item quantity="one">Unchecked %1$d task in “%2$s”</item>
+        <item quantity="other">Unchecked %1$d tasks in “%2$s”</item>
+    </plurals>
+    <!-- Snackbar when Uncheck all finds no completed tasks. -->
+    <string name="project_uncheck_all_none">No completed tasks to uncheck</string>
 </resources>

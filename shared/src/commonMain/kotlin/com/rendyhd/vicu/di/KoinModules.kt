@@ -181,6 +181,7 @@ val repositoryModule = module {
             messages = get(),
             workMode = get(),
             subtaskPlacer = get(),
+            standaloneProjects = get(),
         )
     }
     single<ProjectRepository> {
@@ -284,6 +285,17 @@ val repositoryModule = module {
             preferences = get(),
             workMode = get(),
             progress = get(),
+            projectRepository = get(),
+            standaloneProjects = get(),
+        )
+    }
+    // Standalone lists (contract 25): per-project flag keeping tasks out of passive views.
+    single {
+        StandaloneProjectsSource(
+            synced = get<SyncedPreferences>(),
+            projectRepository = get(),
+            authManager = get(),
+            hooks = get(),
         )
     }
     // Work and Personal (contract 22): the device's mode, what work is, and the rule lists apply.
@@ -491,6 +503,7 @@ val commonModule = module {
             taskOrders = get(),
             weekStart = { get<WeekStartPreferences>().current() },
             workMode = get(),
+            standaloneProjects = get(),
             anytimePreferences = get(),
         )
     }
@@ -581,6 +594,7 @@ val commonModule = module {
             collabState = get<CollaborationRepository>().state,
             dayClock = get(),
             workMode = get(),
+            standaloneProjects = get(),
         )
     }
     single { GuidedWriter(tasks = get(), proposals = get(), dayClock = get(), workMode = get()) }
@@ -598,6 +612,8 @@ val commonModule = module {
             appScope = get(),
             iconPreferences = get(),
             workMode = get(),
+            standaloneProjects = get(),
+            taskRepository = get(),
         )
     }
     single {

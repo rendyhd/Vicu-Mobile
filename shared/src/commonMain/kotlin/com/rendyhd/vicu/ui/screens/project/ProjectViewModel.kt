@@ -3,6 +3,8 @@ package com.rendyhd.vicu.ui.screens.project
 import org.jetbrains.compose.resources.StringResource
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.WorkState
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
+import com.rendyhd.vicu.data.repository.idsOrEmpty
 import com.rendyhd.vicu.data.repository.parentTaskOf
 import com.rendyhd.vicu.data.repository.stateOrOff
 import com.rendyhd.vicu.ui.components.WorkHidden
@@ -120,6 +122,8 @@ data class ProjectMenuState(
     val canHaveCategory: Boolean = false,
     /** "Work project" is offered while Work and Personal is on (not for the Inbox); whether it is ticked. Null: not offered. */
     val workProject: Boolean? = null,
+    /** "Standalone list" is offered for every project except the Inbox (contract 25.2); null: not offered. */
+    val standaloneList: Boolean? = null,
     /** The user's categories in display order, and the one this project is in. */
     val categories: List<ProjectCategory> = emptyList(),
     val category: ProjectCategory? = null,
@@ -140,6 +144,8 @@ internal fun projectMenuState(
     categories: ProjectCategoryState = ProjectCategoryState.EMPTY,
     /** Work and Personal (contract 22.7): whether the project is work while the feature is on, else null. */
     workProject: Boolean? = null,
+    /** Standalone list (contract 25.2): whether the project is a standalone list; null for Inbox. */
+    standaloneList: Boolean? = null,
 ): ProjectMenuState {
     if (project == null || project.isArchived) return ProjectMenuState(confirmBeforeDelete = confirmBeforeDelete)
     val isInbox = inboxProjectId != null && project.id == inboxProjectId
@@ -158,6 +164,7 @@ internal fun projectMenuState(
         categories = categories.categories,
         category = categories.categoryOf(project.id),
         workProject = workProject.takeUnless { isInbox },
+        standaloneList = standaloneList.takeUnless { isInbox },
     )
 }
 
@@ -225,6 +232,8 @@ class ProjectViewModel(
     private val workMode: WorkModeSource? = null,
     /** The Completed row at the end of the list (contract 12.6); none in tests, where it is not shown. */
     completedRows: ProjectCompletedRows? = null,
+    /** Standalone lists (contract 25); none in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
 ) : ViewModel() {
 
     private val projectId: Long = savedStateHandle["projectId"]!!
@@ -660,11 +669,13 @@ class ProjectViewModel(
             taskOrderPreferences.settings,
             projectActions.categories,
             workMode?.scope ?: flowOf(com.rendyhd.vicu.util.WorkScope.NONE),
-        ) { behavior, orders, categories, work -> MenuInputs(behavior, orders, categories, work) },
-    ) { project, all, inboxId, reviewPrefs, (behaviorPrefs, taskOrders, categories, work) ->
+            standaloneProjects.idsOrEmpty(),
+        ) { behavior, orders, categories, work, standaloneIds -> MenuInputs(behavior, orders, categories, work, standaloneIds) },
+    ) { project, all, inboxId, reviewPrefs, (behaviorPrefs, taskOrders, categories, work, standaloneIds) ->
         projectMenuState(
             project, all, inboxId, reviewPrefs, behaviorPrefs.confirmBeforeDelete, taskOrders, categories,
             workProject = if (behaviorPrefs.workModeEnabled) project?.id in work.projects else null,
+            standaloneList = project?.let { it.id in standaloneIds },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProjectMenuState())
 
@@ -673,11 +684,30 @@ class ProjectViewModel(
         val orders: TaskOrderSettings,
         val categories: ProjectCategoryState,
         val work: com.rendyhd.vicu.util.WorkScope,
+        val standaloneIds: Set<Long>,
     )
 
     /** Marks this project as work or not (contract 22.7): writes only its own entry. */
     fun setWorkProject(want: Boolean) {
         viewModelScope.launch { workMode?.setProjectWork(projectId, want, projectRepository.getAll().first()) }
+    }
+
+    /** Marks this project as a standalone list or normal (contract 25.2). */
+    fun setStandaloneList(want: Boolean) {
+        viewModelScope.launch {
+            val project = currentProject() ?: return@launch
+            projectActions.setStandalone(project, want)
+        }
+    }
+
+    /** Reopens every completed non-metadata task in this project and its active sections (contract 25.4). */
+    fun uncheckAllCompleted() {
+        viewModelScope.launch {
+            val project = currentProject() ?: return@launch
+            val all = projectRepository.getAll().first()
+            report(projectActions.uncheckAll(project, all))
+            completedRow?.refresh()
+        }
     }
 
     private val _exit = MutableStateFlow(ProjectExit.NONE)

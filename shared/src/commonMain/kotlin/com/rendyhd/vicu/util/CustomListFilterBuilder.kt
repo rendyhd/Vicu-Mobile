@@ -30,6 +30,8 @@ data class CustomListContext(
     val weekStart: WeekStart = WeekStart.DEFAULT,
     /** The tasks with a location reminder, synced or on this phone (section 11.7); read by `reminder`. */
     val locatedTaskIds: Set<Long> = emptySet(),
+    /** Projects marked as standalone lists (section 25.3). */
+    val standaloneProjectIds: Set<Long> = emptySet(),
 ) {
     companion object {
         val NONE = CustomListContext()
@@ -130,6 +132,7 @@ object CustomListFilterBuilder {
         context: CustomListContext,
     ): Boolean {
         if (!filter.includeDone && task.done) return false
+        if (!StandaloneProjectsRules.customListAllowsStandalone(task.projectId, filter, context.standaloneProjectIds)) return false
 
         val includeOverdue = filter.includesOverdue
         val due = DueDates.localDateOf(task.dueDate, zone)

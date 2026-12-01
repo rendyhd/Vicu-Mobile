@@ -1,14 +1,19 @@
 package com.rendyhd.vicu.ui.screens.shared
 
 import com.rendyhd.vicu.data.repository.ProjectShowDonePreferences
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.WorkState
+import com.rendyhd.vicu.data.repository.idsOrEmpty
 import com.rendyhd.vicu.data.repository.stateOrOff
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.repository.ProjectProgressSource
+import com.rendyhd.vicu.domain.repository.ProjectRepository
 import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.util.DateUtils
 import com.rendyhd.vicu.util.NetworkResult
+import com.rendyhd.vicu.util.StandaloneProject
+import com.rendyhd.vicu.util.StandaloneProjectsRules
 import com.rendyhd.vicu.util.WorkMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,17 +34,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** What a project's Completed row draws (docs/cross-app-semantics-v1.md, section 12.6). */
+/** What a project's Completed row draws (docs/cross-app-semantics-v1.md, sections 12.6 and 25.4). */
 data class CompletedRowState(
-    /** The setting is on and there is a project to show it for. */
+    /** The setting is on (or the project is a standalone list) and there is a project to show it for. */
     val shown: Boolean = false,
     val expanded: Boolean = false,
-    /** How many done tasks the project has itself. */
+    /** How many done tasks the project and its active descendant sections have. */
     val count: Int = 0,
     /** The rows listed while [expanded]: newest completion first, as many as have been asked for. */
     val tasks: List<Task> = emptyList(),
     /** "Show more" is offered: the project has more done tasks than [tasks] lists. */
     val hasMore: Boolean = false,
+    /** Active descendant section titles by project id (for displaying section metadata on done rows). */
+    val sectionNames: Map<Long, String> = emptyMap(),
 ) {
     companion object {
         val HIDDEN = CompletedRowState()
@@ -47,9 +54,9 @@ data class CompletedRowState(
 }
 
 /**
- * What the server said of the project's done tasks: [total] under the mode's clause, hidden tasks
- * taken off; [matchingAtLoad] the cached done tasks that clause covers when the answer came, so
- * [total] minus it is how many the phone has not seen yet.
+ * What the server said of the project tree's done tasks: [total] under the mode's clause, hidden
+ * tasks taken off; [matchingAtLoad] the cached done tasks that clause covers when the answer came,
+ * so [total] minus it is how many the phone has not seen yet.
  */
 internal data class CompletedServerCount(
     val total: Int,
@@ -84,6 +91,7 @@ internal object CompletedRows {
         expanded: Boolean,
         pages: Int,
         server: CompletedServerCount?,
+        sectionNames: Map<Long, String> = emptyMap(),
     ): CompletedRowState {
         val visible = if (held.isEmpty()) done else done.filter { it.id !in held }
         val unseen = server?.let { (it.total - it.matchingAtLoad).coerceAtLeast(0) } ?: 0
@@ -95,6 +103,7 @@ internal object CompletedRows {
             count = count,
             tasks = if (expanded) listed else emptyList(),
             hasMore = expanded && count > listed.size,
+            sectionNames = sectionNames,
         )
     }
 
@@ -107,9 +116,9 @@ internal object CompletedRows {
 }
 
 /**
- * One screen's Completed row (contract 12.6): whether it is open, how many rows are asked for, and
- * the server's count. It lives as long as its view model, so being open is forgotten when the
- * screen is left. A failed page (offline) says nothing: the row counts what is cached.
+ * One screen's Completed row (contract 12.6 & 25.4): whether it is open, how many rows are asked
+ * for, and the server's rolled-up count across the project and its active descendant sections.
+ * Shown whenever global "Show completed tasks" is on OR the project is a standalone list.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProjectCompletedRow internal constructor(
@@ -120,16 +129,37 @@ class ProjectCompletedRow internal constructor(
     work: Flow<WorkState>,
     held: Flow<Set<Long>>,
     private val hiddenDone: suspend (Long) -> Int,
+    projectTree: Flow<Pair<Set<Long>, Map<Long, String>>> = projectId.map { id ->
+        if (id == null) emptySet<Long>() to emptyMap() else setOf(id) to emptyMap()
+    },
+    alwaysShowForIds: Flow<Set<Long>> = flowOf(emptySet()),
 ) {
-    private data class Target(val projectId: Long, val work: WorkState)
+    private data class Target(
+        val projectId: Long,
+        val projectIds: Set<Long>,
+        val sectionNames: Map<Long, String>,
+        val work: WorkState,
+    )
 
     private val expanded = MutableStateFlow(false)
     private val pages = MutableStateFlow(1)
     private val server = MutableStateFlow<CompletedServerCount?>(null)
     private val loading = Mutex()
 
-    private val target: StateFlow<Target?> = combine(enabled, projectId, work) { on, id, mode ->
-        if (on && id != null) Target(id, mode) else null
+    private val target: StateFlow<Target?> = combine(
+        enabled,
+        projectId,
+        work,
+        projectTree,
+        alwaysShowForIds,
+    ) { on, id, mode, (treeIds, sectionNames), standaloneIds ->
+        val show = id != null && (on || id in standaloneIds)
+        if (show) {
+            val ids = if (treeIds.isNotEmpty()) treeIds else setOf(id)
+            Target(id, ids, sectionNames, mode)
+        } else {
+            null
+        }
     }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, null)
 
     val state: StateFlow<CompletedRowState> = target.flatMapLatest { t ->
@@ -137,12 +167,14 @@ class ProjectCompletedRow internal constructor(
             flowOf(CompletedRowState.HIDDEN)
         } else {
             combine(
-                tasks.getProjectDoneTasks(t.projectId).map { CompletedRows.ordered(t.work.filter(it)) },
+                tasks.getProjectsDoneTasks(t.projectIds).map { CompletedRows.ordered(t.work.filter(it)) },
                 held,
                 expanded,
                 pages,
                 server,
-            ) { done, heldIds, open, asked, count -> CompletedRows.state(done, heldIds, open, asked, count) }
+            ) { done, heldIds, open, asked, count ->
+                CompletedRows.state(done, heldIds, open, asked, count, t.sectionNames)
+            }
         }
     }.stateIn(scope, SharingStarted.Eagerly, CompletedRowState.HIDDEN)
 
@@ -186,10 +218,10 @@ class ProjectCompletedRow internal constructor(
     }
 
     private suspend fun load(t: Target, page: Int) {
-        val result = tasks.loadProjectDonePage(t.projectId, page, CompletedRows.PAGE_SIZE)
+        val result = tasks.loadProjectsDonePage(t.projectIds, page, CompletedRows.PAGE_SIZE)
         if (result !is NetworkResult.Success) return
-        val hidden = hiddenDone(t.projectId)
-        val cached = tasks.getProjectDoneTasks(t.projectId).first()
+        val hidden = t.projectIds.sumOf { hiddenDone(it) }
+        val cached = tasks.getProjectsDoneTasks(t.projectIds).first()
         if (target.value != t) return
         val total = (result.data.total - hidden).coerceAtLeast(0)
         server.update { previous ->
@@ -209,9 +241,27 @@ class ProjectCompletedRows(
     private val preferences: ProjectShowDonePreferences,
     private val workMode: WorkModeSource? = null,
     private val progress: ProjectProgressSource? = null,
+    private val projectRepository: ProjectRepository? = null,
+    private val standaloneProjects: StandaloneProjectsSource? = null,
 ) {
-    fun create(scope: CoroutineScope, projectId: Flow<Long?>, held: Flow<Set<Long>>): ProjectCompletedRow =
-        ProjectCompletedRow(
+    fun create(scope: CoroutineScope, projectId: Flow<Long?>, held: Flow<Set<Long>>): ProjectCompletedRow {
+        val treeFlow: Flow<Pair<Set<Long>, Map<Long, String>>> = if (projectRepository == null) {
+            projectId.map { id -> if (id == null) emptySet<Long>() to emptyMap() else setOf(id) to emptyMap() }
+        } else {
+            combine(projectId, projectRepository.getAll()) { id, projects ->
+                if (id == null) {
+                    emptySet<Long>() to emptyMap()
+                } else {
+                    val ids = StandaloneProjectsRules.activeProjectTreeIds(
+                        id,
+                        projects.map { StandaloneProject(it.id, it.parentProjectId.takeIf { p -> p > 0 }, it.isArchived) },
+                    ).toSet()
+                    val names = projects.filter { it.id in ids && it.id != id }.associate { it.id to it.title }
+                    ids to names
+                }
+            }.distinctUntilChanged()
+        }
+        return ProjectCompletedRow(
             scope = scope,
             tasks = tasks,
             projectId = projectId,
@@ -219,5 +269,8 @@ class ProjectCompletedRows(
             work = workMode.stateOrOff(),
             held = held,
             hiddenDone = { id -> progress?.hiddenDoneCount(id) ?: 0 },
+            projectTree = treeFlow,
+            alwaysShowForIds = standaloneProjects.idsOrEmpty(),
         )
+    }
 }

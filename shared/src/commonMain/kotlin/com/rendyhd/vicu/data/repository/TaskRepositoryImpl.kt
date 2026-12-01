@@ -20,6 +20,7 @@ import com.rendyhd.vicu.domain.model.TaskOrder
 import com.rendyhd.vicu.domain.repository.LogbookPage
 import com.rendyhd.vicu.domain.repository.ProjectDonePage
 import com.rendyhd.vicu.util.WorkModeClause
+import com.rendyhd.vicu.util.StandaloneProjectsRules
 import com.rendyhd.vicu.domain.repository.QuickDue
 import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.domain.repository.PlatformRepositoryHooks
@@ -103,6 +104,8 @@ class TaskRepositoryImpl(
     private val workMode: WorkModeSource? = null,
     /** Moves a new subtask to the end of its parent's list (cross-app semantics 19.1); none in tests. */
     private val subtaskPlacer: SubtaskPlacer? = null,
+    /** Standalone lists (contract 25): narrows the Logbook's server listing; none in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
 ) : TaskRepository {
 
     private val carrierWriter = RoutineCarrierWriter(api, json)
@@ -139,9 +142,21 @@ class TaskRepositoryImpl(
          * (contract 12.6), with the Work and Personal clause when the mode narrows (22.9); null when
          * the mode shows nothing of it, and nothing is asked.
          */
-        internal fun projectDoneClause(projectId: Long, work: WorkModeClause?): String? {
-            if (work?.empty == true) return null
-            val own = "project = $projectId"
+        internal fun projectDoneClause(projectId: Long, work: WorkModeClause?): String? =
+            projectsDoneClause(setOf(projectId), work)
+
+        /**
+         * The clause after `done = true` that narrows a completed listing to [projectIds] (a project
+         * and its active sections, contract 12.6 & 25.4), with the Work and Personal clause when
+         * the mode narrows (22.9); null when nothing can match.
+         */
+        internal fun projectsDoneClause(projectIds: Set<Long>, work: WorkModeClause?): String? {
+            if (projectIds.isEmpty() || work?.empty == true) return null
+            val own = if (projectIds.size == 1) {
+                "project = ${projectIds.first()}"
+            } else {
+                "project in ${projectIds.sorted().joinToString(", ")}"
+            }
             val narrowed = work?.clause?.takeIf { it.isNotBlank() } ?: return own
             return "$own && $narrowed"
         }
@@ -493,6 +508,14 @@ class TaskRepositoryImpl(
         taskDao.getByProjectId(projectId).distinctUntilChanged().map { entities ->
             entities.filter { it.done }.toTasks()
         }.flowOn(mappingDispatcher)
+
+    override fun getProjectsDoneTasks(projectIds: Set<Long>): Flow<List<Task>> = when {
+        projectIds.isEmpty() -> flowOf(emptyList())
+        projectIds.size == 1 -> getProjectDoneTasks(projectIds.first())
+        else -> taskDao.getAllTasksFlow().distinctUntilChanged().map { entities ->
+            entities.filter { it.done && it.projectId in projectIds }.toTasks()
+        }.flowOn(mappingDispatcher)
+    }
 
     override fun getById(id: Long): Flow<Task?> =
         taskDao.getById(id).map { entity ->
@@ -1479,10 +1502,12 @@ class TaskRepositoryImpl(
             } else {
                 null
             }
-            // In Work or Personal the listing is narrowed (22.9); when the mode shows nothing nothing is asked.
-            val clause = workMode?.currentState()?.takeIf { it.filtering }?.clause
-            if (clause?.empty == true) return NetworkResult.Success(LogbookPage(page, false))
-            val loaded = refresher.loadCompletedPage(page, LOGBOOK_PAGE_SIZE, completedSince, clause?.clause)
+            // In Work or Personal the listing is narrowed (22.9), and standalone lists are excluded (25.3).
+            val workClause = workMode?.currentState()?.takeIf { it.filtering }?.clause
+            if (workClause?.empty == true) return NetworkResult.Success(LogbookPage(page, false))
+            val standaloneIds = standaloneProjects?.currentIds().orEmpty()
+            val combined = StandaloneProjectsRules.combineLogbookClauses(workClause?.clause, standaloneIds)
+            val loaded = refresher.loadCompletedPage(page, LOGBOOK_PAGE_SIZE, completedSince, combined)
             NetworkResult.Success(LogbookPage(page, loaded.hasMore))
         } catch (e: CancellationException) {
             throw e
@@ -1492,9 +1517,12 @@ class TaskRepositoryImpl(
         }
     }
 
-    override suspend fun loadProjectDonePage(projectId: Long, page: Int, pageSize: Int): NetworkResult<ProjectDonePage> {
+    override suspend fun loadProjectDonePage(projectId: Long, page: Int, pageSize: Int): NetworkResult<ProjectDonePage> =
+        loadProjectsDonePage(setOf(projectId), page, pageSize)
+
+    override suspend fun loadProjectsDonePage(projectIds: Set<Long>, page: Int, pageSize: Int): NetworkResult<ProjectDonePage> {
         return try {
-            val clause = projectDoneClause(projectId, workMode?.currentState()?.takeIf { it.filtering }?.clause)
+            val clause = projectsDoneClause(projectIds, workMode?.currentState()?.takeIf { it.filtering }?.clause)
                 ?: return NetworkResult.Success(ProjectDonePage(page, total = 0, hasMore = false))
             // A narrowed listing: the refresher reconciles nothing cached from it.
             val loaded = refresher.loadCompletedPage(page, pageSize, completedSince = null, extraClause = clause)
@@ -1502,9 +1530,33 @@ class TaskRepositoryImpl(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Logger.e(TAG, "loadProjectDonePage($projectId, $page) FAILED: ${e.message}", e)
+            Logger.e(TAG, "loadProjectsDonePage($projectIds, $page) FAILED: ${e.message}", e)
             refreshFailure(e, "Failed to load completed tasks")
         }
+    }
+
+    override suspend fun reopenProjectDoneTasks(projectIds: Set<Long>, showAll: Boolean): NetworkResult<Int> {
+        if (projectIds.isEmpty()) return NetworkResult.Success(0)
+        // Best-effort refresh so older completed tasks not yet cached in Room are included when online.
+        var page = 1
+        while (page <= 10) {
+            val loaded = loadProjectsDonePage(projectIds, page, 100)
+            if (loaded !is NetworkResult.Success || !loaded.data.hasMore) break
+            page++
+        }
+        val state = if (showAll) WorkState.OFF else workMode?.currentState() ?: WorkState.OFF
+        val targets = getProjectsDoneTasks(projectIds).first()
+            .filter { it.done && !HiddenTasks.isHidden(it.description) && state.passes(it) }
+        var reopened = 0
+        var lastError: NetworkResult.Error? = null
+        for (task in targets) {
+            when (val res = setDone(task.id, done = false)) {
+                is NetworkResult.Success -> reopened++
+                is NetworkResult.Error -> lastError = res
+                is NetworkResult.Loading -> Unit
+            }
+        }
+        return if (lastError != null && reopened == 0) lastError else NetworkResult.Success(reopened)
     }
 
     private fun refreshFailure(e: Exception, fallback: String): NetworkResult.Error {

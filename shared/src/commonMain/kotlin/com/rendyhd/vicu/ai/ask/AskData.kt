@@ -74,6 +74,8 @@ class AskSnapshot(
     val work: WorkState = WorkState.OFF,
     /** The tasks with a location reminder: a list's reminder condition counts them (semantics 3.2). */
     val locatedTaskIds: Set<Long> = emptySet(),
+    /** Standalone list project ids (contract 25.3). */
+    val standaloneProjectIds: Set<Long> = emptySet(),
     /** "Hide dated tasks in Anytime" (contract 11.3). */
     val anytimeExcludeDated: Boolean = false,
 ) {
@@ -182,7 +184,7 @@ class AskSnapshot(
         val upcoming = open.count { DueDates.isUpcoming(it.dueDate, today, zone) }
         val inbox = inboxId?.let { id -> open.count { it.projectId == id } } ?: 0
         val anytime = open.count {
-            it.projectId != inboxId && (!anytimeExcludeDated || DateUtils.parseIsoDate(it.dueDate) == null)
+            it.projectId != inboxId && it.projectId !in standaloneProjectIds && (!anytimeExcludeDated || DateUtils.parseIsoDate(it.dueDate) == null)
         }
         return buildJsonObject {
             putJsonObject("counts") {
@@ -200,7 +202,7 @@ class AskSnapshot(
                         null
                     }
                     projects.asSequence()
-                        .filter { !isArchived(it.id) && (listed == null || it.id in listed) }
+                        .filter { !isArchived(it.id) && it.id !in standaloneProjectIds && (listed == null || it.id in listed) }
                         .filterNot { reviewExcludeInbox && it.id == inboxId }
                         .map { it to ReviewMetadata.computeStatus(ReviewMetadata.parse(it.description), reviewCadenceDays, today) }
                         .filter { (_, status) -> status.metadata.state != ReviewState.EXCLUDED && status.isOverdue }
@@ -263,7 +265,8 @@ class AskSnapshot(
             priorityFilter = priorityMin?.let { min -> (min.coerceIn(0, 5)..5).toList() }.orEmpty(),
             assigned = assigned,
         )
-        val context = CustomListContext.of(collab, signals, weekStart).copy(locatedTaskIds = locatedTaskIds)
+        val context = CustomListContext.of(collab, signals, weekStart)
+            .copy(locatedTaskIds = locatedTaskIds, standaloneProjectIds = standaloneProjectIds)
         val allowed = if (projectIds.isNullOrEmpty()) activeProjectIds else activeProjectIds + projectIds
         val words = text?.lowercase()?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty()
         val matches = CustomListFilterBuilder.applyClientSideFilters(tasks, filter, today, zone, context)
@@ -305,7 +308,7 @@ class AskSnapshot(
             }
             "upcoming" -> open.filter { it.projectId in activeProjectIds && DueDates.isUpcoming(it.dueDate, today, zone) }
                 .sortedWith(compareBy({ Instant.parse(it.dueDate) }, { it.position }, { it.id }))
-            "anytime" -> projects.filter { !isArchived(it.id) && it.id != inboxId }
+            "anytime" -> projects.filter { !isArchived(it.id) && it.id != inboxId && it.id !in standaloneProjectIds }
                 .sortedWith(compareBy({ path(it.id).lowercase() }, { it.id }))
                 .flatMap { p ->
                     sortProjectTasks(
@@ -313,7 +316,7 @@ class AskSnapshot(
                         order.orderFor(p.id, projects),
                     )
                 }
-            "logbook" -> inMode(logbook.filterNot { HiddenTasks.isHidden(it.description) })
+            "logbook" -> inMode(logbook.filterNot { HiddenTasks.isHidden(it.description) || it.projectId in standaloneProjectIds })
                 .sortedByDescending { it.doneAt }
             "project" -> {
                 val id = (args["project_id"] as? JsonPrimitive)?.longOrNull ?: return invalid("project_id is missing")
@@ -323,7 +326,14 @@ class AskSnapshot(
             "custom_list" -> {
                 val id = (args["custom_list_id"] as? JsonPrimitive)?.contentOrNull ?: return invalid("custom_list_id is missing")
                 val list = customLists.firstOrNull { it.id == id } ?: return error("not_found", "No custom list $id.")
-                CustomListFilterBuilder.visibleTasks(inMode(tasks), list.filter, today, zone, activeProjectIds, CustomListContext.of(collab, signals, weekStart).copy(locatedTaskIds = locatedTaskIds))
+                CustomListFilterBuilder.visibleTasks(
+                    inMode(tasks),
+                    list.filter,
+                    today,
+                    zone,
+                    activeProjectIds,
+                    CustomListContext.of(collab, signals, weekStart).copy(locatedTaskIds = locatedTaskIds, standaloneProjectIds = standaloneProjectIds),
+                )
             }
             else -> return invalid("unknown view $view")
         }

@@ -3,6 +3,7 @@ package com.rendyhd.vicu.widget
 import com.rendyhd.vicu.data.repository.AnytimePreferences
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.WorkState
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -58,6 +59,8 @@ class TaskWidgetStates(
     private val weekStart: suspend () -> WeekStart = { WeekStart.DEFAULT },
     /** Work and Personal (contract 22.4): widgets and the app icon count follow the mode; none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** Standalone lists (contract 25.3): hidden from Anytime and default Custom List widgets; none in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
     /** "Hide dated tasks in Anytime" (contract 11.3); none in tests. */
     private val anytimePreferences: AnytimePreferences? = null,
 ) {
@@ -87,6 +90,7 @@ class TaskWidgetStates(
             voiceButton = widgetPrefsStore.voiceButton.first(),
             inboxId = tokenStorage.getInboxProjectId() ?: 0L,
             work = workMode?.currentState() ?: WorkState.OFF,
+            standaloneIds = standaloneProjects?.currentIds().orEmpty(),
             anytimeExcludeDated = anytimePreferences?.current() ?: false,
         )
     }
@@ -106,6 +110,8 @@ class TaskWidgetStates(
         private val inboxId: Long,
         /** The mode in effect when the batch was read; [WorkState.OFF] in All. */
         private val work: WorkState = WorkState.OFF,
+        /** Standalone project ids (contract 25.3). */
+        private val standaloneIds: Set<Long> = emptySet(),
         /** "Hide dated tasks in Anytime" (contract 11.3). */
         private val anytimeExcludeDated: Boolean = false,
     ) {
@@ -176,7 +182,8 @@ class TaskWidgetStates(
                 )
                 WidgetViewType.UPCOMING -> taskDao.getUpcomingTasksSync(startOfTomorrow, upcomingLimit).map { it.toRow() }
                 WidgetViewType.ANYTIME -> taskDao
-                    .getAnytimeTasksSync(inboxId, if (work.filtering || anytimeExcludeDated) NO_LIMIT else MAX_WIDGET_TASKS)
+                    .getAnytimeTasksSync(inboxId, if (work.filtering || standaloneIds.isNotEmpty() || anytimeExcludeDated) NO_LIMIT else MAX_WIDGET_TASKS)
+                    .filterNot { it.projectId in standaloneIds }
                     .let { rows -> if (anytimeExcludeDated) rows.filter { DateUtils.parseIsoDate(it.dueDate) == null } else rows }
                     .map { it.toRow() }
                 WidgetViewType.PROJECT -> {
@@ -189,7 +196,7 @@ class TaskWidgetStates(
                     // the list includes them), not a capped sample, filtered and sorted the same.
                     // The collaboration conditions read the members and signals stored on the device.
                     val context = (if (customList.filter.hasCollaborationCondition) collaborationContext() else CustomListContext.NONE)
-                        .copy(weekStart = weekStart())
+                        .copy(weekStart = weekStart(), standaloneProjectIds = standaloneIds)
                     taskRepository.customListTasks(customList.filter, day.date, day.zone, activeProjectIds, context, time.now())
                         .map { it.toRow() }
                 }

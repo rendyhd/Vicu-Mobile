@@ -5,6 +5,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import com.rendyhd.vicu.util.WorkScopeRules
+import com.rendyhd.vicu.util.StandaloneProjectsRules
 import com.rendyhd.vicu.util.pro.ProPrefs
 import com.rendyhd.vicu.util.pro.ProSettings
 import com.rendyhd.vicu.util.pro.ProjectPlans
@@ -93,6 +94,9 @@ object SyncedPrefKeys {
 
     /** `true` (work) or `false` (not work) for one project, or no entry (section 22.1). */
     fun workProjectOf(projectId: Long): String = WorkScopeRules.workProjectKey(projectId)
+
+    /** `true` (standalone list) or `false` (normal) for one project, or no entry (section 25.1). */
+    fun standaloneProjectOf(projectId: Long): String = StandaloneProjectsRules.standaloneProjectKey(projectId)
 
     private const val PROJECT_ICON_PREFIX = "project_icon."
 
