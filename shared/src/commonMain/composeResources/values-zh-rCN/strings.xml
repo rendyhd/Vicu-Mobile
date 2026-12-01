@@ -28,9 +28,9 @@
     <string name="common_clear">清除</string>
     <string name="common_change">更改</string>
     <!-- Two whole sentences of one message, one after the other: %1$s and %2$s are each a sentence (with its full stop). -->
-    <string name="common_two_sentences">%1$s %2$s</string>
+    <string name="common_two_sentences">%1$s%2$s</string>
     <!-- Screen reader label of the check mark that shows a row is the chosen one. -->
-    <string name="common_selected">已选</string>
+    <string name="common_selected">已选择</string>
     <!-- The choice that means nothing is set. -->
     <string name="common_none">无</string>
     <!-- Button that goes to the next step of a dialog. -->
@@ -60,12 +60,12 @@
     <string name="common_share">分享</string>
 
     <!-- The built-in lists, as the drawer names them. -->
-    <string name="nav_inbox">收件箱</string>
-    <string name="nav_today">今天</string>
+    <string name="nav_inbox">待整理</string>
+    <string name="nav_today">今日</string>
     <string name="nav_plan">计划</string>
     <string name="nav_upcoming">即将到来</string>
-    <string name="nav_anytime">随时</string>
-    <string name="nav_logbook">日志</string>
+    <string name="nav_anytime">全部待办</string>
+    <string name="nav_logbook">完成记录</string>
     <string name="nav_routines">例行任务</string>
     <string name="nav_review">回顾</string>
 
@@ -79,14 +79,14 @@
     <!-- Settings, General, Preferences: the row that leads to the language choice. -->
     <string name="settings_language">语言</string>
     <!-- Under that row where the system has a language setting per app (Android 13 and later, iOS). -->
-    <string name="settings_language_per_app">打开系统设置，为 Vicu 选择语言。尚未翻译的文本将显示为英文。</string>
+    <string name="settings_language_per_app">可以在系统设置中为 Vicu 选择语言。尚未翻译的文本将显示为英文。</string>
     <!-- Under that row where the system has no language setting per app. -->
-    <string name="settings_language_device">Vicu 将跟随设备语言。尚未翻译的文本将显示为英文。</string>
+    <string name="settings_language_device">Vicu 会跟随系统语言。尚未翻译的文本将显示为英文。</string>
 
     <!-- Make tasks from notes (docs/ai-assistant-v1.md, section 4.9). -->
     <!-- Notes to tasks (the assistant): the screen's title, and the entry in the menu and in Settings. -->
     <string name="notes_title">从笔记生成任务</string>
-    <string name="notes_intro">添加文字笔记、PDF、照片或页面扫描件。在你选择读取图片或整理之前，不会发送任何内容；在你选择添加之前，不会创建任何任务。</string>
+    <string name="notes_intro">添加文字笔记、PDF、照片或页面扫描件。在你读取图片或点击“整理”之前，不会发送任何内容；在你点击“添加”之前，不会添加任何任务。</string>
     <!-- The notes’ own title, for example the meeting’s name. -->
     <string name="notes_notes_title">标题</string>
     <string name="notes_notes_title_placeholder">Q4 季度复盘</string>
@@ -98,7 +98,7 @@
     <!-- Opens the camera’s document scanner. -->
     <string name="notes_scan">扫描页面</string>
     <string name="notes_add_text">添加文字</string>
-    <string name="notes_text_label">作为一页添加的笔记</string>
+    <string name="notes_text_label">要添加的笔记内容</string>
     <string name="notes_text_placeholder">输入或粘贴笔记</string>
     <string name="notes_add_this_text">添加为一页</string>
     <string name="notes_empty">暂无页面。</string>
@@ -109,7 +109,7 @@
     <string name="notes_kind_pdf">PDF 文字</string>
     <string name="notes_kind_pdf_image">PDF 页面</string>
     <string name="notes_kind_image">图片</string>
-    <string name="notes_typed_text">输入文字</string>
+    <string name="notes_typed_text">输入的文字</string>
     <string name="notes_read_as_image">按图片读取</string>
     <string name="notes_use_text_layer">使用 PDF 文本层</string>
     <string name="notes_move_up">上移第 %1$d 页</string>
@@ -127,13 +127,13 @@
     <string name="notes_no_reader">你当前的模型均不支持读取图片。请在“设置 &gt; 助手”中选择支持图像的模型后重试。</string>
     <string name="notes_testing_reader">正在检查 %1$s 是否支持读取图片…</string>
     <string name="notes_organize">整理</string>
-    <string name="notes_organizing">正在整理第 %1$d/%2$d 部分…</string>
-    <string name="notes_organize_failed">第 %1$d/%2$d 部分无法整理：%3$s</string>
+    <string name="notes_organizing">正在整理第 %1$d/%2$d 批…</string>
+    <string name="notes_organize_failed">第 %1$d/%2$d 批无法整理：%3$s</string>
     <string name="notes_nothing">模型在这些笔记中未找到待办事项。</string>
     <string name="notes_read_first">请先读取图片，或将其移除。</string>
     <string name="notes_discard">丢弃</string>
     <string name="notes_discard_title">丢弃这些笔记？</string>
-    <string name="notes_discard_text">所有页面及生成的计划都将被清除。</string>
+    <string name="notes_discard_text">这些页面以及由它们生成的计划都会丢失。</string>
     <string name="notes_keep">保留</string>
     <string name="notes_close">关闭</string>
     <string name="notes_too_many_pages">最多 %1$d 页，其余页面已忽略。</string>
@@ -145,11 +145,11 @@
     <string name="notes_file_password">%1$s：PDF 受密码保护。</string>
     <string name="notes_file_image">%1$s：无法读取图片。</string>
     <!-- %1$s is the provider’s name. -->
-    <string name="notes_consent_title">将页面图片发送给 %1$s？</string>
-    <string name="notes_consent_text">为了读取照片或扫描件，Vicu 会将每页图片缩小并去除位置等元数据后发送给 %1$s。文字笔记和含文本层的 PDF 仅以纯文本发送。</string>
+    <string name="notes_consent_title">要将页面图片发送给 %1$s 吗？</string>
+    <string name="notes_consent_text">为了读取照片或扫描件，Vicu 会先将每页图片缩放并压缩，去除位置等元数据后发送给 %1$s。文字笔记和含文本层的 PDF 仅以纯文本发送。</string>
     <string name="notes_consent_agree">同意并读取</string>
     <string name="notes_consent_cancel">暂不</string>
-    <string name="notes_still_open">尚未添加的笔记：%1$s</string>
+    <string name="notes_still_open">还有未添加的笔记：%1$s</string>
     <string name="notes_still_open_untitled">尚未添加的笔记</string>
     <string name="notes_open">打开</string>
     <string name="notes_not_ready">请在“设置 &gt; 助手”中开启智能听写，以从笔记生成任务。</string>
@@ -161,7 +161,7 @@
     <string name="notes_plan_filter_known">我和认识的人</string>
     <string name="notes_plan_filter_all">全部</string>
     <string name="notes_plan_agreed">会议中已达成一致</string>
-    <string name="notes_plan_agreed_help">开启后，Pro 中他人的事项将直接成为其承诺，而非需要与他们确认的任务。</string>
+    <string name="notes_plan_agreed_help">开启后，Pro 中给某个人的事项会直接记为对方的承诺，无需再与对方确认。</string>
     <!-- The tick of a card; %1$s is the task’s title. -->
     <string name="notes_plan_include">添加“%1$s”</string>
     <string name="notes_plan_owner">负责人</string>
@@ -169,7 +169,7 @@
     <string name="notes_plan_assign">分配给 %1$s</string>
     <string name="notes_plan_promise">%1$s 的承诺</string>
     <string name="notes_plan_confirm">与 %1$s 确认</string>
-    <string name="notes_plan_named">标题中包含 %1$s</string>
+    <string name="notes_plan_named">只保留在标题：%1$s</string>
     <!-- %2$s is the line of the page the task comes from. -->
     <string name="notes_plan_from">第 %1$d 页：%2$s</string>
     <string name="notes_plan_decisions">决议</string>
@@ -179,8 +179,8 @@
     <string name="notes_plan_to_log">保存到 Pro 日志</string>
     <string name="notes_plan_back_to_pages">返回页面</string>
     <string name="notes_plan_ticked">已勾选 %1$d/%2$d</string>
-    <string name="notes_plan_over_limit">超过 %1$d 项任务，其余已忽略。</string>
-    <string name="notes_plan_update_off">请手动修改卡片：“更新”仅适用于单部分且不超过 %1$d 项任务的笔记。</string>
+    <string name="notes_plan_over_limit">超过了 %1$d 项任务，其余已忽略。</string>
+    <string name="notes_plan_update_off">请手动修改卡片：“更新”仅适用于未分批整理、且不超过 %1$d 项任务的笔记。</string>
     <string name="notes_plan_update">更新</string>
     <!-- The field for a change to the whole plan, sent with Update. -->
     <string name="notes_plan_change">输入修改意见</string>
@@ -189,16 +189,16 @@
     <string name="notes_plan_adding">正在添加…</string>
     <string name="notes_undo">撤销</string>
     <!-- Settings, Assistant: under Make tasks from notes. -->
-    <string name="settings_assistant_notes_how">从菜单或通过分享到 Vicu 添加文字笔记、PDF、照片和扫描件。读取图片需要支持图像的模型。</string>
+    <string name="settings_assistant_notes_how">智能听写就绪后，文字笔记、PDF、照片和页面扫描件，可以从侧边栏添加，也可以通过系统分享发送到 Vicu。读取图片需要支持图像的模型。</string>
     <string name="settings_assistant_read_model">图片读取模型</string>
-    <string name="settings_assistant_read_help">上述模型均不支持读取图片，因此笔记中的图片将由此模型读取。</string>
+    <string name="settings_assistant_read_help">上述模型均不支持读取图片，因此笔记中的图片将由此处选择的模型读取。</string>
     <string name="settings_assistant_read_used">笔记中的图片由 %1$s 读取。</string>
-    <string name="settings_assistant_read_none">笔记中的图片需要支持图像的模型。</string>
+    <string name="settings_assistant_read_none">笔记中的图片需要支持图像读取的模型。</string>
     <!-- A line of Test connection’s result. -->
     <string name="settings_assistant_result_vision">支持读取图片：笔记可使用照片和扫描件</string>
-    <string name="settings_assistant_result_no_vision">不支持读取图片：笔记中的照片和扫描件需要其他模型</string>
+    <string name="settings_assistant_result_no_vision">不支持读取图片：笔记中的照片和扫描件需要其他模型介入</string>
     <!-- Settings, Assistant: the agreement before a provider is used, a line of what is sent. -->
-    <string name="settings_assistant_consent_notes">笔记：你添加的笔记文本、标题和日期，以及与听写相同的名称和共享项目的成员。页面图片仅在你单独同意后发送。</string>
+    <string name="settings_assistant_consent_notes">笔记：你添加的笔记文本、标题和日期，与听写相同的项目、标签和地点名称，以及与你共享项目的成员。页面图片只有在你单独同意后才会发送。</string>
     <!-- How many pages the notes have. -->
     <plurals name="notes_pages">
         <item quantity="other">%1$d 页</item>
@@ -208,7 +208,7 @@
         <item quantity="other">读取 %1$d 张图片</item>
     </plurals>
     <plurals name="notes_review_so_far">
-        <item quantity="other">查看目前已生成的 %1$d 项任务</item>
+        <item quantity="other">核对目前已生成的 %1$d 项任务</item>
     </plurals>
     <plurals name="notes_plan_add">
         <item quantity="other">添加 %1$d 项任务</item>
@@ -225,7 +225,7 @@
     </plurals>
 
     <!-- Pro (contract 21): a Pro page opened while Pro is off on this device. -->
-    <string name="pro_off_notice">此功能属于 Pro，当前设备未开启 Pro。</string>
+    <string name="pro_off_notice">此功能属于 Pro，当前设备未启动 Pro 模式。</string>
     <!-- The button under that notice; it opens Settings. -->
     <string name="pro_off_settings">Pro 设置</string>
 
@@ -264,9 +264,9 @@
     <!-- The same for a stand-up. -->
     <string name="pro_follow_ups_recap_standup">纪要未复制：%1$s 站会，%2$s</string>
     <!-- Under that line: the phone does not run sessions. -->
-    <string name="pro_follow_ups_recap_where">会议及纪要功能位于电脑端或网页版 Vicu 中，请在那里复制。</string>
+    <string name="pro_follow_ups_recap_where">会议和纪要都在电脑端或网页版 Vicu 中，请在那里复制。</string>
     <!-- A line saying the weekly note is due. -->
-    <string name="pro_follow_ups_note">周报已到期</string>
+    <string name="pro_follow_ups_note">该写周报了</string>
     <!-- Under that line: the phone does not write the weekly note. -->
     <string name="pro_follow_ups_note_where">周报在电脑端或网页版 Vicu 中撰写。</string>
 
@@ -284,7 +284,7 @@
     <string name="pro_group_reliability_more">%1$d 项已放弃，%2$d 项由你完成。</string>
     <!-- The parts of a group's page. -->
     <string name="pro_group_part_overdue">自上次会议起已逾期</string>
-    <string name="pro_group_part_due">当前到期</string>
+    <string name="pro_group_part_due">现在到期</string>
     <string name="pro_group_part_due_no_session">到期</string>
     <string name="pro_group_part_fresh">自上次会议起新增</string>
     <string name="pro_group_part_open">进行中</string>
@@ -321,7 +321,7 @@
     <string name="pro_group_commitments">未完成的承诺</string>
     <string name="pro_group_stops">已停止</string>
     <!-- The group's 90-day plans (contract 21.20), open ones first. -->
-    <string name="pro_group_plans">计划</string>
+    <string name="pro_group_plans">项目计划</string>
 
     <!-- Pro, a person's page: the 1:1 topics (contract 21.21), for the next 1:1. -->
     <string name="pro_person_topics">议题</string>
@@ -333,11 +333,11 @@
     <string name="pro_person_topic_add">添加议题</string>
 
     <!-- Pro, a 90-day plan (contract 21.20): the project menu's entry that opens it. -->
-    <string name="pro_plan_open">计划</string>
+    <string name="pro_plan_open">项目计划</string>
     <!-- The title while the project's name is not known. -->
-    <string name="pro_plan_title">计划</string>
+    <string name="pro_plan_title">项目计划</string>
     <!-- A plan's page opened for a project that is not a plan. -->
-    <string name="pro_plan_none">此项目不是计划。</string>
+    <string name="pro_plan_none">此项目不是项目计划。</string>
     <!-- The plan's days. %1$s is the first day, %2$s the last, both written out. -->
     <string name="pro_plan_days">%1$s 至 %2$s</string>
     <!-- While today is in the plan. %1$d is this week's number, %2$d how many weeks the plan has. -->
@@ -371,7 +371,7 @@
     <!-- Read out after a week's counts when it is this week. -->
     <string name="pro_plan_cell_this_week">本周</string>
     <!-- At the end of a plan's page: the phone shows a plan, the computer makes it. -->
-    <string name="pro_plan_read_only">计划的创建、关闭和结转在电脑端或网页版 Vicu 中进行。</string>
+    <string name="pro_plan_read_only">项目计划的创建、关闭和结转在电脑端或网页版 Vicu 中进行。</string>
 
     <!--
       Text Vicu Pro writes for other people (docs/translating.md, "Text Vicu writes for other people"):
@@ -396,7 +396,7 @@
     <!-- readback.nothing -->
     <string name="pro_text_readback_nothing">无决议或新行动。</string>
     <!-- heading.actionsDue -->
-    <string name="pro_text_heading_actions_due">到期行动</string>
+    <string name="pro_text_heading_actions_due">到期的行动</string>
     <!-- heading.actionsOpen -->
     <string name="pro_text_heading_actions_open">其他进行中行动</string>
     <!-- heading.issues -->
@@ -529,20 +529,20 @@
     <!-- Settings: the section and its switch for this device. -->
     <string name="work_settings_title">工作与个人</string>
     <string name="work_settings_switch">在此设备上启用工作与个人模式</string>
-    <string name="work_settings_switch_description">在侧边栏顶部添加“个人”和“工作”切换。提醒仍会正常触发，搜索也会包含全部内容。此设置仅对当前设备生效。</string>
+    <string name="work_settings_switch_description">在侧边栏顶部添加“个人”和“工作”切换栏。提醒仍会正常触发，搜索范围也会包含全部内容。此设置仅对当前设备生效。</string>
     <string name="work_settings_show_all">在切换栏中显示“全部”</string>
-    <string name="work_settings_show_all_description">在“个人”和“工作”后添加“全部”选项，以便同时查看所有内容。仅保存在此设备上。</string>
+    <string name="work_settings_show_all_description">在“个人”和“工作”后添加“全部”选项，以便同时查看所有内容。仅仅对当前设备生效。</string>
     <!-- Settings: the label that marks a task as work. -->
     <string name="work_settings_label">工作标签</string>
     <string name="work_settings_label_none">无</string>
-    <string name="work_settings_label_description">工作模式下收件箱必需。收件箱无法设为工作项目，因此在工作模式下添加到收件箱的任务会自动带上此标签。会同步到你的其他设备。</string>
+    <string name="work_settings_label_description">工作模式下需要为待整理项目选择工作标签。待整理项目不能设为工作项目，因此在工作模式下添加到待整理的任务会自动带上该标签。此设置会同步到你的其他设备。</string>
     <string name="work_settings_show_work_label">在工作模式下显示工作标签</string>
     <string name="work_settings_show_work_label_description">默认在工作模式的任务行中隐藏，避免每项任务重复显示。在任务详情中仍可见。</string>
     <string name="work_settings_pro_only">仅在工作模式下启用 Pro</string>
-    <string name="work_settings_pro_only_description">在个人模式下，此设备将隐藏 Pro，如同将其关闭。</string>
-    <string name="work_settings_no_label_title">收件箱需要工作标签</string>
-    <string name="work_settings_no_label_note">请选择一个工作标签以在工作模式下使用收件箱。未设置时，工作收件箱将保持为空，在其中添加的任务会留在个人模式。</string>
-    <string name="work_settings_projects_note">可在项目菜单、“设置 &gt; 项目”或侧边栏中标记工作项目。</string>
+    <string name="work_settings_pro_only_description">在个人模式下，此设备将隐藏掉 Pro 相关功能。</string>
+    <string name="work_settings_no_label_title">待整理项目需要工作标签</string>
+    <string name="work_settings_no_label_note">请选择一个工作标签，以便在工作模式下使用待整理项目。未设置时，工作模式中的待整理项目将保持为空，在其中添加的任务会留在个人模式。</string>
+    <string name="work_settings_projects_note">可在项目自己的菜单、“设置 &gt; 项目”或侧边栏中标记工作项目。</string>
     <!-- Settings, Pro, Work area: the choice that applies Pro to the work projects. -->
     <string name="work_pro_area_work">工作项目</string>
     <string name="work_pro_area_work_note">承诺与人员功能仅适用于标记为工作的项目。</string>
@@ -648,7 +648,7 @@
     <!-- Settings, Input, Gestures: the text under the Swipes header. -->
     <string name="settings_gestures_swipe_intro">选择滑动任务时执行的操作。滑动距离需达到行宽的一半。</string>
     <!-- Settings, Input, Gestures: what dragging does, for the Long Press and Drag row. TalkBack is Android's screen reader; Move up and Move down are the names of actions on the rows. -->
-    <string name="settings_gestures_drag_text">在收件箱和手动排序的项目中调整任务顺序，以及调整菜单中的项目、列表和标签顺序。使用 TalkBack 时，请改用行上的“上移”和“下移”操作。</string>
+    <string name="settings_gestures_drag_text">在待整理和手动排序的项目中调整任务顺序，以及调整侧边栏中的项目、列表和标签顺序。使用 TalkBack 时，请改用行上的“上移”和“下移”操作。</string>
     <!-- Settings, Input, Gestures: the tip at the end. -->
     <string name="settings_gestures_undo_tip">提示：完成的任务会在列表中停留几秒钟。再次点击复选框即可撤销。</string>
     <!-- Settings, Input, Gestures: the header of the swipe settings. -->
@@ -680,7 +680,7 @@
     <!-- Settings, Projects: an entry of a project's menu. -->
     <string name="settings_projects_add_subproject">添加子项目</string>
     <!-- Settings, Projects: an entry of a project's menu. -->
-    <string name="settings_projects_set_inbox">设为收件箱</string>
+    <string name="settings_projects_set_inbox">设为待整理项目</string>
     <!-- Settings, Projects: an entry of a project's menu, and the button of the archive question. -->
     <string name="settings_projects_archive">归档</string>
     <!-- Settings, Projects: an entry of an archived project's menu. -->
@@ -1114,7 +1114,7 @@
     <!-- Settings, dialogs: the button that brings a project back into the review. -->
     <string name="settings_dialog_include">包含</string>
     <!-- Settings, dialogs: the title of the choice of the project that is the Inbox. -->
-    <string name="settings_dialog_select_inbox">选择收件箱项目</string>
+    <string name="settings_dialog_select_inbox">选择待整理项目</string>
     <!-- Settings, dialogs: what a screen reader says for the tick on the chosen project. -->
     <string name="settings_dialog_selected">已选</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen: the Play button next to the completion sound. -->
@@ -1152,7 +1152,7 @@
     <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
     <string name="settings_msg_failed_cleared">已清除失败的操作</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen: Android 12 and earlier: how to add the Quick Add tile by hand. -->
-    <string name="settings_msg_tile_howto">打开快捷设置，点击编辑，然后将“添加任务”拖动到常用磁贴中</string>
+    <string name="settings_msg_tile_howto">打开快捷设置，点击“编辑”，然后将“添加任务”拖动到常用磁贴中</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
     <string name="settings_msg_tile_added">已添加快速添加磁贴</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
@@ -1254,15 +1254,15 @@
     <!-- Settings, Notifications: (iOS) a warning under the app icon switch. -->
     <string name="settings_notif_badges_off">系统设置中已关闭 Vicu 的标记，因此图标不会显示数字。</string>
     <!-- Settings, Notifications: (iOS) the button under that warning. -->
-    <string name="settings_notif_open_settings">打开通知设置</string>
+    <string name="settings_notif_open_settings">前往系统通知设置</string>
     <!-- Settings, General: Bottom Bar: the section title. -->
     <string name="settings_bottom_bar_title">底部栏</string>
     <!-- Settings, General: Bottom Bar: the text under the title. -->
-    <string name="settings_bottom_bar_description">自定义后 3 个栏位。收件箱始终固定在第一位。</string>
+    <string name="settings_bottom_bar_description">自定义后 3 个栏位。待整理始终固定在第一位。</string>
     <!-- Settings, General: Bottom Bar: a switch. -->
     <string name="settings_bottom_bar_colors">智能列表彩色图标</string>
     <!-- Settings, General: Bottom Bar: under that switch. -->
-    <string name="settings_bottom_bar_colors_description">以各自的颜色显示收件箱、今天、即将到来和随时图标</string>
+    <string name="settings_bottom_bar_colors_description">以各自的颜色显示待整理、今天、即将到来和随时图标</string>
     <!-- Settings, General: Bottom Bar: a button. -->
     <string name="settings_bottom_bar_reset">恢复默认</string>
     <!-- Settings, General: Plan: the section title. -->
@@ -1362,17 +1362,17 @@
     <!-- Settings, General: Preferences: a button that goes back to the default sound. -->
     <string name="settings_prefs_sound_reset">重置</string>
     <!-- Settings, Projects: Inbox: a row; the name of the project follows under it. -->
-    <string name="settings_inbox_project">收件箱项目</string>
+    <string name="settings_inbox_project">待整理项目</string>
     <!-- Settings, Projects: Inbox: the project chosen as the Inbox was archived; %1$s is the project's name. -->
     <string name="settings_inbox_archived">%1$s（已归档 — 请选择其他项目）</string>
     <!-- Settings, Projects: Inbox: no project is the Inbox. -->
     <string name="settings_inbox_not_set">未设置</string>
     <!-- Settings, Projects: Inbox: what a screen reader says for the arrow of the row. -->
-    <string name="settings_inbox_choose">选择收件箱项目</string>
+    <string name="settings_inbox_choose">选择待整理项目</string>
     <!-- Settings, Projects: Inbox: a switch. -->
-    <string name="settings_inbox_exclude_dated">将有日期的任务移出收件箱</string>
+    <string name="settings_inbox_exclude_dated">将有日期的任务移出待整理</string>
     <!-- Settings, Projects: Inbox: under that switch. -->
-    <string name="settings_inbox_exclude_dated_description">设有截止日期的任务将不再出现在收件箱中。</string>
+    <string name="settings_inbox_exclude_dated_description">设有截止日期的任务将不再出现在待整理中。</string>
     <!-- Settings, Projects: Display: the heading. -->
     <string name="settings_display_title">显示</string>
     <!-- Settings, Projects: Display: a row; the current order follows. -->
@@ -1412,9 +1412,9 @@
     <!-- Settings, Projects: Review: a row; the number of days follows. -->
     <string name="settings_review_cadence">默认回顾周期</string>
     <!-- Settings, Projects: Review: a switch. -->
-    <string name="settings_review_exclude_inbox">将收件箱排除在回顾之外</string>
+    <string name="settings_review_exclude_inbox">将待整理排除在回顾之外</string>
     <!-- Settings, Projects: Review: under that switch. -->
-    <string name="settings_review_exclude_inbox_description">不追踪收件箱项目</string>
+    <string name="settings_review_exclude_inbox_description">不追踪待整理项目</string>
     <!-- Settings, Projects: Review: a row; the projects follow under it. -->
     <string name="settings_review_excluded">已从回顾中排除</string>
     <!-- Settings, Projects: Review: under that row when several projects are excluded; %1$d is how many. -->
@@ -1536,7 +1536,7 @@
     <!-- Settings, Assistant: Features: a switch: the feature that answers questions about your tasks. -->
     <string name="settings_assistant_ask">提问</string>
     <!-- Settings, Assistant: Features: under that switch. -->
-    <string name="settings_assistant_ask_description">点击任意列表搜索旁的星形图标，或菜单中的“提问”，即可询问关于任务的问题。修改建议会以卡片形式呈现，在你应用前不会改动任何内容。</string>
+    <string name="settings_assistant_ask_description">点击任意列表搜索旁的星形图标，或侧边栏中的“提问”，即可询问关于任务的问题。修改建议会以卡片形式呈现，在你应用前不会改动任何内容。</string>
     <!-- Settings, Assistant: Features: a switch. -->
     <string name="settings_assistant_talk">对话</string>
     <!-- Settings, Assistant: Features: under that switch. -->
@@ -1690,7 +1690,7 @@
     <!-- Plan, calendars sheet: button that asks for calendar access. -->
     <string name="plan_calendars_access_allow">允许访问日历</string>
     <!-- Plan, calendars sheet: button that opens the system settings of the app. -->
-    <string name="plan_calendars_open_settings">打开设置</string>
+    <string name="plan_calendars_open_settings">前往系统设置</string>
     <!-- Plan, calendars sheet: shown when the phone has no calendars. -->
     <string name="plan_calendars_none">此手机上暂无日历。</string>
     <!-- Plan, calendars sheet: heading of the calendars that belong to no account. -->
@@ -1766,7 +1766,7 @@
     <!-- Plan, new Event: example in the empty title field. -->
     <string name="plan_new_event_hint">例如：经理例会</string>
     <!-- Plan, new task: the time range, then where the task goes; %1$s is the range, e.g. "Mon 9:00 - 9:30". -->
-    <string name="plan_new_range_task">%1$s · 存入收件箱</string>
+    <string name="plan_new_range_task">%1$s · 在待整理中</string>
     <!-- Plan, new Event: the time range, then what an Event is; %1$s is the range. -->
     <string name="plan_new_range_event">%1$s · 非任务：显示在“计划”中并计入忙碌</string>
     <!-- Plan, new task: button that makes the task. -->
@@ -1890,7 +1890,7 @@
     <!-- Plan my day, Choose: heading above the tasks the assistant suggests. -->
     <string name="plan_day_suggested">建议</string>
     <!-- Plan my day, Choose: heading above the tasks in the Inbox. -->
-    <string name="plan_day_inbox">收件箱</string>
+    <string name="plan_day_inbox">待整理</string>
     <!-- Plan my day, Choose: heading above the tasks due in the coming days. -->
     <string name="plan_day_coming_up">即将到来</string>
     <!-- Plan my day, Choose: shown when the picked project has no other open task. -->
@@ -1980,9 +1980,9 @@
     <!-- Plan, snackbar: a task was planned and its due date moved with it; %1$s is the new day, %2$s the day it was due before. -->
     <string name="plan_msg_planned_for">已计划在 %1$s。截止日期已从 %2$s 移至当天</string>
     <!-- Plan, snackbar: a task cannot be made because no Inbox project is chosen. -->
-    <string name="plan_msg_choose_inbox">请先在设置中选择收件箱项目。</string>
+    <string name="plan_msg_choose_inbox">请先在设置中选择待整理项目。</string>
     <!-- Plan, snackbar: a task was made on the timeline and went to the Inbox. -->
-    <string name="plan_msg_added_inbox">已添加到收件箱</string>
+    <string name="plan_msg_added_inbox">已添加到待整理</string>
     <!-- Plan, snackbar: an Event was made. -->
     <string name="plan_event_added">日程已添加</string>
     <!-- Plan, snackbar: an Event was changed. -->
@@ -2746,15 +2746,15 @@
     <string name="task_attach_in_project">位于 %1$s</string>
     <!-- Message after tasks went under another task. %1$d is how many, %2$s the parent's title. -->
     <plurals name="task_attach_moved">
-        <item quantity="other">已将 %1$d 项任务移至“%2$s”下</item>
+        <item quantity="other">已将 %1$d 项任务移至“%2$s”下。</item>
     </plurals>
     <!-- Message after tasks went under a task of another project. %1$d is how many, %2$s the parent's title, %3$s its project. -->
     <plurals name="task_attach_moved_to_project">
-        <item quantity="other">已将 %1$d 项任务移至 %3$s 的“%2$s”下</item>
+        <item quantity="other">已将 %1$d 项任务移至 %3$s 的“%2$s”下。</item>
     </plurals>
     <!-- Message when some tasks could not go under the chosen task. %1$d is how many. -->
     <plurals name="task_attach_not_moved">
-        <item quantity="other">%1$d 项任务无法移至此处</item>
+        <item quantity="other">%1$d 项任务无法移至此处。</item>
     </plurals>
     <!-- Message when the chosen task is below the task: it cannot go under it. -->
     <string name="task_attach_loop">任务不能成为其自身子任务的子任务。</string>
@@ -2981,9 +2981,9 @@
     <!-- List editor: heading above the project a new task goes to. -->
     <string name="custom_list_add_to">新任务添加到</string>
     <!-- List editor: the choice of the Inbox as the project a new task goes to. -->
-    <string name="custom_list_inbox_default">收件箱（默认）</string>
+    <string name="custom_list_inbox_default">待整理（默认）</string>
     <!-- List editor: shown when the chosen project is gone. -->
-    <string name="custom_list_project_unavailable">项目不可用（将使用收件箱）</string>
+    <string name="custom_list_project_unavailable">项目不可用（将使用待整理）</string>
     <!-- List editor: switch. -->
     <string name="custom_list_include_done">包含已完成</string>
     <!-- List editor: switch. -->
@@ -3013,7 +3013,7 @@
     <!-- Project dialog, sharing: text under the heading. -->
     <string name="shared_share_intro">你添加的成员可以看到此项目中的所有任务。共享后，任务上会出现分配人与评论功能。你的其他项目仍保持私密。</string>
     <!-- Project dialog, sharing: extra note for the Inbox. -->
-    <string name="shared_share_inbox_note">这是你的收件箱，其中还存储了 Vicu 自身的同步设置和列表：与你共享此项目的人可以查看和修改它们。</string>
+    <string name="shared_share_inbox_note">这是你的待整理项目，其中还存储了 Vicu 自身的同步设置和列表：与你共享此项目的人可以查看和修改它们。</string>
     <!-- Project dialog, sharing: shown when the username matches nobody. -->
     <string name="shared_share_no_match">未找到该用户名的用户。姓名和邮箱仅能匹配允许被搜索的用户。</string>
     <!-- Project dialog, sharing: %1$s is the reason. -->
@@ -3067,7 +3067,7 @@
         <item quantity="other">服务器拒绝了 %1$d 项变更。如果丢弃，相关任务将恢复为服务器上的状态，你的修改将会丢失。</item>
     </plurals>
     <!-- Screen reader label of the button in a top bar that opens the drawer. -->
-    <string name="shared_top_open_menu">打开菜单</string>
+    <string name="shared_top_open_menu">打开侧边栏</string>
     <!-- Screen reader label of the button in a top bar that opens the assistant. -->
     <string name="shared_top_ask">提问</string>
     <!-- Screen reader label of the bar at the top of a sheet. -->
@@ -3225,7 +3225,7 @@
     <!-- Sheet that sends the person to the system settings: explanation. -->
     <string name="app_notify_settings_rationale">请在系统设置中开启 Vicu 的通知权限，以接收提醒和每日摘要。</string>
     <!-- Button that opens the system notification settings. -->
-    <string name="app_notify_open_settings">打开设置</string>
+    <string name="app_notify_open_settings">前往系统设置</string>
     <!-- Button that shows the system question about notifications. -->
     <string name="app_notify_allow">允许通知</string>
     <!-- Button that closes the notification sheet. -->
@@ -3285,7 +3285,7 @@
     <!-- Project screen, options menu. -->
     <string name="project_menu_add_subproject">添加子项目</string>
     <!-- Project screen, options menu. -->
-    <string name="project_menu_set_inbox">设为收件箱</string>
+    <string name="project_menu_set_inbox">设为待整理项目</string>
     <!-- Project screen, options menu. -->
     <string name="project_menu_mark_reviewed">标为已回顾</string>
     <!-- Draft card: why the date was left empty. %1$s is what the model wrote. -->
@@ -3437,17 +3437,17 @@
     <!-- Today: heading of the overdue tasks. -->
     <string name="today_overdue">已逾期</string>
     <!-- Screen reader label of the button that starts the guided session over the Inbox. -->
-    <string name="inbox_sort_guided">逐项整理收件箱</string>
+    <string name="inbox_sort_guided">逐项梳理待整理</string>
     <!-- Inbox: title of the empty state when there is no usable Inbox project. -->
-    <string name="inbox_unavailable">收件箱不可用</string>
+    <string name="inbox_unavailable">待整理不可用</string>
     <!-- Inbox: title of the empty state. -->
-    <string name="inbox_empty">收件箱为空</string>
+    <string name="inbox_empty">暂无待整理任务</string>
     <!-- Inbox: text under the empty state title. -->
     <string name="inbox_empty_subtitle">未归属项目的任务会显示在这里</string>
     <!-- Inbox: shown when the chosen Inbox project is archived. -->
-    <string name="inbox_archived">你的收件箱项目已归档。请在设置中选择一个活跃的项目作为收件箱。</string>
+    <string name="inbox_archived">你的待整理项目已归档。请在设置中选择一个活跃的项目作为待整理。</string>
     <!-- Inbox: shown when no Inbox project is chosen. -->
-    <string name="inbox_none_selected">未选择收件箱项目。请在设置中选择一个。</string>
+    <string name="inbox_none_selected">未选择待整理项目。请在设置中选择一个。</string>
     <!-- Upcoming: title of the empty state. -->
     <string name="upcoming_empty">暂无即将到来的任务</string>
     <!-- Upcoming: text under the empty state title. -->
@@ -3657,7 +3657,7 @@
     <!-- What stays on the device and what syncs. -->
     <string name="location_privacy">你的位置及各地点的具体坐标仅保存在此设备上。只有地点名称和地点提醒会通过你的 Vikunja 服务器同步，以便其他设备使用。</string>
     <!-- Hint before the system asks for location access. -->
-    <string name="location_always_hint">在下一页面中，请将位置权限设为“始终允许”。</string>
+    <string name="location_always_hint">在接下来的页面中，请将位置权限设为“始终允许”。</string>
     <!-- Banner in the location reminder dialog while access is not Always. -->
     <string name="location_access_needed">地点提醒需要将位置权限设为“始终允许”，才能在 Vicu 关闭时正常工作。</string>
     <!-- A saved place whose position this phone does not know. -->
@@ -4306,9 +4306,9 @@
     <!-- Shown while the SSO sign-in finishes. -->
     <string name="setup_completing">正在完成登录…</string>
     <!-- Heading of the Inbox choice step. -->
-    <string name="setup_select_inbox">选择收件箱项目</string>
+    <string name="setup_select_inbox">选择待整理项目</string>
     <!-- Hint under that heading. -->
-    <string name="setup_select_inbox_hint">选择要用作收件箱的项目。</string>
+    <string name="setup_select_inbox_hint">选择要用作待整理的项目。</string>
     <!-- Button that finishes setup. -->
     <string name="setup_complete">完成设置</string>
     <!-- Error: the server could not be reached. %1$s is the reason. -->
@@ -4339,7 +4339,7 @@
 
     <!-- Guided sessions and the weekly review -->
     <!-- Title of the guided session over the Inbox. -->
-    <string name="guided_title_inbox">整理收件箱</string>
+    <string name="guided_title_inbox">梳理待整理</string>
     <!-- Title of the guided session over overdue tasks. -->
     <string name="guided_title_overdue">清理逾期任务</string>
     <!-- Title of the guided session over tasks that waited a long time. -->
@@ -4530,10 +4530,10 @@
 
     <!-- Share sheet: what happens to shared items when the app imports them (iOS). -->
     <!-- Snackbar after one shared task was added. -->
-    <string name="share_added_one">已添加到收件箱</string>
+    <string name="share_added_one">已添加到待整理</string>
     <!-- Snackbar after several shared tasks were added. %1$d is the number. -->
     <plurals name="share_added_many">
-        <item quantity="other">已将 %1$d 项共享任务添加到收件箱</item>
+        <item quantity="other">已将 %1$d 项共享任务添加到待整理</item>
     </plurals>
     <!-- Snackbar when the server refused a shared task. %1$s is its title, %2$s the reason. -->
     <string name="share_add_failed">无法添加“%1$s”：%2$s</string>
@@ -4753,7 +4753,7 @@
     <string name="comments_empty">暂无评论。</string>
     <!-- Question before a comment is deleted. -->
     <string name="comments_delete_title">删除评论？</string>
-    <string name="comments_delete_body_files">此操作无法撤销。相关文件将保留在任务附件中。</string>
+    <string name="comments_delete_body_files">此操作无法撤销。该评论的文件将保留在任务附件中。</string>
     <string name="comments_delete_body">此操作无法撤销。</string>
     <!-- Who wrote a comment when it is you, and when it is not known. -->
     <string name="comments_author_you">你</string>
@@ -4848,7 +4848,7 @@
     <!-- The snackbar after a project action. -->
     <string name="project_created">项目已创建</string>
     <string name="project_updated">项目已更新</string>
-    <string name="project_inbox_updated">收件箱项目已更新</string>
+    <string name="project_inbox_updated">待整理项目已更新</string>
     <string name="project_archived">项目已归档</string>
     <string name="project_restored">项目已恢复</string>
     <string name="project_deleted">项目已删除</string>
@@ -4869,7 +4869,7 @@
     <!-- An error: sharing a project is not possible in this build of the app. -->
     <string name="project_sharing_unavailable">共享不可用</string>
     <!-- An error when someone tries to archive the project that is the Inbox. -->
-    <string name="project_archive_inbox_refused">归档此项目前，请先选择另一个收件箱项目</string>
+    <string name="project_archive_inbox_refused">归档此项目前，请先选择另一个待整理项目</string>
     <!-- An error after a drag of a project; %1$s is the reason. -->
     <string name="project_order_not_saved_because">无法保存新排序：%1$s</string>
     <!-- The project screen, when the project it was opened for is archived. -->
@@ -4946,19 +4946,19 @@
     <!-- Settings, Projects, Custom Lists: how the custom lists' sync went. -->
     <string name="sync_custom_lists_update_required">更新 Vicu 以同步自定义列表</string>
     <string name="sync_custom_lists_malformed">已忽略损坏的自定义列表载体，有效数据已保留</string>
-    <string name="sync_custom_lists_no_inbox">同步自定义列表前，请先选择收件箱项目</string>
+    <string name="sync_custom_lists_no_inbox">同步自定义列表前，请先选择待整理项目</string>
     <string name="sync_custom_lists_offline">自定义列表同步处于离线状态</string>
     <string name="sync_custom_lists_failed">自定义列表同步失败</string>
     <!-- How the sync of Pro's data went. -->
     <string name="sync_pro_update_required">更新 Vicu 以同步 Pro 数据</string>
     <string name="sync_pro_malformed">已忽略损坏的 Pro 记录，你的 Pro 数据已保留</string>
-    <string name="sync_pro_no_inbox">同步 Pro 数据前，请先选择收件箱项目</string>
+    <string name="sync_pro_no_inbox">同步 Pro 数据前，请先选择待整理项目</string>
     <string name="sync_pro_offline">Pro 数据同步处于离线状态</string>
     <string name="sync_pro_failed">Pro 数据同步失败</string>
     <!-- How the sync of the settings that reach every device went. -->
     <string name="sync_settings_update_required">更新 Vicu 以同步你的设置</string>
     <string name="sync_settings_malformed">已忽略损坏的设置载体，你的设置已保留</string>
-    <string name="sync_settings_no_inbox">同步设置前，请先选择收件箱项目</string>
+    <string name="sync_settings_no_inbox">同步设置前，请先选择待整理项目</string>
     <string name="sync_settings_offline">设置同步处于离线状态</string>
     <string name="sync_settings_failed">设置同步失败</string>
     <!-- Under the rule field of the list editor: the rule names a label that does not exist; %1$s is the name. -->
