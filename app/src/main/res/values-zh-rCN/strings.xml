@@ -56,7 +56,7 @@
     <string name="widget_view_today">今日</string>
     <string name="widget_view_inbox">待整理</string>
     <string name="widget_view_upcoming">即将到来</string>
-    <string name="widget_view_anytime">任何时候</string>
+    <string name="widget_view_anytime">全部待办</string>
     <!-- Notification actions of a task reminder. -->
     <string name="notification_action_mark_complete">标记为完成</string>
     <string name="notification_action_snooze">15 分钟后再提醒</string>
