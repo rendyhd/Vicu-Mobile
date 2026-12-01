@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vicu</string>
+    <string name="widget_name">Vicu 任务</string>
+    <string name="widget_description">显示任意视图中的任务</string>
+    <string name="widget_loading">加载中…</string>
+    <string name="routine_widget_name">Vicu 例行任务</string>
+    <string name="routine_widget_description">弹指间完成今日例行任务</string>
+    <string name="quick_add_tile_label">添加任务</string>
+    <string name="quick_add_tile_description">快速在 Vicu 中添加任务</string>
+    <string name="quick_add_widget_name">Vicu 快速添加任务</string>
+    <string name="quick_add_widget_description">快速添加任务（支持通过语音录入）</string>
+    <string name="shortcut_add_task">添加任务</string>
+    <string name="shortcut_dictate">语音录入</string>
+    <!-- Notification channel names and descriptions, shown in the system's notification settings. -->
+    <string name="channel_task_reminders_name">任务提醒</string>
+    <string name="channel_task_reminders_description">任务提醒通知</string>
+    <string name="channel_daily_summary_name">每日摘要</string>
+    <string name="channel_daily_summary_description">每日任务摘要</string>
+    <string name="channel_routines_name">例行任务提醒</string>
+    <string name="channel_routines_description">例行任务的提醒</string>
+    <string name="channel_planner_name">明日计划</string>
+    <string name="channel_planner_description">晚间提醒你规划明天的日程</string>
+    <string name="channel_today_count_name">今日任务计数</string>
+    <string name="channel_today_count_description">应用图标上显示今日到期任务的数量</string>
+    <!-- Widgets: accessibility labels of the buttons. -->
+    <string name="widget_add_by_voice">通过语音录入任务</string>
+    <string name="widget_add_task">添加任务</string>
+    <string name="widget_completed">已完成</string>
+    <string name="widget_mark_complete">标记为完成</string>
+    <string name="widget_complete">完成</string>
+    <string name="widget_undo">撤销</string>
+    <!-- Widgets: accessibility labels of the priority mark of a task. -->
+    <string name="widget_priority_low">低优先级</string>
+    <string name="widget_priority_medium">中优先级</string>
+    <string name="widget_priority_high">高优先级</string>
+    <string name="widget_priority_urgent">紧急</string>
+    <string name="widget_priority_do_now">立即处理</string>
+    <!-- Task list widget: shown when the list has no tasks. -->
+    <string name="widget_no_tasks">无任务</string>
+    <!-- Routines widget. -->
+    <string name="routine_widget_title">例行任务</string>
+    <!-- Small routines widget title: the number done of the number scheduled today. -->
+    <string name="routine_widget_title_with_count">例行任务  %1$d/%2$d</string>
+    <string name="routine_widget_all_done">今日全部完成</string>
+    <string name="routine_widget_nothing_scheduled">暂无安排</string>
+    <!-- Widget configuration screen. -->
+    <string name="widget_config_title">配置小组件</string>
+    <string name="widget_config_save">保存小组件</string>
+    <string name="widget_config_appearance">外观</string>
+    <string name="widget_config_transparent">透明背景</string>
+    <string name="widget_config_smart_lists">智能列表</string>
+    <string name="widget_config_projects">项目</string>
+    <string name="widget_config_custom_lists">自定义列表</string>
+    <!-- Widget configuration: the built-in lists a widget can show; also the widget title. -->
+    <string name="widget_view_today">今天</string>
+    <string name="widget_view_inbox">收件箱</string>
+    <string name="widget_view_upcoming">即将到来</string>
+    <string name="widget_view_anytime">随时</string>
+    <!-- Notification actions of a task reminder. -->
+    <string name="notification_action_mark_complete">标记为完成</string>
+    <string name="notification_action_snooze">稍后提醒 15 分钟</string>
+    <!-- Notification actions of a routine reminder. -->
+    <string name="notification_action_complete">完成</string>
+    <string name="notification_action_skip">跳过</string>
+    <!-- Routine reminder notification: title of the follow-up, with the routine's name. -->
+    <string name="routine_notification_still_time">还有时间完成 %1$s</string>
+    <string name="routine_notification_follow_up">完成后点按“完成”</string>
+    <string name="routine_notification_reminder">例行任务提醒</string>
+    <!-- Settings, Notifications, Send test notification. -->
+    <string name="notification_test_title">测试通知</string>
+    <string name="notification_test_text">任务提醒功能正常！</string>
+    <!-- A task reminder notification: the title when the task's own is not known, and the text under the task's title. -->
+    <string name="notification_task_reminder_title">任务提醒</string>
+    <string name="notification_task_reminder_text">任务提醒</string>
+    <!-- Sign-in with the browser, when the phone has no browser to open. -->
+    <string name="oidc_no_browser">未安装浏览器</string>
+    <!-- Add by voice (the launcher shortcut and the widget's microphone). -->
+    <string name="voice_add_not_caught">没听清。请再试一次。</string>
+    <string name="voice_add_failed">无法聆听。请再试一次。</string>
+    <!-- The prompt of the system's speech screen for Add by voice. -->
+    <string name="voice_add_prompt">要添加什么任务？</string>
+    <!-- Local speech: the microphone stopped while listening; %1$d is the system's error code. -->
+    <string name="mic_stopped_code">麦克风已停止（错误 %1$d）。</string>
+    <!-- Local speech: the microphone stopped while listening; %1$s is the system's reason. -->
+    <string name="mic_stopped_reason">麦克风已停止：%1$s</string>
+    <string name="mic_in_use">另一个应用正在使用麦克风。</string>
+</resources>
