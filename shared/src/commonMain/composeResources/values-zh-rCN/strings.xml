@@ -250,13 +250,13 @@
     <!-- A line asking to look at a promise again on the day set for it. %1$s is the task's title. -->
     <string name="pro_follow_ups_bring">查看：%1$s</string>
     <!-- Under that line. %1$s is the person's name, %2$s the day. -->
-    <string name="pro_follow_ups_bring_meta">%1$s，于 %2$s 确认</string>
+    <string name="pro_follow_ups_bring_meta">%1$s，于 %2$s 跟进</string>
     <!-- The same without a person. %1$s is the day. -->
-    <string name="pro_follow_ups_bring_meta_no_one">于 %1$s 确认</string>
+    <string name="pro_follow_ups_bring_meta_no_one">于 %1$s 跟进</string>
     <!-- The button that marks a promise as checked. -->
-    <string name="pro_follow_ups_checked">已确认</string>
+    <string name="pro_follow_ups_checked">已跟进</string>
     <!-- After a promise was marked as checked. %1$s is the task's title. -->
-    <string name="pro_follow_ups_checked_toast">已标记为已确认：%1$s</string>
+    <string name="pro_follow_ups_checked_toast">已标记为已跟进：%1$s</string>
     <!-- The button that opens the task. -->
     <string name="pro_follow_ups_open">打开</string>
     <!-- A line about a weekly session whose recap was not copied. %1$s is the group's name, %2$s the day. -->
@@ -594,7 +594,7 @@
     <!-- Screen reader label of the drag handle that moves a quick-add chip in Settings, Input. %1$s is the chip name. -->
     <string name="entry_chips_move_chip">移动 %1$s</string>
     <!-- Switch label in Settings, Input, Quick add: the new-task sheet opens at full height. -->
-    <string name="entry_chips_open_full">以完整高度打开</string>
+    <string name="entry_chips_open_full">打开时展开到全高</string>
     <!-- Section heading in Settings, Input. -->
     <string name="settings_input_quick_add">快速添加</string>
     <!-- Switch label in Settings, Input, Quick add. -->
@@ -602,7 +602,7 @@
     <!-- Description under the Keep add-task open switch. -->
     <string name="settings_input_keep_open_description">保存后留在新建任务面板中，方便连续添加多项任务</string>
     <!-- Section heading in Settings, Input for the When choices. -->
-    <string name="settings_input_when">时间选项</string>
+    <string name="settings_input_when">日期与时间选项</string>
     <!-- Heading above the Move by chips in the When sheet (shown for a task that has a date). -->
     <string name="when_choices_move_by">顺延</string>
     <!-- A Move by chip. %1$s is the step name, %2$s the date it leads to. -->
@@ -1050,30 +1050,30 @@
     <!-- The title of the sign out question, and its button. -->
     <string name="settings_sign_out_title">退出登录</string>
     <!-- The sign out question. -->
-    <string name="settings_sign_out_question">退出你的 Vikunja 账号？缓存在此设备上的任务和其他数据将被删除。</string>
+    <string name="settings_sign_out_question">要退出你的 Vikunja 账号吗？此设备上的任务和其他缓存数据将被清理。</string>
     <!-- Sign out question: routine history that never reached the server; %1$d is how many entries. -->
     <plurals name="settings_sign_out_routine_history">
-        <item quantity="other">尚未上传到服务器的例行任务记录（%1$d 条）也将被删除。请先在联网状态下打开“例行任务”以完成上传。</item>
+        <item quantity="other">尚未上传到服务器的例行任务记录（%1$d 条）也将被清理。请先在联网状态下打开“例行任务”以完成上传。</item>
     </plurals>
     <!-- Sign out question: a warning. -->
-    <string name="settings_sign_out_synced_data">你对自定义列表或同步设置的更改尚未到达服务器，将会丢失。</string>
+    <string name="settings_sign_out_synced_data">你对自定义列表或同步设置的更改尚未送达服务器，将会丢失。</string>
     <!-- Sign out question: a checkbox that has to be ticked. -->
     <string name="settings_sign_out_discard">丢弃未同步的变更</string>
     <!-- The title of the clear cache question. -->
     <string name="settings_clear_cache_title">清除缓存</string>
     <!-- The clear cache question. -->
-    <string name="settings_clear_cache_question">清除缓存的任务、项目和标签，并从服务器重新同步？你不会被退出登录。</string>
+    <string name="settings_clear_cache_question">是否清除缓存的任务、项目和标签，并从服务器重新同步？此操作不会登出当前账号。</string>
     <!-- Clear cache question: a checkbox. -->
     <string name="settings_clear_cache_discard">同时丢弃未同步的变更</string>
     <!-- Clear cache question: a note. -->
-    <string name="settings_clear_cache_routine">例行任务记录存储在服务器上，不会受到影响。</string>
+    <string name="settings_clear_cache_routine">“例行任务”记录存储在服务器上，不会受到影响。</string>
     <!-- The button of the clear cache question. -->
     <string name="settings_clear_cache_button">清除并同步</string>
     <!-- The title of the question that discards changes the server refused. -->
-    <string name="settings_clear_failed_title">丢弃失败的变更</string>
+    <string name="settings_clear_failed_title">丢弃同步失败的变更</string>
     <!-- Discard failed changes question; %1$d is how many. -->
     <plurals name="settings_clear_failed_question">
-        <item quantity="other">丢弃 %1$d 项失败的变更？它们无法发送至服务器，丢弃后将会丢失。受影响的项目将在下次同步时从服务器刷新。</item>
+        <item quantity="other">丢弃 %1$d 项同步失败的变更？这些变更无法发送到服务器。受影响的条目会在下次同步时从服务器刷新。</item>
     </plurals>
     <!-- The button of the discard failed changes question. -->
     <string name="settings_clear_failed_button">丢弃</string>
@@ -1096,15 +1096,15 @@
         <item quantity="other">%1$d 天</item>
     </plurals>
     <!-- Settings, dialogs: the title of the choice of how long the Logbook keeps completed tasks. -->
-    <string name="settings_dialog_keep_completed">保留已完成任务</string>
+    <string name="settings_dialog_keep_completed">已完成任务保留多久</string>
     <!-- Settings, dialogs: the title of the question about deleting a label. -->
     <string name="settings_dialog_delete_label">删除标签</string>
     <!-- Settings, dialogs: the question about deleting a label; %1$s is the label's name. -->
-    <string name="settings_dialog_delete_label_message">删除“%1$s”？它将从所有任务中移除。</string>
+    <string name="settings_dialog_delete_label_message">要删除“%1$s”吗？它将从所有任务中被移除。</string>
     <!-- Settings, dialogs: the title of the question about deleting a custom list. -->
     <string name="settings_dialog_delete_list">删除列表</string>
     <!-- Settings, dialogs: the question about deleting a custom list; %1$s is the list's name. -->
-    <string name="settings_dialog_delete_list_message">删除“%1$s”？</string>
+    <string name="settings_dialog_delete_list_message">要删除“%1$s”吗？</string>
     <!-- Settings, dialogs: the button that makes a new category. -->
     <string name="settings_dialog_create">创建</string>
     <!-- Settings, dialogs: the title of the choice of how tasks are ordered. -->
@@ -1144,7 +1144,7 @@
     <!-- Settings, the message that shows briefly at the bottom of the screen: the test notification could not be sent. -->
     <string name="settings_msg_test_failed">发送通知失败</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen: the test notification could not be sent because the permission is missing. -->
-    <string name="settings_msg_no_permission">未授予通知权限</string>
+    <string name="settings_msg_no_permission">未被授予通知权限</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
     <string name="settings_msg_sync_started">已开始同步</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
@@ -1152,7 +1152,7 @@
     <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
     <string name="settings_msg_failed_cleared">已清除失败的操作</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen: Android 12 and earlier: how to add the Quick Add tile by hand. -->
-    <string name="settings_msg_tile_howto">打开快捷设置，点击“编辑”，然后将“添加任务”拖动到常用磁贴中</string>
+    <string name="settings_msg_tile_howto">从屏幕顶部下拉打开快捷开关所在的面板，点击“编辑”，再按住“添加任务”拖到上方已启用的磁贴中</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
     <string name="settings_msg_tile_added">已添加快速添加磁贴</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
@@ -1162,9 +1162,9 @@
     <!-- Settings, the message that shows briefly at the bottom of the screen:  -->
     <string name="settings_msg_tile_failed">无法添加快速添加磁贴</string>
     <!-- Settings, Notifications (iOS): how to add the quick add control, under Add task control. -->
-    <string name="settings_quick_add_hint_ios">从控制中心、锁定屏幕或操作按钮添加任务：打开控制中心，点击 +，选择“添加控制”，然后搜索 Vicu。你也可以让 Siri“在 Vicu 中添加任务”。</string>
+    <string name="settings_quick_add_hint_ios">从控制中心、锁定屏幕或操作按钮都能添加任务：打开控制中心，点按 +，再点按“添加控制”，然后搜索 Vicu。也可以对 Siri 说“在 Vicu 中添加任务”。</string>
     <!-- Settings, Notifications (Android): under Count on app icon. -->
-    <string name="settings_app_icon_note_android">以静音通知形式显示。部分桌面启动器会显示圆点而非数字。</string>
+    <string name="settings_app_icon_note_android">同时也会通过一条静音通知显示。有些手机只会在图标上显示圆点，而不是数字。</string>
     <!-- Settings, Notifications: the default reminder: no reminder. -->
     <string name="settings_reminder_none">无</string>
     <!-- Settings, Notifications: the default reminder: when the task is due. -->
@@ -1192,55 +1192,55 @@
     <!-- Settings, Notifications: (Android) the heading of the quick settings tile. -->
     <string name="settings_notif_quick_settings">快捷设置</string>
     <!-- Settings, Notifications: (Android) the name of the tile. -->
-    <string name="settings_notif_tile">快速添加磁贴</string>
+    <string name="settings_notif_tile">“快速添加”磁贴</string>
     <!-- Settings, Notifications: (Android) under the tile row. -->
-    <string name="settings_notif_tile_description">从通知栏快速添加任务</string>
+    <string name="settings_notif_tile_description">通过通知栏快捷菜单快速添加任务</string>
     <!-- Settings, Notifications: (Android) the button that adds the tile to the quick settings. -->
     <string name="settings_notif_tile_add">添加磁贴</string>
     <!-- Settings, Notifications: (iOS) the heading of the quick add control. -->
     <string name="settings_notif_quick_add">快速添加</string>
     <!-- Settings, Notifications: (iOS) the name of the control; the way to add it follows. -->
-    <string name="settings_notif_add_control">添加任务控制</string>
+    <string name="settings_notif_add_control">“添加任务”控制项</string>
     <!-- Settings, Notifications: a switch. -->
     <string name="settings_notif_task_reminders">任务提醒</string>
     <!-- Settings, Notifications: under that switch. -->
-    <string name="settings_notif_task_reminders_description">显示任务提醒通知</string>
+    <string name="settings_notif_task_reminders_description">任务提醒触发时发送系统通知</string>
     <!-- Settings, Notifications: a switch. -->
     <string name="settings_notif_sound">提示音</string>
     <!-- Settings, Notifications: under that switch. -->
-    <string name="settings_notif_sound_description">收到提醒通知时播放提示音</string>
+    <string name="settings_notif_sound_description">发送提醒通知时播放提示音</string>
     <!-- Settings, Notifications: a heading. -->
     <string name="settings_notif_daily_summary">每日摘要</string>
     <!-- Settings, Notifications: a switch. -->
     <string name="settings_notif_daily_enable">开启每日摘要</string>
     <!-- Settings, Notifications: under that switch. -->
-    <string name="settings_notif_daily_enable_description">每天接收即将到期任务的汇总</string>
+    <string name="settings_notif_daily_enable_description">每天接收即将到来的任务的摘要</string>
     <!-- Settings, Notifications: the time of the morning summary. -->
-    <string name="settings_notif_summary_time">摘要时间</string>
+    <string name="settings_notif_summary_time">摘要产生时间</string>
     <!-- Settings, Notifications: a switch. -->
     <string name="settings_notif_afternoon">午后摘要</string>
     <!-- Settings, Notifications: under that switch. -->
-    <string name="settings_notif_afternoon_description">下午接收第二次每日汇总</string>
+    <string name="settings_notif_afternoon_description">下午再接收一次每日摘要</string>
     <!-- Settings, Notifications: the time of the afternoon summary. -->
-    <string name="settings_notif_afternoon_time">午后时间</string>
+    <string name="settings_notif_afternoon_time">午后摘要产生时间</string>
     <!-- Settings, Notifications: a switch for the summary. -->
     <string name="settings_notif_overdue">包含已逾期</string>
     <!-- Settings, Notifications: under that switch. -->
-    <string name="settings_notif_overdue_description">在摘要中统计已逾期任务</string>
+    <string name="settings_notif_overdue_description">在摘要中纳入已逾期任务</string>
     <!-- Settings, Notifications: a switch for the summary. -->
     <string name="settings_notif_due_today">包含今日到期</string>
     <!-- Settings, Notifications: under that switch. -->
-    <string name="settings_notif_due_today_description">在摘要中统计今日到期任务</string>
+    <string name="settings_notif_due_today_description">在摘要中纳入今日到期任务</string>
     <!-- Settings, Notifications: a switch for the summary. -->
     <string name="settings_notif_tomorrow">包含明日到期</string>
     <!-- Settings, Notifications: under that switch. -->
-    <string name="settings_notif_tomorrow_description">在摘要中统计明日到期任务</string>
+    <string name="settings_notif_tomorrow_description">在摘要中纳入明日到期任务</string>
     <!-- Settings, Notifications: a heading. -->
     <string name="settings_notif_app_icon">应用图标</string>
     <!-- Settings, Notifications: a heading. -->
-    <string name="settings_notif_default_reminder">默认提醒</string>
+    <string name="settings_notif_default_reminder">任务的默认提醒</string>
     <!-- Settings, Notifications: a row: how long before the date the default reminder comes. -->
-    <string name="settings_notif_reminder_offset">提醒提前量</string>
+    <string name="settings_notif_reminder_offset">提醒提前时间</string>
     <!-- Settings, Notifications: a row: the date the default reminder counts from. -->
     <string name="settings_notif_relative_to">基准日期</string>
     <!-- Settings, Notifications: a heading. -->
@@ -1260,9 +1260,9 @@
     <!-- Settings, General: Bottom Bar: the text under the title. -->
     <string name="settings_bottom_bar_description">自定义后 3 个栏位。“待整理”始终固定在第一位。</string>
     <!-- Settings, General: Bottom Bar: a switch. -->
-    <string name="settings_bottom_bar_colors">智能列表彩色图标</string>
+    <string name="settings_bottom_bar_colors">为智能列表启用彩色图标</string>
     <!-- Settings, General: Bottom Bar: under that switch. -->
-    <string name="settings_bottom_bar_colors_description">以各自的颜色显示“待整理”、今天、即将到来和随时图标</string>
+    <string name="settings_bottom_bar_colors_description">以各自的颜色显示“待整理”、“今日”、“即将到来”和“全部待办”的图标</string>
     <!-- Settings, General: Bottom Bar: a button. -->
     <string name="settings_bottom_bar_reset">恢复默认</string>
     <!-- Settings, General: Plan: the section title. -->
@@ -1270,13 +1270,13 @@
     <!-- Settings, General: Plan: a switch. -->
     <string name="settings_plan_show">在侧边栏中显示“计划”</string>
     <!-- Settings, General: Plan: under that switch. -->
-    <string name="settings_plan_show_description">在时间轴上为任务安排时间，并在“今天”中提供日视图。无论是否开启，已安排的时间都会在所有设备上显示。</string>
+    <string name="settings_plan_show_description">在时间轴上为任务安排时间，并在“今日”中提供日视图。即使关闭此开关，给任务安排的时间仍会同步到所有设备。</string>
     <!-- Settings, General: Widget: the section title (Android home screen widget). -->
-    <string name="settings_widget_title">小组件</string>
+    <string name="settings_widget_title">桌面小组件</string>
     <!-- Settings, General: Widget: a switch. -->
     <string name="settings_widget_smart_add">智能添加按钮</string>
     <!-- Settings, General: Widget: under that switch. -->
-    <string name="settings_widget_smart_add_description">将任务添加到小组件对应的项目或列表中</string>
+    <string name="settings_widget_smart_add_description">开启后，任务会添加到小组件对应的项目或列表；关闭后会一律添加到“待整理”。</string>
     <!-- Settings, General: Widget: a switch. -->
     <string name="settings_widget_context_nav">上下文跳转</string>
     <!-- Settings, General: Widget: under that switch. -->
@@ -1284,7 +1284,7 @@
     <!-- Settings, General: Widget: a switch. -->
     <string name="settings_widget_voice">语音按钮</string>
     <!-- Settings, General: Widget: under that switch. -->
-    <string name="settings_widget_voice_description">在 + 旁显示麦克风图标，以便通过语音添加任务</string>
+    <string name="settings_widget_voice_description">在 + 旁显示麦克风图标，以便通过语音录入任务</string>
     <!-- Settings, General: Routines: the section title. -->
     <string name="settings_routines_title">例行任务</string>
     <!-- Settings, General: Routines: a switch. -->
@@ -1292,7 +1292,7 @@
     <!-- Settings, General: Routines: under that switch. -->
     <string name="settings_routines_enable_description">关闭后将隐藏例行任务并停止其提醒，不会删除任何数据</string>
     <!-- Settings, General: Routines: a switch. -->
-    <string name="settings_routines_in_today">在“今天”中显示例行任务</string>
+    <string name="settings_routines_in_today">在“今日”中显示例行任务</string>
     <!-- Settings, General: Routines: under that switch. -->
     <string name="settings_routines_in_today_description">列出今天尚未完成的例行任务，已完成的将自动隐藏</string>
     <!-- Settings, General: Routines: a heading above the routines others shared that you hid. -->
@@ -1304,19 +1304,19 @@
     <!-- Settings, General: Routines: what a screen reader says for that button; %1$s is the routine's name. -->
     <string name="settings_routines_show_named">显示 %1$s</string>
     <!-- Settings, General: Routines: a row and the title of its choice: how many routines Today lists before Show more. -->
-    <string name="settings_routines_today_limit">“今天”中显示的例行任务数量</string>
+    <string name="settings_routines_today_limit">“今日”中显示的例行任务数量</string>
     <!-- Settings, General: Routines: a choice of that list: show all routines. -->
     <string name="settings_routines_all">全部</string>
     <!-- Settings, General: Logbook: the section title. -->
-    <string name="settings_logbook_title">日志</string>
+    <string name="settings_logbook_title">完成记录</string>
     <!-- Settings, General: Logbook: a switch. -->
     <string name="settings_logbook_hide_old">隐藏较早的已完成任务</string>
     <!-- Settings, General: Logbook: under that switch. -->
-    <string name="settings_logbook_hide_old_description">较早完成的任务将从日志中隐藏，不会删除任何数据。</string>
+    <string name="settings_logbook_hide_old_description">较早完成的任务将从完成记录中隐藏，不会删除任何数据。</string>
     <!-- Settings, General: Logbook: a row; the number of days follows it. -->
-    <string name="settings_logbook_keep_for">保留已完成任务</string>
+    <string name="settings_logbook_keep_for">已完成任务保留时长</string>
     <!-- Settings, Input, Parsing: the section title. -->
-    <string name="settings_parsing_title">解析</string>
+    <string name="settings_parsing_title">输入解析</string>
     <!-- Settings, Input, Parsing: a switch. -->
     <string name="settings_parsing_enabled">自然语言解析</string>
     <!-- Settings, Input, Parsing: under that switch. -->
@@ -1324,7 +1324,7 @@
     <!-- Settings, Input, Parsing: a label: which syntax the quick add field reads. -->
     <string name="settings_parsing_syntax_mode">语法模式</string>
     <!-- Settings, Input, Parsing: a switch; the ! is a character typed in a title. -->
-    <string name="settings_parsing_bang">输入 ! 将截止日期设为今天</string>
+    <string name="settings_parsing_bang">输入 ! 时将截止日期设为今天</string>
     <!-- Settings, Input, Parsing: under that switch. -->
     <string name="settings_parsing_bang_description">在标题中加入 ! 即可将截止日期设为今天。</string>
     <!-- Settings, General: Preferences: the section title. -->
@@ -1336,29 +1336,29 @@
     <!-- Settings, General: Preferences: a label. -->
     <string name="settings_prefs_subtasks">任务列表中的子任务</string>
     <!-- Settings, General: Preferences: under that label. -->
-    <string name="settings_prefs_subtasks_description">保持列表简洁，或在父任务下方展开子任务</string>
+    <string name="settings_prefs_subtasks_description">保持列表简洁，或允许在父任务下方展开子任务</string>
     <!-- Settings, General: Preferences: a choice for subtasks in lists: shown inside the parent task. -->
     <string name="settings_prefs_subtasks_inside">折叠在任务内</string>
     <!-- Settings, General: Preferences: a choice for subtasks in lists: they open under the parent. -->
     <string name="settings_prefs_subtasks_expandable">可展开</string>
     <!-- Settings, General: Preferences: a switch. -->
-    <string name="settings_prefs_left_handed">左手添加按钮</string>
+    <string name="settings_prefs_left_handed">左撇子模式的添加按钮</string>
     <!-- Settings, General: Preferences: under that switch. -->
     <string name="settings_prefs_left_handed_description">将 + 按钮移至左下角</string>
     <!-- Settings, General: Preferences: a switch. -->
     <string name="settings_prefs_sound">完成任务时播放提示音</string>
     <!-- Settings, General: Preferences: under that switch. -->
-    <string name="settings_prefs_sound_description">播放系统通知提示音。点击下方可选择自定义提示音。</string>
+    <string name="settings_prefs_sound_description">播放系统通知提示音，在下方可选择自定义提示音。</string>
     <!-- Settings, General: Preferences: a row. -->
-    <string name="settings_prefs_sound_custom">已选择自定义提示音</string>
+    <string name="settings_prefs_sound_custom">已选择的自定义提示音</string>
     <!-- Settings, General: Preferences: a row. -->
     <string name="settings_prefs_sound_pick">选择自定义提示音</string>
     <!-- Settings, General: Preferences: under the Custom sound selected row. -->
-    <string name="settings_prefs_sound_tap_change">点击更改</string>
+    <string name="settings_prefs_sound_tap_change">点击以更改</string>
     <!-- Settings, General: Preferences: under the Pick a custom sound row. -->
     <string name="settings_prefs_sound_default">默认：系统通知提示音</string>
     <!-- Settings, General: Preferences: what a screen reader says for the play button. -->
-    <string name="settings_prefs_sound_play">播放完成提示音</string>
+    <string name="settings_prefs_sound_play">播放完成时的提示音</string>
     <!-- Settings, General: Preferences: a button that goes back to the default sound. -->
     <string name="settings_prefs_sound_reset">重置</string>
     <!-- Settings, Projects: Inbox: a row; the name of the project follows under it. -->
@@ -1374,19 +1374,19 @@
     <!-- Settings, Projects: Inbox: under that switch. -->
     <string name="settings_inbox_exclude_dated_description">设有截止日期的任务将不再出现在“待整理”中。</string>
     <!-- Settings, Projects: Display: the heading. -->
-    <string name="settings_display_title">显示</string>
+    <string name="settings_display_title">展示</string>
     <!-- Settings, Projects: Display: a row; the current order follows. -->
     <string name="settings_display_task_order">任务排序</string>
     <!-- Settings, Projects: Display: how many projects have an order of their own; %1$d is how many. -->
     <plurals name="settings_display_own_order">
-        <item quantity="other">%1$d 个项目使用了独立排序</item>
+        <item quantity="other">%1$d 个项目使用了独立排序方式</item>
     </plurals>
     <!-- Settings, Projects: Display: the button that takes the projects back to the general order. -->
     <string name="settings_display_own_order_reset">重置</string>
     <!-- Settings, Projects: Display: a label. -->
     <string name="settings_display_subprojects">项目视图中的子项目</string>
     <!-- Settings, Projects: Display: under that label. -->
-    <string name="settings_display_subprojects_description">将子项目任务合并为分组，或将每个子项目作为独立行打开</string>
+    <string name="settings_display_subprojects_description">把子项目的任务合并成当前视图里的分组，或把每个子项目单独列为一行、点开进入</string>
     <!-- Settings, Projects: Display: a choice for subprojects. -->
     <string name="settings_display_subprojects_sections">分组</string>
     <!-- Settings, Projects: Display: a choice for subprojects. -->
@@ -1408,7 +1408,7 @@
     <!-- Settings, Projects: Review: a switch. -->
     <string name="settings_review_enable">启用项目回顾追踪</string>
     <!-- Settings, Projects: Review: under that switch. -->
-    <string name="settings_review_enable_description">定期回顾你的项目</string>
+    <string name="settings_review_enable_description">定期回顾你的项目进展</string>
     <!-- Settings, Projects: Review: a row; the number of days follows. -->
     <string name="settings_review_cadence">默认回顾周期</string>
     <!-- Settings, Projects: Review: a switch. -->
@@ -1434,27 +1434,27 @@
     <!-- Settings, Projects: Custom Lists: shown when there is none. -->
     <string name="settings_lists_empty">暂无自定义列表</string>
     <!-- Settings, Assistant: the text at the top of the tab. -->
-    <string name="settings_assistant_intro">自带模型：使用 OpenAI、Anthropic、Gemini 或 OpenRouter 的密钥，或连接你在自己电脑上运行的 Ollama 或 Open WebUI。Vicu 直接从此设备调用模型，费用由你向服务商支付。在你完成配置并同意前，不会发送任何数据。</string>
+    <string name="settings_assistant_intro">使用你自己的模型：使用 OpenAI、Anthropic、Gemini 或 OpenRouter 的 API 密钥，或连接在你自己电脑上运行的 Ollama 或 Open WebUI。Vicu 会直接通过 API 调用模型，费用由你向模型提供方支付。在你完成配置并同意发送数据前，不会发送任何内容。</string>
     <!-- Settings, Assistant: Thinking: the section title. -->
-    <string name="settings_assistant_thinking">思考</string>
+    <string name="settings_assistant_thinking">思考模型</string>
     <!-- Settings, Assistant: Thinking: under the title. -->
-    <string name="settings_assistant_thinking_intro">将你的话转化为任务并回答问题的模型。它通过你的密钥在服务商处运行。</string>
+    <string name="settings_assistant_thinking_intro">将你的话转化为任务并能回答问题的模型。</string>
     <!-- Settings, Assistant: Thinking: a row; the chosen provider follows. -->
     <string name="settings_assistant_provider">服务商</string>
     <!-- Settings, Assistant: Thinking: no provider chosen. -->
     <string name="settings_assistant_provider_none">无</string>
     <!-- Settings, Assistant: Thinking: the address of the provider. -->
-    <string name="settings_assistant_address">地址</string>
+    <string name="settings_assistant_address">API 地址</string>
     <!-- Settings, Assistant: Thinking: a heading. -->
     <string name="settings_assistant_model_heading">模型</string>
     <!-- Settings, Assistant: Thinking: the field for the name of the model. -->
-    <string name="settings_assistant_model">模型</string>
+    <string name="settings_assistant_model">模型 ID</string>
     <!-- Settings, Assistant: Thinking: a switch. -->
-    <string name="settings_assistant_ask_separate">为“提问”使用不同的模型</string>
+    <string name="settings_assistant_ask_separate">提问时使用不同的模型</string>
     <!-- Settings, Assistant: Thinking: under that switch. -->
-    <string name="settings_assistant_ask_separate_description">例如用较快的模型听写，用更大的模型回答问题。</string>
+    <string name="settings_assistant_ask_separate_description">例如用较快的模型来听写，而用更参数量更大的模型回答问题。</string>
     <!-- Settings, Assistant: Thinking: the field for the name of the model that answers questions. -->
-    <string name="settings_assistant_ask_model">提问模型</string>
+    <string name="settings_assistant_ask_model">提问模型 ID</string>
     <!-- Settings, Assistant: Thinking: a button that asks the provider for its models. -->
     <string name="settings_assistant_load_models">加载模型列表</string>
     <!-- Settings, Assistant: Thinking: a button. -->
@@ -1478,11 +1478,11 @@
     <!-- Settings, Assistant: Thinking: the title of the choice of the provider. -->
     <string name="settings_assistant_provider_title">模型服务商</string>
     <!-- Settings, Assistant: the result of Test connection: the model can be used for dictation. -->
-    <string name="settings_assistant_result_dictation_ready">听写模型：就绪</string>
+    <string name="settings_assistant_result_dictation_ready">听写模型：已就绪</string>
     <!-- Settings, Assistant: the result of Test connection: the model cannot be used for dictation. -->
     <string name="settings_assistant_result_dictation_no">听写模型：不支持结构化输出</string>
     <!-- Settings, Assistant: the result of Test connection: the model can be used for Ask. -->
-    <string name="settings_assistant_result_ask_ready">提问模型：就绪</string>
+    <string name="settings_assistant_result_ask_ready">提问模型：已就绪</string>
     <!-- Settings, Assistant: the result of Test connection: the model cannot be used for Ask. -->
     <string name="settings_assistant_result_ask_no">提问模型：不支持工具调用</string>
     <!-- Settings, Assistant: the result of Test connection: how many models the provider lists; %1$d is how many. -->
@@ -1490,7 +1490,7 @@
         <item quantity="other">模型列表：%1$d 个模型</item>
     </plurals>
     <!-- Settings, Assistant: the result of Test connection:  -->
-    <string name="settings_assistant_result_list_none">模型列表：不可用（请手动输入名称）</string>
+    <string name="settings_assistant_result_list_none">模型列表：不可用（请手动输入模型 ID）</string>
     <!-- Settings, Assistant: the result of Test connection: %1$s is a technical name of the way the answers come. -->
     <string name="settings_assistant_result_structured">支持结构化输出（%1$s）</string>
     <!-- Settings, Assistant: the result of Test connection:  -->
@@ -1528,11 +1528,11 @@
     <!-- Settings, Assistant: Features: a switch. -->
     <string name="settings_assistant_dictation">智能听写</string>
     <!-- Settings, Assistant: Features: under that switch. Break into steps and Make tasks are names of menu entries. -->
-    <string name="settings_assistant_dictation_description">长按 +，上滑至星形图标并继续说话：你的任务会在说话时以卡片形式出现，包含日期、项目和标签，供你确认后添加。长按 + 后直接松手仍会立即添加单条任务。同时启用任务菜单中的“拆分为步骤”以及分享文字到 Vicu 时的“生成任务”。</string>
+    <string name="settings_assistant_dictation_description">长按 +，上滑至星形图标并继续说话：你的任务会在说话时以卡片形式出现，包含日期、项目和标签，供你确认后添加。长按 + 后直接松手仍会立即添加单条任务。另外，任务详情右上角的菜单里还有“拆分为步骤”，把文字分享到 Vicu 时也可以选择“生成任务”。</string>
     <!-- Settings, Assistant: Features: a switch. -->
-    <string name="settings_assistant_brain_dump">思维倾倒</string>
+    <string name="settings_assistant_brain_dump">随心记录</string>
     <!-- Settings, Assistant: Features: under that switch. -->
-    <string name="settings_assistant_brain_dump_description">智能听写默认以思维倾倒模式开始：你可以畅所欲言，点击“整理”前不会发送任何内容。随后你说的一切将被整理为项目、子项目、任务、子任务和备注，供你确认后添加。听写面板顶部也有相同的开关。</string>
+    <string name="settings_assistant_brain_dump_description">智能听写默认以随心记录模式开始：你可以畅所欲言，点击“整理”前不会发送任何内容。随后你说的一切将被整理为项目、子项目、任务、子任务和备注，供你确认后添加。听写面板顶部也有相同的开关。</string>
     <!-- Settings, Assistant: Features: a switch: the feature that answers questions about your tasks. -->
     <string name="settings_assistant_ask">提问</string>
     <!-- Settings, Assistant: Features: under that switch. -->
@@ -1540,7 +1540,7 @@
     <!-- Settings, Assistant: Features: a switch. -->
     <string name="settings_assistant_talk">对话</string>
     <!-- Settings, Assistant: Features: under that switch. -->
-    <string name="settings_assistant_talk_description">语音提问：点击“提问”中的麦克风直接说话。停顿即发送，回答会朗读出来并继续聆听；再次说话即可打断。</string>
+    <string name="settings_assistant_talk_description">语音提问：点击“提问”里的麦克风直接说话即可。停顿后会自动发送，Vicu 读出回答（再次开口即可打断）后会继续听你说话。</string>
     <!-- Settings, Assistant: Features: a switch. -->
     <string name="settings_assistant_speak">朗读回答</string>
     <!-- Settings, Assistant: Features: under that switch. -->
@@ -1548,9 +1548,9 @@
     <!-- Settings, Assistant: Features: a button that opens the feature to try it. -->
     <string name="settings_assistant_try_it">试一试</string>
     <!-- Settings, Assistant: Hearing: the section title. -->
-    <string name="settings_assistant_hearing">听觉</string>
+    <string name="settings_assistant_hearing">语音识别</string>
     <!-- Settings, Assistant: Hearing: under the title. -->
-    <string name="settings_assistant_hearing_local">在数据发往模型前，先在本机将语音转为文字；音频绝不离开设备。下载语音模型可提高项目和标签名称的识别准确度；未下载时将使用系统语音识别。</string>
+    <string name="settings_assistant_hearing_local">在数据发往模型前，语音会先在本机被转为文字（音频是绝不会离开设备的）。下载语音模型可提高项目和标签名称的识别准确度；未下载时将使用系统语音识别。</string>
     <!-- Settings, Assistant: Hearing: under the title when this device cannot do local speech. -->
     <string name="settings_assistant_hearing_system">此设备不支持本地语音识别，将使用系统语音识别。</string>
     <!-- Settings, Assistant: Hearing: a choice. -->
@@ -1582,43 +1582,43 @@
     <!-- Settings, Assistant: Hearing: a button. -->
     <string name="settings_assistant_download">下载</string>
     <!-- Settings, Assistant: What is sent: the section title. -->
-    <string name="settings_assistant_privacy_title">发送的内容</string>
+    <string name="settings_assistant_privacy_title">发送了哪些数据</string>
     <!-- Settings, Assistant: What is sent: the text under the title. -->
-    <string name="settings_assistant_privacy">听写会发送你所说内容的文本，以及你的项目、标签和地点名称。提问和对话会发送你的消息及模型查询到的任务。除非你选择由服务商处理语音，否则音频始终留在本机。隐藏任务、评论、附件、你的 Vikunja 令牌和服务器地址绝不会被发送。密钥保存在本机安全存储中，绝不同步。</string>
+    <string name="settings_assistant_privacy">听写会把你说的话转成文字发送，同时发送项目、标签和地点的名称。“提问”和“对话”会发送你的消息，以及模型查询到的任务信息。音频会留在本机，除非你选择由服务商处理语音。隐藏的任务、评论、附件、Vikunja 令牌和服务器地址绝不会发送。密钥保存在本机的安全存储中，永远不会参与同步。</string>
     <!-- Settings, Assistant: What is sent: a button. -->
     <string name="settings_assistant_delete_data">删除 AI 助手数据</string>
     <!-- Settings, Assistant: What is sent: the title of its question. -->
-    <string name="settings_assistant_delete_title">删除 AI 助手数据？</string>
+    <string name="settings_assistant_delete_title">是否删除 AI 助手数据？</string>
     <!-- Settings, Assistant: What is sent: its question. -->
-    <string name="settings_assistant_delete_text">将从此设备移除密钥、AI 助手设置、你的提问对话以及保留的听写内容。已下载的语音模型会保留，直至你手动删除。</string>
+    <string name="settings_assistant_delete_text">将从此设备移除密钥、AI 助手设置、你的提问对话以及保留的听写内容。已下载的语音模型会保留，你可以手动删除。</string>
     <!-- Settings, Assistant: the question before the assistant is used for the first time: the title; %1$s is the name of the provider. -->
-    <string name="settings_assistant_consent_title">发送给 %1$s？</string>
+    <string name="settings_assistant_consent_title">同意把数据发送给 %1$s 吗？</string>
     <!-- Settings, Assistant: the question before the assistant is used for the first time: what stands for the provider's name in the title when none is chosen. -->
     <string name="settings_assistant_consent_provider">你的服务商</string>
     <!-- Settings, Assistant: the question before the assistant is used for the first time: %1$s is the address of the provider. -->
     <string name="settings_assistant_consent_intro">为使用 AI 助手，Vicu 会向 %1$s 发送以下内容：</string>
     <!-- Settings, Assistant: the question before the assistant is used for the first time:  -->
-    <string name="settings_assistant_consent_dictation">听写：你所说内容的文本（绝不含音频），以及你的项目、标签、地点名称、当前所在列表、日期、时间和时区。</string>
+    <string name="settings_assistant_consent_dictation">听写：你所说内容的文本（不含音频），以及你的项目、标签、地点名称、当前所在列表、日期、时间和时区。</string>
     <!-- Settings, Assistant: the question before the assistant is used for the first time:  -->
     <string name="settings_assistant_consent_ask">提问与对话：你的消息、项目/标签/列表的数量和名称，以及模型查询到的任务（包括共享成员的姓名）。</string>
     <!-- Settings, Assistant: the question before the assistant is used for the first time:  -->
-    <string name="settings_assistant_consent_never">绝不发送：你的 Vikunja 密码或令牌、服务器地址、评论、附件，以及你保存地点的具体坐标。</string>
+    <string name="settings_assistant_consent_never">绝不会发送：你的 Vikunja 密码或令牌、服务器地址、评论、附件，以及你保存地点的具体坐标。</string>
     <!-- Settings, Assistant: the question before the assistant is used for the first time:  -->
     <string name="settings_assistant_consent_terms">数据在服务商处的处理方式受其服务条款约束，你需按用量向其付费。</string>
     <!-- Settings, Assistant: the question before the assistant is used for the first time: the button. -->
     <string name="settings_assistant_consent_agree">同意</string>
     <!-- Settings, Assistant: the address of a provider you typed: the field when a second address is added. -->
-    <string name="settings_assistant_address_new">新地址</string>
+    <string name="settings_assistant_address_new">新 API 地址</string>
     <!-- Settings, Assistant: the address of a provider you typed: a warning. -->
-    <string name="settings_assistant_address_insecure">此地址在本地网络外使用明文 http：你的任务将以未加密方式传输。</string>
+    <string name="settings_assistant_address_insecure">此 API 地址使用明文 http：你的任务将以未加密方式传输。</string>
     <!-- Settings, Assistant: the address of a provider you typed: a button. -->
-    <string name="settings_assistant_address_save">保存地址</string>
+    <string name="settings_assistant_address_save">保存 API 地址</string>
     <!-- Settings, Assistant: the address of a provider you typed: the title of the list of addresses saved before. -->
-    <string name="settings_assistant_address_saved">已保存的地址</string>
+    <string name="settings_assistant_address_saved">已保存的 API 地址</string>
     <!-- Settings, Assistant: the address of a provider you typed: a button; %1$d is how many. -->
-    <string name="settings_assistant_address_saved_count">已保存的地址（%1$d）</string>
+    <string name="settings_assistant_address_saved_count">已保存的 API 地址（%1$d）</string>
     <!-- Settings, Assistant: the address of a provider you typed: a button. -->
-    <string name="settings_assistant_address_add">添加地址</string>
+    <string name="settings_assistant_address_add">添加 API 地址</string>
     <!-- Settings, Assistant: the address of a provider you typed: what a screen reader says for the button that removes a saved address; %1$s is the address. -->
     <string name="settings_assistant_address_remove">移除 %1$s</string>
 
@@ -1628,7 +1628,7 @@
     <!-- Plan, a block's sheet: a task with only a due time; %1$s is the due date and time. -->
     <string name="plan_block_due">截止于 %1$s</string>
     <!-- Plan, a block's sheet: title above the calendar for picking another day. -->
-    <string name="plan_block_move_to_day">移至某一天</string>
+    <string name="plan_block_move_to_day">移到其他日期</string>
     <!-- Plan, a block's sheet: label above the chips that move the block to another day. -->
     <string name="plan_block_day">日期</string>
     <!-- Plan, a block's sheet: what a screen reader says for a day chip; %1$s is the date. -->
@@ -1656,7 +1656,7 @@
     <!-- Plan, a block's sheet: what a screen reader says for the Later button. -->
     <string name="plan_block_later_desc">推后 15 分钟</string>
     <!-- Plan, a block's sheet: button that gives a task with a due time a block; %1$s is its length, e.g. "30m". -->
-    <string name="plan_block_add">添加 %1$s 时间块</string>
+    <string name="plan_block_add">添加 %1$s 时间段</string>
     <!-- Plan: button that takes the time (the block) off a task. -->
     <string name="plan_action_remove_time">移除时间</string>
     <!-- Plan: button that opens the task's editor. -->
@@ -1668,7 +1668,7 @@
     <!-- Plan, gear: heading of the list of your own Events. -->
     <string name="plan_events_title">我的日程</string>
     <!-- Plan, gear: what Events are. -->
-    <string name="plan_events_text">不属于任务的忙碌时段。仅在“计划”中显示，计入忙碌时间，并同步至你的其他设备。</string>
+    <string name="plan_events_text">日程表示你已有安排、而且不是任务的时段。它们只显示在“计划”里，会算作忙碌时间，并同步到你的其他设备。</string>
     <!-- Plan, gear: what a screen reader says a tap on an Event row will do. -->
     <string name="plan_event_change">更改</string>
     <!-- Plan, gear: button that starts a new Event. -->
@@ -1682,7 +1682,7 @@
     <!-- Plan, gear: the Calendars row, under its name. -->
     <string name="plan_calendars_subtitle">在“计划”中只读显示手机日历</string>
     <!-- Plan, calendars sheet: what Vicu does with the phone's calendars. -->
-    <string name="plan_calendars_intro">Vicu 读取此手机已同步的日历，并将其日程显示在“计划”中计入忙碌时间。它绝不会修改这些日历，相关数据也不会离开此手机。</string>
+    <string name="plan_calendars_intro">Vicu 会读取这台手机已同步的日历，把其中的日程显示在“计划”里，并算作忙碌时间。它绝不会修改这些日历，日历数据也不会离开这台手机。</string>
     <!-- Plan, calendars sheet: shown after the person refused calendar access. -->
     <string name="plan_calendars_access_off">日历权限已关闭。你自己的日程仍可正常使用；如需显示手机日历，请在系统设置中开启权限。</string>
     <!-- Plan, calendars sheet: shown before calendar access is given. -->
@@ -1724,7 +1724,7 @@
     <!-- Plan, calendars sheet: switch that shows only the word Busy for a calendar's events. -->
     <string name="plan_calendar_busy_only_switch">仅显示“忙碌”，隐藏标题</string>
     <!-- Plan, the drawer of tasks to plan: what a screen reader says for the whole drawer. -->
-    <string name="plan_drawer_tasks_to_plan">待计划的任务</string>
+    <string name="plan_drawer_tasks_to_plan">待安排的任务</string>
     <!-- Plan, the drawer: back button of the project chooser. -->
     <string name="plan_drawer_back">返回任务</string>
     <!-- Plan, the drawer: title of the project chooser. -->
@@ -1734,7 +1734,7 @@
     <!-- Plan, the drawer: button that empties the filter field and closes it. -->
     <string name="plan_drawer_stop_filter">停止筛选</string>
     <!-- Plan, the drawer: shown when the list on show is empty. -->
-    <string name="plan_drawer_nothing">这里没有待计划的任务</string>
+    <string name="plan_drawer_nothing">这里没有待安排的任务</string>
     <!-- Plan, the drawer: shown when the filter matches nothing. -->
     <string name="plan_drawer_no_match">没有匹配名称的内容</string>
     <!-- Plan, the drawer: shown when the project search matches nothing (with a full stop). -->
@@ -1746,7 +1746,7 @@
     <!-- Plan, the drawer's menu: the item that opens the project chooser while a project is on show. -->
     <string name="plan_drawer_another_project">其他项目</string>
     <!-- Plan, the drawer's menu: the item that opens the project chooser. -->
-    <string name="plan_drawer_project">某个项目</string>
+    <string name="plan_drawer_project">选择项目</string>
     <!-- Plan, the drawer: what a screen reader says a tap on a task row will do. -->
     <string name="plan_drawer_pick_time">选择时间</string>
     <!-- Plan, the drawer: placeholder of the project search field. -->
@@ -1768,7 +1768,7 @@
     <!-- Plan, new task: the time range, then where the task goes; %1$s is the range, e.g. "Mon 9:00 - 9:30". -->
     <string name="plan_new_range_task">%1$s · 在“待整理”中</string>
     <!-- Plan, new Event: the time range, then what an Event is; %1$s is the range. -->
-    <string name="plan_new_range_event">%1$s · 非任务：显示在“计划”中并计入忙碌</string>
+    <string name="plan_new_range_event">%1$s · 非任务：显示在“计划”中并记为忙碌</string>
     <!-- Plan, new task: button that makes the task. -->
     <string name="plan_new_add_task">添加任务</string>
     <!-- Plan, new Event: button that makes the Event. -->
@@ -1780,9 +1780,9 @@
     <!-- Plan, Event sheet: what a screen reader says a tap on the Repeat row will do when its choices are closed. -->
     <string name="plan_repeat_open">选择重复方式</string>
     <!-- Plan, Event sheet: what a screen reader says for the choice of which times a new repeat is for. -->
-    <string name="plan_repeat_change_for">重复更改范围</string>
+    <string name="plan_repeat_change_for">更改适用于哪些时间</string>
     <!-- Plan, Event sheet: a change applies to every time of a repeating Event. -->
-    <string name="plan_scope_all">所有场次</string>
+    <string name="plan_scope_all">所有时间</string>
     <!-- Plan, Event sheet: a change applies to this time and the ones after it. -->
     <string name="plan_scope_following">本次及之后</string>
     <!-- Plan, Event question: a change applies to this time only. -->
@@ -1824,9 +1824,9 @@
     <!-- Plan, an all-day Event in the top row: what a screen reader says in place of its time. -->
     <string name="plan_event_all_day_desc">全天</string>
     <!-- Plan, the drawer and Today's Day view: the totals line; %1$s is the planned time, %2$s the free time, e.g. "45m" and "4h 20m". -->
-    <string name="plan_totals">已计划 %1$s · 空闲 %2$s</string>
+    <string name="plan_totals">已安排 %1$s · 空闲 %2$s</string>
     <!-- Plan, import of a calendar file: what an import does. -->
-    <string name="plan_import_explain">每条日程都将成为你自己的日程：同步至其他设备并可自由修改，不与原文件保持关联。Vicu 无法按原规则重复的系列将作为单次日程复制未来 12 个月。</string>
+    <string name="plan_import_explain">导入后，每条日程都会变成你自己的日程：会同步到其他设备，可以随意修改，也不再和原文件关联。如果某个重复日程无法按原规则重复，Vicu 会把它拆成一条条单次日程，复制未来 12 个月的内容。</string>
     <!-- Plan, import of a calendar file: shown when the file holds nothing to import. -->
     <string name="plan_import_empty">文件中没有从今天起的日程。</string>
     <!-- Plan, import of a calendar file: switch that keeps only the word Busy of each Event. -->
@@ -1866,9 +1866,9 @@
     <!-- Plan my day: button of the third step that writes the draft. -->
     <string name="plan_day_accept">采纳计划</string>
     <!-- Plan my day, Leftovers: explanation above the list. -->
-    <string name="plan_day_leftovers_note">之前未完成的任务。不会自动移动：请逐一决定或跳过。</string>
+    <string name="plan_day_leftovers_note">这些是之前未完成的任务，不会自动移动，请逐条决定，或直接跳过。</string>
     <!-- Plan my day: shown while the assistant is working on suggestions. -->
-    <string name="plan_day_asking">正在获取建议…</string>
+    <string name="plan_day_asking">正在向 AI 获取建议…</string>
     <!-- Plan my day, Leftovers: chip that applies all the assistant's suggestions at once; %d is how many. -->
     <plurals name="plan_day_apply_suggestions">
         <item quantity="other">应用这 %d 条建议</item>
@@ -1886,9 +1886,9 @@
     <!-- Plan my day, Leftovers: said on a leftover task after it was completed. -->
     <string name="plan_day_done">已完成</string>
     <!-- Plan my day, Choose: shown when nothing is planned for the day yet. -->
-    <string name="plan_day_nothing_yet">暂无内容。</string>
+    <string name="plan_day_nothing_yet">还没有安排。</string>
     <!-- Plan my day, Choose: heading above the tasks the assistant suggests. -->
-    <string name="plan_day_suggested">建议</string>
+    <string name="plan_day_suggested">AI 建议</string>
     <!-- Plan my day, Choose: heading above the tasks in the Inbox. -->
     <string name="plan_day_inbox">待整理</string>
     <!-- Plan my day, Choose: heading above the tasks due in the coming days. -->
@@ -1896,19 +1896,19 @@
     <!-- Plan my day, Choose: shown when the picked project has no other open task. -->
     <string name="plan_day_nothing_open">此项目中没有其他未完成任务。</string>
     <!-- Plan my day, Choose: what a screen reader says for the length chip of a task; %1$s is the task's title, %2$s the length, e.g. "30m". -->
-    <string name="plan_day_length_desc">%1$s 的时长：%2$s。点击更改。</string>
+    <string name="plan_day_length_desc">%1$s的时长：%2$s。点击可切换时长。</string>
     <!-- Plan my day, Choose: how many tasks are picked. -->
     <plurals name="plan_day_meter_tasks">
         <item quantity="other">%d 项任务</item>
     </plurals>
     <!-- Plan my day, Choose: the meter; %1$s is the number of tasks ("3 tasks"), %2$s the time to place, %3$s the free time. -->
-    <string name="plan_day_meter_line">%1$s · 需安排 %2$s · 空闲 %3$s</string>
+    <string name="plan_day_meter_line">%1$s · 待安排 %2$s · 空闲 %3$s</string>
     <!-- Plan my day, Choose: shown when the picked tasks need more time than is free; %1$s is the time, e.g. "45m". -->
     <string name="plan_day_over">超出空闲时间约 %1$s。</string>
     <!-- Plan my day, Choose: where the free time is counted; %1$s is the start and %2$s the end of the work hours. -->
     <string name="plan_day_free_hours">工作时间（%1$s–%2$s）内的空闲时间。</string>
     <!-- Plan my day, Choose: as above, when the day is today and the free time counts from now. -->
-    <string name="plan_day_free_hours_now">从现在起工作时间（%1$s–%2$s）内的空闲时间。</string>
+    <string name="plan_day_free_hours_now">从当前时间算起，工作时间（%1$s–%2$s）内剩余的空闲时间。</string>
     <!-- Plan my day, Choose: the assistant's tip to move a task to the next day; %1$s is the task, %2$s the day, e.g. "tomorrow". -->
     <string name="plan_day_move_to">将 %1$s 移至 %2$s</string>
     <!-- Plan my day, Choose: as above with the assistant's reason; %3$s is the reason. -->
@@ -1916,11 +1916,11 @@
     <!-- Plan my day, Choose: chip that moves a task to the next day. -->
     <string name="plan_day_move">移动</string>
     <!-- Plan my day: button that asks the assistant again. -->
-    <string name="plan_day_ask_again">重新询问</string>
+    <string name="plan_day_ask_again">再问问 AI</string>
     <!-- Plan my day, Choose: said when the assistant failed; the text of the snackbar too. -->
-    <string name="plan_day_no_suggestions">无建议：%1$s</string>
+    <string name="plan_day_no_suggestions">无 AI 建议：%1$s</string>
     <!-- Plan my day, Choose: said when the assistant failed without saying why. -->
-    <string name="plan_day_no_suggestions_silent">无建议：模型未响应。</string>
+    <string name="plan_day_no_suggestions_silent">无 AI 建议：模型没有应答。</string>
     <!-- Plan my day, Choose: label beside the project picker. -->
     <string name="plan_day_from_project">来自项目</string>
     <!-- Plan my day, Choose: the project picker's button while no project is picked. -->
@@ -1928,13 +1928,13 @@
     <!-- Plan my day, Choose: the item that clears the project picked. -->
     <string name="plan_day_none">无</string>
     <!-- Plan my day, Arrange: choice that lays the draft out in the assistant's order. -->
-    <string name="plan_day_assistant_order">按 AI 助手顺序</string>
+    <string name="plan_day_assistant_order">按 AI 建议顺序</string>
     <!-- Plan my day, Arrange: choice that lays the draft out in the first free slots. -->
     <string name="plan_day_first_free">按最早空闲时段</string>
     <!-- Plan my day, Arrange: explanation above the timeline; %1$d is how many blocks the draft has. -->
     <string name="plan_day_arrange_note">草稿中有 %1$d 项 · 采纳前不会保存。点击虚线块可修改，或长按拖动。</string>
     <!-- Plan my day, Arrange: as above when some tasks are kept without a time; %2$d is how many. -->
-    <string name="plan_day_arrange_note_kept">草稿中有 %1$d 项 · %2$d 项无具体时间 · 采纳前不会保存。点击虚线块可修改，或长按拖动。</string>
+    <string name="plan_day_arrange_note_kept">草稿中有 %1$d 项 · %2$d 项未安排具体时间 · 采纳前不会保存。点击虚线块可修改，或长按拖动。</string>
     <!-- Plan my day, Arrange: status of a task that found no free slot. -->
     <string name="plan_day_no_slot">已无空闲时段</string>
     <!-- Plan my day, Arrange: chip that leaves a task without a time. -->
@@ -1942,9 +1942,9 @@
     <!-- Plan my day, Arrange: what a screen reader says for the No time chip; %1$s is the task's title. -->
     <string name="plan_day_no_time_desc">不设时间：%1$s</string>
     <!-- Plan my day, Arrange: status of a task kept without a time, when the day is today. -->
-    <string name="plan_day_no_time_today">今天，不设时间</string>
+    <string name="plan_day_no_time_today">今天不设时间</string>
     <!-- Plan my day, Arrange: status of a task kept without a time, when the day is tomorrow. -->
-    <string name="plan_day_no_time_tomorrow">明天，不设时间</string>
+    <string name="plan_day_no_time_tomorrow">明天不设时间</string>
     <!-- Plan my day, Arrange: chip that gives a task kept without a time a slot again. -->
     <string name="plan_day_give_time">安排时间</string>
     <!-- Plan my day, Arrange: what a screen reader says for the Give it a time chip; %1$s is the task's title. -->
@@ -1956,21 +1956,21 @@
     <!-- Plan my day, Arrange, a dashed block's sheet: chip that moves the block 15 minutes later. -->
     <string name="plan_day_later">推后 15 分钟</string>
     <!-- Plan my day, Ready: heading when the day planned is today. -->
-    <string name="plan_day_planned_today">今日已计划完毕</string>
+    <string name="plan_day_planned_today">今日已安排妥当</string>
     <!-- Plan my day, Ready: heading when the day planned is tomorrow. -->
-    <string name="plan_day_planned_tomorrow">明日已计划完毕</string>
+    <string name="plan_day_planned_tomorrow">明日已安排妥当</string>
     <!-- Plan my day, Ready: summary; %1$d tasks have a time, %2$d have none, %3$s is the free time left, e.g. "2h". -->
-    <string name="plan_day_ready_summary">%1$d 项已设时间 · %2$d 项未设时间 · 仍余 %3$s 空闲</string>
+    <string name="plan_day_ready_summary">%1$d 项已设时间 · %2$d 项未设时间 · 还剩 %3$s 空闲</string>
     <!-- Plan my day, Ready: the time of a task that has no block. -->
-    <string name="plan_day_any_time">任意时间</string>
+    <string name="plan_day_any_time">随时</string>
     <!-- Plan my day, Ready: switch for reminders at the start of each block. -->
-    <string name="plan_day_remind">每个时间块开始时提醒我</string>
+    <string name="plan_day_remind">每个时间段开始时提醒我</string>
     <!-- Plan my day, Ready: switch for the evening nudge; %1$s is the time of the nudge, e.g. "8:00 PM". -->
     <string name="plan_day_nudge">在 %1$s 提醒我计划明天</string>
     <!-- Plan my day, Ready: button that puts everything the session wrote back. -->
     <string name="plan_day_undo_all">全部撤销</string>
     <!-- Plan, snackbar: a task cannot be planned on a day that has passed. -->
-    <string name="plan_msg_past_day">无法将任务计划在过去的日期。</string>
+    <string name="plan_msg_past_day">无法把任务安排到过去的日期。</string>
     <!-- Plan, snackbar: the person may only read the task's project. -->
     <string name="plan_msg_view_only">你只能查看此项目。</string>
     <!-- Plan, snackbar: a task found no room in the day's free time. -->
@@ -1978,7 +1978,7 @@
     <!-- Plan, snackbar: a block was moved to another day; %1$s is the day, e.g. "Tue 10 Nov". -->
     <string name="plan_msg_moved_to">已移至 %1$s</string>
     <!-- Plan, snackbar: a task was planned and its due date moved with it; %1$s is the new day, %2$s the day it was due before. -->
-    <string name="plan_msg_planned_for">已计划在 %1$s。截止日期已从 %2$s 移至当天</string>
+    <string name="plan_msg_planned_for">已安排在 %1$s。截止日期已从 %2$s 移到这一天</string>
     <!-- Plan, snackbar: a task cannot be made because no Inbox project is chosen. -->
     <string name="plan_msg_choose_inbox">请先在设置中选择“待整理”项目。</string>
     <!-- Plan, snackbar: a task was made on the timeline and went to the Inbox. -->
@@ -2008,15 +2008,15 @@
     <!-- Plan, the strip of days: what a screen reader says for today's cell; %1$s is the full date. -->
     <string name="plan_strip_today_desc">今天，%1$s</string>
     <!-- Plan, the strip of days: what a screen reader says about a day's load; %1$s is the time planned. -->
-    <string name="plan_strip_load">已计划 %1$s</string>
+    <string name="plan_strip_load">已安排 %1$s</string>
     <!-- Plan, the strip of days: as above with Event time; %1$s is the time planned, %2$s the time in Events. -->
-    <string name="plan_strip_load_events">已计划 %1$s，日程占 %2$s</string>
+    <string name="plan_strip_load_events">已安排 %1$s，另有日程 %2$s</string>
     <!-- Plan: what a screen reader says for the tab that opens the drawer of tasks to plan. -->
-    <string name="plan_tab_show">显示待计划的任务</string>
+    <string name="plan_tab_show">显示待安排的任务</string>
     <!-- Plan: the banner shown after a task is picked; %1$s is the task's title. -->
-    <string name="plan_placing">点击时间以放置 %1$s</string>
+    <string name="plan_placing">点击一个时间，放置 %1$s</string>
     <!-- Plan: the banner's button that puts the picked task in the first free slot. -->
-    <string name="plan_next_free">下个空闲</string>
+    <string name="plan_next_free">下个空闲时段</string>
     <!-- Plan, timeline: what a screen reader says for a task's check; %1$s is the title. -->
     <string name="plan_complete_task">完成 %1$s</string>
     <!-- Plan, timeline: what a screen reader says for the check of a task that is done; %1$s is the title. -->
@@ -2026,21 +2026,21 @@
     <!-- Plan, timeline: what a screen reader says for the pill of a task with only a due time; %1$s is the title, %2$s the time. -->
     <string name="plan_timeline_marker_desc">%1$s，截止于 %2$s</string>
     <!-- Plan, timeline: what a screen reader says for the handle that changes a block's or an Event's length; %1$s is its title. -->
-    <string name="plan_timeline_length_of">%1$s 的时长</string>
+    <string name="plan_timeline_length_of">%1$s的时长</string>
     <!-- Plan, timeline: what a screen reader says for a block; %1$s is the title, %2$s its time. -->
     <string name="plan_timeline_block_desc">%1$s，%2$s</string>
     <!-- Plan, timeline: as above for a block of the other mode (Work or Personal); %3$s is the mode. -->
     <string name="plan_timeline_block_desc_mode">%1$s，%2$s，%3$s</string>
     <!-- Plan, the row above the hours: what a screen reader says for the row. -->
-    <string name="plan_toprow_desc">无具体时间的任务</string>
+    <string name="plan_toprow_desc">未安排具体时间的任务</string>
     <!-- Plan, the row above the hours: shown while a block is dragged over it. -->
-    <string name="plan_toprow_drop_remove">拖放到此处以移除时间</string>
+    <string name="plan_toprow_drop_remove">拖到这里：移除时间段，任务仍留在当天</string>
     <!-- Plan, the row above the hours: shown while a task from the drawer is dragged over it. -->
-    <string name="plan_toprow_drop_plan">拖放到此处以不设时间直接计划</string>
+    <string name="plan_toprow_drop_plan">拖到这里：加入当天，不安排时间段</string>
     <!-- Plan settings: heading of the default length of a block. -->
     <string name="plan_options_default_length">默认时长</string>
     <!-- Plan settings: help under the default length. -->
-    <string name="plan_options_default_length_help">将任务拖放到时间轴时的默认占用时长。同步至你的其他设备。</string>
+    <string name="plan_options_default_length_help">将任务拖放到时间轴时的默认占用时长。该设置会同步至你的其他设备。</string>
     <!-- Plan settings: heading of the work hours. -->
     <string name="plan_options_hours">工作时间</string>
     <!-- Plan settings: what a screen reader says for the button of the start of the work hours; %1$s is the time as 24-hour text, e.g. "09:00". -->
@@ -2050,7 +2050,7 @@
     <!-- Plan settings: the word between the start and the end of the work hours. -->
     <string name="plan_options_hours_to">至</string>
     <!-- Plan settings: help under the work hours. -->
-    <string name="plan_options_hours_help">用于计算空闲时间、自动排期和“计划我的一天”。同步至你的其他设备。</string>
+    <string name="plan_options_hours_help">用于计算空闲时间、自动排期和“计划我的一天”。该设置会同步至你的其他设备。</string>
     <!-- Plan settings: switch for the evening notification. -->
     <string name="plan_options_nudge">提醒我计划明天</string>
     <!-- Plan settings: what a screen reader says for the button of the nudge's time; %1$s is the time as 24-hour text. -->
@@ -2108,7 +2108,7 @@
     <!-- Shown in the project picker when the search matches no project. -->
     <string name="picker_project_no_match">无匹配项目</string>
     <!-- Line under a subproject in the project picker. %1$s is the name of its parent project. -->
-    <string name="picker_project_in_parent">位于 %1$s</string>
+    <string name="picker_project_in_parent">属于 %1$s</string>
     <!-- Title of the repeat picker dialog. -->
     <string name="picker_repeat_title">重复</string>
     <!-- Repeat choice. -->
@@ -2144,13 +2144,13 @@
     <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
     <string name="picker_relation_kind_related">相关</string>
     <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
-    <string name="picker_relation_kind_duplicateof">重复于</string>
+    <string name="picker_relation_kind_duplicateof">是副本</string>
     <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
-    <string name="picker_relation_kind_duplicates">被重复</string>
+    <string name="picker_relation_kind_duplicates">有副本</string>
     <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
     <string name="picker_relation_kind_blocking">阻塞</string>
     <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
-    <string name="picker_relation_kind_blocked">被阻塞于</string>
+    <string name="picker_relation_kind_blocked">被阻塞</string>
     <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
     <string name="picker_relation_kind_precedes">先于</string>
     <!-- Name of a kind of relation between two tasks, in the relation dialog and the task's relations list. -->
@@ -2214,23 +2214,23 @@
     <!-- Note at the top of the When choices settings. -->
     <string name="when_choices_intro">时间选择器中提供的快捷选项，在所有设备上保持一致。</string>
     <!-- Heading in the When choices settings above the named times of day. -->
-    <string name="when_choices_times_heading">常用时段</string>
+    <string name="when_choices_times_heading">常用时刻</string>
     <!-- Note under the times of day in the When choices settings. The times (17:00, 12:00) stay as they are. -->
-    <string name="when_choices_times_note">“今晚”使用 17:00 及之后最晚的时段，“明早”使用 12:00 之前最早的时段。</string>
+    <string name="when_choices_times_note">“今晚”使用 17:00 及之后最晚的时刻，“明早”使用 12:00 之前最早的时刻。</string>
     <!-- Heading in the When choices settings above the day choices. -->
     <string name="when_choices_days_heading">日期选项</string>
     <!-- Note under the Day choices heading. %1$d is the most choices that can be on. -->
-    <string name="when_choices_days_note">最多开启 %1$d 项，按此顺序显示。“无日期”在快速添加中始终位于最后。</string>
+    <string name="when_choices_days_note">最多开启 %1$d 项，在快速添加中按此顺序显示。“无日期”始终排在最后。</string>
     <!-- Heading in the When choices settings above the Move by steps. -->
     <string name="when_choices_move_by_heading">顺延</string>
     <!-- Note under the Move by heading in the When choices settings. -->
-    <string name="when_choices_move_by_note">在任务已有日期时提供。已逾期任务将从今天起顺延。</string>
+    <string name="when_choices_move_by_note">仅在任务已有日期时出现。逾期的任务从今天往后顺延。</string>
     <!-- Error under the name field of a time of day. %1$d is the longest name allowed, in characters. -->
     <string name="when_choices_name_invalid">请使用字母和数字，最多 %1$d 个字符</string>
     <!-- Error under the name field of a time of day when another time has that name. -->
-    <string name="when_choices_name_taken">已存在同名时段</string>
+    <string name="when_choices_name_taken">已存在同名时刻</string>
     <!-- Error under the name field of a time of day when another time has the same clock time. %1$s is that time. -->
-    <string name="when_choices_time_taken">在 %1$s 已有其他时段</string>
+    <string name="when_choices_time_taken">在 %1$s 已有其他时刻</string>
     <!-- Title of the dialog that adds a time of day. -->
     <string name="when_choices_dialog_add">添加时间</string>
     <!-- Title of the dialog that edits a time of day. -->
@@ -2256,7 +2256,7 @@
     <!-- Screen reader label of a button in the notes formatting toolbar. -->
     <string name="editor_toolbar_inline_code">行内代码</string>
     <!-- Screen reader label of a button in the notes formatting toolbar. -->
-    <string name="editor_toolbar_checklist">清单</string>
+    <string name="editor_toolbar_checklist">清单列表</string>
     <!-- Screen reader label of a button in the notes formatting toolbar. -->
     <string name="editor_toolbar_bullet_list">无序列表</string>
     <!-- Screen reader label of a button in the notes formatting toolbar. -->
@@ -2286,13 +2286,13 @@
     <!-- Error in the link dialog when the address is not an http, https or mailto link. -->
     <string name="editor_link_invalid">请使用 http://、https:// 或 mailto: 链接</string>
     <!-- Error in the link dialog when no address was typed. -->
-    <string name="editor_link_blank">请输入网址</string>
+    <string name="editor_link_blank">请输入网址 URL</string>
     <!-- Title of the link dialog for a link that already exists. -->
     <string name="editor_link_edit">编辑链接</string>
     <!-- Title of the link dialog for a new link. -->
     <string name="editor_link_add">添加链接</string>
     <!-- Label of the address field in the link dialog. -->
-    <string name="editor_link_url">网址</string>
+    <string name="editor_link_url">URL</string>
     <!-- Label of the field with the visible text of a link. -->
     <string name="editor_link_text">文本</string>
     <!-- Placeholder in the empty notes of a task. -->
@@ -2300,7 +2300,7 @@
     <!-- Small label above the description field when it is not the plain notes view. -->
     <string name="editor_notes_label">描述</string>
     <!-- Heading of the warning shown instead of the notes when the description is too large for the editor. -->
-    <string name="editor_notes_too_large">描述内容过大，无法编辑</string>
+    <string name="editor_notes_too_large">描述内容体积过大，无法编辑</string>
     <!-- Line under that warning. -->
     <string name="editor_notes_kept">原有描述将原样保留。</string>
     <!-- Button under folded notes that shows all of them. -->
@@ -2320,9 +2320,9 @@
     <!-- Title of the question before an HTML block the editor cannot show is removed. -->
     <string name="editor_preserved_remove_title">移除此内容？</string>
     <!-- Text of that question when the block is an HTML tag. %1$s is the tag name, for example table. -->
-    <string name="editor_preserved_remove_tag">描述中包含此编辑器无法显示的 &lt;%1$s&gt; 块。在你移除前它会原样保留；移除后会将其从描述中删除。</string>
+    <string name="editor_preserved_remove_tag">描述中包含此编辑器无法显示的 &lt;%1$s&gt; 内容。在你移除前它会原样保留，移除后会从描述中删除。</string>
     <!-- Text of that question when the tag is not known. -->
-    <string name="editor_preserved_remove_block">描述中包含此编辑器无法显示的块。在你移除前它会原样保留；移除后会将其从描述中删除。</string>
+    <string name="editor_preserved_remove_block">描述中包含此编辑器无法显示的内容。在你移除前它会原样保留，移除后会从描述中删除。</string>
     <!-- Button that keeps the HTML block instead of removing it. -->
     <string name="editor_preserved_keep">保留</string>
     <!-- Line that stands for an HTML block the editor cannot show. %1$s is the tag name, for example table. -->
@@ -2344,7 +2344,7 @@
     <!-- Name of a swipe action in the list of choices in Settings, Input. -->
     <string name="task_swipe_name_none">无操作</string>
     <!-- The word beside the icon behind a task row while it is being swiped. -->
-    <string name="task_swipe_word_schedule">排期</string>
+    <string name="task_swipe_word_schedule">安排</string>
     <!-- The word beside the icon behind a task row while it is being swiped. -->
     <string name="task_swipe_word_urgent">紧急</string>
     <!-- The word beside the icon behind a task row while it is being swiped. -->
@@ -2354,7 +2354,7 @@
     <!-- What a swipe action does, shown under its name in Settings, Input. -->
     <string name="task_swipe_description_complete">完成任务</string>
     <!-- What a swipe action does, shown under its name in Settings, Input. -->
-    <string name="task_swipe_description_choose_when">打开时间面板以选择日期和时间</string>
+    <string name="task_swipe_description_choose_when">打开时间面板，选择日期和时间</string>
     <!-- What a swipe action does, shown under its name in Settings, Input. -->
     <string name="task_swipe_description_due_today">将任务截止日期设为今天</string>
     <!-- What a swipe action does, shown under its name in Settings, Input. -->
@@ -2368,9 +2368,9 @@
     <!-- What a swipe action does, shown under its name in Settings, Input. -->
     <string name="task_swipe_description_none">无操作：任务行保持不变</string>
     <!-- Title of the question before a task is deleted. -->
-    <string name="task_delete_title">删除任务？</string>
+    <string name="task_delete_title">要删除任务吗？</string>
     <!-- Title of the question before a task that has subtasks is deleted. -->
-    <string name="task_delete_title_subtasks">删除任务及子任务？</string>
+    <string name="task_delete_title_subtasks">要删除任务及子任务吗？</string>
     <!-- Text of that question when the task has subtasks. %1$d is how many. -->
     <plurals name="task_delete_subtasks_body">
         <item quantity="other">此任务包含 %1$d 个子任务。你可以一并删除，或将其保留为独立任务。</item>
@@ -2386,7 +2386,7 @@
         <item quantity="other">还有 %1$d 个子任务未完成。完成此任务将一并完成它们。</item>
     </plurals>
     <!-- Title of the question before a task with open subtasks is completed. -->
-    <string name="task_complete_confirm_title">完成任务及子任务？</string>
+    <string name="task_complete_confirm_title">要完成任务及子任务吗？</string>
     <!-- Button that completes the task and its open subtasks. -->
     <string name="task_complete_confirm_all">全部完成</string>
     <!-- Screen reader label of the button that removes a file that is waiting to be uploaded. %1$s is the file name. -->
@@ -2514,11 +2514,11 @@
     <!-- Screen reader label of the small notes icon on a task row. -->
     <string name="task_row_has_notes">有备注</string>
     <!-- Screen reader label of the small repeat icon on a task row. -->
-    <string name="task_row_repeating">重复</string>
+    <string name="task_row_repeating">重复任务</string>
     <!-- Small line under a subtask in a task row that belongs to another project than its parent. -->
     <string name="task_row_different_project">不同项目</string>
     <!-- Note at the top of the quick-add chip settings (Settings, Input, Quick add, and Customize on the new-task sheet). -->
-    <string name="entry_chips_intro">选择始终显示在快速添加栏中的选项。其他选项会在有内容时或完整高度下显示。</string>
+    <string name="entry_chips_intro">选择始终显示在快速新建任务面板中的选项。其余选项在有内容时、或面板展开到全高时才会出现。</string>
     <!-- Preset of the quick-add chips: the fewest chips. -->
     <string name="entry_chips_preset_minimal">极简</string>
     <!-- Preset of the quick-add chips: the usual set. -->
@@ -2528,11 +2528,11 @@
     <!-- Note under the Template chip in the quick-add chip settings. -->
     <string name="entry_chips_template_note">仅在你有模板时显示</string>
     <!-- Note under the Open at full height switch. -->
-    <string name="entry_chips_open_full_note">默认显示全部字段，而非精简面板</string>
+    <string name="entry_chips_open_full_note">打开时直接显示全部字段，而不是精简面板</string>
     <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
     <string name="entry_chip_remove_date">移除截止日期</string>
     <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
-    <string name="entry_chip_remove_block">移除时间块</string>
+    <string name="entry_chip_remove_block">移除时间段</string>
     <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
     <string name="entry_chip_remove_priority">移除优先级</string>
     <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. %1$s is the label or project name. -->
@@ -2540,13 +2540,13 @@
     <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. %1$s is the label or project name. -->
     <string name="entry_chip_remove_project">移除项目 %1$s</string>
     <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
-    <string name="entry_chip_remove_repeat">移除重复</string>
+    <string name="entry_chip_remove_repeat">取消重复</string>
     <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
     <string name="entry_chip_remove_place">移除地点提醒</string>
     <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
     <string name="entry_chip_remove_person">移除人员</string>
     <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
-    <string name="entry_chip_remove_check_on">移除确认日期</string>
+    <string name="entry_chip_remove_check_on">移除跟进日期</string>
     <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
     <string name="entry_chip_remove_start">移除开始日期</string>
     <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
@@ -2582,7 +2582,7 @@
     <!-- Screen reader description of the priority mark on a task row. -->
     <string name="task_priority_description_urgent">紧急优先级</string>
     <!-- Screen reader description of the priority mark on a task row. -->
-    <string name="task_priority_description_do_now">立即处理优先级</string>
+    <string name="task_priority_description_do_now">需立即处理</string>
     <!-- The subtask count on a task row and in the editor. %1$d is how many subtasks are done, %2$d how many there are. -->
     <string name="task_row_progress">%1$d/%2$d</string>
     <!-- Screen reader label of the link icon on a task row that opens an Obsidian note. %1$s is the note name. -->
@@ -2590,7 +2590,7 @@
     <!-- Screen reader label of the link icon on a task row that opens a web page. %1$s is the page name. -->
     <string name="task_link_open">打开“%1$s”</string>
     <!-- Priority name for level 5, the highest Vikunja has. -->
-    <string name="picker_priority_do_now">立即处理</string>
+    <string name="picker_priority_do_now">需立即处理</string>
     <!-- Screen reader state of an editor row whose choices are open. -->
     <string name="editor_row_expanded">已展开</string>
     <!-- Screen reader state of an editor row whose choices are closed. -->
@@ -4659,14 +4659,14 @@
     <!-- Snackbars of the open microphone. The first has a Settings action. -->
     <string name="dictation_mic_denied">请在设置中允许麦克风权限，以继续说话。</string>
     <string name="dictation_mic_stopped">麦克风已停止。点击再次聆听。</string>
-    <string name="dictation_dump_full">单次思维倾倒已达长度上限。请先点击“整理”，然后继续。</string>
+    <string name="dictation_dump_full">单次随心记录已达长度上限。请先点击“整理”，然后继续。</string>
     <!-- Snackbar when Add is tapped while a new project has no name. -->
     <string name="dictation_name_projects">请先为每个新项目命名。</string>
     <!-- Question before a brain dump is thrown away. -->
-    <string name="dictation_discard_title">丢弃此次思维倾倒？</string>
+    <string name="dictation_discard_title">丢弃这条随心记录？</string>
     <string name="dictation_discard_body">你所说的内容及生成的计划都将被清除。</string>
     <!-- Name of the brain dump mode: the sheet's title and its switch. -->
-    <string name="dictation_brain_dump">思维倾倒</string>
+    <string name="dictation_brain_dump">随心记录</string>
     <!-- Titles of the sheet in each phase. -->
     <string name="dictation_title_listening">说出你的任务</string>
     <string name="dictation_title_organizing">正在整理</string>
@@ -4692,19 +4692,19 @@
     <!-- Accessibility label of the transcript under the title. %1$s is what was said. -->
     <string name="dictation_what_you_said">你说的内容：%1$s</string>
     <!-- Brain dump text field: accessibility label and placeholder. -->
-    <string name="dictation_your_brain_dump">你的思维倾倒</string>
-    <string name="dictation_dump_placeholder">说话或在此输入。你说的一切都会添加到思维倾倒中。</string>
+    <string name="dictation_your_brain_dump">你的随心记录</string>
+    <string name="dictation_dump_placeholder">说话或在此输入。你说的一切都会添加到随心记录中。</string>
     <!-- What the sheet says while listening, for the microphone on and off. -->
     <string name="dictation_hint_talking">继续说话。稍作停顿，任务就会以卡片形式出现。</string>
     <string name="dictation_hint_mic_off">开启麦克风并说出你的任务。</string>
     <!-- What the sheet says while the model works. -->
-    <string name="dictation_thinking_dump">正在将你的思维倾倒整理为项目和任务</string>
+    <string name="dictation_thinking_dump">正在将你的随心记录整理为项目和任务</string>
     <string name="dictation_thinking">正在将你的话转化为任务</string>
     <!-- When the model found nothing, or did not answer. -->
     <string name="dictation_no_tasks">模型在你的话中未找到任务。</string>
     <string name="dictation_no_answer">模型未响应。</string>
     <!-- Note under a failure: what was kept. -->
-    <string name="dictation_kept_dump">你的思维倾倒已保留：可以重试，或返回修改和补充。</string>
+    <string name="dictation_kept_dump">你的随心记录已保留：可以重试，或返回修改和补充。</string>
     <string name="dictation_kept_said">你说的内容已保留：可以重试，或按快速添加语法作为单条任务添加。</string>
     <!-- Heading of the notes the model could not place. -->
     <string name="dictation_not_placed">未归类：</string>
@@ -4721,7 +4721,7 @@
     <string name="dictation_listening">正在聆听…</string>
     <!-- Notes under the Brain dump switch, switched on and off. -->
     <string name="dictation_switch_note_on">畅所欲言。点击“整理”前不会发送任何内容；随后一切将被整理为项目、子项目、任务、子任务和备注。</string>
-    <string name="dictation_switch_note_off">每次停顿都会将你的话转化为任务卡片。开启“思维倾倒”即可持续诉说，最后统一整理。</string>
+    <string name="dictation_switch_note_off">每次停顿都会将你的话转化为任务卡片。开启“随心记录”即可持续诉说，最后统一整理。</string>
     <!-- Brain dump footer: change field and buttons. -->
     <string name="dictation_change_placeholder">说出或输入修改意见</string>
     <string name="dictation_update">更新</string>
@@ -4815,13 +4815,13 @@
     <string name="refused_move_task">无法移动任务：%1$s</string>
     <string name="refused_move_subtasks">无法移动子任务：%1$s</string>
     <!-- The day planner: a block is a task's time on the timeline. -->
-    <string name="refused_move_block">无法移动时间块：%1$s</string>
+    <string name="refused_move_block">无法移动时间段：%1$s</string>
     <string name="refused_change_length">无法更改时长：%1$s</string>
     <string name="refused_remove_time">无法移除时间：%1$s</string>
-    <string name="refused_plan_task">无法计划任务：%1$s</string>
+    <string name="refused_plan_task">无法安排任务：%1$s</string>
     <string name="refused_change_reminder">无法更改提醒：%1$s</string>
     <string name="refused_place_task">无法放置任务：%1$s</string>
-    <string name="refused_add_block">无法添加时间块：%1$s</string>
+    <string name="refused_add_block">无法添加时间段：%1$s</string>
     <string name="refused_undo_move">无法撤销移动：%1$s</string>
     <string name="refused_undo_new_task">无法撤销新建任务：%1$s</string>
     <string name="refused_delete_task">无法删除任务：%1$s</string>

@@ -34,7 +34,7 @@
     <string name="widget_priority_low">低优先级</string>
     <string name="widget_priority_medium">中优先级</string>
     <string name="widget_priority_high">高优先级</string>
-    <string name="widget_priority_urgent">紧急</string>
+    <string name="widget_priority_urgent">紧急优先级</string>
     <string name="widget_priority_do_now">需立即处理</string>
     <!-- Task list widget: shown when the list has no tasks. -->
     <string name="widget_no_tasks">这里还没有任务</string>
