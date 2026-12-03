@@ -2,6 +2,12 @@ package com.rendyhd.vicu.ui.screens.settings
 
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.work_project_menu
+import com.rendyhd.vicu.resources.project_menu_standalone
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -104,6 +110,12 @@ internal fun ProjectsTab(
     val haptic = LocalHapticFeedback.current
     val sharedRoutines = rememberSharedRoutineLookup()
     val work = rememberWorkMarking()
+    val standaloneSource: StandaloneProjectsSource = koinInject()
+    val standaloneIds by standaloneSource.standaloneIds.collectAsStateWithLifecycle(emptySet())
+    val standaloneScope = rememberCoroutineScope()
+    val setStandalone: (Project, Boolean) -> Unit = { project, want ->
+        standaloneScope.launch { standaloneSource.setStandalone(project, want) }
+    }
     var liveItems by remember { mutableStateOf<List<ProjectListItem>?>(null) }
     val items = liveItems ?: projectItems
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
@@ -144,6 +156,8 @@ internal fun ProjectsTab(
             openDialog = openDialog,
             sharedRoutines = sharedRoutines,
             work = work,
+            standaloneIds = standaloneIds,
+            onSetStandalone = setStandalone,
         )
         archivedProjectsSection(state, archivedExpanded, onArchivedExpandedChange, viewModel, openDialog, sharedRoutines)
         item(key = "projects_divider") {
@@ -196,9 +210,12 @@ internal fun projectMenuItems(
     onAddCategoryAbove: (() -> Unit)? = null,
     /** "Work project" (contract 22.7): its label and whether it is ticked, and what a tap does; none while Work and Personal is off. */
     workProject: WorkProjectChoice? = null,
+    /** "Standalone list" (contract 25.2): its label, whether it is ticked, and toggle; null for Inbox. */
+    standaloneList: WorkProjectChoice? = null,
 ): List<RowMenuItem> = buildList {
     add(RowMenuItem(UiText.Res(Res.string.common_edit), onClick = onEdit))
     workProject?.let { add(RowMenuItem(UiText.Raw(it.label), checked = it.isWork, onClick = it.onToggle)) }
+    standaloneList?.let { add(RowMenuItem(UiText.Raw(it.label), checked = it.isWork, onClick = it.onToggle)) }
     add(RowMenuItem(UiText.Res(Res.string.settings_projects_add_subproject), onClick = onAddSubproject))
     onMoveToCategory?.let { add(RowMenuItem(UiText.Res(CategoryLabels.MOVE_TO), onClick = it)) }
     onAddCategoryAbove?.let { add(RowMenuItem(UiText.Res(CategoryLabels.ADD_ABOVE), onClick = it)) }
@@ -220,6 +237,8 @@ private fun LazyListScope.projectsSection(
     openDialog: (SettingsDialog) -> Unit,
     sharedRoutines: (Long) -> List<String>,
     work: WorkMarking,
+    standaloneIds: Set<Long>,
+    onSetStandalone: (Project, Boolean) -> Unit,
 ) {
     item(key = "projects_header") {
         SectionTitle(
@@ -291,6 +310,8 @@ private fun LazyListScope.projectsSection(
                 val topLevel = ProjectCategories.isTopLevel(project, state.projects, state.inboxProjectId)
                 val workLabel = stringResource(Res.string.work_project_menu)
                 val isWork = work.enabled && project.id in work.projects
+                val standaloneLabel = stringResource(Res.string.project_menu_standalone)
+                val isStandalone = !isInbox && project.id in standaloneIds
                 LongPressReorderableRow(
                     reorderState = reorderState,
                     key = settingsProjectKey(project.id),
@@ -302,6 +323,7 @@ private fun LazyListScope.projectsSection(
                         depth = row.depth,
                         isInbox = isInbox,
                         isWork = isWork,
+                        isStandalone = isStandalone,
                         onEdit = clickGuard.guarded { openDialog(SettingsDialog.ProjectEditor(project.id)) },
                         menuItems = projectMenuItems(
                             project = project,
@@ -319,6 +341,11 @@ private fun LazyListScope.projectsSection(
                             },
                             workProject = if (work.enabled && !isInbox) {
                                 WorkProjectChoice(workLabel, isWork) { work.setProject(project.id, !isWork, state.projects) }
+                            } else {
+                                null
+                            },
+                            standaloneList = if (!isInbox) {
+                                WorkProjectChoice(standaloneLabel, isStandalone) { onSetStandalone(project, !isStandalone) }
                             } else {
                                 null
                             },

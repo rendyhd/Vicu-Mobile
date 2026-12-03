@@ -30,6 +30,8 @@ data class CustomListContext(
     val weekStart: WeekStart = WeekStart.DEFAULT,
     /** The tasks with a location reminder, synced or on this phone (section 11.7); read by `reminder`. */
     val locatedTaskIds: Set<Long> = emptySet(),
+    /** Projects marked as standalone lists (section 25.3). */
+    val standaloneProjectIds: Set<Long> = emptySet(),
 ) {
     companion object {
         val NONE = CustomListContext()
@@ -130,6 +132,7 @@ object CustomListFilterBuilder {
         context: CustomListContext,
     ): Boolean {
         if (!filter.includeDone && task.done) return false
+        if (!StandaloneProjectsRules.customListAllowsStandalone(task.projectId, filter, context.standaloneProjectIds)) return false
 
         val includeOverdue = filter.includesOverdue
         val due = DueDates.localDateOf(task.dueDate, zone)
@@ -268,8 +271,12 @@ object CustomListFilterBuilder {
             "today" -> bounded(today)
             "this_week" -> bounded(DueDates.endOfWeek(today, weekStart))
             "this_month" -> bounded(DueDates.endOfMonth(today))
+            // Vikunja keeps "no date" as SQL NULL, and NULL != x is not true either: this clause
+            // drops the tasks without a date, which is what it is for.
             "has_due_date" -> notNull
-            "no_due_date" -> "due_date = '${Constants.NULL_DATE_STRING}'"
+            // No clause: `due_date = '<null date>'` matches nothing, because Vikunja keeps "no date"
+            // as SQL NULL and no comparison is true for it. The device keeps the undated tasks.
+            "no_due_date" -> null
             else -> null
         }
     }

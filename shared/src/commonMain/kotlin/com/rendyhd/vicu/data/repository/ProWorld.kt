@@ -38,6 +38,7 @@ import com.rendyhd.vicu.util.pro.ProjectMode
 import com.rendyhd.vicu.util.pro.ProjectPlan
 import com.rendyhd.vicu.util.pro.ProjectPlans
 import com.rendyhd.vicu.util.pro.Promises
+import com.rendyhd.vicu.util.pro.RepeatRule
 import com.rendyhd.vicu.util.pro.Requester
 import com.rendyhd.vicu.util.pro.TaskAvailability
 import com.rendyhd.vicu.util.pro.ViewFiltered
@@ -131,6 +132,10 @@ class ProWorld internal constructor(
     /** Availability of an open task; null while the layer is off or for a done task. */
     fun availabilityOf(task: Task): TaskAvailability? =
         if (availabilityOn && !task.done) context?.of(task) else null
+
+    /** Pro's repeat rule for a task (contract 21.13); null while availability is off or unset. */
+    fun repeatRuleOf(taskId: Long): RepeatRule? =
+        if (availabilityOn && taskId > 0L) ProPrefs.readRepeatRule(prefs[SyncedPrefKeys.repeatRuleOf(taskId)]) else null
 
     /** The row's reason in words, or null when the task is available (or the layer is off). */
     fun reasonText(task: Task, fmt: DateDisplayFormat): String? {

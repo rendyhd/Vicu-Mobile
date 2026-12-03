@@ -1439,6 +1439,10 @@
     <string name="settings_show_done_title">Show completed tasks</string>
     <!-- Settings, Projects: Display: under that switch. -->
     <string name="settings_show_done_description">Each project ends with a Completed row you can open.</string>
+    <!-- Settings, Projects: Display: a switch; while on, Anytime hides tasks that have a due date. -->
+    <string name="settings_anytime_exclude_dated_title">Hide dated tasks in Anytime</string>
+    <!-- Settings, Projects: Display: under that switch. -->
+    <string name="settings_anytime_exclude_dated_description">Anytime shows only tasks without a due date.</string>
     <!-- Settings, Projects: Review: the heading. -->
     <string name="settings_review_title">Review</string>
     <!-- Settings, Projects: Review: a switch. -->
@@ -2150,7 +2154,7 @@
     <string name="picker_project_no_match">No project matches</string>
     <!-- Line under a subproject in the project picker. %1$s is the name of its parent project. -->
     <string name="picker_project_in_parent">in %1$s</string>
-    <!-- Title of the repeat picker dialog. -->
+    <!-- Title of the repeat picker sheet. -->
     <string name="picker_repeat_title">Repeat</string>
     <!-- Repeat choice. -->
     <string name="picker_repeat_daily">Daily</string>
@@ -2161,19 +2165,164 @@
     <!-- Repeat choice. -->
     <string name="picker_repeat_yearly">Yearly</string>
     <!-- Repeat choice that lets the person set the interval. -->
-    <string name="picker_repeat_custom">Custom</string>
-    <!-- Line at the top of the repeat picker that says what the task repeats now. %1$s is the repeat in words, for example Every 2 weeks. -->
-    <string name="picker_repeat_current">Current: %1$s</string>
-    <!-- Label of the interval field of a custom repeat. -->
-    <string name="picker_repeat_every">Every</string>
-    <!-- Error under the interval field of a custom repeat. -->
-    <string name="picker_repeat_interval_error">Enter a number from 1 to 365</string>
-    <!-- Unit choice of a custom repeat. -->
-    <string name="picker_repeat_days">Days</string>
-    <!-- Unit choice of a custom repeat. -->
-    <string name="picker_repeat_weeks">Weeks</string>
-    <!-- Checkbox in the repeat picker: the next date counts from the day the task is completed. -->
-    <string name="picker_repeat_from_completion">Repeat from completion date</string>
+    <string name="picker_repeat_custom">Custom…</string>
+    <!-- Title of the custom repeat builder view. -->
+    <string name="picker_repeat_custom_title">Custom repeat</string>
+    <!-- Subtitle on the Custom row when Pro repeat rules are available. -->
+    <string name="picker_repeat_custom_hint_pro">Interval, from completion, ends, catch up</string>
+    <!-- Subtitle on the Custom row when Pro is off. -->
+    <string name="picker_repeat_custom_hint_basic">Interval &amp; from completion</string>
+    <!-- Destructive action to stop repeating. -->
+    <string name="picker_repeat_dont_repeat">Don't repeat</string>
+    <!-- Destructive action at the bottom of the custom repeat builder. -->
+    <string name="picker_repeat_remove">Remove repeat</string>
+    <!-- Section heading above the frequency controls. -->
+    <string name="picker_repeat_every_heading">REPEAT EVERY</string>
+    <!-- Unit choice of a custom repeat (day/days). -->
+    <plurals name="picker_repeat_unit_day">
+        <item quantity="one">Day</item>
+        <item quantity="other">Days</item>
+    </plurals>
+    <!-- Unit choice of a custom repeat (week/weeks). -->
+    <plurals name="picker_repeat_unit_week">
+        <item quantity="one">Week</item>
+        <item quantity="other">Weeks</item>
+    </plurals>
+    <!-- Unit choice of a custom repeat (month). -->
+    <string name="picker_repeat_unit_month">Month</string>
+    <!-- Unit choice of a custom repeat (year/years). -->
+    <plurals name="picker_repeat_unit_year">
+        <item quantity="one">Year</item>
+        <item quantity="other">Years</item>
+    </plurals>
+    <!-- Label beside the interval stepper for days. %1$d is the interval. -->
+    <plurals name="picker_repeat_every_days">
+        <item quantity="one">Every %1$d day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <!-- Label beside the interval stepper for weeks. %1$d is the interval. -->
+    <plurals name="picker_repeat_every_weeks">
+        <item quantity="one">Every %1$d week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <!-- Label beside the disabled interval stepper for monthly repeat. -->
+    <string name="picker_repeat_every_month_fixed">Every 1 month (fixed)</string>
+    <!-- Label beside the interval stepper for years. %1$d is the interval. -->
+    <plurals name="picker_repeat_every_years">
+        <item quantity="one">Every %1$d year</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
+    <!-- Accessibility label for decreasing the repeat interval. -->
+    <string name="picker_repeat_decrease_interval">Decrease interval</string>
+    <!-- Accessibility label for increasing the repeat interval. -->
+    <string name="picker_repeat_increase_interval">Increase interval</string>
+    <!-- Section heading above the anchor choice (due date vs completion). -->
+    <string name="picker_repeat_from_heading">REPEAT FROM</string>
+    <!-- Anchor option: repeat on a fixed schedule from the due date. -->
+    <string name="picker_repeat_anchor_due">Due date</string>
+    <!-- Subtitle for the Due date anchor option. -->
+    <string name="picker_repeat_anchor_due_sub">Fixed schedule</string>
+    <!-- Subtitle for the Due date anchor option when monthly is chosen. -->
+    <string name="picker_repeat_anchor_due_monthly">Same calendar day</string>
+    <!-- Anchor option: repeat relative to completion date. -->
+    <string name="picker_repeat_anchor_completion">Completion</string>
+    <!-- Subtitle for the Completion anchor option. -->
+    <string name="picker_repeat_anchor_completion_sub">After you finish</string>
+    <!-- Subtitle for the disabled Completion option when monthly is chosen. -->
+    <string name="picker_repeat_anchor_not_monthly">Not for monthly</string>
+    <!-- Note shown in the summary banner when no due date is set on the task. -->
+    <string name="picker_repeat_no_due_hint">Add a due date on the task to start the schedule.</string>
+    <!-- Preset hint for Daily. -->
+    <string name="picker_repeat_hint_daily">Every day</string>
+    <!-- Preset hint for Weekly when a due date is set. %1$s is the weekday name. -->
+    <string name="picker_repeat_hint_weekly_day">Every %1$s</string>
+    <!-- Preset hint for Weekly when no due date is set. -->
+    <string name="picker_repeat_hint_weekly">Every 7 days</string>
+    <!-- Preset hint for Monthly when a due date is set. %1$s is the ordinal day. -->
+    <string name="picker_repeat_hint_monthly_day">On the %1$s</string>
+    <!-- Preset hint for Monthly when no due date is set. -->
+    <string name="picker_repeat_hint_monthly">Same day each month</string>
+    <!-- Preset hint for Yearly when no due date is set. -->
+    <string name="picker_repeat_hint_yearly">Every 365 days</string>
+    <!-- Summary frequency: every day. -->
+    <string name="picker_repeat_summary_every_day">every day</string>
+    <!-- Summary frequency: every N days. -->
+    <string name="picker_repeat_summary_every_days">every %1$d days</string>
+    <!-- Summary frequency: every week. -->
+    <string name="picker_repeat_summary_every_week">every week</string>
+    <!-- Summary frequency: every N weeks. -->
+    <string name="picker_repeat_summary_every_weeks">every %1$d weeks</string>
+    <!-- Summary frequency: every week on a weekday. %1$s is the weekday name. -->
+    <string name="picker_repeat_summary_every_week_on">every week on %1$s</string>
+    <!-- Summary frequency: every N weeks on a weekday. %1$d is count, %2$s is weekday. -->
+    <string name="picker_repeat_summary_every_weeks_on">every %1$d weeks on %2$s</string>
+    <!-- Summary frequency: every month on a day. %1$s is the ordinal day. -->
+    <string name="picker_repeat_summary_every_month_on">every month on the %1$s</string>
+    <!-- Summary frequency: every month without a due date. -->
+    <string name="picker_repeat_summary_every_month">every month on the same date</string>
+    <!-- Summary frequency: every year on a date. %1$s is the short month and day. -->
+    <string name="picker_repeat_summary_every_year_on">every year on %1$s</string>
+    <!-- Summary frequency: every year without a due date. -->
+    <string name="picker_repeat_summary_every_year">every year</string>
+    <!-- Summary frequency: every N years. -->
+    <string name="picker_repeat_summary_every_years">every %1$d years</string>
+    <!-- Summary completion interval for days. -->
+    <plurals name="picker_repeat_summary_completion_day">
+        <item quantity="one">1 day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <!-- Summary completion interval for weeks. -->
+    <plurals name="picker_repeat_summary_completion_week">
+        <item quantity="one">1 week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <!-- Summary completion interval for years. -->
+    <plurals name="picker_repeat_summary_completion_year">
+        <item quantity="one">1 year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+    <!-- Summary sentence for due-date anchored repeat. %1$s is the frequency. -->
+    <string name="picker_repeat_summary_from_due">Repeats %1$s</string>
+    <!-- Summary sentence for completion-anchored repeat. %1$s is the interval. -->
+    <string name="picker_repeat_summary_from_completion">Repeats %1$s after you complete it</string>
+    <!-- Compact label suffix for completion-anchored repeat. -->
+    <string name="picker_repeat_chip_after_done">%1$s · after done</string>
+    <!-- Compact label suffix for Pro count end. -->
+    <string name="picker_repeat_chip_times_left">%1$s (%2$d left)</string>
+    <!-- Compact label suffix for Pro date end. -->
+    <string name="picker_repeat_chip_until">%1$s · until %2$s</string>
+    <!-- Pro badge label on the Ends section. -->
+    <string name="pro_repeat_badge">PRO</string>
+    <!-- Pro repeat section heading: when the repeat stops. -->
+    <string name="pro_repeat_ends">ENDS</string>
+    <!-- Pro repeat end option: never stops. -->
+    <string name="pro_repeat_never">Never</string>
+    <!-- Pro repeat end option: stops on a date. -->
+    <string name="pro_repeat_on_date">On date</string>
+    <!-- Pro repeat end option: stops after a count. -->
+    <string name="pro_repeat_after">After</string>
+    <!-- Label for the end date row. -->
+    <string name="pro_repeat_last_day">Last day</string>
+    <!-- Label for the remaining times stepper. -->
+    <string name="pro_repeat_times_including">Times (incl. this one)</string>
+    <!-- Accessibility label for decreasing remaining repeat count. -->
+    <string name="pro_repeat_decrease_count">Decrease times</string>
+    <!-- Accessibility label for increasing remaining repeat count. -->
+    <string name="pro_repeat_increase_count">Increase times</string>
+    <!-- Pro repeat toggle: skip missed dates when completed late. -->
+    <string name="pro_repeat_skip_missed">Skip missed dates</string>
+    <!-- Subtitle for Skip missed dates when active. -->
+    <string name="pro_repeat_skip_missed_hint">Jump ahead when completed late</string>
+    <!-- Subtitle for Skip missed dates when disabled under Completion anchor. -->
+    <string name="pro_repeat_skip_missed_completion_hint">Always counts from completion</string>
+    <!-- Summary suffix for Pro end date. %1$s is the formatted date. -->
+    <string name="pro_repeat_summary_until">, until %1$s</string>
+    <!-- Summary suffix when 1 occurrence remains. -->
+    <string name="pro_repeat_summary_final">, final occurrence</string>
+    <!-- Summary suffix when multiple occurrences remain. -->
+    <string name="pro_repeat_summary_times_total">, %1$d times total</string>
+    <!-- Summary suffix when Skip missed dates is enabled. -->
+    <string name="pro_repeat_summary_skips_missed">skips missed dates</string>
     <!-- Title of the dialog that adds a relation between tasks. -->
     <string name="picker_relation_title">Relation</string>
     <!-- Label of the search field in the relation dialog. -->
@@ -5237,4 +5386,31 @@
     <string name="selection_task_gone">Task is no longer available</string>
     <!-- A bulk action's reason when something went wrong that has no words of its own. -->
     <string name="selection_unexpected_error">Unexpected error</string>
+    <!-- Project menu: toggle marking a project as a standalone list (hidden from passive views). -->
+    <string name="project_menu_standalone">Standalone list</string>
+    <!-- Drawer and Settings: screen-reader label for the muted eye-off mark on a standalone list. -->
+    <string name="project_standalone_badge">Standalone list</string>
+    <!-- Project menu and Completed row: reopen all completed tasks in the project and its sections. -->
+    <string name="project_menu_uncheck_all">Uncheck all</string>
+    <!-- Confirmation dialog title for Uncheck all. -->
+    <string name="project_uncheck_all_title">Uncheck all tasks?</string>
+    <!-- Confirmation dialog confirm button for Uncheck all. -->
+    <string name="project_uncheck_all_confirm">Uncheck all</string>
+    <!-- Confirmation dialog body for Uncheck all when only the project itself has completed tasks; %1$d is count, %2$s is project title. -->
+    <plurals name="project_uncheck_all_question">
+        <item quantity="one">Uncheck %1$d completed task in “%2$s”?</item>
+        <item quantity="other">Uncheck %1$d completed tasks in “%2$s”?</item>
+    </plurals>
+    <!-- Confirmation dialog body for Uncheck all when sections are included; %1$d is count, %2$s is project title. -->
+    <plurals name="project_uncheck_all_question_sections">
+        <item quantity="one">Uncheck %1$d completed task in “%2$s” and its sections?</item>
+        <item quantity="other">Uncheck %1$d completed tasks in “%2$s” and its sections?</item>
+    </plurals>
+    <!-- Snackbar after Uncheck all finishes; %1$d is count, %2$s is project title. -->
+    <plurals name="project_uncheck_all_done">
+        <item quantity="one">Unchecked %1$d task in “%2$s”</item>
+        <item quantity="other">Unchecked %1$d tasks in “%2$s”</item>
+    </plurals>
+    <!-- Snackbar when Uncheck all finds no completed tasks. -->
+    <string name="project_uncheck_all_none">No completed tasks to uncheck</string>
 </resources>

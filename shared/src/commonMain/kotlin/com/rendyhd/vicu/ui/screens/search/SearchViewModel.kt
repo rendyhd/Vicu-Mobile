@@ -3,6 +3,8 @@ package com.rendyhd.vicu.ui.screens.search
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.WorkState
 import com.rendyhd.vicu.data.repository.stateOrOff
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
+import com.rendyhd.vicu.data.repository.idsOrEmpty
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.domain.model.Task
@@ -77,6 +79,8 @@ class SearchViewModel(
     private val dayClock: DayClock? = null,
     /** Work and Personal (contract 22.4): search finds everything and marks the tasks of the other mode; none in tests. */
     workMode: WorkModeSource? = null,
+    /** Standalone lists (contract 25.3): tasks in standalone projects are hidden from Search; none in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
 ) : ViewModel() {
 
     /** The mode in effect and what work is: only used to mark results, never to leave one out. */
@@ -160,13 +164,14 @@ class SearchViewModel(
         if (text.isEmpty()) taskRepository.getAllTasksFlat() else taskRepository.searchTasks(text),
         projectRepository.getAll(),
         completions.state,
-    ) { tasks, projects, held ->
+        standaloneProjects.idsOrEmpty(),
+    ) { tasks, projects, held, standalone ->
         val activeIds = projects.mapTo(HashSet()) { it.id }
         val zone = time.zone()
         val today = time.now().toLocalDateTime(zone).date
         // Nest what matched: a matching subtask shows by itself when its parent did not match.
         val matched = tasks
-            .filter { it.projectId in activeIds && set.matches(it, today, zone, weekStart) }
+            .filter { it.projectId in activeIds && it.projectId !in standalone && set.matches(it, today, zone, weekStart) }
             .withoutNestedSubtasks(hideChildrenOfCompletedParents = false)
         Matches(
             text = text,

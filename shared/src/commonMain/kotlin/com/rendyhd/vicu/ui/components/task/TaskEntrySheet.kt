@@ -159,7 +159,8 @@ import com.rendyhd.vicu.domain.model.SharedContent
 import com.rendyhd.vicu.permission.NotificationPermissionCoordinator
 import com.rendyhd.vicu.ui.components.picker.WhenChoicesDialog
 import com.rendyhd.vicu.ui.components.picker.CustomTimeDialog
-import com.rendyhd.vicu.ui.components.picker.RecurrencePickerDialog
+import com.rendyhd.vicu.ui.components.picker.RecurrencePickerSheet
+import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.ui.components.picker.ReminderPickerDialog
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
@@ -1056,10 +1057,14 @@ fun TaskEntrySheet(
     }
 
     if (showRecurrencePicker) {
-        RecurrencePickerDialog(
+        val entryDueDate = DateUtils.parseIsoDate(fields.dueDate)?.let { DueDates.localDateOf(it, day.zone) }
+        RecurrencePickerSheet(
             repeatAfter = fields.recurrence.repeatAfter,
             repeatMode = fields.recurrence.repeatMode,
-            onPick = viewModel::setRecurrence,
+            dueDate = entryDueDate,
+            startInCustom = true,
+            proEnabled = false,
+            onSave = { value, _ -> viewModel.setRecurrence(value) },
             onDismiss = { showRecurrencePicker = false },
         )
     }

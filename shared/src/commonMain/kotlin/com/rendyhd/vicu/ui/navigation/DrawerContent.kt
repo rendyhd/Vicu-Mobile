@@ -32,6 +32,8 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VisibilityOff
+import com.rendyhd.vicu.resources.project_standalone_badge
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -309,6 +311,7 @@ fun DrawerContent(
                                             progress = projectProgress[projectId],
                                             openCount = projectOpenCounts[projectId],
                                             countColumn = projectOpenCounts.isNotEmpty(),
+                                            isStandalone = projectId in state.standaloneProjectIds,
                                             selected = currentRoute == "ProjectRoute/$projectId",
                                             onClick = clickGuard.guarded { onNavigate(ProjectRoute(projectId)) },
                                             onToggleCollapsed = clickGuard.guarded { onToggleProjectCollapsed(projectId) },
@@ -346,6 +349,7 @@ fun DrawerContent(
                                     liveLists = null
                                 },
                             ) { clickGuard ->
+                                val listColor = parseHexColor(list.color)
                                 NavigationDrawerItem(
                                     label = { Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     // None leaves the icon's room to the name (a null slot has no gap either).
@@ -354,7 +358,7 @@ fun DrawerContent(
                                             Icon(
                                                 vector,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = listColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
                                     },
@@ -581,6 +585,7 @@ private fun ProjectItem(
     progress: ProjectProgress?,
     openCount: Int?,
     countColumn: Boolean,
+    isStandalone: Boolean = false,
     selected: Boolean,
     onClick: () -> Unit,
     onToggleCollapsed: () -> Unit,
@@ -633,7 +638,25 @@ private fun ProjectItem(
         null
     }
     NavigationDrawerItem(
-        label = { Text(project.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        label = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    project.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (isStandalone) {
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        Icons.Outlined.VisibilityOff,
+                        contentDescription = stringResource(Res.string.project_standalone_badge),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+        },
         // A project without an icon starts its name where the folder would be (cross-app semantics 11.3).
         icon = if (project.showIcon) {
             {

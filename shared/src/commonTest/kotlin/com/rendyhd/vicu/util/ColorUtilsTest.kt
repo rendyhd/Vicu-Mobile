@@ -53,4 +53,14 @@ class ColorUtilsTest {
     fun `every preset has a name for a screen reader`() {
         assertEquals(PRESET_COLORS.toSet(), PRESET_COLOR_NAMES.keys)
     }
+
+    @Test
+    fun `normalizeListColor produces lowercase six-digit hex with hash or null`() {
+        assertEquals("#e8384f", normalizeListColor("#e8384f"))
+        assertEquals("#e8384f", normalizeListColor("#E8384F"))
+        assertEquals("#e8384f", normalizeListColor("e8384f"))
+        assertEquals("#3498db", normalizeListColor("  3498DB  "))
+        listOf(null, "", "   ", "#", "red", "#fff", "#80e8384f", "##e8384f", "#12345g")
+            .forEach { assertNull(normalizeListColor(it), "'$it'") }
+    }
 }

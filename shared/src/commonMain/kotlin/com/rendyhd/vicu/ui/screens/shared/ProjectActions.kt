@@ -1,6 +1,12 @@
 package com.rendyhd.vicu.ui.screens.shared
 
 import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
+import com.rendyhd.vicu.domain.repository.TaskRepository
+import com.rendyhd.vicu.util.StandaloneProject
+import com.rendyhd.vicu.util.StandaloneProjectsRules
+import com.rendyhd.vicu.resources.project_uncheck_all_done
+import com.rendyhd.vicu.resources.project_uncheck_all_none
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.data.repository.ProjectCategoryPreferences
 import com.rendyhd.vicu.data.repository.ProjectIconPreferences
@@ -112,6 +118,10 @@ class ProjectActions(
     private val iconPreferences: ProjectIconPreferences? = null,
     /** Work and Personal (contract 22.1): a deleted project's own entry goes with it; null in tests. */
     private val workMode: WorkModeSource? = null,
+    /** Standalone lists (contract 25): toggling and cleaning up on delete; null in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
+    /** Reopening completed tasks for Uncheck all (contract 25.4); null in tests. */
+    private val taskRepository: TaskRepository? = null,
 ) {
     /** The Inbox project's id, null until one is chosen. */
     val inboxProjectId: Flow<Long?> get() = authManager.inboxProjectId
@@ -164,8 +174,38 @@ class ProjectActions(
     /** Deletes the project and its tasks. */
     suspend fun delete(projectId: Long): ProjectActionResult {
         val result = projectRepository.delete(projectId)
-        if (result !is NetworkResult.Error) workMode?.forgetProject(projectId)
+        if (result !is NetworkResult.Error) {
+            workMode?.forgetProject(projectId)
+            standaloneProjects?.clearProject(projectId)
+        }
         return result.toResult(UiText.Res(Res.string.project_deleted))
+    }
+
+    /** Toggles [project] as a standalone list (contract 25.2). */
+    suspend fun setStandalone(project: Project, want: Boolean) {
+        standaloneProjects?.setStandalone(project, want)
+    }
+
+    /** Reopens every completed non-metadata task in [project] and its active descendant sections (contract 25.4). */
+    suspend fun uncheckAll(project: Project, allProjects: List<Project>, showAll: Boolean = false): ProjectActionResult {
+        val tasks = taskRepository ?: return ProjectActionResult.Done(null)
+        val treeIds = StandaloneProjectsRules.activeProjectTreeIds(
+            project.id,
+            allProjects.map { StandaloneProject(it.id, it.parentProjectId.takeIf { p -> p > 0 }, it.isArchived) },
+        ).toSet()
+        return when (val result = tasks.reopenProjectDoneTasks(treeIds, showAll)) {
+            is NetworkResult.Success -> {
+                val count = result.data
+                val msg = if (count == 0) {
+                    UiText.Res(Res.string.project_uncheck_all_none)
+                } else {
+                    UiText.Plural(Res.plurals.project_uncheck_all_done, count, listOf(count, project.title))
+                }
+                ProjectActionResult.Done(msg)
+            }
+            is NetworkResult.Error -> ProjectActionResult.Failed(result.shown)
+            is NetworkResult.Loading -> ProjectActionResult.Done(null)
+        }
     }
 
     /**

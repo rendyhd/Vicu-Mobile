@@ -50,9 +50,11 @@ import com.rendyhd.vicu.data.local.CustomListStore
 import com.rendyhd.vicu.data.local.dao.ProjectDao
 import com.rendyhd.vicu.data.local.entity.ProjectEntity
 import com.rendyhd.vicu.domain.model.CustomList
+import com.rendyhd.vicu.ui.components.shared.IconRegistry
 import com.rendyhd.vicu.ui.components.shared.SmartListIdentity
 import com.rendyhd.vicu.ui.theme.LocalVicuColors
 import com.rendyhd.vicu.ui.theme.VicuTheme
+import com.rendyhd.vicu.util.parseHexColor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -223,6 +225,7 @@ private fun ConfigScreen(
                 projects.forEach { project ->
                     ConfigOption(
                         icon = Icons.Outlined.Folder,
+                        iconTint = parseHexColor(project.hexColor) ?: MaterialTheme.colorScheme.onSurfaceVariant,
                         label = project.title,
                         selected = selectedConfig.viewType == WidgetViewType.PROJECT &&
                             selectedConfig.viewId == project.id.toString(),
@@ -242,7 +245,8 @@ private fun ConfigScreen(
                 SectionLabel(stringResource(R.string.widget_config_custom_lists))
                 customLists.forEach { list ->
                     ConfigOption(
-                        icon = Icons.AutoMirrored.Outlined.List,
+                        icon = IconRegistry.customListIcon(list.icon) ?: Icons.AutoMirrored.Outlined.List,
+                        iconTint = parseHexColor(list.color) ?: MaterialTheme.colorScheme.onSurfaceVariant,
                         label = list.name,
                         selected = selectedConfig.viewType == WidgetViewType.CUSTOM_LIST &&
                             selectedConfig.viewId == list.id,

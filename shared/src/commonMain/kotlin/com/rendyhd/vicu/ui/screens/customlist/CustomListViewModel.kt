@@ -4,6 +4,8 @@ import com.rendyhd.vicu.location.LocationRepository
 import com.rendyhd.vicu.data.repository.ProActions
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.stateOrOff
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
+import com.rendyhd.vicu.data.repository.idsOrEmpty
 import com.rendyhd.vicu.data.repository.ProListState
 import com.rendyhd.vicu.data.repository.ProWorldSource
 import com.rendyhd.vicu.ui.screens.pro.toListView
@@ -97,6 +99,8 @@ class CustomListViewModel(
     private val workMode: WorkModeSource? = null,
     /** The location reminders, for the reminder condition (semantics 3.2); none in tests. */
     private val locations: LocationRepository? = null,
+    /** Standalone lists (contract 25.3); none in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
 ) : ViewModel() {
 
     private val listId: String = savedStateHandle["listId"]!!
@@ -118,7 +122,8 @@ class CustomListViewModel(
             ?.let { repo -> combine(repo.state, repo.signals) { state, signals -> CustomListContext.of(state, signals) } }
             ?: flowOf(CustomListContext.NONE),
         locations?.reminders?.map { reminders -> reminders.mapTo(HashSet()) { it.taskId } } ?: flowOf(emptySet()),
-    ) { context, located -> context.copy(locatedTaskIds = located) }
+        standaloneProjects.idsOrEmpty(),
+    ) { context, located, standalone -> context.copy(locatedTaskIds = located, standaloneProjectIds = standalone) }
 
     private val readHere = ReadKeeper()
 

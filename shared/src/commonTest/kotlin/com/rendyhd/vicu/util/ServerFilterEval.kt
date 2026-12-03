@@ -17,8 +17,13 @@ object ServerFilterEval {
 
     /** The fields of a Vikunja task the filter can look at. */
     class Row(val done: Boolean, val projectId: Long, val dueDate: String, val updated: String = "") {
-        /** A due date as the server compares it: blank and the null date are the same "no date". */
-        val due: Instant = if (dueDate.isBlank()) nullInstant else Instant.parse(dueDate)
+        /**
+         * A due date as the server's database holds it: Vikunja writes "no date" (blank or the null
+         * date) as SQL NULL, here null, and no comparison with NULL is true, not even
+         * `= '0001-01-01T00:00:00Z'` or `!=` (checked against Vikunja 2.4.0 without
+         * `filter_include_nulls`).
+         */
+        val due: Instant? = if (dueDate.isBlank()) null else Instant.parse(dueDate).takeIf { it > nullInstant }
     }
 
     private enum class Kind { PUNCT, OP, WORD, STRING }
@@ -86,8 +91,8 @@ object ServerFilterEval {
             ({ row: Row -> compare(op, row.projectId, wanted) })
         }
         "due_date" -> {
-            val wanted = if (value.isBlank()) nullInstant else Instant.parse(value)
-            ({ row: Row -> compare(op, row.due, wanted) })
+            val wanted = Instant.parse(value)
+            ({ row: Row -> row.due?.let { compare(op, it, wanted) } ?: false })
         }
         "updated" -> {
             val wanted = Instant.parse(value)

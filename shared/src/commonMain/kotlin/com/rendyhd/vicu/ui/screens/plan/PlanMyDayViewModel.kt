@@ -3,6 +3,8 @@ package com.rendyhd.vicu.ui.screens.plan
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.inWorkMode
 import com.rendyhd.vicu.data.repository.stateOrOff
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
+import com.rendyhd.vicu.data.repository.withoutStandalone
 import com.rendyhd.vicu.calendar.PlanCalendarDays
 import com.rendyhd.vicu.calendar.PlanCalendars
 import androidx.lifecycle.ViewModel
@@ -108,6 +110,8 @@ class PlanMyDayViewModel(
     private val time: TimeSource = SystemTimeSource,
     /** Work and Personal (contract 22): the lists follow the mode, blocks of the other mode stay as busy time; none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** Standalone lists (contract 25.3): excluded from unscheduled Plan my day queues; none in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
 ) : ViewModel() {
 
     private val choices = MutableStateFlow(PlanChoices())
@@ -180,7 +184,12 @@ class PlanMyDayViewModel(
         val picked: List<Task>,
     )
 
-    private val lists = combine(dayList, taskRepository.getAllOpenTasksFlat().inWorkMode(workMode), inboxList, pickedList) { d, open, inbox, picked ->
+    private val lists = combine(
+        dayList,
+        taskRepository.getAllOpenTasksFlat().withoutStandalone(standaloneProjects).inWorkMode(workMode),
+        inboxList,
+        pickedList,
+    ) { d, open, inbox, picked ->
         Lists(d, open, inbox, picked)
     }
 

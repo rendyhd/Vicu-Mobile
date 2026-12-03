@@ -2,6 +2,9 @@ package com.rendyhd.vicu.ui.screens.logbook
 
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.inWorkMode
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
+import com.rendyhd.vicu.data.repository.withoutStandalone
+import com.rendyhd.vicu.data.repository.parentTaskOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.domain.model.Task
@@ -42,6 +45,8 @@ class LogbookViewModel(
     navigationTicker: NavigationTicker = NavigationTicker(),
     /** Work and Personal (contract 22); none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** Standalone lists (contract 25.3); none in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LogbookUiState())
@@ -59,7 +64,9 @@ class LogbookViewModel(
         }
         viewModelScope.launch {
             combine(
-                taskRepository.getLogbookTasks().inWorkMode(workMode),
+                taskRepository.getLogbookTasks()
+                    .withoutStandalone(standaloneProjects, ::parentTaskOf)
+                    .inWorkMode(workMode),
                 projectRepository.getAll(),
                 completions.state,
             ) { tasks, projects, _ ->

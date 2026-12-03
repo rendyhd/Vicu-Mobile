@@ -4,6 +4,8 @@ import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.WorkState
 import com.rendyhd.vicu.data.repository.inWorkMode
 import com.rendyhd.vicu.data.repository.stateOrOff
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
+import com.rendyhd.vicu.data.repository.withoutStandalone
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.auth.AuthManager
@@ -179,6 +181,8 @@ class PlanViewModel(
     private val time: TimeSource = SystemTimeSource,
     /** Work and Personal (contract 22): the lists follow the mode, the timeline keeps every block as busy time; none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** Standalone lists (contract 25.3): hidden from Plan's No date list; none in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
 ) : ViewModel() {
 
     /** A task ticked in the top row stays there, struck through, for the hold (contract 7). */
@@ -245,9 +249,12 @@ class PlanViewModel(
             val nextSeven = combine(taskRepository.getUpcomingTasks().inWorkMode(workMode), dayClock.day) { tasks, day ->
                 tasks.filter { PlanSource.inNextSevenDays(it.dueDate, day.date, day.zone) }
             }
-            val noDate = taskRepository.getAnytimeTasks(inbox ?: 0L).inWorkMode(workMode).map { tasks ->
-                tasks.filter { DueDates.localDateOf(it.dueDate, dayClock.day.value.zone) == null }
-            }
+            val noDate = taskRepository.getAnytimeTasks(inbox ?: 0L)
+                .withoutStandalone(standaloneProjects)
+                .inWorkMode(workMode)
+                .map { tasks ->
+                    tasks.filter { DueDates.localDateOf(it.dueDate, dayClock.day.value.zone) == null }
+                }
             // The counts start at nothing, so the timeline never waits for a list it does not show.
             combine(
                 projectList(PlanSource.Inbox.projectId(inbox)).onStart { emit(emptyList()) },

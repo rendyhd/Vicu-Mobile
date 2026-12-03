@@ -36,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +50,15 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.project_menu_standalone
+import com.rendyhd.vicu.resources.project_menu_uncheck_all
+import com.rendyhd.vicu.resources.project_uncheck_all_confirm
+import com.rendyhd.vicu.resources.project_uncheck_all_question
+import com.rendyhd.vicu.resources.project_uncheck_all_question_sections
+import com.rendyhd.vicu.resources.project_uncheck_all_title
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -236,6 +246,10 @@ fun ProjectScreen(
                                 extra = proEntries,
                                 workProject = menu.workProject,
                                 onWorkProject = viewModel::setWorkProject,
+                                standaloneList = menu.standaloneList,
+                                onStandaloneList = viewModel::setStandaloneList,
+                                canUncheckAll = completed.count > 0,
+                                onUncheckAll = { openDialog = ProjectDialog.UNCHECK_ALL.name },
                                 onChoose = { entry ->
                                     when (entry) {
                                         ProjectMenuEntry.SORT -> openDialog = ProjectDialog.SORT.name
@@ -405,6 +419,7 @@ fun ProjectScreen(
                         onToggleDone = viewModel::toggleDone,
                         onTaskClick = onTaskClick,
                         enabled = !selectionActive,
+                        onUncheckAll = { openDialog = ProjectDialog.UNCHECK_ALL.name },
                     )
                 }
             }
@@ -530,6 +545,34 @@ fun ProjectScreen(
                 onChoose = { held -> pro.actions?.setProjectOnHold(menuProject.id, held) },
                 onDismiss = dismissDialog,
             )
+            ProjectDialog.UNCHECK_ALL -> AlertDialog(
+                onDismissRequest = dismissDialog,
+                title = { Text(stringResource(Res.string.project_uncheck_all_title)) },
+                text = {
+                    val count = completed.count
+                    val message = if (completed.sectionNames.isNotEmpty()) {
+                        pluralStringResource(Res.plurals.project_uncheck_all_question_sections, count, count, menuProject.title)
+                    } else {
+                        pluralStringResource(Res.plurals.project_uncheck_all_question, count, count, menuProject.title)
+                    }
+                    Text(message)
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            viewModel.uncheckAllCompleted()
+                            dismissDialog()
+                        },
+                    ) {
+                        Text(stringResource(Res.string.project_uncheck_all_confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = dismissDialog) {
+                        Text(stringResource(Res.string.common_cancel))
+                    }
+                },
+            )
             null -> Unit
         }
     }
@@ -543,7 +586,7 @@ fun ProjectScreen(
 }
 
 /** The dialogs the options menu opens. */
-private enum class ProjectDialog { SORT, EDIT, SUBPROJECT, MOVE_TO_CATEGORY, NEW_CATEGORY, ARCHIVE, DELETE, PRO_TYPE, PRO_STATUS }
+private enum class ProjectDialog { SORT, EDIT, SUBPROJECT, MOVE_TO_CATEGORY, NEW_CATEGORY, ARCHIVE, DELETE, PRO_TYPE, PRO_STATUS, UNCHECK_ALL }
 
 /** The top bar's "more" button and the project's options. */
 @Composable
@@ -555,6 +598,12 @@ private fun ProjectOptionsMenu(
     /** The "Work project" tick (contract 22.7): null when Work and Personal is off. */
     workProject: Boolean? = null,
     onWorkProject: (Boolean) -> Unit = {},
+    /** The "Standalone list" tick (contract 25.2): null on Inbox. */
+    standaloneList: Boolean? = null,
+    onStandaloneList: (Boolean) -> Unit = {},
+    /** Whether "Uncheck all" is offered (contract 25.4). */
+    canUncheckAll: Boolean = false,
+    onUncheckAll: () -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -583,6 +632,25 @@ private fun ProjectOptionsMenu(
                     onClick = {
                         open = false
                         onWorkProject(!workProject)
+                    },
+                )
+            }
+            if (standaloneList != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.project_menu_standalone)) },
+                    leadingIcon = { if (standaloneList) Icon(Icons.Outlined.Check, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onStandaloneList(!standaloneList)
+                    },
+                )
+            }
+            if (canUncheckAll) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.project_menu_uncheck_all)) },
+                    onClick = {
+                        open = false
+                        onUncheckAll()
                     },
                 )
             }
