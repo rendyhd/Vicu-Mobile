@@ -12,9 +12,15 @@ interface TaskReminderNotifications {
 
     /**
      * Rings the reminder of [taskId] again one snooze period from now, for the occurrence due at
-     * [due] (null when the notification did not know it).
+     * [due] and rung by the reminder at [reminderAtMillis] (null when the notification did not
+     * know one).
      */
-    suspend fun snooze(taskId: Long, taskTitle: String, due: String? = null)
+    suspend fun snooze(
+        taskId: Long,
+        taskTitle: String,
+        due: String? = null,
+        reminderAtMillis: Long? = null,
+    )
 }
 
 /**
@@ -32,15 +38,20 @@ class NotificationActions(
      * as done (completed on another device) stays done. It is stored and queued, not sent: the
      * platform may stop the app at any moment, and the queued change triggers a sync.
      *
-     * [notifiedDue] is the occurrence the notification was shown for (ReminderOccurrence). When
-     * that occurrence was completed already, here or on another device, a repeating task is open
-     * again with a later due date: the button then does nothing, instead of completing the next
-     * occurrence too (Vicu-Mobile#113). Null for a notification that does not know it.
+     * [notifiedDue] and [notifiedReminderAtMillis] are the occurrence the notification was shown
+     * for (ReminderOccurrence). When that occurrence was completed already, here or on another
+     * device, a repeating task is open again with a later due date and its reminders moved on: the
+     * button then does nothing, instead of completing the next occurrence too (Vicu-Mobile#113).
+     * Null for a notification that does not know it.
      */
-    suspend fun completeTask(taskId: Long, notifiedDue: String? = null) {
-        if (notifiedDue != null) {
+    suspend fun completeTask(
+        taskId: Long,
+        notifiedDue: String? = null,
+        notifiedReminderAtMillis: Long? = null,
+    ) {
+        if (notifiedDue != null || notifiedReminderAtMillis != null) {
             val task = taskRepository.getByIds(setOf(taskId)).firstOrNull()
-            if (task != null && ReminderOccurrence.isStale(task, notifiedDue)) return
+            if (task != null && ReminderOccurrence.isStale(task, notifiedDue, notifiedReminderAtMillis)) return
         }
         taskRepository.setDoneInBackground(taskId, true)
         reminders.cancelForTask(taskId)
@@ -48,8 +59,13 @@ class NotificationActions(
     }
 
     /** "Snooze": the reminder rings again one snooze period from now. */
-    suspend fun snoozeTask(taskId: Long, taskTitle: String, notifiedDue: String? = null) {
-        reminders.snooze(taskId, taskTitle, notifiedDue)
+    suspend fun snoozeTask(
+        taskId: Long,
+        taskTitle: String,
+        notifiedDue: String? = null,
+        notifiedReminderAtMillis: Long? = null,
+    ) {
+        reminders.snooze(taskId, taskTitle, notifiedDue, notifiedReminderAtMillis)
     }
 
     /** "Complete" or "Skip" on a routine reminder. */

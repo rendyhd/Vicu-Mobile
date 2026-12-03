@@ -132,8 +132,16 @@ class IosNotificationScheduler(
         replan()
     }
 
-    override suspend fun snooze(taskId: Long, taskTitle: String, due: String?) {
-        snoozeStore.put(SnoozeEntry(taskId, taskTitle, SnoozeRules.triggerAfterSnooze(time.now().toEpochMilliseconds()), due))
+    override suspend fun snooze(taskId: Long, taskTitle: String, due: String?, reminderAtMillis: Long?) {
+        snoozeStore.put(
+            SnoozeEntry(
+                taskId,
+                taskTitle,
+                SnoozeRules.triggerAfterSnooze(time.now().toEpochMilliseconds()),
+                due,
+                reminderAtMillis,
+            ),
+        )
         replan()
     }
 
@@ -221,7 +229,11 @@ class IosNotificationScheduler(
                     val taskId = (info[LocalNotification.KEY_TASK_ID] as? String)?.toLongOrNull() ?: return@filter false
                     // Done, deleted, or a repeating task past the occurrence it was shown for.
                     val task = taskDao.getByIdSync(taskId)?.let { with(taskMapper) { it.toDomain() } }
-                    ReminderOccurrence.isStale(task, info[LocalNotification.KEY_DUE] as? String)
+                    ReminderOccurrence.isStale(
+                        task,
+                        info[LocalNotification.KEY_DUE] as? String,
+                        (info[LocalNotification.KEY_REMINDER_AT] as? String)?.toLongOrNull(),
+                    )
                 }
                 LocalNotification.Kind.ROUTINE.name -> {
                     val date = info[LocalNotification.KEY_DATE] as? String ?: return@filter false

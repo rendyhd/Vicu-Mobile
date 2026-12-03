@@ -53,6 +53,9 @@ data class LocalNotification(
 
         /** A task reminder's occurrence: the due date it was set for ("" for none; ReminderOccurrence). */
         const val KEY_DUE = "due"
+
+        /** The reminder time that rang, for the occurrence a reminder belongs to (ReminderOccurrence). */
+        const val KEY_REMINDER_AT = "reminderAt"
     }
 }
 
@@ -152,7 +155,13 @@ object LocalNotificationPlanner {
                     trigger = LocalNotification.Trigger.Absolute(Instant.fromEpochMilliseconds(alarm.triggerAtMillis)),
                     sound = input.prefs.soundEnabled,
                     priority = NotificationBudget.Priority.NORMAL,
-                    data = taskData(LocalNotification.Kind.REMINDER, task.id, task.title, ReminderOccurrence.dueOf(task)),
+                    data = taskData(
+                        LocalNotification.Kind.REMINDER,
+                        task.id,
+                        task.title,
+                        ReminderOccurrence.dueOf(task),
+                        alarm.triggerAtMillis,
+                    ),
                 )
             }
         }
@@ -172,7 +181,13 @@ object LocalNotificationPlanner {
                     trigger = LocalNotification.Trigger.Absolute(Instant.fromEpochMilliseconds(entry.triggerAtMillis)),
                     sound = input.prefs.soundEnabled,
                     priority = NotificationBudget.Priority.REQUIRED,
-                    data = taskData(LocalNotification.Kind.SNOOZE, entry.taskId, entry.title, entry.due),
+                    data = taskData(
+                        LocalNotification.Kind.SNOOZE,
+                        entry.taskId,
+                        entry.title,
+                        entry.due,
+                        entry.reminderAtMillis,
+                    ),
                 )
             }
     }
@@ -271,10 +286,17 @@ object LocalNotificationPlanner {
         }
     }
 
-    private fun taskData(kind: LocalNotification.Kind, taskId: Long, title: String, due: String?) = buildMap {
+    private fun taskData(
+        kind: LocalNotification.Kind,
+        taskId: Long,
+        title: String,
+        due: String?,
+        reminderAtMillis: Long?,
+    ) = buildMap {
         put(LocalNotification.KEY_KIND, kind.name)
         put(LocalNotification.KEY_TASK_ID, taskId.toString())
         put(LocalNotification.KEY_TITLE, title)
         if (due != null) put(LocalNotification.KEY_DUE, due)
+        if (reminderAtMillis != null) put(LocalNotification.KEY_REMINDER_AT, reminderAtMillis.toString())
     }
 }
