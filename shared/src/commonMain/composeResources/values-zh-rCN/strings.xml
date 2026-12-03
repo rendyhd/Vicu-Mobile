@@ -1403,6 +1403,10 @@
     <string name="settings_show_done_title">显示已完成任务</string>
     <!-- Settings, Projects: Display: under that switch. -->
     <string name="settings_show_done_description">在每个项目末尾显示可展开的“已完成”行。</string>
+    <!-- Settings, Projects: Display: a switch; while on, Anytime hides tasks that have a due date. -->
+    <string name="settings_anytime_exclude_dated_title">在“全部待办”中隐藏有截止日期的任务</string>
+    <!-- Settings, Projects: Display: under that switch. -->
+    <string name="settings_anytime_exclude_dated_description">“全部待办”只显示没有截止日期的任务。</string>
     <!-- Settings, Projects: Review: the heading. -->
     <string name="settings_review_title">回顾</string>
     <!-- Settings, Projects: Review: a switch. -->
@@ -2109,7 +2113,7 @@
     <string name="picker_project_no_match">无匹配项目</string>
     <!-- Line under a subproject in the project picker. %1$s is the name of its parent project. -->
     <string name="picker_project_in_parent">属于 %1$s</string>
-    <!-- Title of the repeat picker dialog. -->
+    <!-- Title of the repeat picker sheet. -->
     <string name="picker_repeat_title">重复</string>
     <!-- Repeat choice. -->
     <string name="picker_repeat_daily">每天</string>
@@ -2120,19 +2124,155 @@
     <!-- Repeat choice. -->
     <string name="picker_repeat_yearly">每年</string>
     <!-- Repeat choice that lets the person set the interval. -->
-    <string name="picker_repeat_custom">自定义</string>
-    <!-- Line at the top of the repeat picker that says what the task repeats now. %1$s is the repeat in words, for example Every 2 weeks. -->
-    <string name="picker_repeat_current">当前：%1$s</string>
-    <!-- Label of the interval field of a custom repeat. -->
-    <string name="picker_repeat_every">每</string>
-    <!-- Error under the interval field of a custom repeat. -->
-    <string name="picker_repeat_interval_error">请输入 1 到 365 之间的数字</string>
-    <!-- Unit choice of a custom repeat. -->
-    <string name="picker_repeat_days">天</string>
-    <!-- Unit choice of a custom repeat. -->
-    <string name="picker_repeat_weeks">周</string>
-    <!-- Checkbox in the repeat picker: the next date counts from the day the task is completed. -->
-    <string name="picker_repeat_from_completion">按完成日期重复</string>
+    <string name="picker_repeat_custom">自定义…</string>
+    <!-- Title of the custom repeat builder view. -->
+    <string name="picker_repeat_custom_title">自定义重复</string>
+    <!-- Subtitle on the Custom row when Pro repeat rules are available. -->
+    <string name="picker_repeat_custom_hint_pro">间隔、从完成日算起、结束条件、跳过已错过的日期</string>
+    <!-- Subtitle on the Custom row when Pro is off. -->
+    <string name="picker_repeat_custom_hint_basic">间隔、从完成日算起</string>
+    <!-- Destructive action to stop repeating. -->
+    <string name="picker_repeat_dont_repeat">不重复</string>
+    <!-- Destructive action at the bottom of the custom repeat builder. -->
+    <string name="picker_repeat_remove">取消重复</string>
+    <!-- Section heading above the frequency controls. -->
+    <string name="picker_repeat_every_heading">重复间隔</string>
+    <!-- Unit choice of a custom repeat (day/days). -->
+    <plurals name="picker_repeat_unit_day">
+        <item quantity="other">天</item>
+    </plurals>
+    <!-- Unit choice of a custom repeat (week/weeks). -->
+    <plurals name="picker_repeat_unit_week">
+        <item quantity="other">周</item>
+    </plurals>
+    <!-- Unit choice of a custom repeat (month). -->
+    <string name="picker_repeat_unit_month">月</string>
+    <!-- Unit choice of a custom repeat (year/years). -->
+    <plurals name="picker_repeat_unit_year">
+        <item quantity="other">年</item>
+    </plurals>
+    <!-- Label beside the interval stepper for days. %1$d is the interval. -->
+    <plurals name="picker_repeat_every_days">
+        <item quantity="other">每 %1$d 天</item>
+    </plurals>
+    <!-- Label beside the interval stepper for weeks. %1$d is the interval. -->
+    <plurals name="picker_repeat_every_weeks">
+        <item quantity="other">每 %1$d 周</item>
+    </plurals>
+    <!-- Label beside the disabled interval stepper for monthly repeat. -->
+    <string name="picker_repeat_every_month_fixed">每月（固定间隔）</string>
+    <!-- Label beside the interval stepper for years. %1$d is the interval. -->
+    <plurals name="picker_repeat_every_years">
+        <item quantity="other">每 %1$d 年</item>
+    </plurals>
+    <!-- Accessibility label for decreasing the repeat interval. -->
+    <string name="picker_repeat_decrease_interval">减少间隔</string>
+    <!-- Accessibility label for increasing the repeat interval. -->
+    <string name="picker_repeat_increase_interval">增加间隔</string>
+    <!-- Section heading above the anchor choice (due date vs completion). -->
+    <string name="picker_repeat_from_heading">重复起点</string>
+    <!-- Anchor option: repeat on a fixed schedule from the due date. -->
+    <string name="picker_repeat_anchor_due">截止日期</string>
+    <!-- Subtitle for the Due date anchor option. -->
+    <string name="picker_repeat_anchor_due_sub">按日期重复</string>
+    <!-- Subtitle for the Due date anchor option when monthly is chosen. -->
+    <string name="picker_repeat_anchor_due_monthly">每月同一天</string>
+    <!-- Anchor option: repeat relative to completion date. -->
+    <string name="picker_repeat_anchor_completion">完成日</string>
+    <!-- Subtitle for the Completion anchor option. -->
+    <string name="picker_repeat_anchor_completion_sub">完成后再计算</string>
+    <!-- Subtitle for the disabled Completion option when monthly is chosen. -->
+    <string name="picker_repeat_anchor_not_monthly">按月重复时不可用</string>
+    <!-- Note shown in the summary banner when no due date is set on the task. -->
+    <string name="picker_repeat_no_due_hint">先给任务加一个截止日期，重复才会开始计算。</string>
+    <!-- Preset hint for Daily. -->
+    <string name="picker_repeat_hint_daily">每天</string>
+    <!-- Preset hint for Weekly when a due date is set. %1$s is the weekday name. -->
+    <string name="picker_repeat_hint_weekly_day">每个%1$s</string>
+    <!-- Preset hint for Weekly when no due date is set. -->
+    <string name="picker_repeat_hint_weekly">每 7 天</string>
+    <!-- Preset hint for Monthly when a due date is set. %1$s is the ordinal day. -->
+    <string name="picker_repeat_hint_monthly_day">每月 %1$s 日</string>
+    <!-- Preset hint for Monthly when no due date is set. -->
+    <string name="picker_repeat_hint_monthly">每月同一天</string>
+    <!-- Preset hint for Yearly when no due date is set. -->
+    <string name="picker_repeat_hint_yearly">每 365 天</string>
+    <!-- Summary frequency: every day. -->
+    <string name="picker_repeat_summary_every_day">每天</string>
+    <!-- Summary frequency: every N days. -->
+    <string name="picker_repeat_summary_every_days">每 %1$d 天</string>
+    <!-- Summary frequency: every week. -->
+    <string name="picker_repeat_summary_every_week">每周</string>
+    <!-- Summary frequency: every N weeks. -->
+    <string name="picker_repeat_summary_every_weeks">每 %1$d 周</string>
+    <!-- Summary frequency: every week on a weekday. %1$s is the weekday name. -->
+    <string name="picker_repeat_summary_every_week_on">每个%1$s</string>
+    <!-- Summary frequency: every N weeks on a weekday. %1$d is count, %2$s is weekday. -->
+    <string name="picker_repeat_summary_every_weeks_on">每 %1$d 周的%2$s</string>
+    <!-- Summary frequency: every month on a day. %1$s is the ordinal day. -->
+    <string name="picker_repeat_summary_every_month_on">每月 %1$s 日</string>
+    <!-- Summary frequency: every month without a due date. -->
+    <string name="picker_repeat_summary_every_month">每月同一天</string>
+    <!-- Summary frequency: every year on a date. %1$s is the short month and day. -->
+    <string name="picker_repeat_summary_every_year_on">每年%1$s</string>
+    <!-- Summary frequency: every year without a due date. -->
+    <string name="picker_repeat_summary_every_year">每年</string>
+    <!-- Summary frequency: every N years. -->
+    <string name="picker_repeat_summary_every_years">每 %1$d 年</string>
+    <!-- Summary completion interval for days. -->
+    <plurals name="picker_repeat_summary_completion_day">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <!-- Summary completion interval for weeks. -->
+    <plurals name="picker_repeat_summary_completion_week">
+        <item quantity="other">%1$d 周</item>
+    </plurals>
+    <!-- Summary completion interval for years. -->
+    <plurals name="picker_repeat_summary_completion_year">
+        <item quantity="other">%1$d 年</item>
+    </plurals>
+    <!-- Summary sentence for due-date anchored repeat. %1$s is the frequency. -->
+    <string name="picker_repeat_summary_from_due">%1$s重复</string>
+    <!-- Summary sentence for completion-anchored repeat. %1$s is the interval. -->
+    <string name="picker_repeat_summary_from_completion">完成后 %1$s重复</string>
+    <!-- Compact label suffix for completion-anchored repeat. -->
+    <string name="picker_repeat_chip_after_done">%1$s · 完成后</string>
+    <!-- Compact label suffix for Pro count end. -->
+    <string name="picker_repeat_chip_times_left">%1$s（还剩 %2$d 次）</string>
+    <!-- Compact label suffix for Pro date end. -->
+    <string name="picker_repeat_chip_until">%1$s · 至 %2$s</string>
+    <!-- Pro badge label on the Ends section. -->
+    <string name="pro_repeat_badge">PRO</string>
+    <!-- Pro repeat section heading: when the repeat stops. -->
+    <string name="pro_repeat_ends">结束条件</string>
+    <!-- Pro repeat end option: never stops. -->
+    <string name="pro_repeat_never">永不</string>
+    <!-- Pro repeat end option: stops on a date. -->
+    <string name="pro_repeat_on_date">指定日期</string>
+    <!-- Pro repeat end option: stops after a count. -->
+    <string name="pro_repeat_after">指定次数</string>
+    <!-- Label for the end date row. -->
+    <string name="pro_repeat_last_day">最后一天</string>
+    <!-- Label for the remaining times stepper. -->
+    <string name="pro_repeat_times_including">次数（含本次）</string>
+    <!-- Accessibility label for decreasing remaining repeat count. -->
+    <string name="pro_repeat_decrease_count">减少次数</string>
+    <!-- Accessibility label for increasing remaining repeat count. -->
+    <string name="pro_repeat_increase_count">增加次数</string>
+    <!-- Pro repeat toggle: skip missed dates when completed late. -->
+    <string name="pro_repeat_skip_missed">跳过已错过的日期</string>
+    <!-- Subtitle for Skip missed dates when active. -->
+    <string name="pro_repeat_skip_missed_hint">完成晚了就直接跳到下一个日期</string>
+    <!-- Subtitle for Skip missed dates when disabled under Completion anchor. -->
+    <string name="pro_repeat_skip_missed_completion_hint">始终从完成日算起</string>
+    <!-- Summary suffix for Pro end date. %1$s is the formatted date. -->
+    <string name="pro_repeat_summary_until">，至 %1$s</string>
+    <!-- Summary suffix when 1 occurrence remains. -->
+    <string name="pro_repeat_summary_final">，最后一次</string>
+    <!-- Summary suffix when multiple occurrences remain. -->
+    <string name="pro_repeat_summary_times_total">，共 %1$d 次</string>
+    <!-- Summary suffix when Skip missed dates is enabled. -->
+    <string name="pro_repeat_summary_skips_missed">跳过已错过的日期</string>
     <!-- Title of the dialog that adds a relation between tasks. -->
     <string name="picker_relation_title">关联</string>
     <!-- Label of the search field in the relation dialog. -->
@@ -5097,4 +5237,28 @@
     <string name="selection_task_gone">任务已不存在</string>
     <!-- A bulk action's reason when something went wrong that has no words of its own. -->
     <string name="selection_unexpected_error">发生意外错误</string>
+    <!-- Project menu: toggle marking a project as a standalone list (hidden from passive views). -->
+    <string name="project_menu_standalone">独立列表</string>
+    <!-- Drawer and Settings: screen-reader label for the muted eye-off mark on a standalone list. -->
+    <string name="project_standalone_badge">独立列表</string>
+    <!-- Project menu and Completed row: reopen all completed tasks in the project and its sections. -->
+    <string name="project_menu_uncheck_all">全部取消勾选</string>
+    <!-- Confirmation dialog title for Uncheck all. -->
+    <string name="project_uncheck_all_title">要全部取消勾选吗？</string>
+    <!-- Confirmation dialog confirm button for Uncheck all. -->
+    <string name="project_uncheck_all_confirm">全部取消勾选</string>
+    <!-- Confirmation dialog body for Uncheck all when only the project itself has completed tasks; %1$d is count, %2$s is project title. -->
+    <plurals name="project_uncheck_all_question">
+        <item quantity="other">取消勾选“%2$s”中的 %1$d 项已完成任务？</item>
+    </plurals>
+    <!-- Confirmation dialog body for Uncheck all when sections are included; %1$d is count, %2$s is project title. -->
+    <plurals name="project_uncheck_all_question_sections">
+        <item quantity="other">取消勾选“%2$s”及其分组中的 %1$d 项已完成任务？</item>
+    </plurals>
+    <!-- Snackbar after Uncheck all finishes; %1$d is count, %2$s is project title. -->
+    <plurals name="project_uncheck_all_done">
+        <item quantity="other">已在“%2$s”中取消勾选 %1$d 项任务</item>
+    </plurals>
+    <!-- Snackbar when Uncheck all finds no completed tasks. -->
+    <string name="project_uncheck_all_none">没有可取消勾选的已完成任务</string>
 </resources>
