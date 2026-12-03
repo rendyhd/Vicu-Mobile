@@ -784,9 +784,9 @@
     <!-- Settings, General, Pro: the section title; Pro is the name of the optional extra tools. -->
     <string name="settings_pro_title">Pro</string>
     <!-- Settings, General, Pro: the text under the title. -->
-    <string name="settings_pro_intro">适合更繁重工作的进阶工具：帮你看清当下能做什么，并管理你与他人之间的承诺。Pro 只做加法：关闭 Pro 后，Vicu 会恢复之前的原样，不会删除任何内容。此设置仅对当前设备生效。</string>
+    <string name="settings_pro_intro">适合更繁重工作的进阶工具：帮你看清当下能做什么，并管理你与他人之间的承诺。Pro 模式只做加法：关闭 Pro 模式后，Vicu 会恢复之前的原样，不会删除任何内容。此设置仅对当前设备生效。</string>
     <!-- Settings, General, Pro: the switch. -->
-    <string name="settings_pro_switch">在此设备上开启 Pro</string>
+    <string name="settings_pro_switch">在此设备上开启 Pro 模式</string>
     <!-- Settings, General, Pro: under the switch. -->
     <string name="settings_pro_switch_description">开始日期、搁置、依赖关系、按顺序推进的项目、标记、人员与承诺</string>
     <!-- Settings, General, Pro: a checkbox: the first layer of Pro. -->
@@ -806,7 +806,7 @@
     <!-- Settings, General, Pro: the heading of the first-run note about start dates. -->
     <string name="settings_pro_start_dates">开始日期</string>
     <!-- Settings, General, Pro: the note when no open task has a start date. -->
-    <string name="settings_pro_start_dates_none">开启 Pro 后，设有开始日期的任务会等到该日才出现。你的未完成任务目前都还没有开始日期。</string>
+    <string name="settings_pro_start_dates_none">开启 Pro 模式后，设有开始日期的任务会等到该日才出现。你的未完成任务目前都还没有开始日期。</string>
     <!-- Settings, General, Pro: the note when open tasks already have a start date; %1$d is how many. -->
     <plurals name="settings_pro_start_dates_some">
         <item quantity="other">开启 Pro 后，设有开始日期的任务会等到该日才出现。已有 %1$d 项未完成任务在 Vikunja 网页版或其他设备上设置了开始日期。</item>
@@ -1114,7 +1114,7 @@
     <!-- Settings, dialogs: the button that brings a project back into the review. -->
     <string name="settings_dialog_include">包含</string>
     <!-- Settings, dialogs: the title of the choice of the project that is the Inbox. -->
-    <string name="settings_dialog_select_inbox">选择“待整理”项目</string>
+    <string name="settings_dialog_select_inbox">选择作为“待整理”的项目</string>
     <!-- Settings, dialogs: what a screen reader says for the tick on the chosen project. -->
     <string name="settings_dialog_selected">已选</string>
     <!-- Settings, the message that shows briefly at the bottom of the screen: the Play button next to the completion sound. -->
@@ -1368,7 +1368,7 @@
     <!-- Settings, Projects: Inbox: no project is the Inbox. -->
     <string name="settings_inbox_not_set">未设置</string>
     <!-- Settings, Projects: Inbox: what a screen reader says for the arrow of the row. -->
-    <string name="settings_inbox_choose">选择“待整理”项目</string>
+    <string name="settings_inbox_choose">选择作为“待整理”的项目</string>
     <!-- Settings, Projects: Inbox: a switch. -->
     <string name="settings_inbox_exclude_dated">将有日期的任务移出“待整理”</string>
     <!-- Settings, Projects: Inbox: under that switch. -->
@@ -1540,7 +1540,7 @@
     <!-- Settings, Assistant: Features: a switch. -->
     <string name="settings_assistant_talk">对话</string>
     <!-- Settings, Assistant: Features: under that switch. -->
-    <string name="settings_assistant_talk_description">语音提问：点击“提问”里的麦克风直接说话即可。停顿后会自动发送，Vicu 读出回答（再次开口即可打断）后会继续听你说话。</string>
+    <string name="settings_assistant_talk_description">对话：点击“提问”里的麦克风直接说话即可。停顿后会自动发送，Vicu 读出回答（再次开口即可打断）后会继续听你说话。</string>
     <!-- Settings, Assistant: Features: a switch. -->
     <string name="settings_assistant_speak">朗读回答</string>
     <!-- Settings, Assistant: Features: under that switch. -->
@@ -2440,9 +2440,9 @@
     <!-- Note in the Remind tray of quick add when no place is saved. -->
     <string name="entry_tray_no_places">在“设置 &gt; 通知 &gt; 地点”中保存地点，即可在到达或离开时收到提醒。</string>
     <!-- Chip in the Remind tray: remind when arriving at a saved place. %1$s is the place name. -->
-    <string name="entry_tray_arrive">到达 %1$s</string>
+    <string name="entry_tray_arrive">到达%1$s</string>
     <!-- Chip in the Remind tray: remind when leaving a saved place. %1$s is the place name. -->
-    <string name="entry_tray_leave">离开 %1$s</string>
+    <string name="entry_tray_leave">离开%1$s</string>
     <!-- Chip in the Repeat tray of quick add that opens the full repeat picker. -->
     <string name="entry_tray_other_repeat">其他…</string>
     <!-- Name of the When chip in the new-task sheet while no date is set (also the name of its row at full height). -->
@@ -2629,7 +2629,7 @@
     <!-- Screen reader label of the Subtasks row in the task editor. %1$d is how many subtasks are completed, %2$d how many there are. -->
     <string name="editor_subtasks_description">子任务：已完成 %1$d/%2$d</string>
     <!-- Chip in the editor's Remind row: remind when arriving at a saved place. %1$s is the place name. -->
-    <string name="editor_arrive_named">到达：%1$s</string>
+    <string name="editor_arrive_named">到达%1$s时</string>
     <!-- Chip in the editor's Remind row that opens the place dialog. -->
     <string name="editor_place_chip">地点…</string>
     <!-- Chip in the editor's Repeat row that opens the full repeat picker. -->
@@ -3109,7 +3109,7 @@
     <!-- Selection menu: put a label on the selected tasks. -->
     <string name="selection_apply_label">添加标签</string>
     <!-- Selection menu: assign people to the selected tasks. -->
-    <string name="selection_assign">分配人员</string>
+    <string name="selection_assign">分配给谁</string>
     <!-- Selection menu: copy the selected tasks. -->
     <string name="selection_duplicate">复制</string>
     <!-- Selection menu: copy the titles of the selected tasks to the clipboard. -->
@@ -3203,7 +3203,7 @@
     <!-- Screen reader label of the close button of that bubble. -->
     <string name="fab_hint_close">关闭提示</string>
     <!-- Title of the sheet that assigns people to one task. -->
-    <string name="collab_assign">分配人员</string>
+    <string name="collab_assign">分配给谁</string>
     <!-- Title of the sheet that assigns people to the selected tasks. %1$d is how many. -->
     <plurals name="collab_assign_many">
         <item quantity="other">为 %1$d 项任务分配人员</item>
@@ -4306,7 +4306,7 @@
     <!-- Shown while the SSO sign-in finishes. -->
     <string name="setup_completing">正在完成登录…</string>
     <!-- Heading of the Inbox choice step. -->
-    <string name="setup_select_inbox">选择“待整理”项目</string>
+    <string name="setup_select_inbox">选择作为“待整理”的项目</string>
     <!-- Hint under that heading. -->
     <string name="setup_select_inbox_hint">选择要用作“待整理”的项目。</string>
     <!-- Button that finishes setup. -->
@@ -4417,17 +4417,17 @@
     <!-- Heading above Keep and Archive. -->
     <string name="guided_still_working">仍在推进吗？</string>
     <!-- Heading above the untouched tasks. %1$d is the number of days. -->
-    <string name="guided_untouched_heading">超过 %1$d 天未动</string>
+    <string name="guided_untouched_heading">搁置超过 %1$d 天</string>
     <!-- Detail of an untouched task. The quantity is the number of days. -->
     <plurals name="guided_untouched_days">
-        <item quantity="other">已 %1$d 天未动</item>
+        <item quantity="other">已搁置 %1$d 天</item>
     </plurals>
     <!-- Heading above the next step of a project. -->
     <string name="guided_next_step">下一步</string>
     <!-- Shown when a project has no open task. -->
     <string name="guided_no_open_task">暂无未完成任务。</string>
     <!-- Name of a task whose title is gone. -->
-    <string name="guided_task_fallback">某项任务</string>
+    <string name="guided_task_fallback">任务</string>
     <!-- Accessibility label of the button that gives a task a date. %1$s is the title. -->
     <string name="guided_give_date">为 %1$s 设置日期</string>
     <!-- Accessibility label of the button that completes a task. %1$s is the title. -->
@@ -4435,11 +4435,11 @@
     <!-- Accessibility label of the button that deletes a task. %1$s is the title. -->
     <string name="guided_delete_named">删除 %1$s</string>
     <!-- Placeholder of the new next step field. -->
-    <string name="guided_new_task_hint">或输入新任务名称</string>
+    <string name="guided_new_task_hint">或者在这里写一个新任务</string>
     <!-- Note on an untouched task that was given a date. -->
     <string name="guided_note_scheduled">已安排</string>
     <!-- Note on an untouched task whose date was cleared. -->
-    <string name="guided_note_no_date">现为无日期</string>
+    <string name="guided_note_no_date">已无日期</string>
     <!-- Note on an untouched task that was completed. -->
     <string name="guided_note_completed">已完成</string>
     <!-- Note on an untouched task that was deleted. -->
@@ -4454,7 +4454,7 @@
     <string name="guided_summary_archived">%1$d 个已归档</string>
     <!-- Review summary: tasks added. The quantity is how many. -->
     <plurals name="guided_summary_added">
-        <item quantity="other">新增 %1$d 项任务</item>
+        <item quantity="other">新增了 %1$d 项任务</item>
     </plurals>
     <!-- Review summary line. %1$s lists what happened, such as 3 reviewed, 1 archived. -->
     <string name="guided_summary_projects">项目：%1$s</string>
@@ -4465,9 +4465,9 @@
     <!-- Group heading of the weekly review: steps that clear things. -->
     <string name="guided_group_clear">理清思绪</string>
     <!-- Group heading of the weekly review: steps that look ahead creatively. -->
-    <string name="guided_group_creative">激发创意</string>
+    <string name="guided_group_creative">激发灵感</string>
     <!-- Group heading of the weekly review: steps that bring things up to date. -->
-    <string name="guided_group_current">同步现状</string>
+    <string name="guided_group_current">更新现状</string>
     <!-- Button that finishes the weekly review. -->
     <string name="guided_weekly_finish">完成</string>
     <!-- Button that opens the next weekly review step. %1$s is the step's title. -->
@@ -4475,7 +4475,7 @@
     <!-- End of the weekly review, and the message after Finish. -->
     <string name="guided_weekly_done_title">每周回顾完成</string>
     <!-- Summary at the end of the weekly review. %1$d steps done of %2$d. -->
-    <string name="guided_weekly_done_summary">已完成 %1$d/%2$d 步。“提问”将在一周后再次提醒。</string>
+    <string name="guided_weekly_done_summary">已完成 %1$d/%2$d 步。一周后，AI 助手会提醒你做下一次周回顾。</string>
     <!-- Under the weekly review title: when it was last done. %1$s is how long ago. -->
     <string name="guided_last_done">上次完成：%1$s</string>
     <!-- Under the weekly review title: never done. -->
@@ -4510,13 +4510,13 @@
 
     <!-- Voice: hold the + and say a task. -->
     <!-- Snackbar after the microphone was allowed for the first time. -->
-    <string name="voice_mic_allowed">已允许麦克风。长按 + 说出任务。</string>
+    <string name="voice_mic_allowed">已允许使用麦克风。长按 + 说出任务。</string>
     <!-- Snackbar when nothing was heard while holding the +. -->
     <string name="voice_nothing_heard">没有听清。请长按 + 说出任务。</string>
     <!-- Snackbar when the microphone is not allowed; it has a Settings action. -->
     <string name="voice_mic_denied">Vicu 需要麦克风权限以听取任务。请在设置中允许。</string>
     <!-- Snackbar when speech recognition has no connection. -->
-    <string name="voice_needs_connection">语音识别当前需要网络连接，请联网后重试。</string>
+    <string name="voice_needs_connection">语音识别需要网络连接，请联网后重试。</string>
     <!-- Snackbar when listening failed for another reason. -->
     <string name="voice_could_not_listen">无法聆听，请重试。</string>
     <!-- Snackbar when the device has no speech recognition. -->
@@ -4526,7 +4526,7 @@
     <!-- Snackbar when Take photo finds no camera app on the device. -->
     <string name="picker_no_camera_app">未找到相机应用</string>
     <!-- Snackbar when camera access was refused for Vicu; it has a Settings action. -->
-    <string name="picker_camera_off">Vicu 的相机权限已关闭。</string>
+    <string name="picker_camera_off">Vicu 还没有相机权限。</string>
 
     <!-- Share sheet: what happens to shared items when the app imports them (iOS). -->
     <!-- Snackbar after one shared task was added. -->
@@ -4550,9 +4550,9 @@
     <string name="pro_verdict_toast_delivered">已交付：%1$s</string>
     <string name="pro_verdict_toast_late">已逾期：%1$s</string>
     <string name="pro_verdict_toast_not_yet">尚未完成：%1$s</string>
-    <string name="pro_verdict_toast_new_date">新日期：%1$s</string>
+    <string name="pro_verdict_toast_new_date">已改期：%1$s</string>
     <string name="pro_verdict_toast_dropped">已放弃：%1$s</string>
-    <string name="pro_verdict_toast_i_did_it">我自己完成：%1$s</string>
+    <string name="pro_verdict_toast_i_did_it">你已完成：%1$s</string>
 
     <!-- Ask (the assistant's chat). -->
     <!-- Title of the Ask sheet and screen. -->
@@ -4566,27 +4566,27 @@
     <!-- Accessibility label of the button that starts a new conversation. -->
     <string name="ask_new_chat">新对话</string>
     <!-- Accessibility label of the button that closes the Ask sheet. -->
-    <string name="ask_close">关闭提问</string>
+    <string name="ask_close">关闭“提问”面板</string>
     <!-- Ask screen while no model is set up: title, explanation and button. -->
-    <string name="ask_not_set_up_title">随时询问你的任务</string>
-    <string name="ask_not_set_up_body">连接你自带的模型（OpenAI、Anthropic、Gemini 或 OpenRouter 的密钥，或本地的 Ollama / Open WebUI），测试通过后即可开启“提问”。</string>
+    <string name="ask_not_set_up_title">随时问任务相关的问题</string>
+    <string name="ask_not_set_up_body">连接你自己准备的模型（OpenAI、Anthropic、Gemini 或 OpenRouter 的密钥，或本地运行的 Ollama / Open WebUI），测试通过后即可开启“提问”。</string>
     <string name="ask_set_up">配置 AI 助手</string>
     <!-- Ask sheet while Ask is switched off. -->
     <string name="ask_off">“提问”已关闭。请在“设置 &gt; AI 助手”中开启。</string>
     <!-- Hint at the top of the Ask sheet. %1$s is the name of the list the sheet was opened from. -->
-    <string name="ask_sheet_about">关于 %1$s，或任何其他问题</string>
+    <string name="ask_sheet_about">问“%1$s”的事，或者别的</string>
     <!-- Hint at the top of the Ask sheet when it was not opened from a list. -->
-    <string name="ask_sheet_prompt">询问关于任务的问题，或点击麦克风直接对话</string>
+    <string name="ask_sheet_prompt">问任务相关的问题，或点麦克风说话</string>
     <!-- Empty conversation: what to say with the microphone, and what to type. -->
-    <string name="ask_hello_talk">直接说话，例如：“今天有什么安排？”</string>
-    <string name="ask_hello_ask">询问关于任务的问题，例如“有哪些任务逾期了？”或“把旅行相关的任务都移到周五”。</string>
+    <string name="ask_hello_talk">直接说就行，比如“今天有什么安排？”</string>
+    <string name="ask_hello_ask">可以问任务相关的问题，比如“有哪些任务逾期了？”“把旅行相关的任务都移到周五”</string>
     <!-- Shown while the assistant works and has said nothing about it yet. -->
     <string name="ask_thinking">思考中</string>
     <!-- Shown after the person pressed Stop. -->
     <string name="ask_stopped">已停止。</string>
     <!-- Title of the question before a proposal that changes many tasks is applied. %1$d is the number of tasks. -->
     <plurals name="ask_confirm_big_title">
-        <item quantity="other">更改 %1$d 项任务？</item>
+        <item quantity="other">要更改 %1$d 项任务吗？</item>
     </plurals>
     <!-- Body of that question. %1$d is the number above which the question is asked. -->
     <string name="ask_confirm_big_body">此卡片将一次性更改超过 %1$d 项任务。应用后你可以立即撤销。</string>
@@ -4640,8 +4640,8 @@
     <!-- Button that declines a proposal. -->
     <string name="ask_decline">拒绝</string>
     <!-- Talk mode: what the line above the microphone says. -->
-    <string name="ask_mic_speaking">正在朗读。点击麦克风即可说话。</string>
-    <string name="ask_mic_listening">正在聆听。直接说话，停顿即发送。</string>
+    <string name="ask_mic_speaking">正在朗读。点一下麦克风就能说话。</string>
+    <string name="ask_mic_listening">正在聆听。直接说就行，停顿后会自动发送。</string>
     <!-- Accessibility labels of the microphone button. -->
     <string name="ask_mic_stop_answer">停止朗读并说话</string>
     <string name="ask_mic_on">麦克风已开启。点击停止聆听</string>
@@ -4652,24 +4652,24 @@
     <string name="ask_stop">停止</string>
     <string name="ask_send">发送</string>
     <!-- Snackbars of the microphone in Ask. The first has a Settings action. -->
-    <string name="ask_mic_denied">请在设置中允许麦克风权限，以便与 Vicu 对话。</string>
-    <string name="ask_mic_stopped">麦克风已停止。点击再次说话。</string>
+    <string name="ask_mic_denied">请在设置中启用麦克风权限，以便与 Vicu 对话。</string>
+    <string name="ask_mic_stopped">麦克风输入已停止。点击再次说话。</string>
 
     <!-- Dictation sheet (smart dictation and brain dump). -->
     <!-- Snackbars of the open microphone. The first has a Settings action. -->
-    <string name="dictation_mic_denied">请在设置中允许麦克风权限，以继续说话。</string>
-    <string name="dictation_mic_stopped">麦克风已停止。点击再次聆听。</string>
-    <string name="dictation_dump_full">单次随心记录已达长度上限。请先点击“整理”，然后继续。</string>
+    <string name="dictation_mic_denied">请在设置中启用麦克风权限，以继续说话。</string>
+    <string name="dictation_mic_stopped">麦克风输入已停止。点击再次聆听。</string>
+    <string name="dictation_dump_full">单次随心记录已达长度上限。请先点击“整理”，然后再继续。</string>
     <!-- Snackbar when Add is tapped while a new project has no name. -->
-    <string name="dictation_name_projects">请先为每个新项目命名。</string>
+    <string name="dictation_name_projects">请先为每个新项目命个名。</string>
     <!-- Question before a brain dump is thrown away. -->
-    <string name="dictation_discard_title">丢弃这条随心记录？</string>
+    <string name="dictation_discard_title">要丢弃这条随心记录吗？</string>
     <string name="dictation_discard_body">你所说的内容及生成的计划都将被清除。</string>
     <!-- Name of the brain dump mode: the sheet's title and its switch. -->
     <string name="dictation_brain_dump">随心记录</string>
     <!-- Titles of the sheet in each phase. -->
-    <string name="dictation_title_listening">说出你的任务</string>
-    <string name="dictation_title_organizing">正在整理</string>
+    <string name="dictation_title_listening">说说你的任务</string>
+    <string name="dictation_title_organizing">整理中</string>
     <string name="dictation_title_making">正在生成任务</string>
     <plurals name="dictation_title_review">
         <item quantity="other">%1$d 项任务待确认</item>
@@ -4695,8 +4695,8 @@
     <string name="dictation_your_brain_dump">你的随心记录</string>
     <string name="dictation_dump_placeholder">说话或在此输入。你说的一切都会添加到随心记录中。</string>
     <!-- What the sheet says while listening, for the microphone on and off. -->
-    <string name="dictation_hint_talking">继续说话。稍作停顿，任务就会以卡片形式出现。</string>
-    <string name="dictation_hint_mic_off">开启麦克风并说出你的任务。</string>
+    <string name="dictation_hint_talking">继续说就行，停顿一下，任务就会变成卡片。</string>
+    <string name="dictation_hint_mic_off">打开麦克风，说出你的任务。</string>
     <!-- What the sheet says while the model works. -->
     <string name="dictation_thinking_dump">正在将你的随心记录整理为项目和任务</string>
     <string name="dictation_thinking">正在将你的话转化为任务</string>
@@ -4705,12 +4705,12 @@
     <string name="dictation_no_answer">模型未响应。</string>
     <!-- Note under a failure: what was kept. -->
     <string name="dictation_kept_dump">你的随心记录已保留：可以重试，或返回修改和补充。</string>
-    <string name="dictation_kept_said">你说的内容已保留：可以重试，或按快速添加语法作为单条任务添加。</string>
+    <string name="dictation_kept_said">你说的话会保留下来：可以重试，也可以整段作为一条任务添加，按快速添加的方式解析。</string>
     <!-- Heading of the notes the model could not place. -->
-    <string name="dictation_not_placed">未归类：</string>
+    <string name="dictation_not_placed">这些笔记没能归入任务：</string>
     <!-- Legends under the cards and under the plan. -->
-    <string name="dictation_legend_cards">虚线框表示 Vicu 的猜测。点击选项可修改，或直接说出要修改或添加的内容。</string>
-    <string name="dictation_legend_plan">虚线框表示 Vicu 的猜测。点击名称或选项可修改，或在下方说出/输入修改意见后点击“更新”。</string>
+    <string name="dictation_legend_cards">虚线框表示 Vicu 猜测的内容。点击选项可修改，也可以直接说出要改或要加的内容。</string>
+    <string name="dictation_legend_plan">虚线框表示 Vicu 猜测的内容。点击名称或选项可修改，也可以在下方说出或输入要改的内容，然后点击“更新”。</string>
     <!-- Button that adds the checked tasks. %1$d is the number. -->
     <plurals name="dictation_add_tasks">
         <item quantity="other">添加 %1$d 项任务</item>
@@ -4721,18 +4721,18 @@
     <string name="dictation_listening">正在聆听…</string>
     <!-- Notes under the Brain dump switch, switched on and off. -->
     <string name="dictation_switch_note_on">畅所欲言。点击“整理”前不会发送任何内容；随后一切将被整理为项目、子项目、任务、子任务和备注。</string>
-    <string name="dictation_switch_note_off">每次停顿都会将你的话转化为任务卡片。开启“随心记录”即可持续诉说，最后统一整理。</string>
+    <string name="dictation_switch_note_off">每停顿一次，你说的话就会变成任务卡片。开启“随心记录”就能一直说下去，最后再统一整理。</string>
     <!-- Brain dump footer: change field and buttons. -->
     <string name="dictation_change_placeholder">说出或输入修改意见</string>
     <string name="dictation_update">更新</string>
     <string name="dictation_organize">整理</string>
     <string name="dictation_add_all">全部添加</string>
     <!-- Label under the name of a new project: where it goes. %1$s is the path of the project it goes into. -->
-    <string name="dictation_new_project_in">位于 %1$s 中的新项目</string>
-    <string name="dictation_new_project_top">顶层新项目</string>
+    <string name="dictation_new_project_in">将在%1$s里新建</string>
+    <string name="dictation_new_project_top">将在顶层新建</string>
     <!-- Where a new project goes, on its own. %1$s is the path of the project it goes into. -->
-    <string name="dictation_place_in">位于 %1$s</string>
-    <string name="dictation_place_top">位于顶层</string>
+    <string name="dictation_place_in">在%1$s里</string>
+    <string name="dictation_place_top">在顶层</string>
     <!-- Accessibility labels of the name field and the remove button of a new project. %1$s is the name. -->
     <string name="dictation_new_project_name">新项目名称</string>
     <string name="dictation_remove_project">移除新项目“%1$s”，其任务将移至父项目</string>
@@ -4752,8 +4752,8 @@
     <string name="comments_read_failed">无法读取评论：%1$s</string>
     <string name="comments_empty">暂无评论。</string>
     <!-- Question before a comment is deleted. -->
-    <string name="comments_delete_title">删除评论？</string>
-    <string name="comments_delete_body_files">此操作无法撤销。该评论的文件将保留在任务附件中。</string>
+    <string name="comments_delete_title">要删除评论吗？</string>
+    <string name="comments_delete_body_files">此操作无法撤销。评论里附带的文件仍会留在任务附件中。</string>
     <string name="comments_delete_body">此操作无法撤销。</string>
     <!-- Who wrote a comment when it is you, and when it is not known. -->
     <string name="comments_author_you">你</string>
@@ -4794,49 +4794,49 @@
 
     <!-- ===== Refused writes and errors the app words itself (被拒绝的写入和应用自行表述的错误) ===== -->
     <!-- The app-wide snackbar when the server refused a change the user made; %1$s is the reason (often the server's own words). The change has been put back. -->
-    <string name="refused_undo_task">无法撤销任务：%1$s</string>
+    <string name="refused_undo_task">无法撤销刚才添加的任务：%1$s</string>
     <string name="refused_complete_task">无法完成任务：%1$s</string>
     <string name="refused_reopen_task">无法重新打开任务：%1$s</string>
     <string name="refused_move_due_date">无法移动截止日期：%1$s</string>
     <string name="refused_restore_due_date">无法恢复截止日期：%1$s</string>
     <string name="refused_add_person_label">无法添加人员标签：%1$s</string>
     <string name="refused_rename_task">无法重命名任务：%1$s</string>
-    <string name="refused_add_waiting_on">无法添加等待任务：%1$s</string>
-    <string name="refused_remove_waiting_on">无法移除等待任务：%1$s</string>
+    <string name="refused_add_waiting_on">无法添加前置任务：%1$s</string>
+    <string name="refused_remove_waiting_on">无法移除前置任务：%1$s</string>
     <!-- %1$s is a person's name, %2$s the reason. -->
     <string name="refused_assign">无法分配给 %1$s：%2$s</string>
     <!-- %1$s is a person's name, %2$s the reason. -->
-    <string name="refused_unassign">无法取消分配 %1$s：%2$s</string>
+    <string name="refused_unassign">无法取消给 %1$s 的分配：%2$s</string>
     <string name="refused_undo_duplicate">无法撤销复制：%1$s</string>
     <string name="refused_post_comment">无法发布评论：%1$s</string>
     <string name="refused_save_comment">无法保存评论：%1$s</string>
     <string name="refused_delete_comment">无法删除评论：%1$s</string>
-    <string name="refused_put_task_back">无法放回任务：%1$s</string>
+    <string name="refused_put_task_back">无法把任务恢复原样：%1$s</string>
     <string name="refused_move_task">无法移动任务：%1$s</string>
     <string name="refused_move_subtasks">无法移动子任务：%1$s</string>
     <!-- The day planner: a block is a task's time on the timeline. -->
     <string name="refused_move_block">无法移动时间段：%1$s</string>
     <string name="refused_change_length">无法更改时长：%1$s</string>
-    <string name="refused_remove_time">无法移除时间：%1$s</string>
+    <string name="refused_remove_time">无法移除时间段：%1$s</string>
     <string name="refused_plan_task">无法安排任务：%1$s</string>
     <string name="refused_change_reminder">无法更改提醒：%1$s</string>
     <string name="refused_place_task">无法放置任务：%1$s</string>
     <string name="refused_add_block">无法添加时间段：%1$s</string>
     <string name="refused_undo_move">无法撤销移动：%1$s</string>
-    <string name="refused_undo_new_task">无法撤销新建任务：%1$s</string>
+    <string name="refused_undo_new_task">无法撤销刚才新建的任务：%1$s</string>
     <string name="refused_delete_task">无法删除任务：%1$s</string>
-    <string name="refused_schedule_task">无法为任务安排时间：%1$s</string>
+    <string name="refused_schedule_task">无法设置任务日期：%1$s</string>
     <string name="refused_mark_urgent">无法将任务标记为紧急：%1$s</string>
     <!-- An error: the phone has no connection to the Vikunja server. -->
     <string name="network_unreachable">无法连接到服务器</string>
     <!-- An error after the user dragged a task or a project to a new place in a list. -->
-    <string name="network_order_not_saved">无法保存新排序</string>
+    <string name="network_order_not_saved">无法保存新的顺序</string>
     <!-- An error after a drag: the list's order on the server could not be read first. -->
-    <string name="network_drop_not_read">无法读取此列表的排序，因此任务留在原位</string>
+    <string name="network_drop_not_read">读不到此列表的顺序，任务就留在原位了</string>
     <!-- An error after a drag while the server cannot be reached. -->
-    <string name="network_drop_offline">无法连接到服务器，因此任务留在原位</string>
+    <string name="network_drop_offline">连不上服务器，任务就留在原位了</string>
     <!-- An error: a task made offline was removed before it reached the server, so it cannot be changed. -->
-    <string name="network_task_gone_here">此任务已不在此设备上</string>
+    <string name="network_task_gone_here">此任务已不在本设备上</string>
     <!-- An error: a change was refused because the task was deleted on another device. -->
     <string name="network_task_deleted_elsewhere">此任务已在其他设备上被删除</string>
     <!-- An error after moving a task to another project: %1$d of its %2$d subtasks stayed behind; %3$s is the first reason. -->
@@ -4869,7 +4869,7 @@
     <!-- An error: sharing a project is not possible in this build of the app. -->
     <string name="project_sharing_unavailable">共享不可用</string>
     <!-- An error when someone tries to archive the project that is the Inbox. -->
-    <string name="project_archive_inbox_refused">归档此项目前，请先选择另一个“待整理”项目</string>
+    <string name="project_archive_inbox_refused">请先把另一个项目设为“待整理”，再归档这个项目</string>
     <!-- An error after a drag of a project; %1$s is the reason. -->
     <string name="project_order_not_saved_because">无法保存新排序：%1$s</string>
     <!-- The project screen, when the project it was opened for is archived. -->
@@ -4915,28 +4915,28 @@
         <item quantity="other">%1$d 个标签</item>
     </plurals>
     <!-- A location reminder: on arriving at a place; %1$s is the place's name. -->
-    <string name="entry_place_arrive">到达：%1$s</string>
+    <string name="entry_place_arrive">到达%1$s时</string>
     <!-- A location reminder: on leaving a place; %1$s is the place's name. -->
-    <string name="entry_place_leave">离开：%1$s</string>
+    <string name="entry_place_leave">离开%1$s时</string>
     <!-- The header of a group of tasks (Today, Upcoming) whose project is not known on this device. -->
     <string name="list_group_no_project">无项目</string>
 
     <!-- ===== Custom lists and saved filters (自定义列表和已保存的筛选器) ===== -->
     <!-- A list's order as it reads after the field's name, in lower case, in the summary of a saved filter's sort (Settings, Import saved filters): "Due date, soonest first". -->
-    <string name="custom_list_phrase_soonest">由早到晚</string>
-    <string name="custom_list_phrase_latest">由晚到早</string>
-    <string name="custom_list_phrase_oldest">由早到晚</string>
-    <string name="custom_list_phrase_newest">由晚到早</string>
-    <string name="custom_list_phrase_lowest">由低到高</string>
-    <string name="custom_list_phrase_highest">由高到低</string>
-    <string name="custom_list_phrase_least_done">由少到多</string>
-    <string name="custom_list_phrase_most_done">由多到少</string>
+    <string name="custom_list_phrase_soonest">最早在前</string>
+    <string name="custom_list_phrase_latest">最晚在前</string>
+    <string name="custom_list_phrase_oldest">最旧在前</string>
+    <string name="custom_list_phrase_newest">最新在前</string>
+    <string name="custom_list_phrase_lowest">最低在前</string>
+    <string name="custom_list_phrase_highest">最高在前</string>
+    <string name="custom_list_phrase_least_done">最低在前</string>
+    <string name="custom_list_phrase_most_done">最高在前</string>
     <string name="custom_list_phrase_a_to_z">按 A 到 Z</string>
     <string name="custom_list_phrase_z_to_a">按 Z 到 A</string>
     <string name="custom_list_phrase_open_first">未完成在前</string>
     <string name="custom_list_phrase_done_first">已完成在前</string>
-    <string name="custom_list_phrase_ascending">由前往后</string>
-    <string name="custom_list_phrase_descending">由后往前</string>
+    <string name="custom_list_phrase_ascending">升序</string>
+    <string name="custom_list_phrase_descending">降序</string>
     <!-- One sort key of a list: %1$s is the field ("Due date"), %2$s its order ("soonest first"). -->
     <string name="settings_import_sort_key">%1$s，%2$s</string>
     <!-- A list's sort with a further key: %1$s is the sort so far, %2$s the next key ("Priority, highest first, then Due date, soonest first"). -->
@@ -4945,20 +4945,20 @@
     <!-- ===== Sync of the lists, settings and Pro data (列表、设置和 Pro 数据的同步) ===== -->
     <!-- Settings, Projects, Custom Lists: how the custom lists' sync went. -->
     <string name="sync_custom_lists_update_required">更新 Vicu 以同步自定义列表</string>
-    <string name="sync_custom_lists_malformed">已忽略损坏的自定义列表载体，有效数据已保留</string>
-    <string name="sync_custom_lists_no_inbox">同步自定义列表前，请先选择“待整理”项目</string>
+    <string name="sync_custom_lists_malformed">有一份自定义列表同步数据损坏，已忽略，其他数据已保留</string>
+    <string name="sync_custom_lists_no_inbox">同步自定义列表前，请先指定“待整理”项目</string>
     <string name="sync_custom_lists_offline">自定义列表同步处于离线状态</string>
     <string name="sync_custom_lists_failed">自定义列表同步失败</string>
     <!-- How the sync of Pro's data went. -->
     <string name="sync_pro_update_required">更新 Vicu 以同步 Pro 数据</string>
-    <string name="sync_pro_malformed">已忽略损坏的 Pro 记录，你的 Pro 数据已保留</string>
-    <string name="sync_pro_no_inbox">同步 Pro 数据前，请先选择“待整理”项目</string>
+    <string name="sync_pro_malformed">有一份 Pro 同步记录损坏，已忽略，你的数据已保留</string>
+    <string name="sync_pro_no_inbox">同步 Pro 数据前，请先指定“待整理”项目</string>
     <string name="sync_pro_offline">Pro 数据同步处于离线状态</string>
     <string name="sync_pro_failed">Pro 数据同步失败</string>
     <!-- How the sync of the settings that reach every device went. -->
     <string name="sync_settings_update_required">更新 Vicu 以同步你的设置</string>
-    <string name="sync_settings_malformed">已忽略损坏的设置载体，你的设置已保留</string>
-    <string name="sync_settings_no_inbox">同步设置前，请先选择“待整理”项目</string>
+    <string name="sync_settings_malformed">有一份设置同步数据损坏，已忽略，你的设置已保留</string>
+    <string name="sync_settings_no_inbox">同步设置前，请先指定“待整理”项目</string>
     <string name="sync_settings_offline">设置同步处于离线状态</string>
     <string name="sync_settings_failed">设置同步失败</string>
     <!-- Under the rule field of the list editor: the rule names a label that does not exist; %1$s is the name. -->
@@ -5038,7 +5038,7 @@
         <item quantity="other">%1$d 项已安排</item>
     </plurals>
     <plurals name="guided_counts_unscheduled">
-        <item quantity="other">%1$d 项已无日期</item>
+        <item quantity="other">%1$d 项去掉了日期</item>
     </plurals>
     <plurals name="guided_counts_moved">
         <item quantity="other">%1$d 项已移动</item>
@@ -5082,17 +5082,17 @@
         <item quantity="other">已更改 %1$d 项任务</item>
     </plurals>
     <!-- Quick add: a task with a place reminder while location access is not Always; Settings is offered with it. -->
-    <string name="entry_needs_always">将位置权限设为“始终允许”，Vicu 才能在那里提醒你</string>
+    <string name="entry_needs_always">把位置权限设为“始终允许”，Vicu 才能在那里提醒你</string>
     <!-- Quick add: a person ($name) could not be made because Pro is off. -->
-    <string name="entry_pro_off">Pro 已关闭</string>
+    <string name="entry_pro_off">Pro 模式已关闭</string>
     <!-- Quick add: %1$s could not be made a person, so the name stays in the task's title. -->
-    <string name="entry_person_not_made">无法将 %1$s 设为人，姓名将保留在标题中</string>
+    <string name="entry_person_not_made">无法把 %1$s 设为人员，名字会原样保留在任务标题里</string>
     <!-- Quick add: as above, %2$s is why. -->
-    <string name="entry_person_not_made_because">无法将 %1$s 设为人（%2$s），姓名将保留在标题中</string>
+    <string name="entry_person_not_made_because">无法把 %1$s 设为人员（%2$s），名字会原样保留在任务标题里</string>
     <!-- The label of the notes on the clipboard after Copy notes in the editor's menu. -->
     <string name="editor_notes_clip_label">任务备注</string>
     <!-- Ask's agenda: the heading above the tasks that need a decision. -->
-    <string name="ask_agenda_needs_decision">需要决定</string>
+    <string name="ask_agenda_needs_decision">需要你决定</string>
     <!-- A bulk action's reason when a selected task is gone. -->
     <string name="selection_task_gone">任务已不存在</string>
     <!-- A bulk action's reason when something went wrong that has no words of its own. -->
