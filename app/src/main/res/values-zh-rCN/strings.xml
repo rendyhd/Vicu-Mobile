@@ -69,7 +69,7 @@
     <string name="routine_notification_reminder">例行任务提醒</string>
     <!-- Settings, Notifications, Send test notification. -->
     <string name="notification_test_title">测试通知</string>
-    <string name="notification_test_text">任务提醒功能正常运作中~</string>
+    <string name="notification_test_text">哦耶，任务提醒功能正常运作中~</string>
     <!-- A task reminder notification: the title when the task's own is not known, and the text under the task's title. -->
     <string name="notification_task_reminder_title">任务提醒</string>
     <string name="notification_task_reminder_text">任务提醒</string>

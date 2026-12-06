@@ -86,7 +86,7 @@
     <!-- Make tasks from notes (docs/ai-assistant-v1.md, section 4.9). -->
     <!-- Notes to tasks (the assistant): the screen's title, and the entry in the menu and in Settings. -->
     <string name="notes_title">从笔记生成任务</string>
-    <string name="notes_intro">添加文字笔记、PDF、照片或页面扫描件。在你读取图片或点击“整理”之前，不会发送任何内容；在你点击“添加”之前，不会添加任何任务。</string>
+    <string name="notes_intro">添加文字笔记、PDF、照片或页面扫描件。在你读取图片或点击“整理”之前，不会发送任何数据；在你点击“添加”之前，不会添加任何任务。</string>
     <!-- The notes’ own title, for example the meeting’s name. -->
     <string name="notes_notes_title">标题</string>
     <string name="notes_notes_title_placeholder">Q4 季度复盘</string>
@@ -189,7 +189,7 @@
     <string name="notes_plan_adding">正在添加…</string>
     <string name="notes_undo">撤销</string>
     <!-- Settings, Assistant: under Make tasks from notes. -->
-    <string name="settings_assistant_notes_how">智能听写就绪后，文字笔记、PDF、照片和页面扫描件，可以从侧边栏添加，也可以通过系统分享发送到 Vicu。读取图片需要支持图像的模型。</string>
+    <string name="settings_assistant_notes_how">智能听写就绪后，文字笔记、PDF、照片和页面扫描件，可以从侧边栏的“从笔记生成任务”添加，也可以通过系统分享发送到 Vicu。读取图片需要支持图像的模型。</string>
     <string name="settings_assistant_read_model">图片读取模型</string>
     <string name="settings_assistant_read_help">上述模型均不支持读取图片，因此笔记中的图片将由此处选择的模型读取。</string>
     <string name="settings_assistant_read_used">笔记中的图片由 %1$s 读取。</string>
@@ -198,7 +198,7 @@
     <string name="settings_assistant_result_vision">支持读取图片：笔记可使用照片和扫描件</string>
     <string name="settings_assistant_result_no_vision">不支持读取图片：笔记中的照片和扫描件需要其他模型介入</string>
     <!-- Settings, Assistant: the agreement before a provider is used, a line of what is sent. -->
-    <string name="settings_assistant_consent_notes">笔记：你添加的笔记文本、标题和日期，与听写相同的项目、标签和地点名称，以及与你共享项目的成员。页面图片只有在你单独同意后才会发送。</string>
+    <string name="settings_assistant_consent_notes">笔记：（类似听写功能的情况）你添加的笔记文本、标题和日期，以及项目、标签和地点名称，外加与你共享项目的成员。页面图片只有在你单独同意后才会发送。</string>
     <!-- How many pages the notes have. -->
     <plurals name="notes_pages">
         <item quantity="other">%1$d 页</item>
@@ -260,11 +260,11 @@
     <!-- The button that opens the task. -->
     <string name="pro_follow_ups_open">打开</string>
     <!-- A line about a weekly session whose recap was not copied. %1$s is the group's name, %2$s the day. -->
-    <string name="pro_follow_ups_recap_weekly">纪要未复制：%1$s 周会，%2$s</string>
+    <string name="pro_follow_ups_recap_weekly">会议纪要未复制：%1$s 周会，%2$s</string>
     <!-- The same for a stand-up. -->
-    <string name="pro_follow_ups_recap_standup">纪要未复制：%1$s 站会，%2$s</string>
+    <string name="pro_follow_ups_recap_standup">会议纪要未复制：%1$s 站会，%2$s</string>
     <!-- Under that line: the phone does not run sessions. -->
-    <string name="pro_follow_ups_recap_where">会议和纪要都在电脑端或网页版 Vicu 中，请在那里复制。</string>
+    <string name="pro_follow_ups_recap_where">会议及其纪要都在电脑端或网页版 Vicu 中，请在那里复制。</string>
     <!-- A line saying the weekly note is due. -->
     <string name="pro_follow_ups_note">该写周报了</string>
     <!-- Under that line: the phone does not write the weekly note. -->
@@ -529,15 +529,15 @@
     <!-- Settings: the section and its switch for this device. -->
     <string name="work_settings_title">工作与个人</string>
     <string name="work_settings_switch">在此设备上启用工作与个人模式</string>
-    <string name="work_settings_switch_description">在侧边栏顶部添加“个人”和“工作”切换栏。提醒仍会正常触发，搜索范围也会包含全部内容。此设置仅对当前设备生效。</string>
+    <string name="work_settings_switch_description">在侧边栏顶部添加“个人”和“工作”切换栏。所有提醒仍会正常触发，搜索范围也会包含全部内容。此设置仅对当前设备生效。</string>
     <string name="work_settings_show_all">在切换栏中显示“全部”</string>
     <string name="work_settings_show_all_description">在“个人”和“工作”后添加“全部”选项，以便同时查看所有内容。仅仅对当前设备生效。</string>
     <!-- Settings: the label that marks a task as work. -->
     <string name="work_settings_label">工作标签</string>
     <string name="work_settings_label_none">无</string>
-    <string name="work_settings_label_description">工作模式下需要为“待整理”项目选择工作标签。“待整理”项目不能设为工作项目，因此在工作模式下添加到“待整理”的任务会自动带上该标签。此设置会同步到你的其他设备。</string>
+    <string name="work_settings_label_description">工作模式下需要为“待整理”指定一个工作标签。“待整理”不能设为工作项目，所以在工作模式下往这里添加的任务会自动带上该标签。此设置会同步到你的其他设备。</string>
     <string name="work_settings_show_work_label">在工作模式下显示工作标签</string>
-    <string name="work_settings_show_work_label_description">默认在工作模式的任务行中隐藏，避免每项任务重复显示。在任务详情中仍可见。</string>
+    <string name="work_settings_show_work_label_description">工作模式下，任务行默认不显示这个标签，免得每行都重复一遍。打开任务后仍能看到。</string>
     <string name="work_settings_pro_only">仅在工作模式下启用 Pro</string>
     <string name="work_settings_pro_only_description">在个人模式下，此设备将隐藏掉 Pro 相关功能。</string>
     <string name="work_settings_no_label_title">“待整理”项目需要工作标签</string>
@@ -642,7 +642,7 @@
     <!-- Settings, General, Drawer: the Pro view of flagged tasks. -->
     <string name="settings_drawer_flagged">已标记</string>
     <!-- Settings, General, Drawer: the Pro view of what you wait for. -->
-    <string name="settings_drawer_waiting_on">等待中</string>
+    <string name="settings_drawer_waiting_on">等待事项</string>
     <!-- Settings, General, Drawer: the Pro view of people. -->
     <string name="settings_drawer_people">人员</string>
     <!-- Settings, Input, Gestures: the text under the Swipes header. -->
@@ -650,7 +650,7 @@
     <!-- Settings, Input, Gestures: what dragging does, for the Long Press and Drag row. TalkBack is Android's screen reader; Move up and Move down are the names of actions on the rows. -->
     <string name="settings_gestures_drag_text">在“待整理”项目和支持手动排序的项目中拖动任务调整顺序，在侧边栏中也可以拖动项目、列表和标签来调整顺序。使用 TalkBack 时，请改用行内的“上移”和“下移”操作。</string>
     <!-- Settings, Input, Gestures: the tip at the end. -->
-    <string name="settings_gestures_undo_tip">提示：完成的任务会在列表中停留几秒钟。再次点击复选框可以撤销。</string>
+    <string name="settings_gestures_undo_tip">提示：完成的任务会在列表中停留几秒钟。这会儿再次点击复选框可以撤销。</string>
     <!-- Settings, Input, Gestures: the header of the swipe settings. -->
     <string name="settings_gestures_swipes">滑动手势</string>
     <!-- Settings, Input, Gestures: the row of the right swipe. -->
@@ -792,13 +792,13 @@
     <!-- Settings, General, Pro: a checkbox: the first layer of Pro. -->
     <string name="settings_pro_availability">明确当下可执行事项</string>
     <!-- Settings, General, Pro: under that checkbox. -->
-    <string name="settings_pro_availability_note">开始日期、搁置、依赖关系、按顺序推进的项目、标记和预估耗时。</string>
+    <string name="settings_pro_availability_note">在列表中只显示你现在真正能动手做的任务。涉及开始日期、搁置、依赖关系、项目推进顺序、标记和耗时预估等功能。</string>
     <!-- Settings, General, Pro: a checkbox: the second layer of Pro. -->
     <string name="settings_pro_promises">承诺与人员</string>
     <!-- Settings, General, Pro: under that checkbox. -->
-    <string name="settings_pro_promises_note">人员、你的承诺与他人的承诺、结论与纪要。</string>
+    <string name="settings_pro_promises_note">帮你跟踪你答应别人和别人答应你的事情，涉及人员、你的承诺与他人的承诺、结论与沟通纪要等功能。</string>
     <!-- Settings, General, Pro: a note. -->
-    <string name="settings_pro_desktop_note">项目组合、会议与导入功能位于电脑端应用中。</string>
+    <string name="settings_pro_desktop_note">项目组合、会议管理等高级功能位于电脑端应用中。</string>
     <!-- Settings, General, Pro: a checkbox. -->
     <string name="settings_pro_assistant">在 Pro 中启用 AI 助手协助</string>
     <!-- Settings, General, Pro: under that checkbox. -->
@@ -806,10 +806,10 @@
     <!-- Settings, General, Pro: the heading of the first-run note about start dates. -->
     <string name="settings_pro_start_dates">开始日期</string>
     <!-- Settings, General, Pro: the note when no open task has a start date. -->
-    <string name="settings_pro_start_dates_none">开启 Pro 模式后，设有开始日期的任务会等到该日才出现。你的未完成任务目前都还没有开始日期。</string>
+    <string name="settings_pro_start_dates_none">开启 Pro 模式后，有开始日期的任务会直到该日才出现。你的未完成任务目前都还没有开始日期。</string>
     <!-- Settings, General, Pro: the note when open tasks already have a start date; %1$d is how many. -->
     <plurals name="settings_pro_start_dates_some">
-        <item quantity="other">开启 Pro 后，设有开始日期的任务会等到该日才出现。已有 %1$d 项未完成任务在 Vikunja 网页版或其他设备上设置了开始日期。</item>
+        <item quantity="other">开启 Pro 后，有开始日期的任务会直到该日才出现。已有 %1$d 项未完成任务在 Vikunja 网页版或其他设备上设置了开始日期。</item>
     </plurals>
     <!-- Settings, General, Pro: the button that lists the tasks with a start date. -->
     <string name="settings_pro_show_them">查看这些任务</string>
@@ -1194,7 +1194,7 @@
     <!-- Settings, Notifications: (Android) the name of the tile. -->
     <string name="settings_notif_tile">“快速添加”磁贴</string>
     <!-- Settings, Notifications: (Android) under the tile row. -->
-    <string name="settings_notif_tile_description">通过通知栏快捷菜单快速添加任务</string>
+    <string name="settings_notif_tile_description">通过通知栏快捷开关快速添加任务</string>
     <!-- Settings, Notifications: (Android) the button that adds the tile to the quick settings. -->
     <string name="settings_notif_tile_add">添加磁贴</string>
     <!-- Settings, Notifications: (iOS) the heading of the quick add control. -->
@@ -1240,7 +1240,7 @@
     <!-- Settings, Notifications: a heading. -->
     <string name="settings_notif_default_reminder">任务的默认提醒</string>
     <!-- Settings, Notifications: a row: how long before the date the default reminder comes. -->
-    <string name="settings_notif_reminder_offset">提醒提前时间</string>
+    <string name="settings_notif_reminder_offset">默认提醒时间</string>
     <!-- Settings, Notifications: a row: the date the default reminder counts from. -->
     <string name="settings_notif_relative_to">基准日期</string>
     <!-- Settings, Notifications: a heading. -->
@@ -1270,13 +1270,13 @@
     <!-- Settings, General: Plan: a switch. -->
     <string name="settings_plan_show">在侧边栏中显示“计划”</string>
     <!-- Settings, General: Plan: under that switch. -->
-    <string name="settings_plan_show_description">在时间轴上为任务安排时间，并在“今日”中提供日视图。即使关闭此开关，给任务安排的时间仍会同步到所有设备。</string>
+    <string name="settings_plan_show_description">在时间轴上为任务安排时间，并在“今日”中提供时间轴视图。即使关闭此开关，给任务安排的时间仍会同步到所有设备。</string>
     <!-- Settings, General: Widget: the section title (Android home screen widget). -->
     <string name="settings_widget_title">桌面小组件</string>
     <!-- Settings, General: Widget: a switch. -->
     <string name="settings_widget_smart_add">智能添加按钮</string>
     <!-- Settings, General: Widget: under that switch. -->
-    <string name="settings_widget_smart_add_description">开启后，任务会添加到小组件对应的项目或列表；关闭后会一律添加到“待整理”。</string>
+    <string name="settings_widget_smart_add_description">开启后，任务会添加到小组件对应的项目或列表。关闭后会一律添加到“待整理”。</string>
     <!-- Settings, General: Widget: a switch. -->
     <string name="settings_widget_context_nav">上下文跳转</string>
     <!-- Settings, General: Widget: under that switch. -->
@@ -1316,9 +1316,9 @@
     <!-- Settings, General: Logbook: a row; the number of days follows it. -->
     <string name="settings_logbook_keep_for">已完成任务保留时长</string>
     <!-- Settings, Input, Parsing: the section title. -->
-    <string name="settings_parsing_title">输入解析</string>
+    <string name="settings_parsing_title">任务输入解析</string>
     <!-- Settings, Input, Parsing: a switch. -->
-    <string name="settings_parsing_enabled">自然语言解析</string>
+    <string name="settings_parsing_enabled">自动解析任务信息</string>
     <!-- Settings, Input, Parsing: under that switch. -->
     <string name="settings_parsing_enabled_description">从任务标题中自动识别日期、标签、项目和优先级</string>
     <!-- Settings, Input, Parsing: a label: which syntax the quick add field reads. -->
@@ -1326,7 +1326,7 @@
     <!-- Settings, Input, Parsing: a switch; the ! is a character typed in a title. -->
     <string name="settings_parsing_bang">输入 ! 时将截止日期设为今天</string>
     <!-- Settings, Input, Parsing: under that switch. -->
-    <string name="settings_parsing_bang_description">在标题中加入 ! 即可将截止日期设为今天。</string>
+    <string name="settings_parsing_bang_description">在任务标题中加入 ! 即可将截止日期设为今天。</string>
     <!-- Settings, General: Preferences: the section title. -->
     <string name="settings_prefs_title">偏好设置</string>
     <!-- Settings, General: Preferences: a switch. -->
@@ -1386,7 +1386,7 @@
     <!-- Settings, Projects: Display: a label. -->
     <string name="settings_display_subprojects">项目视图中的子项目</string>
     <!-- Settings, Projects: Display: under that label. -->
-    <string name="settings_display_subprojects_description">把子项目的任务合并成当前视图里的分组，或把每个子项目单独列为一行、点开进入</string>
+    <string name="settings_display_subprojects_description">在每个项目视图中把其子项目的任务按分组展示，或把每个子项目单独列为一行项目、点击进入才能看到子项目的任务</string>
     <!-- Settings, Projects: Display: a choice for subprojects. -->
     <string name="settings_display_subprojects_sections">分组</string>
     <!-- Settings, Projects: Display: a choice for subprojects. -->
@@ -1402,7 +1402,7 @@
     <!-- Settings, Projects: Display: a switch; while on, a project's list and the Inbox end with a row that lists its completed tasks. -->
     <string name="settings_show_done_title">显示已完成任务</string>
     <!-- Settings, Projects: Display: under that switch. -->
-    <string name="settings_show_done_description">在每个项目末尾显示可展开的“已完成”行。</string>
+    <string name="settings_show_done_description">在每个项目末尾折叠展示已完成任务。</string>
     <!-- Settings, Projects: Display: a switch; while on, Anytime hides tasks that have a due date. -->
     <string name="settings_anytime_exclude_dated_title">在“全部待办”中隐藏有截止日期的任务</string>
     <!-- Settings, Projects: Display: under that switch. -->
@@ -1410,13 +1410,13 @@
     <!-- Settings, Projects: Review: the heading. -->
     <string name="settings_review_title">回顾</string>
     <!-- Settings, Projects: Review: a switch. -->
-    <string name="settings_review_enable">启用项目回顾追踪</string>
+    <string name="settings_review_enable">启用回顾功能</string>
     <!-- Settings, Projects: Review: under that switch. -->
     <string name="settings_review_enable_description">定期回顾你的项目进展</string>
     <!-- Settings, Projects: Review: a row; the number of days follows. -->
     <string name="settings_review_cadence">默认回顾周期</string>
     <!-- Settings, Projects: Review: a switch. -->
-    <string name="settings_review_exclude_inbox">将“待整理”排除在回顾之外</string>
+    <string name="settings_review_exclude_inbox">将“待整理”排除在回顾功能之外</string>
     <!-- Settings, Projects: Review: under that switch. -->
     <string name="settings_review_exclude_inbox_description">不追踪“待整理”项目</string>
     <!-- Settings, Projects: Review: a row; the projects follow under it. -->
@@ -1442,7 +1442,7 @@
     <!-- Settings, Assistant: Thinking: the section title. -->
     <string name="settings_assistant_thinking">思考模型</string>
     <!-- Settings, Assistant: Thinking: under the title. -->
-    <string name="settings_assistant_thinking_intro">将你的话转化为任务并能回答问题的模型。</string>
+    <string name="settings_assistant_thinking_intro">能回答问题、将你的话变成任务的模型。</string>
     <!-- Settings, Assistant: Thinking: a row; the chosen provider follows. -->
     <string name="settings_assistant_provider">服务商</string>
     <!-- Settings, Assistant: Thinking: no provider chosen. -->
@@ -1456,7 +1456,7 @@
     <!-- Settings, Assistant: Thinking: a switch. -->
     <string name="settings_assistant_ask_separate">提问时使用不同的模型</string>
     <!-- Settings, Assistant: Thinking: under that switch. -->
-    <string name="settings_assistant_ask_separate_description">例如用较快的模型来听写，而用更参数量更大的模型回答问题。</string>
+    <string name="settings_assistant_ask_separate_description">例如用较快的模型来听写，而用参数量更大的模型回答问题。</string>
     <!-- Settings, Assistant: Thinking: the field for the name of the model that answers questions. -->
     <string name="settings_assistant_ask_model">提问模型 ID</string>
     <!-- Settings, Assistant: Thinking: a button that asks the provider for its models. -->
@@ -1532,11 +1532,11 @@
     <!-- Settings, Assistant: Features: a switch. -->
     <string name="settings_assistant_dictation">智能听写</string>
     <!-- Settings, Assistant: Features: under that switch. Break into steps and Make tasks are names of menu entries. -->
-    <string name="settings_assistant_dictation_description">长按 +，上滑至星形图标并继续说话：你的任务会在说话时以卡片形式出现，包含日期、项目和标签，供你确认后添加。长按 + 后直接松手仍会立即添加单条任务。另外，任务详情右上角的菜单里还有“拆分为步骤”，把文字分享到 Vicu 时也可以选择“生成任务”。</string>
+    <string name="settings_assistant_dictation_description">长按 +，上滑至星形图标并继续说话：你的任务会在说话时以卡片形式出现，包含日期、项目和标签，供你确认后添加。另外，任务详情右上角的菜单里会出现“拆分为步骤”，在其他应用中把纯文字分享到 Vicu 时也可以选择“生成任务”。</string>
     <!-- Settings, Assistant: Features: a switch. -->
-    <string name="settings_assistant_brain_dump">随心记录</string>
+    <string name="settings_assistant_brain_dump">思绪倾泻</string>
     <!-- Settings, Assistant: Features: under that switch. -->
-    <string name="settings_assistant_brain_dump_description">智能听写默认以随心记录模式开始：你可以畅所欲言，点击“整理”前不会发送任何内容。随后你说的一切将被整理为项目、子项目、任务、子任务和备注，供你确认后添加。听写面板顶部也有相同的开关。</string>
+    <string name="settings_assistant_brain_dump_description">开启后，智能听写会默认以思绪倾泻模式开始：你可以畅所欲言，点击“整理”前不会发送任何内容。随后你说的一切将被整理为项目、子项目、任务、子任务和备注，供你确认后添加。智能听写面板顶部也有相同的开关。</string>
     <!-- Settings, Assistant: Features: a switch: the feature that answers questions about your tasks. -->
     <string name="settings_assistant_ask">提问</string>
     <!-- Settings, Assistant: Features: under that switch. -->
@@ -1544,7 +1544,7 @@
     <!-- Settings, Assistant: Features: a switch. -->
     <string name="settings_assistant_talk">对话</string>
     <!-- Settings, Assistant: Features: under that switch. -->
-    <string name="settings_assistant_talk_description">对话：点击“提问”里的麦克风直接说话即可。停顿后会自动发送，Vicu 读出回答（再次开口即可打断）后会继续听你说话。</string>
+    <string name="settings_assistant_talk_description">对话：点击“提问”里的麦克风直接说话即可。停顿后会自动发送，Vicu 读出回答（若启用了“朗读回答”，再次开口即可打断）后会继续听你说话。</string>
     <!-- Settings, Assistant: Features: a switch. -->
     <string name="settings_assistant_speak">朗读回答</string>
     <!-- Settings, Assistant: Features: under that switch. -->
@@ -1672,7 +1672,7 @@
     <!-- Plan, gear: heading of the list of your own Events. -->
     <string name="plan_events_title">我的日程</string>
     <!-- Plan, gear: what Events are. -->
-    <string name="plan_events_text">日程表示你已有安排、而且不是任务的时段。它们只显示在“计划”里，会算作忙碌时间，并同步到你的其他设备。</string>
+    <string name="plan_events_text">日程表示你已有安排、无暇完成任务的时段。它们只显示在“计划”里，会算作忙碌时间，并同步到你的其他设备。</string>
     <!-- Plan, gear: what a screen reader says a tap on an Event row will do. -->
     <string name="plan_event_change">更改</string>
     <!-- Plan, gear: button that starts a new Event. -->
@@ -1856,7 +1856,7 @@
     <!-- Plan my day: name of the third step, where the chosen tasks get times. -->
     <string name="plan_day_step_arrange">安排</string>
     <!-- Plan my day: name of the last step, the summary. -->
-    <string name="plan_day_step_ready">就绪</string>
+    <string name="plan_day_step_ready">已就绪</string>
     <!-- Plan my day: the choice of the day to plan, and a choice for a leftover task. -->
     <string name="plan_day_today">今天</string>
     <!-- Plan my day: the choice of the day to plan, and a choice for a leftover task. -->
@@ -2054,7 +2054,7 @@
     <!-- Plan settings: the word between the start and the end of the work hours. -->
     <string name="plan_options_hours_to">至</string>
     <!-- Plan settings: help under the work hours. -->
-    <string name="plan_options_hours_help">用于计算空闲时间、自动排入空闲时段和“计划我的一天”。该设置会同步至你的其他设备。</string>
+    <string name="plan_options_hours_help">用于计算空闲时间、任务自动排入空闲时段和“计划我的一天”这些功能。该设置会同步至你的其他设备。</string>
     <!-- Plan settings: switch for the evening notification. -->
     <string name="plan_options_nudge">提醒我计划明天</string>
     <!-- Plan settings: what a screen reader says for the button of the nudge's time; %1$s is the time as 24-hour text. -->
@@ -2356,9 +2356,9 @@
     <!-- Heading in the When choices settings above the named times of day. -->
     <string name="when_choices_times_heading">常用时刻</string>
     <!-- Note under the times of day in the When choices settings. The times (17:00, 12:00) stay as they are. -->
-    <string name="when_choices_times_note">“今晚”使用 17:00 及之后最晚的时刻，“明早”使用 12:00 之前最早的时刻。</string>
+    <string name="when_choices_times_note">时间快捷选项里，“今晚”会取 17:00 及之后最晚的一个时刻，“明早”则会取 12:00 之前最早的一个时刻。</string>
     <!-- Heading in the When choices settings above the day choices. -->
-    <string name="when_choices_days_heading">日期选项</string>
+    <string name="when_choices_days_heading">时间快捷选项</string>
     <!-- Note under the Day choices heading. %1$d is the most choices that can be on. -->
     <string name="when_choices_days_note">最多开启 %1$d 项，在快速添加中按此顺序显示。“无日期”始终排在最后。</string>
     <!-- Heading in the When choices settings above the Move by steps. -->
@@ -2376,7 +2376,7 @@
     <!-- Title of the dialog that edits a time of day. -->
     <string name="when_choices_dialog_edit">编辑时间</string>
     <!-- Title of the full-screen When choices. -->
-    <string name="when_choices_title">时间选项</string>
+    <string name="when_choices_title">日期与时间选项</string>
     <!-- Button under the notes of a task (editor and quick add) that adds a picture. -->
     <string name="entry_add_image">添加图片</string>
     <!-- Menu item that opens the camera to add a picture. -->
@@ -2472,7 +2472,7 @@
     <!-- Screen reader label of the button that removes that HTML block. -->
     <string name="editor_preserved_remove_button">移除保留的 HTML 块</string>
     <!-- Name of a swipe action in the list of choices in Settings, Input. -->
-    <string name="task_swipe_name_choose_when">选择时间</string>
+    <string name="task_swipe_name_choose_when">安排时间</string>
     <!-- Name of a swipe action in the list of choices in Settings, Input. -->
     <string name="task_swipe_name_due_today">今天到期</string>
     <!-- Name of a swipe action in the list of choices in Settings, Input. -->
@@ -2658,7 +2658,7 @@
     <!-- Small line under a subtask in a task row that belongs to another project than its parent. -->
     <string name="task_row_different_project">不同项目</string>
     <!-- Note at the top of the quick-add chip settings (Settings, Input, Quick add, and Customize on the new-task sheet). -->
-    <string name="entry_chips_intro">选择始终显示在快速新建任务面板中的选项。其余选项在有内容时、或面板展开到全高时才会出现。</string>
+    <string name="entry_chips_intro">选择始终显示在快速新建任务面板中的选项。其余选项在已设置值时、或面板展开到全高时才会出现。</string>
     <!-- Preset of the quick-add chips: the fewest chips. -->
     <string name="entry_chips_preset_minimal">极简</string>
     <!-- Preset of the quick-add chips: the usual set. -->
@@ -3217,9 +3217,9 @@
     <!-- Task order dialog: follow the default order. %1$s is the name of that order. -->
     <string name="shared_order_default">默认（%1$s）</string>
     <!-- Task order dialog: note under the choices. -->
-    <string name="shared_order_note">选“手动”时，所有任务都能拖动；选“截止日期优先，其次手动”时，只能拖动没有日期的任务。</string>
+    <string name="shared_order_note">选“手动”时，所有任务都能拖动；选“截止日期优先，其余按拖动顺序”时，只能拖动没有日期的任务。</string>
     <!-- Task order choice. -->
-    <string name="shared_order_due_date_first">截止日期优先，其次手动</string>
+    <string name="shared_order_due_date_first">截止日期优先，其余按拖动顺序</string>
     <!-- Task order choice. -->
     <string name="shared_order_due_date_priority">截止日期优先，其次优先级</string>
     <!-- Task order choice. -->
@@ -3527,7 +3527,7 @@
     <!-- Drawer: the Pro list of flagged tasks. -->
     <string name="nav_flagged">已标记</string>
     <!-- Drawer: the Pro list of tasks waiting on someone. -->
-    <string name="nav_waiting_on">等待中</string>
+    <string name="nav_waiting_on">等待事项</string>
     <!-- Drawer: the Pro list of people. -->
     <string name="nav_people">人员</string>
     <!-- Drawer: the row that opens the assistant. -->
@@ -3551,17 +3551,17 @@
     <!-- Button: add what was shared as one task. -->
     <string name="app_share_one_task">单条任务</string>
     <!-- Today: title of the empty state when nothing is due. -->
-    <string name="today_all_clear">全部清空</string>
+    <string name="today_all_clear">没有待办</string>
     <!-- Today: text under the empty state title. -->
-    <string name="today_all_clear_subtitle">今天没有到期任务</string>
+    <string name="today_all_clear_subtitle">今天没有即将到期的任务</string>
     <!-- Screen reader action of the Next up button on the Today empty state. -->
     <string name="today_open_upcoming">打开“即将到来”</string>
     <!-- Today empty state: the next task that is due, offered as a button to Upcoming. -->
     <string name="today_next_up">接下来</string>
     <!-- Today: the switch that shows the task list. -->
-    <string name="today_view_list">列表视图</string>
+    <string name="today_view_list">列表</string>
     <!-- Today: the switch that shows the day as a timeline. -->
-    <string name="today_view_day">日视图</string>
+    <string name="today_view_day">时间轴</string>
     <!-- Screen reader label of the tick of a task chip that is done. %1$s is the task title. -->
     <string name="today_chip_mark_not_done">将 %1$s 标为未完成</string>
     <!-- Screen reader label of the tick of a task chip. %1$s is the task title. -->
@@ -3895,8 +3895,8 @@
     <string name="pro_flagged">已标记</string>
     <!-- Chip above a list: tasks that can be worked on now. -->
     <string name="pro_view_available">可执行</string>
-    <!-- Chip above a list: tasks still waiting. -->
-    <string name="pro_view_remaining">等待中</string>
+    <!-- Chip above a list: every open task, available or not. -->
+    <string name="pro_view_remaining">剩余</string>
     <!-- Chip above a list: every open task. -->
     <string name="pro_view_all">全部</string>
     <!-- Accessibility label of a view chip. %1$s is the chip name. -->
@@ -3997,11 +3997,11 @@
 
     <!-- Pro: list screens (Flagged, Waiting on, People, a person) -->
     <!-- Title of the Waiting on screen. -->
-    <string name="pro_waiting_title">等待中</string>
+    <string name="pro_waiting_title">等待事项</string>
     <!-- Empty state title of the Waiting on screen. -->
     <string name="pro_waiting_empty_title">没有等待的事项</string>
     <!-- Empty state hint of the Waiting on screen; the example is typed in quick add. -->
-    <string name="pro_waiting_empty_subtitle">例如输入“Jan: 发送方案”，就能记下别人答应你的事</string>
+    <string name="pro_waiting_empty_subtitle">例如任务标题中输入“小王: 把方案发给我”，就能解析出人员“小王”，记下小王答应你的事并存入等待事项</string>
     <!-- Header of tasks that wait on no person. -->
     <string name="pro_waiting_no_one">无特定人员</string>
     <!-- Name of a person whose label is gone. -->
@@ -4029,7 +4029,7 @@
     <!-- Button on a person page that shares the 1:1 agenda. -->
     <string name="pro_person_share_agenda">分享议程</string>
     <!-- Button on a person page that opens the recap; also the recap sheet title. -->
-    <string name="pro_person_recap">纪要</string>
+    <string name="pro_person_recap">沟通纪要</string>
     <!-- Header of the next 1:1 agenda. -->
     <string name="pro_person_next_one_to_one">下次 1:1</string>
     <!-- Header of what a person promised you. %1$s is their name. -->
@@ -4109,7 +4109,7 @@
     <!-- Menu item that pauses every routine reminder. -->
     <string name="routines_pause_reminders">暂停所有提醒</string>
     <!-- Menu item that turns routine reminders back on. -->
-    <string name="routines_resume_reminders">恢复提醒</string>
+    <string name="routines_resume_reminders">恢复所有提醒</string>
     <!-- Menu item that copies the routine history as a CSV table. -->
     <string name="routines_copy_csv">以 CSV 格式复制历史</string>
     <!-- Label of the clipboard entry that holds the CSV. -->
@@ -4141,9 +4141,9 @@
     <!-- Body of the delete routine question. -->
     <string name="routines_delete_text">其已同步和本地的历史记录都将被永久移除。</string>
     <!-- Heading of the day summary at the top of Routines. -->
-    <string name="routines_rhythm">今日节奏</string>
+    <string name="routines_rhythm">今日安排</string>
     <!-- Summary when nothing is scheduled today. -->
-    <string name="routines_ready">随时可以开始</string>
+    <string name="routines_ready">今日暂无安排</string>
     <!-- Summary of today's progress. %1$d done of %2$d scheduled. -->
     <string name="routines_progress">已完成 %1$d/%2$d</string>
     <!-- Accessibility label of the tick on a routine row that is not done. -->
@@ -4175,7 +4175,7 @@
     <!-- Accessibility label of a time's reminder switch when off. -->
     <string name="routines_reminder_off">提醒已关闭</string>
     <!-- Button that picks the follow-up reminder. %1$s is the choice, such as 15 min. -->
-    <string name="routines_follow_up">跟进提醒：%1$s</string>
+    <string name="routines_follow_up">再次提醒：%1$s</string>
     <!-- Follow-up choice: no follow-up. -->
     <string name="routines_follow_up_off">关闭</string>
     <!-- Follow-up choice. -->
@@ -4448,7 +4448,7 @@
     <!-- Heading of the Inbox choice step. -->
     <string name="setup_select_inbox">选择作为“待整理”的项目</string>
     <!-- Hint under that heading. -->
-    <string name="setup_select_inbox_hint">选择要用作“待整理”的项目。</string>
+    <string name="setup_select_inbox_hint">选择要用作“待整理”（Inbox）的项目。</string>
     <!-- Button that finishes setup. -->
     <string name="setup_complete">完成设置</string>
     <!-- Error: the server could not be reached. %1$s is the reason. -->
@@ -4483,7 +4483,7 @@
     <!-- Title of the guided session over overdue tasks. -->
     <string name="guided_title_overdue">清理逾期任务</string>
     <!-- Title of the guided session over tasks that waited a long time. -->
-    <string name="guided_title_waiting">搁置已久</string>
+    <string name="guided_title_waiting">久未处理</string>
     <!-- How far along a session is: card %1$d of %2$d. -->
     <string name="guided_progress">%1$d/%2$d</string>
     <!-- End of a session that had nothing to sort. -->
@@ -4799,14 +4799,14 @@
     <!-- Snackbars of the open microphone. The first has a Settings action. -->
     <string name="dictation_mic_denied">请在设置中启用麦克风权限，以继续说话。</string>
     <string name="dictation_mic_stopped">麦克风输入已停止。点击再次聆听。</string>
-    <string name="dictation_dump_full">单次随心记录已达长度上限。请先点击“整理”，然后再继续。</string>
+    <string name="dictation_dump_full">单次思绪倾泻已达长度上限。请先点击“整理”，然后再继续。</string>
     <!-- Snackbar when Add is tapped while a new project has no name. -->
     <string name="dictation_name_projects">请先为每个新项目命个名。</string>
     <!-- Question before a brain dump is thrown away. -->
-    <string name="dictation_discard_title">要丢弃这条随心记录吗？</string>
+    <string name="dictation_discard_title">要丢弃这次思绪倾泻吗？</string>
     <string name="dictation_discard_body">你所说的内容及生成的计划都将被清除。</string>
     <!-- Name of the brain dump mode: the sheet's title and its switch. -->
-    <string name="dictation_brain_dump">随心记录</string>
+    <string name="dictation_brain_dump">思绪倾泻</string>
     <!-- Titles of the sheet in each phase. -->
     <string name="dictation_title_listening">说说你的任务</string>
     <string name="dictation_title_organizing">整理中</string>
@@ -4832,19 +4832,19 @@
     <!-- Accessibility label of the transcript under the title. %1$s is what was said. -->
     <string name="dictation_what_you_said">你说的内容：%1$s</string>
     <!-- Brain dump text field: accessibility label and placeholder. -->
-    <string name="dictation_your_brain_dump">你的随心记录</string>
-    <string name="dictation_dump_placeholder">说话或在此输入。你说的一切都会添加到随心记录中。</string>
+    <string name="dictation_your_brain_dump">你的思绪倾泻</string>
+    <string name="dictation_dump_placeholder">说话或在此输入。你说的一切都会添加到思绪倾泻中。</string>
     <!-- What the sheet says while listening, for the microphone on and off. -->
     <string name="dictation_hint_talking">继续说就行，停顿一下，任务就会变成卡片。</string>
     <string name="dictation_hint_mic_off">打开麦克风，说出你的任务。</string>
     <!-- What the sheet says while the model works. -->
-    <string name="dictation_thinking_dump">正在将你的随心记录整理为项目和任务</string>
+    <string name="dictation_thinking_dump">正在将你的思绪倾泻整理为项目和任务</string>
     <string name="dictation_thinking">正在将你的话转化为任务</string>
     <!-- When the model found nothing, or did not answer. -->
     <string name="dictation_no_tasks">模型在你的话中未找到任务。</string>
     <string name="dictation_no_answer">模型未响应。</string>
     <!-- Note under a failure: what was kept. -->
-    <string name="dictation_kept_dump">你的随心记录已保留：可以重试，或返回修改和补充。</string>
+    <string name="dictation_kept_dump">你的思绪倾泻已保留：可以重试，或返回修改和补充。</string>
     <string name="dictation_kept_said">你说的话会保留下来：可以重试，也可以整段作为一条任务添加，按快速添加的方式解析。</string>
     <!-- Heading of the notes the model could not place. -->
     <string name="dictation_not_placed">这些笔记没能归入任务：</string>
@@ -4861,7 +4861,7 @@
     <string name="dictation_listening">正在聆听…</string>
     <!-- Notes under the Brain dump switch, switched on and off. -->
     <string name="dictation_switch_note_on">畅所欲言。点击“整理”前不会发送任何内容；随后一切将被整理为项目、子项目、任务、子任务和备注。</string>
-    <string name="dictation_switch_note_off">每停顿一次，你说的话就会变成任务卡片。开启“随心记录”就能一直说下去，最后再统一整理。</string>
+    <string name="dictation_switch_note_off">每停顿一次，你说的话就会变成任务卡片。开启“思绪倾泻”就能一直说下去，最后再统一整理。</string>
     <!-- Brain dump footer: change field and buttons. -->
     <string name="dictation_change_placeholder">说出或输入修改意见</string>
     <string name="dictation_update">更新</string>
@@ -5028,7 +5028,7 @@
     <string name="when_choice_today">今天</string>
     <string name="when_choice_this_evening">今晚</string>
     <string name="when_choice_tomorrow">明天</string>
-    <string name="when_choice_tomorrow_morning">明天上午</string>
+    <string name="when_choice_tomorrow_morning">明早</string>
     <string name="when_choice_this_weekend">本周末</string>
     <string name="when_choice_next_week">下周</string>
     <string name="when_choice_in_2_days">2 天后</string>
