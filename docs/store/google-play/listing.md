@@ -8,42 +8,55 @@ Texts and answers for the Play Console (app `com.rendyhd.vicu`). Images are next
 
 **Short description** (80):
 
-A focused task manager for your Vikunja server. Offline, widgets, reminders.
+A calm, fast task manager for your Vikunja server. Voice, planner, offline.
 
 **Full description** (4000):
 
-Vicu is a clean, focused task manager for Vikunja, the open-source to-do server you host yourself or rent from Vikunja Cloud. Your tasks stay on your server; Vicu makes them fast and pleasant to work with on your phone.
+Vicu is a calm, fast task manager for Vikunja, the open-source to-do server you host yourself or rent from Vikunja Cloud. Your tasks stay on your server. Vicu keeps a copy on the phone, so it opens and works without a connection, and picks up where your desktop left off.
 
-ORGANISED AROUND WHEN THINGS HAPPEN
+ORGANIZED AROUND WHEN THINGS HAPPEN
 • Inbox catches everything new.
-• Today shows what is due today, with overdue tasks on top.
+• Today shows what is due, what slipped and today's routines.
 • Upcoming lists the days ahead.
-• Anytime is your open backlog, grouped by project.
+• Anytime is your open backlog.
 • Logbook keeps what you finished.
-• Review reminds you to look at each project now and then.
+• Review takes you through each project now and then.
 
-QUICK ADD THAT UNDERSTANDS YOU
-Type "Call Ana friday 3pm #Personal @call p2" and Vicu sets the date, time, project, label and priority as you type. Repeats like "every 2 weeks" work too.
+CAPTURE IN A SECOND
+• Quick add reads as you type: "Call Ana friday 3pm #Personal @call p2" sets the date, time, project, label and priority. Repeats like "every 2 weeks" work too.
+• Hold + and say it. Speech can be recognized on the phone itself.
+• Share a link, photo or file to Vicu and it becomes a task, with the files attached.
+• A Quick Settings tile, a Quick add widget with a mic, and Add task or Dictate when you hold the app icon.
+
+PLAN YOUR DAY
+Drag tasks onto a timeline, see your own events and your phone's calendars beside them, and let Plan my day take you from leftovers to a finished day.
+
+REMINDERS THAT FIT
+• At a time, relative to the due date, or when you arrive at or leave a place.
+• A morning and afternoon summary, and the count on the app icon.
+• Mark complete and Snooze right on the notification.
 
 MADE FOR THE PHONE
-• Swipe right to complete, swipe left to schedule.
-• Drag to reorder, or sort a project by due date, priority or title.
-• Home screen widgets for Today, Inbox, Upcoming, any project or a custom list; tap to complete.
-• Reminders per task, a morning and afternoon summary, and routines with their own reminders.
-• Share anything to Vicu to turn it into a task, with files attached.
-• Works offline: changes wait on the phone and sync when you are back online.
+• Choose what each swipe does, and drag to reorder.
+• Widgets for any list, for routines and for quick add.
+• Custom lists by project, label, date, priority and more.
+• Routines, sections, subtasks, templates, and comments with files.
+• Guided sessions through your Inbox, overdue tasks and projects, one decision at a time.
 
-CUSTOM LISTS AND ROUTINES
-Build your own lists from projects, labels and date windows. Track daily or weekly routines. Both sync with your other devices.
+AN ASSISTANT ON YOUR TERMS
+Connect the AI model you choose: talk and your tasks appear as cards, turn a brain dump or meeting notes into projects and tasks, or ask about your tasks. It is off until you connect one.
 
 SHARE WITH YOUR HOUSEHOLD OR TEAM
-Assign tasks, comment with mentions and see who a shared project is shared with.
+Share projects with people on your server, assign tasks, comment with mentions, and see what you are waiting on. Work and Personal keeps both sides of your life apart in one account.
+
+VICU PRO, FREE
+For the weeks you lead work with others: see what you can do now, track promises and follow-ups, and keep a page for each person. Off until you turn it on.
 
 ONE APP EVERYWHERE
-Vicu also runs on iPhone, iPad and the desktop, and every version reads your data the same way.
+Vicu runs on Android, iPhone, iPad, the desktop and, with Vicu web, in a browser. Every version reads your data the same way. In English and Dutch.
 
 PRIVATE BY DESIGN
-No account with us, no ads, no analytics, no tracking. Vicu only talks to the Vikunja server you choose. Open source: github.com/rendyhd/Vicu-Mobile
+No account with us, no ads, no analytics, no tracking. Vicu only talks to the Vikunja server you choose, and to an AI service if you connect one. Open source: github.com/rendyhd/Vicu-Mobile
 
 You need a Vikunja server (version 2.4 or newer). Sign in with your password, single sign-on (OIDC) or an API token.
 
