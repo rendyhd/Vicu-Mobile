@@ -7,6 +7,7 @@ import com.rendyhd.vicu.domain.model.RoutineDay
 import com.rendyhd.vicu.domain.model.RoutineDraft
 import com.rendyhd.vicu.domain.model.RoutineOccurrenceRecord
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.domain.model.TaskReminder
 import com.rendyhd.vicu.domain.repository.RoutineParseIssue
 import com.rendyhd.vicu.domain.repository.RoutineRepository
 import com.rendyhd.vicu.domain.repository.TaskRepository
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 class NotificationActionsTest {
 
@@ -62,8 +64,8 @@ class NotificationActionsTest {
             reminderCalls += "cancel $taskId"
         }
 
-        override suspend fun snooze(taskId: Long, taskTitle: String, due: String?) {
-            reminderCalls += "snooze $taskId $taskTitle $due"
+        override suspend fun snooze(taskId: Long, taskTitle: String, due: String?, reminderAtMillis: Long?) {
+            reminderCalls += "snooze $taskId $taskTitle $due $reminderAtMillis"
         }
     }
 
@@ -97,15 +99,35 @@ class NotificationActionsTest {
 
     @Test
     fun snoozingRemembersTheOccurrence() = runTest {
-        actions.snoozeTask(42, "Stretch", notifiedDue = "2026-11-20T11:08:00Z")
-        assertEquals(listOf("snooze 42 Stretch 2026-11-20T11:08:00Z"), reminderCalls)
+        val rangAt = Instant.parse("2026-11-20T11:08:00Z").toEpochMilliseconds()
+        actions.snoozeTask(42, "Stretch", notifiedDue = "2026-11-20T11:08:00Z", notifiedReminderAtMillis = rangAt)
+        assertEquals(listOf("snooze 42 Stretch 2026-11-20T11:08:00Z $rangAt"), reminderCalls)
     }
 
     @Test
     fun snoozingGoesToThePlatformReminders() = runTest {
         actions.snoozeTask(42, "Call the plumber")
-        assertEquals(listOf("snooze 42 Call the plumber null"), reminderCalls)
+        assertEquals(listOf("snooze 42 Call the plumber null null"), reminderCalls)
         assertEquals(emptyList(), doneCalls)
+    }
+
+    @Test
+    fun markCompleteOnAnUndatedRepeatingTaskWhoseReminderMovedOnDoesNothing() = runTest {
+        // The case from Vicu-Mobile#113: no due date, the reminder is what moved on.
+        stored[42] = Task(
+            id = 42,
+            title = "test",
+            dueDate = "0001-01-01T00:00:00Z",
+            repeatAfter = 86_400,
+            reminders = listOf(TaskReminder(reminder = "2026-11-21T15:10:00Z")),
+        )
+        actions.completeTask(
+            42,
+            notifiedDue = "0001-01-01T00:00:00Z",
+            notifiedReminderAtMillis = Instant.parse("2026-11-20T15:10:00Z").toEpochMilliseconds(),
+        )
+        assertEquals(emptyList(), doneCalls)
+        assertEquals(emptyList(), reminderCalls)
     }
 
     @Test

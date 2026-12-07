@@ -114,8 +114,15 @@ class AlarmScheduler(
         }
         for (entry in shown) {
             val taskId = tasks.keys.firstOrNull { it.toInt() == entry.id } ?: continue
-            val notifiedDue = entry.notification.extras.getString(TaskReminderNotification.EXTRA_OCCURRENCE_DUE)
-            if (ReminderOccurrence.isStale(tasks[taskId], notifiedDue)) manager.cancel(entry.id)
+            val extras = entry.notification.extras
+            val notifiedDue = extras.getString(TaskReminderNotification.EXTRA_OCCURRENCE_DUE)
+            val notifiedReminderAt = if (extras.containsKey(TaskReminderNotification.EXTRA_OCCURRENCE_REMINDER_AT)) {
+                extras.getLong(TaskReminderNotification.EXTRA_OCCURRENCE_REMINDER_AT)
+            } else {
+                null
+            }
+            val stale = ReminderOccurrence.isStale(tasks[taskId], notifiedDue, notifiedReminderAt)
+            if (stale) manager.cancel(entry.id)
         }
     }
 
@@ -126,12 +133,24 @@ class AlarmScheduler(
     }
 
     /** The "Snooze" notification action: fires the reminder again one snooze period from now. */
-    override suspend fun snooze(taskId: Long, taskTitle: String, due: String?) {
-        scheduleSnooze(taskId, taskTitle, SnoozeRules.triggerAfterSnooze(time.now().toEpochMilliseconds()), due)
+    override suspend fun snooze(taskId: Long, taskTitle: String, due: String?, reminderAtMillis: Long?) {
+        scheduleSnooze(
+            taskId,
+            taskTitle,
+            SnoozeRules.triggerAfterSnooze(time.now().toEpochMilliseconds()),
+            due,
+            reminderAtMillis,
+        )
     }
 
-    suspend fun scheduleSnooze(taskId: Long, taskTitle: String, triggerAtMillis: Long, due: String?) {
-        snoozeStore.put(SnoozeEntry(taskId, taskTitle, triggerAtMillis, due))
+    suspend fun scheduleSnooze(
+        taskId: Long,
+        taskTitle: String,
+        triggerAtMillis: Long,
+        due: String?,
+        reminderAtMillis: Long? = null,
+    ) {
+        snoozeStore.put(SnoozeEntry(taskId, taskTitle, triggerAtMillis, due, reminderAtMillis))
         registerSnoozeAlarm(taskId, taskTitle, triggerAtMillis)
     }
 
