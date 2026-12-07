@@ -51,7 +51,8 @@ class TaskWidgetWorker(
 
             dayClock.refresh()
             val day = dayClock.day.value
-            val renderContext = "${day.date}|${day.zone.id}|${DateFormat.is24HourFormat(applicationContext)}"
+            val locales = applicationContext.resources.configuration.locales.toLanguageTags()
+            val renderContext = "${day.date}|${day.zone.id}|${DateFormat.is24HourFormat(applicationContext)}|$locales"
             val forceRedraw = runAttemptCount > 0 || inputData.getBoolean("force_redraw", false)
 
             // Auth guard: if not logged in, show message instead of stale data

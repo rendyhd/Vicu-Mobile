@@ -30,6 +30,7 @@ class TaskWidgetReconfigurationTest {
             WidgetViewType.INBOX to "",
             WidgetViewType.UPCOMING to "",
             WidgetViewType.ANYTIME to "",
+            WidgetViewType.ALL_TASKS to "",
             WidgetViewType.PROJECT to "42",
             WidgetViewType.PROJECT to "43",
             WidgetViewType.CUSTOM_LIST to "42",
@@ -100,6 +101,18 @@ class TaskWidgetReconfigurationTest {
         )
         assertEquals(snapshot, TaskWidgetStateDefinition.parseState(prefs))
         assertTrue(snapshot.withConfig(config.copy(groupByProject = false)).tasks.isEmpty())
+    }
+
+    @Test
+    fun `single-project views ignore groupByProject on reconfiguration`() {
+        val grouped = cachedState.copy(groupByProject = true)
+        val inbox = grouped.withConfig(WidgetConfig(WidgetViewType.INBOX, "", "Inbox", groupByProject = true))
+        assertFalse(inbox.groupByProject)
+        assertTrue(inbox.tasks.isEmpty())
+
+        val project = grouped.withConfig(WidgetConfig(WidgetViewType.PROJECT, "42", "Work", groupByProject = true))
+        assertFalse(project.groupByProject)
+        assertTrue(project.tasks.isEmpty())
     }
 
     @Test

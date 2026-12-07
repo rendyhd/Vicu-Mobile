@@ -3,6 +3,8 @@ package com.rendyhd.vicu.ui.screens.review
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.inWorkMode
 import com.rendyhd.vicu.data.repository.stateOrOff
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
+import com.rendyhd.vicu.data.repository.idsOrEmpty
 import com.rendyhd.vicu.util.WorkProject
 import com.rendyhd.vicu.util.WorkScopeRules
 import androidx.lifecycle.ViewModel
@@ -87,6 +89,8 @@ class ReviewViewModel(
     private val dayClock: DayClock,
     /** Work and Personal (contract 22.4, 22.5): the projects reviewed and their tasks follow the mode; none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** Standalone lists (contract 25.3): excluded from Review; none in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReviewUiState())
@@ -102,8 +106,8 @@ class ReviewViewModel(
         viewModelScope.launch { authManager.inboxProjectId.collect { inboxId.value = it } }
         viewModelScope.launch {
             combine(
-                combine(projectRepository.getAll(), workMode.stateOrOff(), inboxId) { all, work, inbox ->
-                    if (!work.filtering) {
+                combine(projectRepository.getAll(), workMode.stateOrOff(), inboxId, standaloneProjects.idsOrEmpty()) { all, work, inbox, standalone ->
+                    val modeProjects = if (!work.filtering) {
                         all
                     } else {
                         val shown = WorkScopeRules.projectsShownInMode(
@@ -114,6 +118,7 @@ class ReviewViewModel(
                         )
                         all.filter { it.id in shown }
                     }
+                    if (standalone.isEmpty()) modeProjects else modeProjects.filterNot { it.id in standalone }
                 },
                 reviewPrefsStore.getPrefs(),
                 inboxId,

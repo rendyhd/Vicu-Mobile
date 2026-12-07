@@ -25,6 +25,7 @@ import com.rendyhd.vicu.util.postIfRefused
 import com.rendyhd.vicu.util.pro.ProScreens
 import com.rendyhd.vicu.util.pro.ProjectMode
 import com.rendyhd.vicu.util.pro.Promises
+import com.rendyhd.vicu.util.pro.RepeatRule
 import com.rendyhd.vicu.util.randomUuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -221,6 +222,12 @@ class ProActions(
     /** Marks a label private (section 21.21): a topic that carries it stays out of copied text. */
     fun setPrivate(labelId: Long, isPrivate: Boolean) {
         scope.launch { proPreferences.setPrivate(labelId, isPrivate) }
+    }
+
+    /** Pro's repeat rule for a task (contract 21.13): ends and catching up; null clears it. */
+    fun setRepeatRule(taskId: Long, rule: RepeatRule?) {
+        if (taskId <= 0L) return
+        scope.launch { proPreferences.setRepeatRule(taskId, rule) }
     }
 
     fun setArea(categoryIds: List<String>) {

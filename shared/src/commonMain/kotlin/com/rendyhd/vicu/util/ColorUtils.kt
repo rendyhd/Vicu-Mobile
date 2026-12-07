@@ -40,3 +40,14 @@ fun parseHexArgb(hex: String): Int? {
 
 /** [parseHexArgb] as a Compose [Color]; null on blank or invalid input. */
 fun parseHexColor(hex: String): Color? = parseHexArgb(hex)?.let { Color(it) }
+
+/**
+ * Canonical form of a custom list's synced colour (cross-app semantics section 3): lowercase
+ * `#rrggbb`, accepting an optional leading `#` and surrounding whitespace; null otherwise.
+ */
+fun normalizeListColor(hex: String?): String? {
+    val digits = hex?.trim()?.removePrefix("#") ?: return null
+    if (digits.length != 6) return null
+    if (!digits.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
+    return "#${digits.lowercase()}"
+}

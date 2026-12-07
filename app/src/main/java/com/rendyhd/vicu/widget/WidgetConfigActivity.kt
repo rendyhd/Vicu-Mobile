@@ -59,10 +59,12 @@ import com.rendyhd.vicu.data.local.dao.ProjectDao
 import com.rendyhd.vicu.data.local.entity.ProjectEntity
 import com.rendyhd.vicu.domain.model.CustomList
 import com.rendyhd.vicu.domain.model.TaskOrder
+import com.rendyhd.vicu.ui.components.shared.IconRegistry
 import com.rendyhd.vicu.ui.components.shared.SmartListIdentity
 import com.rendyhd.vicu.ui.components.shared.taskOrderLabel
 import com.rendyhd.vicu.ui.theme.LocalVicuColors
 import com.rendyhd.vicu.ui.theme.VicuTheme
+import com.rendyhd.vicu.util.parseHexColor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -188,24 +190,26 @@ private fun ConfigScreen(
                     },
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .clickable { selectedConfig = selectedConfig.copy(groupByProject = !selectedConfig.groupByProject) }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.widget_config_group_by_project), modifier = Modifier.weight(1f))
-                Switch(
-                    checked = selectedConfig.groupByProject,
-                    onCheckedChange = { selectedConfig = selectedConfig.copy(groupByProject = it) },
-                )
-            }
-            if (selectedConfig.groupByProject) {
-                GroupOrderSettings(
-                    projects = projects,
-                    config = selectedConfig,
-                    onChange = { selectedConfig = it },
-                )
+            if (selectedConfig.viewType.supportsProjectGrouping) {
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable { selectedConfig = selectedConfig.copy(groupByProject = !selectedConfig.groupByProject) }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.widget_config_group_by_project), modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = selectedConfig.groupByProject,
+                        onCheckedChange = { selectedConfig = selectedConfig.copy(groupByProject = it) },
+                    )
+                }
+                if (selectedConfig.groupByProject) {
+                    GroupOrderSettings(
+                        projects = projects,
+                        config = selectedConfig,
+                        onChange = { selectedConfig = it },
+                    )
+                }
             }
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             SectionLabel(stringResource(R.string.widget_config_smart_lists))
@@ -262,6 +266,7 @@ private fun ConfigScreen(
                 topLevelProjects.forEach { project ->
                     ConfigOption(
                         icon = Icons.Outlined.Folder,
+                        iconTint = parseHexColor(project.hexColor) ?: MaterialTheme.colorScheme.onSurfaceVariant,
                         label = project.title,
                         selected = selectedConfig.viewType == WidgetViewType.PROJECT &&
                             selectedConfig.viewId == project.id.toString(),
@@ -281,7 +286,8 @@ private fun ConfigScreen(
                 SectionLabel(stringResource(R.string.widget_config_custom_lists))
                 customLists.forEach { list ->
                     ConfigOption(
-                        icon = Icons.AutoMirrored.Outlined.List,
+                        icon = IconRegistry.customListIcon(list.icon) ?: Icons.AutoMirrored.Outlined.List,
+                        iconTint = parseHexColor(list.color) ?: MaterialTheme.colorScheme.onSurfaceVariant,
                         label = list.name,
                         selected = selectedConfig.viewType == WidgetViewType.CUSTOM_LIST &&
                             selectedConfig.viewId == list.id,
@@ -309,8 +315,9 @@ private fun GroupOrderSettings(
 ) {
     var editProjects by remember { mutableStateOf(false) }
     var taskMenuOpen by remember { mutableStateOf(false) }
-    val projectNames = projects.associate { it.id to it.title }
-    val orderedIds = config.orderedProjectIds(projectNames)
+    val projectsById = remember(projects) { projects.associateBy { it.id } }
+    val projectNames = remember(projects) { projects.associate { it.id to it.title } }
+    val orderedIds = remember(config.projectOrder, projectNames) { config.orderedProjectIds(projectNames) }
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -352,11 +359,21 @@ private fun GroupOrderSettings(
         }
         orderedIds.forEachIndexed { index, projectId ->
             val name = projectNames.getValue(projectId)
+            val parentPath = parentPathOf(projectId, projectsById)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(name, modifier = Modifier.weight(1f))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(name)
+                    if (parentPath != null) {
+                        Text(
+                            text = parentPath,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 IconButton(onClick = { move(index, index - 1) }, enabled = index > 0) {
                     Icon(Icons.Outlined.ArrowUpward, contentDescription = stringResource(R.string.widget_config_move_project_up, name))
                 }
@@ -372,6 +389,18 @@ private fun GroupOrderSettings(
             ) { Text(stringResource(R.string.widget_config_reset_order)) }
         }
     }
+}
+
+private fun parentPathOf(projectId: Long, projectsById: Map<Long, ProjectEntity>): String? {
+    val visited = mutableSetOf(projectId)
+    val ancestors = mutableListOf<String>()
+    var parentId = projectsById[projectId]?.parentProjectId ?: 0L
+    while (parentId != 0L && visited.add(parentId)) {
+        val parent = projectsById[parentId] ?: break
+        ancestors += parent.title
+        parentId = parent.parentProjectId
+    }
+    return ancestors.takeIf { it.isNotEmpty() }?.asReversed()?.joinToString(" / ")
 }
 
 @Composable

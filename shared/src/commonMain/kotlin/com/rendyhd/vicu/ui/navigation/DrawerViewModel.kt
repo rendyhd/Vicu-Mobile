@@ -13,6 +13,8 @@ import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.WorkSettings
 import com.rendyhd.vicu.data.repository.WorkState
 import com.rendyhd.vicu.data.repository.stateOrOff
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
+import com.rendyhd.vicu.data.repository.idsOrEmpty
 import com.rendyhd.vicu.util.WorkMode
 import com.rendyhd.vicu.util.WorkProject
 import com.rendyhd.vicu.util.WorkScopeRules
@@ -115,6 +117,8 @@ data class DrawerUiState(
     /** Pro's layers on this device (contract 21.1): Flagged with availability, Waiting on and People with promises. */
     val proAvailability: Boolean = false,
     val proPromises: Boolean = false,
+    /** Standalone list project ids (contract 25.3): shown with a muted eye-off indicator in the drawer. */
+    val standaloneProjectIds: Set<Long> = emptySet(),
 ) {
     /** What the drawer draws, in the user's order: the views it lists, and the projects, lists and labels ([DrawerLayout]). */
     fun entries(askReady: Boolean): List<DrawerEntry> = DrawerLayout.shown(
@@ -175,6 +179,8 @@ class DrawerViewModel(
     private val projectActions: ProjectActions,
     /** Work and Personal (contract 22): the project list follows the mode and the switch sits at the top; none in tests. */
     private val workModeSource: WorkModeSource? = null,
+    /** Standalone lists (contract 25): muted eye-off mark in drawer and excluded from Review badge; none in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
 ) : ViewModel() {
 
     /** The device's Work and Personal switches: the control shows only while the feature is on. */
@@ -222,14 +228,26 @@ class DrawerViewModel(
     private val _sectionsExpanded = MutableStateFlow(DrawerSectionsExpanded())
 
     private val sources: Flow<DrawerSources> = combine(
-        combine(projectRepository.getAll(), projectActions.categories, workModeSource.stateOrOff()) { projects, categories, work -> Triple(projects, categories, work) },
+        combine(
+            projectRepository.getAll(),
+            projectActions.categories,
+            workModeSource.stateOrOff(),
+            standaloneProjects.idsOrEmpty(),
+        ) { projects, categories, work, standalone -> ProjectAndModes(projects, categories, work, standalone) },
         labelRepository.getAll(),
         customListRepository.lists,
         _sectionsExpanded,
         authManager.inboxProjectId,
-    ) { (projects, categories, work), labels, customLists, expanded, inboxId ->
-        DrawerSources(projects, labels, customLists, expanded, inboxId, categories, work)
+    ) { (projects, categories, work, standalone), labels, customLists, expanded, inboxId ->
+        DrawerSources(projects, labels, customLists, expanded, inboxId, categories, work, standalone)
     }
+
+    private data class ProjectAndModes(
+        val projects: List<Project>,
+        val categories: ProjectCategoryState,
+        val work: WorkState,
+        val standaloneIds: Set<Long>,
+    )
 
     /**
      * What the repositories and the preferences hold. Built on the default dispatcher: the project
@@ -635,6 +653,8 @@ internal data class DrawerSources(
     val categories: ProjectCategoryState = ProjectCategoryState.EMPTY,
     /** The mode in effect and what work is (contract 22.5); [WorkState.OFF] while the feature is off or in All. */
     val work: WorkState = WorkState.OFF,
+    /** Standalone list project ids (contract 25.3). */
+    val standaloneIds: Set<Long> = emptySet(),
 )
 
 /** The drawer's state: pure, so it can run on any thread and be tested without a view model. */
@@ -676,6 +696,7 @@ internal fun buildDrawerState(
         listed
             .asSequence()
             .filterNot { reviewPrefs.excludeInbox && inboxId != null && it.id == inboxId }
+            .filterNot { it.id in sources.standaloneIds }
             .map {
                 ReviewMetadata.computeStatus(ReviewMetadata.parse(it.description), reviewPrefs.defaultCadenceDays, today)
             }
@@ -719,6 +740,7 @@ internal fun buildDrawerState(
         plannerEnabled = plannerEnabled,
         proAvailability = proAvailability,
         proPromises = proPromises,
+        standaloneProjectIds = sources.standaloneIds,
     )
 }
 

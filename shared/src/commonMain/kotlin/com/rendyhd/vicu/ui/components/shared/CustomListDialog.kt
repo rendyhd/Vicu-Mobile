@@ -65,12 +65,14 @@ import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.ui.components.collab.LocalCollab
 import com.rendyhd.vicu.util.CustomListFilterBuilder
+import com.rendyhd.vicu.util.normalizeListColor
 import com.rendyhd.vicu.util.parseHexColor
 import com.rendyhd.vicu.util.randomUuid
 import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.i18n.text
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.common_cancel
+import com.rendyhd.vicu.resources.common_color
 import com.rendyhd.vicu.resources.common_create
 import com.rendyhd.vicu.resources.common_name
 import com.rendyhd.vicu.resources.common_none
@@ -309,6 +311,7 @@ fun CustomListDialog(
     val isEdit = customList != null
     var name by remember { mutableStateOf(customList?.name ?: "") }
     var icon by remember { mutableStateOf(customList?.icon?.ifBlank { "filter_list" } ?: "filter_list") }
+    var color by remember { mutableStateOf(customList?.color.orEmpty()) }
     var selectedProjectIds by remember {
         mutableStateOf(customList?.filter?.projectIds?.toSet() ?: emptySet())
     }
@@ -386,7 +389,22 @@ fun CustomListDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                IconPicker(selectedKey = icon, onSelect = { icon = it }, allowNone = true)
+                IconPicker(
+                    selectedKey = icon,
+                    onSelect = { icon = it },
+                    selectedTint = parseHexColor(color),
+                    allowNone = true,
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = stringResource(Res.string.common_color),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                IconColorPicker(selectedHex = color, onSelect = { color = it })
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -819,6 +837,7 @@ fun CustomListDialog(
                                 savedFilterId = customList?.savedFilterId,
                                 projectView = customList?.projectView,
                                 importBase = customList?.importBase,
+                                color = normalizeListColor(color).orEmpty(),
                             )
                         )
                     }

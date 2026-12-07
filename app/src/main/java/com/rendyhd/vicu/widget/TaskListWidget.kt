@@ -249,18 +249,18 @@ private fun ScrollableWidget(state: TaskWidgetState) {
                             }
                         }
                     }
-                    if (state.viewType != WidgetViewType.ALL_TASKS && state.totalCount > state.tasks.size) {
-                        item {
-                            Text(
-                                text = LocalContext.current.getString(R.string.widget_showing_tasks, state.tasks.size, state.totalCount),
-                                modifier = GlanceModifier.padding(vertical = 8.dp).clickable(titleClickAction(state)),
-                                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
-                            )
-                        }
-                    }
                 } else {
                     items(state.tasks, itemId = { it.id }) { task ->
                         WidgetTaskRow(task)
+                    }
+                }
+                if ((state.groupByProject || state.viewType == WidgetViewType.ALL_TASKS) && state.totalCount > state.tasks.size) {
+                    item {
+                        Text(
+                            text = LocalContext.current.getString(R.string.widget_showing_tasks, state.tasks.size, state.totalCount),
+                            modifier = GlanceModifier.fillMaxWidth().padding(vertical = 8.dp).clickable(titleClickAction(state)),
+                            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+                        )
                     }
                 }
             }

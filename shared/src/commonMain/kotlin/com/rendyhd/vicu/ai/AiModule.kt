@@ -23,8 +23,10 @@ import com.rendyhd.vicu.ai.provider.LlmClient
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.data.local.ReviewPrefsStore
 import com.rendyhd.vicu.data.local.createDataStore
+import com.rendyhd.vicu.data.repository.AnytimePreferences
 import com.rendyhd.vicu.data.repository.TaskOrderPreferences
 import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
 import com.rendyhd.vicu.data.repository.stateOrOff
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.repository.CollaborationRepository
@@ -59,6 +61,10 @@ class RepositoryAskBackend(
     private val workMode: WorkModeSource? = null,
     /** The location reminders, for a list's reminder condition (semantics 3.2); none in tests. */
     private val locations: LocationRepository? = null,
+    /** Standalone lists (contract 25.3); none in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
+    /** "Hide dated tasks in Anytime" (contract 11.3); none in tests. */
+    private val anytimePreferences: AnytimePreferences? = null,
 ) : AskBackend {
     override suspend fun snapshot(): AskSnapshot {
         dayClock.refresh()
@@ -81,6 +87,8 @@ class RepositoryAskBackend(
             weekStart = day.weekStart,
             work = workMode.stateOrOff().first(),
             locatedTaskIds = locations?.allReminders()?.mapTo(HashSet()) { it.taskId }.orEmpty(),
+            standaloneProjectIds = standaloneProjects?.currentIds().orEmpty(),
+            anytimeExcludeDated = anytimePreferences?.current() ?: false,
         )
     }
 
@@ -186,6 +194,8 @@ val aiModule = module {
             dictation = get(),
             workMode = get(),
             locations = get(),
+            standaloneProjects = get(),
+            anytimePreferences = get(),
         )
     }
 }

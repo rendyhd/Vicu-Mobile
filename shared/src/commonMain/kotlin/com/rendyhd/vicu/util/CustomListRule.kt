@@ -727,6 +727,17 @@ object CustomListRule {
     fun usesWeekRounding(text: String?): Boolean =
         !text.isNullOrBlank() && terms(text).any { "/w" in it.value }
 
+    /**
+     * Whether [text] is a valid rule that contains at least one positive term (`=` or `in`) on any
+     * of [fields] (docs/cross-app-semantics-v1.md, section 25.3).
+     */
+    fun hasPositiveField(text: String?, fields: Set<String>): Boolean {
+        if (text.isNullOrBlank()) return false
+        val root = (parse(text) as? Parsed.Ok)?.root ?: return false
+        if (check(root) != null) return false
+        return terms(text).any { (it.op == Op.EQ || it.op == Op.IN) && it.field in fields }
+    }
+
     /** Every term of [text] in source order, for editors; empty when it does not read. */
     fun terms(text: String): List<Term> {
         val root = (parse(text) as? Parsed.Ok)?.root ?: return emptyList()

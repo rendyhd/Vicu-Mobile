@@ -1,7 +1,9 @@
 package com.rendyhd.vicu.widget
 
+import com.rendyhd.vicu.data.repository.AnytimePreferences
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.WorkState
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -23,6 +25,7 @@ import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.domain.repository.customListTasks
 import com.rendyhd.vicu.util.ClockDay
 import com.rendyhd.vicu.util.CustomListContext
+import com.rendyhd.vicu.util.DateUtils
 import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.TimeBlocks
 import com.rendyhd.vicu.util.TimeSource
@@ -32,9 +35,10 @@ import kotlinx.coroutines.flow.first
 
 /**
  * What a task list widget shows for its configured view, from the data on the device: the same
- * queries as the list screens, a capped preview except for Android's All tasks view, tasks of
- * archived projects left out, and the project the + button adds to. Android's Glance widget and the iOS
- * widget snapshots are both built here.
+ * queries as the list screens, at most [MAX_WIDGET_TASKS] rows (or [MAX_ALL_TASKS_WIDGET_TASKS]
+ * for Android's All tasks view) with the total, tasks of archived projects left out, and the
+ * project the + button adds to. Android's Glance widget and the iOS widget snapshots are both
+ * built here.
  */
 class TaskWidgetStates(
     private val taskDao: TaskDao,
@@ -56,6 +60,10 @@ class TaskWidgetStates(
     private val weekStart: suspend () -> WeekStart = { WeekStart.DEFAULT },
     /** Work and Personal (contract 22.4): widgets and the app icon count follow the mode; none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** Standalone lists (contract 25.3): hidden from Anytime, All tasks, and default Custom List widgets; none in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
+    /** "Hide dated tasks in Anytime" (contract 11.3); none in tests. */
+    private val anytimePreferences: AnytimePreferences? = null,
 ) {
     /** Signed in with a token the widget's data can belong to. */
     suspend fun isSignedIn(): Boolean =
@@ -83,6 +91,8 @@ class TaskWidgetStates(
             voiceButton = widgetPrefsStore.voiceButton.first(),
             inboxId = tokenStorage.getInboxProjectId() ?: 0L,
             work = workMode?.currentState() ?: WorkState.OFF,
+            standaloneIds = standaloneProjects?.currentIds().orEmpty(),
+            anytimeExcludeDated = anytimePreferences?.current() ?: false,
         )
     }
 
@@ -101,6 +111,10 @@ class TaskWidgetStates(
         private val inboxId: Long,
         /** The mode in effect when the batch was read; [WorkState.OFF] in All. */
         private val work: WorkState = WorkState.OFF,
+        /** Standalone project ids (contract 25.3). */
+        private val standaloneIds: Set<Long> = emptySet(),
+        /** "Hide dated tasks in Anytime" (contract 11.3). */
+        private val anytimeExcludeDated: Boolean = false,
     ) {
         private val activeProjectIds: Set<Long> get() = projectNames.keys
 
@@ -110,11 +124,13 @@ class TaskWidgetStates(
         suspend fun build(config: WidgetConfig): TaskWidgetState {
             val projectUnavailable = config.viewType == WidgetViewType.PROJECT &&
                 config.viewId.toLongOrNull() !in activeProjectIds
-            val rows = query(config).filter {
-                it.projectId in activeProjectIds && inMode(it) && (!config.groupByProject || !it.done)
+            val effectiveGroupByProject = config.groupByProject && config.viewType.supportsProjectGrouping
+            val rows = query(config, effectiveGroupByProject).filter {
+                it.projectId in activeProjectIds && inMode(it) && (!effectiveGroupByProject || !it.done)
             }
-            val preview = if (config.viewType == WidgetViewType.ALL_TASKS) rows else rows.take(MAX_WIDGET_TASKS)
-            val visibleRows = if (config.groupByProject) {
+            val limit = if (config.viewType == WidgetViewType.ALL_TASKS) MAX_ALL_TASKS_WIDGET_TASKS else MAX_WIDGET_TASKS
+            val preview = rows.take(limit)
+            val visibleRows = if (effectiveGroupByProject) {
                 val byProject = preview.groupBy { it.projectId }
                 val order = config.taskOrder
                 config.orderedProjectIds(projectNames).flatMap { projectId ->
@@ -145,7 +161,7 @@ class TaskWidgetStates(
                     )
                 },
                 totalCount = rows.size,
-                groupByProject = config.groupByProject,
+                groupByProject = effectiveGroupByProject,
                 lastUpdated = time.now().toString(),
                 smartAdd = smartAdd,
                 contextNav = contextNav,
@@ -160,16 +176,21 @@ class TaskWidgetStates(
          * Today widget's count, and the count on the app icon (`TodayBadge`).
          */
         suspend fun todayCount(): Int =
-            query(WidgetConfig(WidgetViewType.TODAY)).count { it.projectId in activeProjectIds && inMode(it) }
+            query(WidgetConfig(WidgetViewType.TODAY), groupByProject = false).count { it.projectId in activeProjectIds && inMode(it) }
 
         /** Whether the mode lists the row (contract 22.4); always in All. */
         private fun inMode(row: Task): Boolean =
             !work.filtering || work.passes(row)
 
-        private suspend fun query(config: WidgetConfig): List<Task> {
+        private suspend fun query(config: WidgetConfig, groupByProject: Boolean): List<Task> {
             // The same boundary as the Today and Upcoming screens: the start of the local tomorrow.
             val startOfTomorrow = DueDates.startOfTomorrow(day.date, day.zone).toString()
-            val queryLimit = if (config.groupByProject || work.filtering) NO_LIMIT else MAX_WIDGET_TASKS
+            val upcomingLimit = if (groupByProject || work.filtering) NO_LIMIT else MAX_WIDGET_TASKS
+            val anytimeLimit = if (groupByProject || work.filtering || standaloneIds.isNotEmpty() || anytimeExcludeDated) {
+                NO_LIMIT
+            } else {
+                MAX_WIDGET_TASKS
+            }
             return when (config.viewType) {
                 // The same list as the Today screen, the exact rule included (contract section 2).
                 WidgetViewType.TODAY -> taskDao
@@ -180,9 +201,16 @@ class TaskWidgetStates(
                     taskDao.getInboxTasksSync(inboxId, NO_LIMIT, includeDated = !behaviorPrefsStore.getPrefs().first().inboxExcludeDated),
                     inboxId,
                 )
-                WidgetViewType.UPCOMING -> taskDao.getUpcomingTasksSync(startOfTomorrow, queryLimit).map { it.toWidgetTask() }
-                WidgetViewType.ANYTIME -> taskDao.getAnytimeTasksSync(inboxId, queryLimit).map { it.toWidgetTask() }
-                WidgetViewType.ALL_TASKS -> taskDao.getAllOpenTasks().first().map { it.toWidgetTask() }
+                WidgetViewType.UPCOMING -> taskDao.getUpcomingTasksSync(startOfTomorrow, upcomingLimit).map { it.toWidgetTask() }
+                WidgetViewType.ANYTIME -> taskDao
+                    .getAnytimeTasksSync(inboxId, anytimeLimit)
+                    .filterNot { it.projectId in standaloneIds }
+                    .let { rows -> if (anytimeExcludeDated) rows.filter { DateUtils.parseIsoDate(it.dueDate) == null } else rows }
+                    .map { it.toWidgetTask() }
+                WidgetViewType.ALL_TASKS -> taskDao
+                    .getAllOpenTasksSync()
+                    .filterNot { it.projectId in standaloneIds }
+                    .map { it.toWidgetTask() }
                 WidgetViewType.PROJECT -> {
                     val projectId = config.viewId.toLongOrNull() ?: 0L
                     inProjectOrder(taskDao.getByProjectIdSync(projectId, NO_LIMIT), projectId)
@@ -193,7 +221,7 @@ class TaskWidgetStates(
                     // the list includes them), not a capped sample, filtered and sorted the same.
                     // The collaboration conditions read the members and signals stored on the device.
                     val context = (if (customList.filter.hasCollaborationCondition) collaborationContext() else CustomListContext.NONE)
-                        .copy(weekStart = weekStart())
+                        .copy(weekStart = weekStart(), standaloneProjectIds = standaloneIds)
                     taskRepository.customListTasks(customList.filter, day.date, day.zone, activeProjectIds, context, time.now())
                 }
             }
@@ -231,6 +259,9 @@ class TaskWidgetStates(
 
     companion object {
         const val MAX_WIDGET_TASKS = 20
+
+        /** Upper bound for Android's All tasks widget to stay safely within RemoteViews Binder limits. */
+        const val MAX_ALL_TASKS_WIDGET_TASKS = 100
 
         /** SQLite's LIMIT for no limit. */
         private const val NO_LIMIT = -1

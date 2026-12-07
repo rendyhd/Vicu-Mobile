@@ -2,13 +2,18 @@ package com.rendyhd.vicu.ui.screens.anytime
 
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.inWorkMode
+import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
+import com.rendyhd.vicu.data.repository.withoutStandalone
+import com.rendyhd.vicu.data.repository.parentTaskOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.auth.AuthManager
+import com.rendyhd.vicu.data.repository.AnytimePreferences
 import com.rendyhd.vicu.data.repository.ProActions
 import com.rendyhd.vicu.data.repository.ProListState
 import com.rendyhd.vicu.data.repository.ProWorldSource
 import com.rendyhd.vicu.ui.screens.pro.toListView
+import com.rendyhd.vicu.util.DateUtils
 import com.rendyhd.vicu.util.pro.AvailabilityView
 import com.rendyhd.vicu.util.pro.ProListKeys
 import com.rendyhd.vicu.domain.model.Task
@@ -59,6 +64,10 @@ class AnytimeViewModel(
     private val proActions: ProActions? = null,
     /** Work and Personal (contract 22); none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** Standalone lists (contract 25.3); none in tests. */
+    private val standaloneProjects: StandaloneProjectsSource? = null,
+    /** "Hide dated tasks in Anytime" (contract 11.3); none in tests. */
+    private val anytimePreferences: AnytimePreferences? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AnytimeUiState())
@@ -77,8 +86,16 @@ class AnytimeViewModel(
         viewModelScope.launch {
             authManager.inboxProjectId.collectLatest { inboxId ->
                 // With no Inbox chosen yet nothing is left out: no project has id 0.
+                val anytimeTasks = combine(
+                    taskRepository.getAnytimeTasks(inboxId ?: NO_PROJECT_ID)
+                        .withoutStandalone(standaloneProjects, ::parentTaskOf)
+                        .inWorkMode(workMode),
+                    anytimePreferences?.excludeDated ?: flowOf(false),
+                ) { tasks, excludeDated ->
+                    if (excludeDated) tasks.filter { DateUtils.parseIsoDate(it.dueDate) == null } else tasks
+                }
                 combine(
-                    taskRepository.getAnytimeTasks(inboxId ?: NO_PROJECT_ID).inWorkMode(workMode),
+                    anytimeTasks,
                     projectRepository.getAll(),
                     completions.state,
                     collapsedProjectIds,

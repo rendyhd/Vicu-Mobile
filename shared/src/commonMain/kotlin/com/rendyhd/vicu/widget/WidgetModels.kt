@@ -9,6 +9,10 @@ enum class WidgetViewType {
     TODAY, INBOX, UPCOMING, ANYTIME, PROJECT, CUSTOM_LIST, ALL_TASKS
 }
 
+/** Single-project views (`INBOX`, `PROJECT`) only show one project and do not group by project. */
+val WidgetViewType.supportsProjectGrouping: Boolean
+    get() = this != WidgetViewType.INBOX && this != WidgetViewType.PROJECT
+
 /**
  * The screen a tap on the widget title opens. Null when the widget names a project that has no
  * usable id; the title then just opens the app.
@@ -76,13 +80,14 @@ fun TaskWidgetState.projectGroups(): Collection<List<WidgetTaskItem>> =
 /** Keep cached rows when an edit does not change which tasks qualify. */
 fun TaskWidgetState.withConfig(config: WidgetConfig): TaskWidgetState {
     val viewChanged = viewType != config.viewType || viewId != config.viewId
-    val reloadTasks = viewChanged || groupByProject != config.groupByProject
+    val effectiveGrouping = config.groupByProject && config.viewType.supportsProjectGrouping
+    val reloadTasks = viewChanged || groupByProject != effectiveGrouping
     return copy(
         viewType = config.viewType,
         viewId = config.viewId,
         viewName = config.viewName,
         transparentBackground = config.transparentBackground,
-        groupByProject = config.groupByProject,
+        groupByProject = effectiveGrouping,
         tasks = if (reloadTasks) emptyList() else tasks,
         totalCount = if (reloadTasks) 0 else totalCount,
         lastUpdated = if (reloadTasks) "" else lastUpdated,

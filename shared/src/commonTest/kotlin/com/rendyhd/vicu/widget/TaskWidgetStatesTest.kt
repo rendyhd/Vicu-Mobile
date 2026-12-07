@@ -16,7 +16,6 @@ import com.rendyhd.vicu.util.ClockDay
 import com.rendyhd.vicu.util.CustomListContext
 import com.rendyhd.vicu.util.FixedTimeSource
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -35,12 +34,15 @@ class TaskWidgetStatesTest {
     private var today = (1L..25L).map { TaskEntity(id = it, title = "Task $it", projectId = if (it == 25L) 9 else 1, dueDate = "2026-10-12T10:00:00Z") }
 
     private val taskDao = object : TaskDao by FakeTaskDao() {
-        override fun getAllOpenTasks() = flowOf(today.filter { !it.done })
+        override suspend fun getAllOpenTasksSync(): List<TaskEntity> = today.filter { !it.done }
 
         override suspend fun getTodayTasksSync(startOfToday: String, startOfTomorrow: String): List<TaskEntity> {
             todayBoundaries += startOfTomorrow
             return today
         }
+
+        override suspend fun getInboxTasksSync(inboxProjectId: Long, limit: Int, includeDated: Boolean): List<TaskEntity> =
+            today.filter { !it.done && it.projectId == inboxProjectId }
 
         override suspend fun getByProjectIdSync(projectId: Long, limit: Int): List<TaskEntity> =
             today.filter { it.projectId == projectId }
@@ -240,6 +242,67 @@ class TaskWidgetStatesTest {
         val state = batch.build(config)
         assertEquals(listOf(2L, 3L), state.tasks.map { it.id })
         assertEquals(2, state.totalCount)
+    }
+
+    @Test
+    fun allTasksCapsAtMaxAllTasksAndReportsFullCount() = runTest {
+        val task = today.first()
+        today = (1L..125L).map { task.copy(id = it, projectId = 1L) }
+
+        val grouped = states.prepare(day).build(WidgetConfig(viewType = WidgetViewType.ALL_TASKS, groupByProject = true))
+        assertEquals(TaskWidgetStates.MAX_ALL_TASKS_WIDGET_TASKS, grouped.tasks.size)
+        assertEquals(125, grouped.totalCount)
+
+        val flat = states.prepare(day).build(WidgetConfig(viewType = WidgetViewType.ALL_TASKS, groupByProject = false))
+        assertEquals(TaskWidgetStates.MAX_ALL_TASKS_WIDGET_TASKS, flat.tasks.size)
+        assertEquals(125, flat.totalCount)
+    }
+
+    @Test
+    fun allTasksAndGroupedAnytimeExcludeStandaloneProjectsAndHonorAnytimeExcludeDated() = runTest {
+        val task = today.first()
+        today = listOf(
+            task.copy(id = 1, projectId = 1, dueDate = ""),
+            task.copy(id = 2, projectId = 2, dueDate = ""),
+            task.copy(id = 3, projectId = 3, dueDate = "2026-10-12T10:00:00Z"),
+            task.copy(id = 4, projectId = 3, dueDate = ""),
+        )
+        val batch = states.Batch(
+            day = day,
+            projectNames = mapOf(1L to "Inbox", 2L to "Shopping", 3L to "Work"),
+            parentOf = emptyMap(),
+            orders = com.rendyhd.vicu.domain.model.TaskOrderSettings(),
+            smartAdd = true,
+            contextNav = true,
+            voiceButton = true,
+            inboxId = 1,
+            standaloneIds = setOf(2L),
+            anytimeExcludeDated = true,
+        )
+
+        val allTasks = batch.build(WidgetConfig(viewType = WidgetViewType.ALL_TASKS, groupByProject = true))
+        assertEquals(listOf(1L, 3L, 4L), allTasks.tasks.map { it.id })
+        assertEquals(3, allTasks.totalCount)
+
+        val anytime = batch.build(WidgetConfig(viewType = WidgetViewType.ANYTIME, groupByProject = true))
+        assertEquals(listOf(4L), anytime.tasks.map { it.id })
+        assertEquals(1, anytime.totalCount)
+    }
+
+    @Test
+    fun singleProjectViewsIgnoreGroupByProject() = runTest {
+        storage.storeInboxProjectId(1)
+        val task = today.first()
+        today = listOf(task.copy(id = 1, projectId = 1), task.copy(id = 2, projectId = 1))
+
+        val batch = states.prepare(day)
+        val inbox = batch.build(WidgetConfig(viewType = WidgetViewType.INBOX, groupByProject = true))
+        assertFalse(inbox.groupByProject)
+        assertEquals(listOf(1L, 2L), inbox.tasks.map { it.id })
+
+        val project = batch.build(WidgetConfig(viewType = WidgetViewType.PROJECT, viewId = "1", viewName = "Home", groupByProject = true))
+        assertFalse(project.groupByProject)
+        assertEquals(listOf(1L, 2L), project.tasks.map { it.id })
     }
 
     @Test
