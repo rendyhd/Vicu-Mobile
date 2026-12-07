@@ -6,6 +6,7 @@ import com.rendyhd.vicu.location.LocationReminderCoordinator
 import com.rendyhd.vicu.auth.TokenRefreshRun
 import com.rendyhd.vicu.data.local.dao.PendingActionDao
 import com.rendyhd.vicu.data.remote.BaseUrlHolder
+import com.rendyhd.vicu.data.repository.ListPositioner
 import com.rendyhd.vicu.notification.IosNotificationScheduler
 import com.rendyhd.vicu.share.IosShareInbox
 import com.rendyhd.vicu.util.Logger
@@ -57,6 +58,7 @@ class IosBackgroundTasks(
     private val time: TimeSource,
     private val appScope: CoroutineScope,
     private val locations: LocationReminderCoordinator,
+    private val positioner: ListPositioner,
 ) {
     fun register() {
         val scheduler = BGTaskScheduler.sharedScheduler
@@ -99,7 +101,13 @@ class IosBackgroundTasks(
             widgets.drainActions()
             val outcome = PeriodicSyncRunner(
                 isSignedIn = ::isSignedIn,
-                sync = syncEngine::performSync,
+                sync = {
+                    val synced = syncEngine.performSync()
+                    // Replayed creates move to the end of their list in the background: let those
+                    // requests finish before the widgets snapshot and iOS suspends the process.
+                    positioner.awaitIdle()
+                    synced
+                },
                 rescheduleAlarms = notifications::replan,
                 updateWidgets = widgets::write,
                 replanLocations = { synced -> locations.replan(force = true, pruneMissing = synced) },
@@ -112,6 +120,7 @@ class IosBackgroundTasks(
         run(task, "queue sync") {
             if (!isSignedIn()) return@run "skipped"
             val synced = syncEngine.performSync()
+            positioner.awaitIdle()
             notifications.replan()
             widgets.write()
             if (!synced) scheduleQueueSyncIfNeeded()

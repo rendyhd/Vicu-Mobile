@@ -326,6 +326,7 @@ class TaskRepositoryImpl(
         return try {
             positioner.withoutPositionsChanging {
                 val listed = readListPositions(projectId) ?: return@withoutPositionsChanging
+                listed.values.maxOrNull()?.let { positioner.noteObservedMax(projectId, it) }
                 val cached = taskDao.getByIds(listed.keys.toList()).associateBy { it.id }
                 val changed = listed.filter { (id, position) -> cached[id]?.let { it.position != position } == true }
                 if (changed.isNotEmpty()) taskDao.updatePositions(changed)

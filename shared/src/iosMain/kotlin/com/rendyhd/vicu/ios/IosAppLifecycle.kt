@@ -5,6 +5,7 @@ import com.rendyhd.vicu.auth.AuthState
 import com.rendyhd.vicu.auth.AuthTransitionAction
 import com.rendyhd.vicu.auth.AuthTransitions
 import com.rendyhd.vicu.data.remote.BaseUrlHolder
+import com.rendyhd.vicu.data.repository.ListPositioner
 import com.rendyhd.vicu.location.IosLocationPermissionPlatform
 import com.rendyhd.vicu.location.LocationReminderCoordinator
 import com.rendyhd.vicu.notification.IosNotificationScheduler
@@ -42,6 +43,7 @@ class IosAppLifecycle(
     private val appScope: CoroutineScope,
     private val locations: LocationReminderCoordinator,
     private val locationPermission: IosLocationPermissionPlatform,
+    private val positioner: ListPositioner,
 ) {
     private val signedIn: Boolean get() = authManager.authState.value == AuthState.Authenticated
 
@@ -111,9 +113,12 @@ class IosAppLifecycle(
         notificationPermission.refresh()
         locationPermission.refresh()
         if (signedIn) {
-            syncRequester.request()
-            // Something shared to Vicu from another app while it was away.
-            appScope.launch { shareInbox.import() }
+            // Import shares first (and let them land at the end of the Inbox) before syncing,
+            // matching start() so a refresh does not race the new task's position.
+            appScope.launch {
+                shareInbox.import()
+                syncRequester.request()
+            }
         }
         // Also after the permission prompt: requests added before it was answered are refused.
         notifications.requestReplan()
@@ -127,6 +132,9 @@ class IosAppLifecycle(
         backgroundTasks.scheduleRefresh()
         appScope.launchInBackgroundTask("Vicu sync", BACKGROUND_SYNC_TIMEOUT) {
             syncEngine.performSync()
+            // Let any task just created or replayed finish moving to the end of its list before
+            // the widgets snapshot and iOS suspends the process.
+            positioner.awaitIdle()
             notifications.replan()
             widgets.write()
             // What could not be sent goes out with the next connection, even if the app stays closed.

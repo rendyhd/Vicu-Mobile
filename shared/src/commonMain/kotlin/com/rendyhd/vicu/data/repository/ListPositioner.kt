@@ -5,6 +5,7 @@ import com.rendyhd.vicu.data.remote.api.VikunjaApiService
 import com.rendyhd.vicu.util.Logger
 import com.rendyhd.vicu.util.SystemTimeSource
 import com.rendyhd.vicu.util.TimeSource
+import com.rendyhd.vicu.util.isNetworkFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -79,18 +80,25 @@ class ListPositioner(
 
     private suspend fun anchorAtEnd(projectId: Long, taskId: Long) = mutex.withLock {
         val generation = cache.value.generation
-        try {
-            val viewId = listViewId(projectId, generation)
-            if (viewId == NO_LIST_VIEW) return@withLock
-            val position = lastPosition(projectId, viewId, generation) + GAP
-            api.updateTaskPosition(taskId, TaskPositionDto(position = position, projectViewId = viewId))
-            remember(generation) { it.copy(lastPositions = it.lastPositions + (projectId to LastPosition(position, nowMs()))) }
-            storePosition(taskId, position)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            invalidate(projectId)
-            Logger.w(TAG, "Could not put task $taskId at the end of project $projectId (non-fatal): ${e.message}")
+        // Retry once on a dropped connection (e.g. a stale keep-alive socket after iOS wakes from
+        // suspension), so a newly created task does not stay at the server's initial top position.
+        for (attempt in 1..2) {
+            try {
+                val viewId = listViewId(projectId, generation)
+                if (viewId == NO_LIST_VIEW) return@withLock
+                val position = lastPosition(projectId, viewId, generation) + GAP
+                api.updateTaskPosition(taskId, TaskPositionDto(position = position, projectViewId = viewId))
+                remember(generation) { it.copy(lastPositions = it.lastPositions + (projectId to LastPosition(position, nowMs()))) }
+                storePosition(taskId, position)
+                return@withLock
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                invalidate(projectId)
+                if (attempt == 1 && isNetworkFailure(e)) continue
+                Logger.w(TAG, "Could not put task $taskId at the end of project $projectId (non-fatal): ${e.message}")
+                return@withLock
+            }
         }
     }
 
@@ -133,6 +141,19 @@ class ListPositioner(
      * task's first position, the top of the list, and can be stored over the right one.
      */
     suspend fun <T> withoutPositionsChanging(block: suspend () -> T): T = mutex.withLock { block() }
+
+    /**
+     * Raises the remembered end position of [projectId] when a list view read found a higher one
+     * (for instance, tasks added on another device while the cached value was still fresh).
+     */
+    internal fun noteObservedMax(projectId: Long, maxPosition: Double) {
+        val generation = cache.value.generation
+        remember(generation) { current ->
+            val last = current.lastPositions[projectId] ?: return@remember current
+            if (maxPosition <= last.value) return@remember current
+            current.copy(lastPositions = current.lastPositions + (projectId to LastPosition(maxPosition, nowMs())))
+        }
+    }
 
     /** Forgets what is remembered about [projectId]: a task moved in or out, or a request failed. */
     fun invalidate(projectId: Long) {
@@ -178,6 +199,7 @@ class ListPositioner(
             projectId,
             viewId,
             mapOf("sort_by" to "position", "order_by" to "desc", "per_page" to "1"),
+            expandSubtasks = false,
         ).items.firstOrNull()?.position ?: 0.0
         remember(generation) { it.copy(lastPositions = it.lastPositions + (projectId to LastPosition(top, now))) }
         return top

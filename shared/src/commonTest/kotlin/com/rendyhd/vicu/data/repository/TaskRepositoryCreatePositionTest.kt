@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.IOException
 import kotlin.time.Instant
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
@@ -40,6 +41,7 @@ class TaskRepositoryCreatePositionTest {
         var nextId = 55L
         var viewsGate: CompletableDeferred<Unit>? = null
         var failPosition = false
+        var dropPositionOnce = false
 
         /** Holds a whole list view read (not the look-up of the last position) until completed. */
         var listGate: CompletableDeferred<Unit>? = null
@@ -75,7 +77,14 @@ class TaskRepositoryCreatePositionTest {
                 request.method.value == "PATCH" && path == "/tasks/42" ->
                     jsonOk("""{"id":42,"title":"Original","project_id":8}""")
                 request.method.value == "PUT" && path.endsWith("/position") ->
-                    if (failPosition) respond("", HttpStatusCode.InternalServerError) else jsonOk("{}")
+                    when {
+                        dropPositionOnce -> {
+                            dropPositionOnce = false
+                            throw IOException("connection lost")
+                        }
+                        failPosition -> respond("", HttpStatusCode.InternalServerError)
+                        else -> jsonOk("{}")
+                    }
                 else -> respond("", HttpStatusCode.NotFound)
             }
         }
@@ -342,5 +351,36 @@ class TaskRepositoryCreatePositionTest {
         h.positioner.awaitIdle()
 
         assertEquals(2, h.count("GET", "/projects/7/views"))
+    }
+
+    @Test
+    fun `a dropped connection during positioning is retried once`() = runTest {
+        val server = Server(lastPosition = 4_000.0).apply { dropPositionOnce = true }
+        val h = harness(server)
+
+        h.createIn()
+        h.positioner.awaitIdle()
+
+        assertEquals(listOf(4_000.0 + 65_536.0, 4_000.0 + 65_536.0), h.positions(), "the dropped PUT is tried again")
+        assertEquals(4_000.0 + 65_536.0, h.taskDao.entity(55)!!.position)
+    }
+
+    @Test
+    fun `reading list positions raises the remembered end so the next create lands at the bottom`() = runTest {
+        val server = Server(lastPosition = 1_000.0)
+        val h = harness(server)
+        h.createIn()
+        h.positioner.awaitIdle()
+        assertEquals(listOf(1_000.0 + 65_536.0), h.positions())
+
+        // Another device added tasks further down while the cached last position is still fresh.
+        server.listedTasks = """{"id":1,"title":"A","project_id":7,"position":66536.0},{"id":2,"title":"B","project_id":7,"position":300000.0}"""
+        assertIs<NetworkResult.Success<Unit>>(h.repository.refreshListPositions(7))
+
+        h.createIn()
+        h.positioner.awaitIdle()
+
+        assertEquals(300_000.0 + 65_536.0, h.positions().last())
+        assertEquals(300_000.0 + 65_536.0, h.taskDao.entity(56)!!.position)
     }
 }

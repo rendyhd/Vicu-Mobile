@@ -43,7 +43,7 @@ class IosShareInboxTest {
     private val messages = AppMessages()
     private var syncs = 0
 
-    private fun TestScope.inbox(): IosShareInbox {
+    private fun TestScope.inbox(awaitPositioned: suspend () -> Unit = {}): IosShareInbox {
         val requester = SyncRequester(scope = backgroundScope, sync = { syncs++; true }, isSignedIn = { true })
         return IosShareInbox(
             taskRepository = tasks,
@@ -53,6 +53,7 @@ class IosShareInboxTest {
             appMessages = messages,
             syncRequester = { requester },
             folder = { folder },
+            awaitPositioned = awaitPositioned,
         )
     }
 
@@ -192,5 +193,33 @@ class IosShareInboxTest {
         assertEquals(0, inbox().import())
         assertFalse(exists("$folder/g"))
         assertEquals(UiText.Res(Res.string.share_add_failed, "Nope", "Forbidden"), messages.messages.first().content)
+    }
+
+    @Test
+    fun importWaitsForPositioningBeforeSyncing() = runTest {
+        signIn()
+        createSucceeds()
+        share("j", """{"title":"Read later"}""")
+        val events = mutableListOf<String>()
+        val requester = SyncRequester(
+            scope = backgroundScope,
+            sync = { events += "sync"; true },
+            isSignedIn = { true },
+        )
+        val shareInbox = IosShareInbox(
+            taskRepository = tasks,
+            attachmentRepository = attachments,
+            tokenStorage = storage,
+            networkMonitor = network,
+            appMessages = messages,
+            syncRequester = { requester },
+            folder = { folder },
+            awaitPositioned = { events += "positioned" },
+        )
+
+        assertEquals(1, shareInbox.import())
+        runCurrent()
+
+        assertEquals(listOf("positioned", "sync"), events)
     }
 }

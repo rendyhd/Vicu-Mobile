@@ -24,7 +24,10 @@ final class ShareModel: ObservableObject {
 
     init() {
         let group = Bundle.main.object(forInfoDictionaryKey: "VicuAppGroup") as? String ?? ""
-        let id = UUID().uuidString.lowercased()
+        // Prefix with epoch milliseconds so multiple shares import in the order they were shared
+        // (IosShareInbox sorts share folders by name).
+        let timestamp = Int64(Date().timeIntervalSince1970 * 1000)
+        let id = String(format: "%013lld-%@", timestamp, UUID().uuidString.lowercased())
         let inbox = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: group)?
             .appendingPathComponent("share-inbox", isDirectory: true)

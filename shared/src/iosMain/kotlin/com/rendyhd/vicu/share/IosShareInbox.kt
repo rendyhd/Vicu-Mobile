@@ -60,6 +60,12 @@ class IosShareInbox(
     private val folder: () -> String? = { IosPaths.appGroupFolder("share-inbox") },
     /** Work and Personal (contract 22.6): a new task gets the work label in Work mode when it would not be work; none in tests. */
     private val workMode: WorkModeSource? = null,
+    /**
+     * Waits for newly created tasks to finish moving to the end of the Inbox on the server
+     * (`ListPositioner.awaitIdle`): otherwise a background refresh or sync can suspend the app
+     * before the position request lands, leaving the task where Vikunja first put it.
+     */
+    private val awaitPositioned: suspend () -> Unit = {},
 ) {
     private val mutex = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
@@ -98,7 +104,10 @@ class IosShareInbox(
             1 -> appMessages.post(UiText.Res(Res.string.share_added_one))
             else -> appMessages.post(UiText.Plural(Res.plurals.share_added_many, added.size))
         }
-        if (changed) syncRequester().request()
+        if (changed) {
+            awaitPositioned()
+            syncRequester().request()
+        }
         added.size
     }
 
