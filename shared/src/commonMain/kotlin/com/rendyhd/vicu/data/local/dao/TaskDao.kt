@@ -182,6 +182,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE done = 0 AND isMetadata = 0 AND projectId != :inboxProjectId ORDER BY updated DESC LIMIT :limit")
     suspend fun getAnytimeTasksSync(inboxProjectId: Long, limit: Int): List<TaskEntity>
 
+    @Query("SELECT * FROM tasks WHERE done = 0 AND isMetadata = 0 ORDER BY updated DESC")
+    suspend fun getAllOpenTasksSync(): List<TaskEntity>
+
     @Query("SELECT * FROM tasks WHERE done = 0 AND isMetadata = 0 AND projectId = :projectId ORDER BY position ASC LIMIT :limit")
     suspend fun getByProjectIdSync(projectId: Long, limit: Int): List<TaskEntity>
 
