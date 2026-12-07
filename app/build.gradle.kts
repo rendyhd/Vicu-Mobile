@@ -112,6 +112,11 @@ android {
         // The Koin graph test builds the Android-only classes against the stub android.jar.
         unitTests.isReturnDefaultValues = true
     }
+    lint {
+        // Translations may be partial: anything missing from values-<tag>/strings.xml falls back
+        // to English (docs/translating.md), and new Android strings must not break lint or release builds.
+        disable += "MissingTranslation"
+    }
 }
 
 dependencies {
