@@ -34,7 +34,9 @@ class ReminderOccurrenceTest {
     @Test
     fun aTaskThatDoesNotRepeatKeepsItsNotificationWhenTheDateMoves() {
         val once = daily.copy(repeatAfter = 0, dueDate = "2026-11-22T09:00:00Z")
+        val rangAt = Instant.parse("2026-11-20T11:08:00Z").toEpochMilliseconds()
         assertFalse(ReminderOccurrence.isStale(once, "2026-11-20T11:08:00Z"))
+        assertFalse(ReminderOccurrence.isStale(once, "2026-11-20T11:08:00Z", rangAt))
     }
 
     @Test

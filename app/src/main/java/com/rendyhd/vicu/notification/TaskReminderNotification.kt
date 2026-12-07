@@ -87,9 +87,13 @@ internal object TaskReminderNotification {
             .setAutoCancel(true)
             .setContentIntent(tapPending)
             .apply {
-                occurrenceDue?.let { addExtras(Bundle().apply { putString(EXTRA_OCCURRENCE_DUE, it) }) }
-                occurrenceReminderAtMillis?.let {
-                    addExtras(Bundle().apply { putLong(EXTRA_OCCURRENCE_REMINDER_AT, it) })
+                if (occurrenceDue != null || occurrenceReminderAtMillis != null) {
+                    addExtras(
+                        Bundle().apply {
+                            occurrenceDue?.let { putString(EXTRA_OCCURRENCE_DUE, it) }
+                            occurrenceReminderAtMillis?.let { putLong(EXTRA_OCCURRENCE_REMINDER_AT, it) }
+                        },
+                    )
                 }
             }
             .addAction(0, context.getString(R.string.notification_action_mark_complete), completePending)

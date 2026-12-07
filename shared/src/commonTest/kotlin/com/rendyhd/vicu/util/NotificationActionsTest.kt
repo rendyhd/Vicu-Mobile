@@ -99,8 +99,9 @@ class NotificationActionsTest {
 
     @Test
     fun snoozingRemembersTheOccurrence() = runTest {
-        actions.snoozeTask(42, "Stretch", notifiedDue = "2026-11-20T11:08:00Z")
-        assertEquals(listOf("snooze 42 Stretch 2026-11-20T11:08:00Z null"), reminderCalls)
+        val rangAt = Instant.parse("2026-11-20T11:08:00Z").toEpochMilliseconds()
+        actions.snoozeTask(42, "Stretch", notifiedDue = "2026-11-20T11:08:00Z", notifiedReminderAtMillis = rangAt)
+        assertEquals(listOf("snooze 42 Stretch 2026-11-20T11:08:00Z $rangAt"), reminderCalls)
     }
 
     @Test

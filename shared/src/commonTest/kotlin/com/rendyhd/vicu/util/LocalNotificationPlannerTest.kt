@@ -104,6 +104,7 @@ class LocalNotificationPlannerTest {
         assertEquals(LocalNotification.Trigger.Absolute(at("2026-10-12T09:00")), reminder.trigger)
         assertEquals("5", reminder.data[LocalNotification.KEY_TASK_ID])
         assertEquals("REMINDER", reminder.data[LocalNotification.KEY_KIND])
+        assertEquals(at("2026-10-12T09:00").toEpochMilliseconds().toString(), reminder.data[LocalNotification.KEY_REMINDER_AT])
     }
 
     @Test
@@ -120,16 +121,20 @@ class LocalNotificationPlannerTest {
 
     @Test
     fun aSnoozeThatRangIsNotSetAgain() = runTest {
+        val originalReminderAt = at("2026-10-12T06:55").toEpochMilliseconds()
         val plan = LocalNotificationPlanner.plan(
             input(
                 snoozes = listOf(
                     SnoozeEntry(5, "Call", at("2026-10-12T06:50").toEpochMilliseconds()),
-                    SnoozeEntry(6, "Pay", at("2026-10-12T07:10").toEpochMilliseconds()),
+                    SnoozeEntry(6, "Pay", at("2026-10-12T07:10").toEpochMilliseconds(), due = "", reminderAtMillis = originalReminderAt),
+                    SnoozeEntry(7, "Legacy", at("2026-10-12T07:20").toEpochMilliseconds()),
                 ),
             ),
         )
-        assertEquals(listOf("snooze:6"), plan.map { it.id })
-        assertEquals(NotificationBudget.Priority.REQUIRED, plan.single().priority)
+        assertEquals(listOf("snooze:6", "snooze:7"), plan.map { it.id })
+        assertEquals(NotificationBudget.Priority.REQUIRED, plan.first().priority)
+        assertEquals(originalReminderAt.toString(), plan[0].data[LocalNotification.KEY_REMINDER_AT])
+        assertEquals(null, plan[1].data[LocalNotification.KEY_REMINDER_AT])
     }
 
     @Test

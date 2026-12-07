@@ -172,8 +172,12 @@ class IosNotificationScheduler(
         // A snooze rings once: one whose time has passed has been shown.
         val snoozes = snoozeStore.all().filterNot { entry ->
             // Snoozed for an occurrence completed since (a repeating task that moved on, ReminderOccurrence).
-            val stale = entry.due != null &&
-                ReminderOccurrence.isStale(taskDao.getByIdSync(entry.taskId)?.let { with(taskMapper) { it.toDomain() } }, entry.due)
+            val stale = (entry.due != null || entry.reminderAtMillis != null) &&
+                ReminderOccurrence.isStale(
+                    taskDao.getByIdSync(entry.taskId)?.let { with(taskMapper) { it.toDomain() } },
+                    entry.due,
+                    entry.reminderAtMillis,
+                )
             if (stale) snoozeStore.remove(entry.taskId)
             stale
         }

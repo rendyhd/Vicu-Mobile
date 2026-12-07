@@ -17,8 +17,9 @@ object ReminderOccurrence {
     /**
      * Whether a notification shown for the occurrence due at [notifiedDue] and rung by the
      * reminder at [notifiedReminderAtMillis] no longer belongs to [task] as the phone holds it
-     * now. A missing or done task is always stale. [notifiedDue] null means the notification does
-     * not know its occurrence (posted by an older version): only done or missing then counts.
+     * now. A missing or done task is always stale. When both [notifiedDue] and
+     * [notifiedReminderAtMillis] are null, the notification does not know its occurrence (posted
+     * by an older version, or a location reminder): only done or missing then counts.
      *
      * The due date alone cannot tell a repeating task without one apart from its next occurrence
      * (e.g., both are "no date"): the reminder time is what moves on there.
