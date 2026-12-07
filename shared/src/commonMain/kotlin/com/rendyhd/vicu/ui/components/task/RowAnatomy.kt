@@ -23,8 +23,8 @@ data class RowView(
     val dateContext: DateContext = DateContext.ROW,
     /**
      * The list mixes projects without a header per project (Search, a custom list): a row names its
-     * own project from here. Grouped lists leave it empty; their header says it, and a group of one
-     * passes `projectMeta` to the row.
+     * own project from here. Grouped lists leave it empty because their header says it; flat lists
+     * that roll up child sections (like a project's Completed list) can pass `projectMeta` per row.
      */
     val projects: Map<Long, ProjectMeta> = emptyMap(),
     /**

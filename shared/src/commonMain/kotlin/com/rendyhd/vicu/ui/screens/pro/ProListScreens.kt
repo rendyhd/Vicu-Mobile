@@ -230,19 +230,16 @@ fun FlaggedScreen(
                 }
             }
             state.groups.forEach { group ->
-                val hasHeader = showsGroupHeader(group.tasks.size)
-                if (hasHeader) {
-                    item(key = "group_${group.projectId}", contentType = "header") {
-                        SectionHeader(
-                            title = group.title.text(),
-                            dotColor = parseHexColor(group.hexColor),
-                            count = openCount(group.tasks, held),
-                        )
-                    }
+                if (!showsGroupHeader(group.tasks.size)) return@forEach
+                item(key = "group_${group.projectId}", contentType = "header") {
+                    SectionHeader(
+                        title = group.title.text(),
+                        dotColor = parseHexColor(group.hexColor),
+                        count = openCount(group.tasks, held),
+                    )
                 }
-                val showsProject = !hasHeader
                 items(group.tasks, key = { it.id }, contentType = { "task" }) { task ->
-                    ProTaskRow(task, held, viewModel, onTaskClick, Modifier.animateItem(), if (showsProject) ProjectMeta(group.title.text(), group.hexColor) else null)
+                    ProTaskRow(task, held, viewModel, onTaskClick, Modifier.animateItem())
                 }
             }
             if (state.view == AvailabilityView.AVAILABLE) {

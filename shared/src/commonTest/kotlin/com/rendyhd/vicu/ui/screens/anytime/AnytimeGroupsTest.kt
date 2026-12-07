@@ -122,18 +122,18 @@ class AnytimeGroupsTest {
                 is AnytimeRow.TaskRow -> "T${it.task.id}@${it.depth}"
             }
         }
-        // The grandchild holds a single task, so it gets no header (its project goes on the row).
-        assertEquals(listOf("H1@0", "T10@0", "H2@1", "T11@1", "T12@2"), summary)
-        assertEquals("Grandchild", assertIs<AnytimeRow.TaskRow>(rows.last()).projectMeta?.title)
-        assertEquals(null, assertIs<AnytimeRow.TaskRow>(rows[1]).projectMeta)
+        assertEquals(listOf("H1@0", "T10@0", "H2@1", "T11@1", "H3@2", "T12@2"), summary)
     }
 
     @Test
-    fun `a project with one task has no header and names itself on the row`() {
+    fun `a project with one task still gets a header`() {
         val rows = flattenAnytimeGroups(buildAnytimeGroups(listOf(project(1, "Solo")), listOf(task(10, 1)), emptySet()))
 
-        val row = assertIs<AnytimeRow.TaskRow>(rows.single())
-        assertEquals("Solo", row.projectMeta?.title)
+        assertEquals(2, rows.size)
+        val header = assertIs<AnytimeRow.Header>(rows[0])
+        assertEquals("Solo", header.project.title)
+        assertEquals(1, header.taskCount)
+        assertEquals(10L, assertIs<AnytimeRow.TaskRow>(rows[1]).task.id)
     }
 
     @Test

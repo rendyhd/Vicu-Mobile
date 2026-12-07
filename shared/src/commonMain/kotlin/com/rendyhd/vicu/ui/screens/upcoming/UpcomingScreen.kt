@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.rendyhd.vicu.ui.components.section.ProjectMeta
 import com.rendyhd.vicu.ui.components.section.SectionLevel
 import com.rendyhd.vicu.ui.components.section.showsGroupHeader
 import com.rendyhd.vicu.util.parseHexColor
@@ -178,21 +177,17 @@ fun UpcomingScreen(
                             )
                         }
                         day.groups.forEach { group ->
-                            // A group of one task has no header: its project goes on the row's meta line.
-                            val hasHeader = showsGroupHeader(group.tasks.size)
-                            val showsProject = !hasHeader
-                            if (hasHeader) {
-                                item(key = "group_${day.date}_${group.projectId}", contentType = "header") {
-                                    SectionHeader(
-                                        title = group.title.text(),
-                                        level = SectionLevel.TWO,
-                                        dotColor = parseHexColor(group.hexColor),
-                                        count = openCount(group.tasks, state.completedTaskIds),
-                                        modifier = Modifier.fabDropTarget(
-                                            FabDropTarget.day(day.date, LocalClockDay.current.zone, group.projectId.takeIf { it > 0 }),
-                                        ),
-                                    )
-                                }
+                            if (!showsGroupHeader(group.tasks.size)) return@forEach
+                            item(key = "group_${day.date}_${group.projectId}", contentType = "header") {
+                                SectionHeader(
+                                    title = group.title.text(),
+                                    level = SectionLevel.TWO,
+                                    dotColor = parseHexColor(group.hexColor),
+                                    count = openCount(group.tasks, state.completedTaskIds),
+                                    modifier = Modifier.fabDropTarget(
+                                        FabDropTarget.day(day.date, LocalClockDay.current.zone, group.projectId.takeIf { it > 0 }),
+                                    ),
+                                )
                             }
                             items(group.tasks, key = { it.id }, contentType = { "task" }) { task ->
                                 val displayTask =
@@ -220,7 +215,6 @@ fun UpcomingScreen(
                                     onLongClick = { selectionVm.toggle(task.id) },
                                     modifier = Modifier.animateItem(),
                                     rowView = UpcomingRowView,
-                                    projectMeta = if (showsProject) ProjectMeta(group.title.text(), group.hexColor) else null,
                                 )
                             }
                         }

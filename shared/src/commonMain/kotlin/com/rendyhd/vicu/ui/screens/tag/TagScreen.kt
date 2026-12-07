@@ -35,7 +35,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.rendyhd.vicu.ui.components.section.ProjectMeta
 import com.rendyhd.vicu.ui.components.section.SectionHeader
 import com.rendyhd.vicu.ui.components.section.openCount
 import com.rendyhd.vicu.ui.components.section.showsGroupHeader
@@ -153,17 +152,13 @@ fun TagScreen(
                     }
                 } else {
                     state.groups.forEach { group ->
-                        // A group of one task has no header: its project goes on the row's meta line.
-                        val hasHeader = showsGroupHeader(group.tasks.size)
-                        val showsProject = !hasHeader
-                        if (hasHeader) {
-                            item(key = "group_${group.projectId}", contentType = "header") {
-                                SectionHeader(
-                                    title = group.title.text(),
-                                    dotColor = parseHexColor(group.hexColor),
-                                    count = openCount(group.tasks, state.completedTaskIds),
-                                )
-                            }
+                        if (!showsGroupHeader(group.tasks.size)) return@forEach
+                        item(key = "group_${group.projectId}", contentType = "header") {
+                            SectionHeader(
+                                title = group.title.text(),
+                                dotColor = parseHexColor(group.hexColor),
+                                count = openCount(group.tasks, state.completedTaskIds),
+                            )
                         }
                         items(group.tasks, key = { it.id }, contentType = { "task" }) { task ->
                             val displayTask = if (task.id in state.completedTaskIds) task.copy(done = true) else task
@@ -185,7 +180,6 @@ fun TagScreen(
                                 selected = task.id in selectedIds,
                                 onLongClick = { selectionVm.toggle(task.id) },
                                 modifier = Modifier.animateItem(),
-                                projectMeta = if (showsProject) ProjectMeta(group.title.text(), group.hexColor) else null,
                                 rowView = RowView(labelId = labelId),
                             )
                         }

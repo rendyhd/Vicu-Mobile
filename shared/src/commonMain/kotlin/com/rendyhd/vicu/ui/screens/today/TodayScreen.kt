@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.ui.components.shared.FabClearance
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import com.rendyhd.vicu.ui.components.section.ProjectMeta
 import com.rendyhd.vicu.ui.components.section.SectionHeader
 import com.rendyhd.vicu.ui.components.section.SectionLevel
 import com.rendyhd.vicu.ui.components.section.sectionStateDescription
@@ -442,23 +441,19 @@ private fun LazyListScope.taskGroupItems(
 ) {
     val selectionActive = selectedIds.isNotEmpty()
     groups.forEach { group ->
-        // A group of one task has no header: its project goes on the row's meta line.
-        val hasHeader = showsGroupHeader(group.tasks.size)
-        val showsProject = !hasHeader
-        if (hasHeader) {
-            item(key = "${keyPrefix}_header_${group.projectId}", contentType = "header") {
-                val day = LocalClockDay.current
-                val projectId = group.projectId.takeIf { it > 0 }
-                SectionHeader(
-                    title = group.title.text(),
-                    level = level,
-                    dotColor = parseHexColor(group.hexColor),
-                    count = openCount(group.tasks, state.completedTaskIds),
-                    modifier = Modifier.fabDropTarget(
-                        if (dueToday) FabDropTarget.day(day.date, day.zone, projectId) else projectId?.let { FabDropTarget(projectId = it) },
-                    ),
-                )
-            }
+        if (!showsGroupHeader(group.tasks.size)) return@forEach
+        item(key = "${keyPrefix}_header_${group.projectId}", contentType = "header") {
+            val day = LocalClockDay.current
+            val projectId = group.projectId.takeIf { it > 0 }
+            SectionHeader(
+                title = group.title.text(),
+                level = level,
+                dotColor = parseHexColor(group.hexColor),
+                count = openCount(group.tasks, state.completedTaskIds),
+                modifier = Modifier.fabDropTarget(
+                    if (dueToday) FabDropTarget.day(day.date, day.zone, projectId) else projectId?.let { FabDropTarget(projectId = it) },
+                ),
+            )
         }
         items(group.tasks, key = { it.id }, contentType = { "task" }) { task ->
             val displayTask =
@@ -485,7 +480,6 @@ private fun LazyListScope.taskGroupItems(
                 selected = task.id in selectedIds,
                 onLongClick = { selectionVm.toggle(task.id) },
                 modifier = Modifier.animateItem(),
-                projectMeta = if (showsProject) ProjectMeta(group.title.text(), group.hexColor) else null,
                 rowView = TodayRowView,
             )
         }

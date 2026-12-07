@@ -16,7 +16,7 @@ class RowAnatomyTest {
     private val home = ProjectMeta("Home", "#3366ff")
 
     @Test
-    fun `a view that says nothing leaves the project of a headerless group on the row`() {
+    fun `a view that says nothing leaves an explicit projectMeta on the row`() {
         assertEquals(home, rowProject(taskProjectId = 7, view = RowView(), projectMeta = home))
     }
 
@@ -43,7 +43,7 @@ class RowAnatomyTest {
     }
 
     @Test
-    fun `a group of one still wins over the lookup and its own project is never named`() {
+    fun `explicit projectMeta wins over the lookup and its own project is never named`() {
         val other = ProjectMeta("Work", "#ff0000")
         val view = RowView(projects = mapOf(7L to other))
         assertEquals(home, rowProject(taskProjectId = 7, view = view, projectMeta = home))

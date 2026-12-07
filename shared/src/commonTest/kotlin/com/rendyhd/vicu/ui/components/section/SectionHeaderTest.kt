@@ -44,13 +44,13 @@ class SectionHeaderTest {
     }
 
     @Test
-    fun `a group of one task gets no header - however many of its tasks are finished`() {
+    fun `every non-empty group gets a header - including a group of one task`() {
         assertFalse(showsGroupHeader(0))
-        assertFalse(showsGroupHeader(1))
+        assertTrue(showsGroupHeader(1))
         assertTrue(showsGroupHeader(2))
-        // The size includes finished tasks, so completing one of two never removes the header.
-        val group = listOf(task(1), task(2))
+        // The size includes finished tasks, so completing a task never removes its header.
+        val group = listOf(task(1))
         assertTrue(showsGroupHeader(group.size))
-        assertEquals(1, openCount(group, completedIds = setOf(1L)))
+        assertEquals(0, openCount(group, completedIds = setOf(1L)))
     }
 }

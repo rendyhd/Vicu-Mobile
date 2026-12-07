@@ -192,7 +192,6 @@ fun AnytimeScreen(
                                     onLongClick = { selectionVm.toggle(task.id) },
                                     modifier = Modifier.animateItem(),
                                     contentStartPadding = indentFor(row.depth),
-                                    projectMeta = row.projectMeta,
                                 )
                             }
                         }
