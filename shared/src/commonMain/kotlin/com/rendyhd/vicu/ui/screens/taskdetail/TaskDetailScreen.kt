@@ -1727,10 +1727,14 @@ fun TaskDetailScreen(
                 task = proTask,
                 world = pro.world,
                 onSave = { value, retitle ->
+                    viewModel.markManuallyEdited(com.rendyhd.vicu.util.parser.TokenType.PERSON)
                     pro.actions?.setPromise(proTask, value)
                     if (retitle != null) viewModel.updateTitle(retitle)
                 },
-                onRemove = { pro.actions?.setPromise(proTask, null) },
+                onRemove = {
+                    viewModel.markManuallyEdited(com.rendyhd.vicu.util.parser.TokenType.PERSON)
+                    pro.actions?.setPromise(proTask, null)
+                },
                 onDismiss = closeSheet,
             )
             PRO_START -> ProStartSheet(
@@ -1744,6 +1748,7 @@ fun TaskDetailScreen(
             PRO_ESTIMATE -> ProEstimateSheet(
                 current = pro.world.estimateOf(proTask.id),
                 onSet = { minutes ->
+                    viewModel.markManuallyEdited(com.rendyhd.vicu.util.parser.TokenType.ESTIMATE)
                     pro.actions?.setEstimate(proTask.id, minutes)
                     closeSheet()
                 },

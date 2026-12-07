@@ -2695,6 +2695,10 @@
     <string name="entry_chip_remove_flag">移除标记</string>
     <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
     <string name="entry_chip_remove_request">移除请求</string>
+    <!-- Chip for a promise you made to a known person read from text. %1$s is their name. -->
+    <string name="entry_chip_for_person">给 %1$s</string>
+    <!-- Chip for who a promise was made to read from text. %1$s is their name. -->
+    <string name="entry_chip_requester">给 %1$s 的承诺</string>
     <!-- Chip for a repeat read from the typed text. %1$d is the number of days. -->
     <plurals name="entry_chip_every_day">
         <item quantity="other">每 %1$d 天</item>

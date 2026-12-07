@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.data.repository.ProCapture
+import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.util.parser.ParserConfig
@@ -7,11 +9,15 @@ import com.rendyhd.vicu.util.parser.SyntaxMode
 import com.rendyhd.vicu.util.parser.TaskParser
 import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.parser.TokenType
+import com.rendyhd.vicu.util.pro.Person
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.Test
 
@@ -146,5 +152,63 @@ class TaskEditShortcutsTest {
         val result = applyTaskEditShortcuts(task, parsed, projects, zone)
 
         assertEquals("23:59:59", localOf(result.task.dueDate).time.toString())
+    }
+
+    @Test
+    fun `manual start date flag estimate and promise edits win over Pro title shortcuts`() {
+        val jan = Person(id = 31L, title = "Jan de Vries")
+        val pro = ProCapture(on = true, people = listOf(jan))
+        val now = LocalDateTime.parse("2026-11-12T10:00")
+        val edited = Task(
+            id = 7L,
+            title = "Jan: send the plan starts monday !flag ~45m",
+            startDate = "2026-11-20T11:00:00Z",
+            isFavorite = false,
+        )
+        val parsed = TaskParser.parse(edited.title, pro.config(config), reference = now, zone = zone, people = pro.parserPeople)
+
+        val result = applyTaskEditShortcuts(
+            task = edited,
+            parseResult = parsed,
+            projects = projects,
+            zone = zone,
+            manuallyEditedTypes = setOf(TokenType.START, TokenType.FLAG, TokenType.ESTIMATE, TokenType.PERSON),
+            pro = pro,
+        )
+
+        assertEquals("send the plan", result.task.title)
+        assertEquals("2026-11-20T11:00:00Z", result.task.startDate)
+        assertFalse(result.task.isFavorite)
+        assertTrue(result.labelNames.isEmpty())
+        assertNull(result.proPromise)
+        assertNull(result.proEstimate)
+    }
+
+    @Test
+    fun `Pro title shortcuts capture promise and estimate for the ledger`() {
+        val jan = Person(id = 31L, title = "Jan de Vries")
+        val pro = ProCapture(on = true, people = listOf(jan), groupLabels = setOf(70L))
+        val now = LocalDateTime.parse("2026-11-12T10:00")
+        val task = Task(id = 7L, title = "old")
+        val parsed = TaskParser.parse(
+            "Jan: send the plan ~1h30 @leadership",
+            pro.config(config),
+            reference = now,
+            zone = zone,
+            people = pro.parserPeople,
+        )
+
+        val result = applyTaskEditShortcuts(
+            task = task,
+            parseResult = parsed,
+            projects = projects,
+            zone = zone,
+            pro = pro,
+            knownLabels = listOf(Label(id = 70L, title = "Leadership")),
+        )
+
+        assertEquals(90, result.proEstimate)
+        assertEquals("""{"dir":"theirs","person":31,"to":{"group":70}}""", result.proPromise.toString())
+        assertEquals(listOf("leadership", "Jan de Vries"), result.labelNames)
     }
 }

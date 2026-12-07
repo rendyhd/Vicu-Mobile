@@ -499,4 +499,19 @@ class TaskDetailViewModelAutosaveTest {
         assertNotEquals(null, vm.uiState.value.task)
         rig.close()
     }
+
+    @Test
+    fun `manual start date and flag edits mark their token types as manually edited`() = runTest {
+        val (rig, vm) = opened()
+
+        vm.setStartDate(kotlinx.datetime.LocalDate(2026, 11, 20))
+        vm.setFlag(true)
+        vm.markManuallyEdited(TokenType.ESTIMATE)
+
+        val edited = vm.uiState.value.manuallyEditedTypes
+        assertTrue(TokenType.START in edited)
+        assertTrue(TokenType.FLAG in edited)
+        assertTrue(TokenType.ESTIMATE in edited)
+        rig.close()
+    }
 }

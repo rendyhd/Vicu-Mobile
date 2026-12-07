@@ -2753,6 +2753,10 @@
     <string name="entry_chip_remove_flag">Remove flag</string>
     <!-- Screen reader label of the cross on a chip under the title field of the editor; it removes what the chip shows. -->
     <string name="entry_chip_remove_request">Remove request</string>
+    <!-- Chip for a promise you made to a known person read from text. %1$s is their name. -->
+    <string name="entry_chip_for_person">For %1$s</string>
+    <!-- Chip for who a promise was made to read from text. %1$s is their name. -->
+    <string name="entry_chip_requester">Promised to %1$s</string>
     <!-- Chip for a repeat read from the typed text. %1$d is the number of days. -->
     <plurals name="entry_chip_every_day">
         <item quantity="one">Every day</item>
