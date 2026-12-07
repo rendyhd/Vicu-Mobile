@@ -32,7 +32,7 @@ class AndroidSettingsHooks(
     override val appIconCountNote: UiText = SettingsHookTexts.appIconCountNoteAndroid
 
     override fun updateWidgets() {
-        WidgetUpdateScheduler.enqueueImmediateUpdateAll(context)
+        WidgetUpdateScheduler.enqueueImmediateUpdateAll(context, forceRedraw = true)
         CoroutineScope(Dispatchers.IO).launch { runCatching { RoutineWidget().updateAllWidgets(context) } }
     }
 

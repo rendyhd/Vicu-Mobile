@@ -113,6 +113,8 @@ class FakeTaskDao(initial: List<TaskEntity> = emptyList()) : TaskDao {
     }
     override fun getAllOpenTasks(): Flow<List<TaskEntity>> =
         flow { emit(lock.withLock { rows.values.filter { !it.done } }) }
+    override suspend fun getAllOpenTasksSync(): List<TaskEntity> =
+        lock.withLock { rows.values.filter { !it.done && !it.isMetadata } }
     override fun getAllTasksFlow(): Flow<List<TaskEntity>> = flow { emit(lock.withLock { rows.values.toList() }) }
     /** The SQL is `description LIKE '%<!-- vicu-routine:%'`: main carriers and archive parts alike. */
     private fun List<TaskEntity>.routineMetadata() = filter { it.description.contains("<!-- vicu-routine:") }
