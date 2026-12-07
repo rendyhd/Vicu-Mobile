@@ -870,6 +870,10 @@ class SettingsViewModel(
         viewModelScope.launch { behaviorPrefsStore.setShowProjectTaskCount(enabled) }
     }
 
+    fun setIncludeSubprojectTaskCount(enabled: Boolean) {
+        viewModelScope.launch { behaviorPrefsStore.setIncludeSubprojectTaskCount(enabled) }
+    }
+
     fun setPlannerEnabled(enabled: Boolean) {
         viewModelScope.launch { behaviorPrefsStore.setPlannerEnabled(enabled) }
     }

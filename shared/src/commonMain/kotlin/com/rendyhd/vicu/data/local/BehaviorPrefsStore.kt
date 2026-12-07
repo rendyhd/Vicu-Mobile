@@ -76,6 +76,8 @@ data class BehaviorPrefs(
     val showProjectProgress: Boolean = true,
     /** How many open tasks each project has, next to it in the drawer. */
     val showProjectTaskCount: Boolean = false,
+    /** Whether a project's drawer task count includes open tasks in its subprojects. */
+    val includeSubprojectTaskCount: Boolean = false,
     /** The views the user took out of the drawer. */
     val hiddenDrawerViews: Set<DrawerView> = emptySet(),
     /** The views of the bottom bar the user also wants in the drawer; without this a bar view is not listed there. */
@@ -195,6 +197,7 @@ class BehaviorPrefsStore(
         private val KEY_SUBPROJECT_DISPLAY_MODE = stringPreferencesKey("subproject_display_mode")
         private val KEY_SHOW_PROJECT_PROGRESS = booleanPreferencesKey("show_project_progress")
         private val KEY_SHOW_PROJECT_TASK_COUNT = booleanPreferencesKey("show_project_task_count")
+        private val KEY_INCLUDE_SUBPROJECT_TASK_COUNT = booleanPreferencesKey("include_subproject_task_count")
         private val KEY_HIDDEN_DRAWER_VIEWS = stringSetPreferencesKey("hidden_drawer_views")
         private val KEY_DRAWER_BAR_VIEWS = stringSetPreferencesKey("drawer_bar_views")
         private val KEY_DRAWER_ORDER = stringPreferencesKey("drawer_order")
@@ -266,6 +269,7 @@ class BehaviorPrefsStore(
                     ?: SubprojectDisplayMode.SECTIONS,
                 showProjectProgress = prefs[KEY_SHOW_PROJECT_PROGRESS] ?: true,
                 showProjectTaskCount = prefs[KEY_SHOW_PROJECT_TASK_COUNT] ?: false,
+                includeSubprojectTaskCount = prefs[KEY_INCLUDE_SUBPROJECT_TASK_COUNT] ?: false,
                 // A name this version does not know (written by a newer one) is left out.
                 hiddenDrawerViews = prefs[KEY_HIDDEN_DRAWER_VIEWS].orEmpty()
                     .mapNotNullTo(HashSet()) { name -> DrawerView.entries.firstOrNull { it.name == name } },
@@ -367,6 +371,10 @@ class BehaviorPrefsStore(
 
     suspend fun setShowProjectTaskCount(enabled: Boolean) {
         dataStore.edit { it[KEY_SHOW_PROJECT_TASK_COUNT] = enabled }
+    }
+
+    suspend fun setIncludeSubprojectTaskCount(enabled: Boolean) {
+        dataStore.edit { it[KEY_INCLUDE_SUBPROJECT_TASK_COUNT] = enabled }
     }
 
     suspend fun setPlannerEnabled(enabled: Boolean) {

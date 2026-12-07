@@ -1435,6 +1435,10 @@
     <string name="settings_display_count">Show task count</string>
     <!-- Settings, Projects: Display: under that switch. -->
     <string name="settings_display_count_description">How many open tasks each project has, next to it in the drawer</string>
+    <!-- Settings, Projects: Display: a switch shown when Show task count is on. -->
+    <string name="settings_display_count_include_subprojects">Include subprojects in task count</string>
+    <!-- Settings, Projects: Display: under that switch. -->
+    <string name="settings_display_count_include_subprojects_description">Count open tasks from subprojects in each parent project</string>
     <!-- Settings, Projects: Display: a switch; while on, a project's list and the Inbox end with a row that lists its completed tasks. -->
     <string name="settings_show_done_title">Show completed tasks</string>
     <!-- Settings, Projects: Display: under that switch. -->

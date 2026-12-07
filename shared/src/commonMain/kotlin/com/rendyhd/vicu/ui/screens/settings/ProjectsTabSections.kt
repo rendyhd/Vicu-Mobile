@@ -47,6 +47,8 @@ import com.rendyhd.vicu.resources.nav_inbox
 import com.rendyhd.vicu.resources.settings_dialog_days
 import com.rendyhd.vicu.resources.settings_display_count
 import com.rendyhd.vicu.resources.settings_display_count_description
+import com.rendyhd.vicu.resources.settings_display_count_include_subprojects
+import com.rendyhd.vicu.resources.settings_display_count_include_subprojects_description
 import com.rendyhd.vicu.resources.settings_display_own_order
 import com.rendyhd.vicu.resources.settings_display_own_order_reset
 import com.rendyhd.vicu.resources.settings_display_progress
@@ -236,6 +238,17 @@ internal fun LazyListScope.displaySection(
             checked = state.behaviorPrefs.showProjectTaskCount,
             onCheckedChange = viewModel::setShowProjectTaskCount,
         )
+    }
+
+    if (state.behaviorPrefs.showProjectTaskCount) {
+        item(key = "include_subproject_task_count") {
+            SwitchRow(
+                label = stringResource(Res.string.settings_display_count_include_subprojects),
+                description = stringResource(Res.string.settings_display_count_include_subprojects_description),
+                checked = state.behaviorPrefs.includeSubprojectTaskCount,
+                onCheckedChange = viewModel::setIncludeSubprojectTaskCount,
+            )
+        }
     }
 
     item(key = "show_done") {

@@ -14,6 +14,7 @@ import com.rendyhd.vicu.data.local.RoutinePrefsStore
 import com.rendyhd.vicu.data.repository.InMemoryPreferencesDataStore
 import com.rendyhd.vicu.domain.model.CustomList
 import com.rendyhd.vicu.domain.model.CustomListSyncStatus
+import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.ProjectTally
 import com.rendyhd.vicu.domain.repository.CustomListRepository
 import com.rendyhd.vicu.ui.FakeLabelRepository
@@ -85,6 +86,7 @@ class DrawerViewModelProgressTest {
     private fun TestScope.rig(
         source: FakeProjectProgressSource,
         behaviorPrefsStore: BehaviorPrefsStore = BehaviorPrefsStore(InMemoryPreferencesDataStore()),
+        projects: List<Project> = emptyList(),
     ): Rig {
         val authScope = CoroutineScope(SupervisorJob())
         val auth = AuthManager(
@@ -95,8 +97,9 @@ class DrawerViewModelProgressTest {
             networkMonitor = FakeNetworkMonitor(),
         )
         val time = SchedulerTimeSource(testScheduler, Instant.parse("2026-10-08T10:00:00Z"), TimeZone.UTC)
+        val projectRepo = FakeProjectRepository(projects)
         val vm = DrawerViewModel(
-            projectRepository = FakeProjectRepository(emptyList()),
+            projectRepository = projectRepo,
             labelRepository = FakeLabelRepository(emptyList()),
             customListRepository = NoCustomLists(),
             authManager = auth,
@@ -109,7 +112,7 @@ class DrawerViewModelProgressTest {
             dispatchers = AppDispatchers(Dispatchers.Unconfined),
             appMessages = AppMessages(),
             progressSource = source,
-            projectActions = testProjectActions(FakeProjectRepository(emptyList()), auth),
+            projectActions = testProjectActions(projectRepo, auth),
         )
         backgroundScope.launch { vm.projectProgress.collect { } }
         runCurrent()
@@ -386,6 +389,54 @@ class DrawerViewModelProgressTest {
         assertEquals(mapOf(1L to 2, 2L to 1), counts())
         assertEquals(emptyMap(), rig.progress)
         assertEquals(emptyList(), rig.source.asked)
+        rig.close()
+    }
+
+    @Test
+    fun `include subprojects sums open tasks across nested active subprojects and leaves rings untouched`() = runTest {
+        val prefs = BehaviorPrefsStore(InMemoryPreferencesDataStore())
+        prefs.setShowProjectTaskCount(true)
+        val projects = listOf(
+            Project(id = 1L, title = "Area"),
+            Project(id = 2L, title = "Child", parentProjectId = 1L),
+            Project(id = 3L, title = "Grandchild", parentProjectId = 2L),
+            Project(id = 4L, title = "Archived Child", parentProjectId = 1L, isArchived = true),
+            Project(id = 5L, title = "Empty Area"),
+        )
+        val source = FakeProjectProgressSource(
+            initial = mapOf(
+                2L to ProjectTally(open = 2, doneOnPhone = 0),
+                3L to ProjectTally(open = 3, doneOnPhone = 0),
+                4L to ProjectTally(open = 7, doneOnPhone = 0),
+            ),
+            doneByProject = mutableMapOf(1L to 1L, 2L to 4L),
+        )
+        val rig = rig(source, prefs, projects)
+        val counts = counts(rig)
+        rig.viewModel.setProgressRows(setOf(1L, 2L))
+        settle()
+
+        // Default off: parent 1 has 0 own open tasks so it has no count; child 2 has only its own 2.
+        assertEquals(null, counts()[1L])
+        assertEquals(2, counts()[2L])
+        assertEquals(3, counts()[3L])
+
+        // Turn on subproject rollup: Area = 0 + 2 + 3 = 5 (archived child 4 excluded), Child = 2 + 3 = 5.
+        prefs.setIncludeSubprojectTaskCount(true)
+        runCurrent()
+        assertEquals(5, counts()[1L])
+        assertEquals(5, counts()[2L])
+        assertEquals(3, counts()[3L])
+        assertEquals(null, counts()[5L])
+        // Progress rings still reflect each project's own open tasks, not rolled-up subproject totals.
+        assertEquals(ProjectProgress(done = 1, total = 1), rig.progress[1L])
+        assertEquals(ProjectProgress(done = 4, total = 6), rig.progress[2L])
+
+        // Turn back off: reverts immediately to direct counts.
+        prefs.setIncludeSubprojectTaskCount(false)
+        runCurrent()
+        assertEquals(null, counts()[1L])
+        assertEquals(2, counts()[2L])
         rig.close()
     }
 }

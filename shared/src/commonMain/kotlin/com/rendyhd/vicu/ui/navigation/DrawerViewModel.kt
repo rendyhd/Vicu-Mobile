@@ -330,17 +330,22 @@ class DrawerViewModel(
 
     /**
      * How many open tasks each project with any has, from the local database (no request), while
-     * the counts are turned on in Settings; empty otherwise. Independent of the rings.
+     * the counts are turned on in Settings; empty otherwise. When "Include subprojects in task
+     * count" is on, each project's count includes open tasks from its active, listed subprojects.
+     * Independent of the rings.
      */
     val projectOpenCounts: StateFlow<Map<Long, Int>> =
         combine(
             tallies,
-            behaviorPrefsStore.getPrefs().map { it.showProjectTaskCount }.distinctUntilChanged(),
-        ) { tallies, show ->
+            stored.map { it.projectTree }.distinctUntilChanged(),
+            behaviorPrefsStore.getPrefs()
+                .map { it.showProjectTaskCount to it.includeSubprojectTaskCount }
+                .distinctUntilChanged(),
+        ) { tallies, tree, (show, includeSubprojects) ->
             if (!show || tallies == null) {
                 emptyMap()
             } else {
-                buildMap { for ((projectId, tally) in tallies) if (tally.open > 0) put(projectId, tally.open) }
+                computeProjectOpenCounts(tallies, tree, includeSubprojects)
             }
         }.flowOn(dispatchers.default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
@@ -775,4 +780,40 @@ private fun applyLabelOrder(labels: List<Label>, order: List<Long>): List<Label>
     val ordered = order.mapNotNull { byId[it] }
     val remaining = labels.filterNot { it.id in order }.sortedBy { it.title.lowercase() }
     return ordered + remaining
+}
+
+/**
+ * Open task counts per project for the drawer: either each project's own open tasks, or rolled up
+ * across active, listed subprojects in [tree] when [includeSubprojects] is on. Projects with zero
+ * open tasks are left out.
+ */
+internal fun computeProjectOpenCounts(
+    tallies: Map<Long, ProjectTally>,
+    tree: List<ProjectNode>,
+    includeSubprojects: Boolean,
+): Map<Long, Int> {
+    if (!includeSubprojects) {
+        return buildMap {
+            for ((projectId, tally) in tallies) {
+                if (tally.open > 0) put(projectId, tally.open)
+            }
+        }
+    }
+    return buildMap {
+        val treeIds = HashSet<Long>()
+        fun visit(node: ProjectNode): Int {
+            val id = node.project.id
+            treeIds += id
+            var sum = tallies[id]?.open ?: 0
+            for (child in node.children) {
+                sum += visit(child)
+            }
+            if (sum > 0) put(id, sum)
+            return sum
+        }
+        for (root in tree) visit(root)
+        for ((projectId, tally) in tallies) {
+            if (projectId !in treeIds && tally.open > 0) put(projectId, tally.open)
+        }
+    }
 }
