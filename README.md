@@ -2,7 +2,7 @@
 
 **From a thought to done, on every device.** Vicu is a calm, fast task manager for your own [Vikunja](https://vikunja.io/) server, on Android, iPhone and iPad. It keeps your tasks on the device, so it opens and works without a connection, and picks up where your desktop left off.
 
-**[vicutodo.app](https://vicutodo.app/)** · [iPhone and iPad (TestFlight)](https://testflight.apple.com/join/c6wuvXrH) · [Android (Google Play beta)](#get-vicu) · [Android APK](https://github.com/rendyhd/Vicu-Mobile/releases/latest) · [Vicu for desktop](https://github.com/rendyhd/Vicu)
+**[vicutodo.app](https://vicutodo.app/)** · [iPhone and iPad (App Store)](https://apps.apple.com/us/app/vicu-tasks/id6824149978) · [Android (Google Play beta)](#get-vicu) · [Android APK](https://github.com/rendyhd/Vicu-Mobile/releases/latest) · [Vicu for desktop](https://github.com/rendyhd/Vicu)
 
 [![Website](https://img.shields.io/badge/website-vicutodo.app-ee9a4d)](https://vicutodo.app/)
 ![License](https://img.shields.io/badge/license-MIT-blue)
@@ -18,7 +18,7 @@
 
 ## Get Vicu
 
-- **iPhone and iPad** (iOS and iPadOS 17 or later): [join the public beta on TestFlight](https://testflight.apple.com/join/c6wuvXrH). Install Apple's TestFlight app, open the link on your device, and new versions arrive automatically.
+- **iPhone and iPad** (iOS and iPadOS 17 or later): [download Vicu Tasks on the App Store](https://apps.apple.com/us/app/vicu-tasks/id6824149978).
 - **Android** (8 or later), any of:
   - **Google Play beta**: join the [vicu-beta Google Group](https://groups.google.com/g/vicu-beta) with the Google account on your phone, [become a tester](https://play.google.com/apps/testing/com.rendyhd.vicu), then install Vicu from [Google Play](https://play.google.com/store/apps/details?id=com.rendyhd.vicu).
   - [Add to Obtainium](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/rendyhd/Vicu-Mobile) to follow the GitHub releases.
