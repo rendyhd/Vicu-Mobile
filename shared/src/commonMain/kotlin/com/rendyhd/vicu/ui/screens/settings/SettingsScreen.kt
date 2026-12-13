@@ -150,6 +150,7 @@ fun SettingsScreen(
                     state = state,
                     viewModel = viewModel,
                     listState = gesturesListState,
+                    onOpenHearing = { selectedTab = 4 },
                 )
                 4 -> AssistantTab(
                     state = assistantState,

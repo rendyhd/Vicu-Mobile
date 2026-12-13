@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <!-- Holding + to say a task: asked on the first hold, never at start (docs/voice-input.md). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- The assistant button's buzz at the start and the end. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The phone's calendars on the Plan screen: read only, asked when Calendars is opened; never WRITE_CALENDAR. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- The permissions above would make Play require this hardware; without it the features stay off. -->
@@ -23,6 +25,13 @@
 
     <!-- The speech recognizer and the system speech screen must be visible to the app (Android 11+). -->
     <queries>
+        <!-- Settings, Assistant button: which app holds the assistant role and answers a headset's button. -->
+        <intent>
+            <action android:name="android.intent.action.ASSIST" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VOICE_COMMAND" />
+        </intent>
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
@@ -230,6 +239,34 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- The assistant button (issue 121): Vicu as the digital assistant app (ACTION_ASSIST qualifies
+             it for the role in Settings, Apps, Default apps), and a headset's voice button
+             (VOICE_COMMAND from Bluetooth, the hands-free search of a wired headset). Shows over the
+             lock screen without dismissing it; see AssistantActivity. -->
+        <activity
+            android:name=".voice.AssistantActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            tools:targetApi="27">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".widget.WidgetConfigActivity"

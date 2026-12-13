@@ -154,6 +154,24 @@ Contract section 12.6, and 11.3 for the key.
   used. While it is on, Anytime (the screen, widgets, and Ask) leaves out tasks that have a due date,
   on every device of the account. The desktop has the same switch under Settings, Projects, Display.
 
+## Changes with the assistant button
+
+Issue 121; Android only. Vicu can be the phone's digital assistant app, so the assistant gesture or
+a headset's assistant button adds a task by voice, also over the lock screen (`docs/voice-input.md`,
+"Assistant button").
+
+- **Per device**, in `BehaviorPrefsStore`, never synced, kept through a sign-out (Settings, Input,
+  Assistant button; `AssistantButtonPrefs`): what a press does while unlocked (`assistant_press`:
+  `add_task`, the default, or `talk_to_ask`; locked, a press always adds a task), listening over the
+  lock screen (`assistant_over_lock`, on), the tones (`assistant_tones`, on), the buzzes
+  (`assistant_vibrate`, on) and reading the task back through headphones (`assistant_read_back`,
+  off). An unknown `assistant_press` value reads as Add a task. The section is not shown on iOS,
+  which has no `AssistantButtonPlatform`.
+- **Not stored by Vicu**: which app is the digital assistant (the system's assistant role, changed
+  in the system's Default apps screen) and which app answers a Bluetooth headset's button (the
+  system's own "Always" choice for `ACTION_VOICE_COMMAND`). The section reads both each time it
+  shows. Neither moves with a backup.
+
 ## Summary
 
 | Where | What | Reaches the desktop and other devices | Survives sign-out | In a backup |
@@ -229,7 +247,7 @@ cloud backup and device transfer (section 8). The desktop column names the deskt
 | Store (file) | What it holds, and where it is set | Sign-out | Android backup | Desktop counterpart |
 |---|---|---|---|---|
 | `ThemePrefsStore` (`theme_prefs`) | `theme_mode` system, light or dark; `pure_black` (black surfaces in the dark theme, for OLED screens); `use_device_colors` (Android 12 and later). General, Appearance | Kept | Included | `theme` (none for `pure_black`) |
-| `BehaviorPrefsStore` (`behavior_prefs`) | Completion sound on and the chosen sound; confirm before delete; "Move dated tasks out of Inbox"; what a swipe right and a swipe left do (`swipe_right`, `swipe_left`, Gestures; `swipe_left` replaces the older `schedule_action`, read until it is written); keep the entry sheet open; the quick-add chips: which are pinned (`entry_chips_pinned`, never written is Standard, empty is Minimal), their order (`entry_chip_order`) and open at full height (`entry_open_full`), names of a newer version kept; left-handed + button; subtask display; task row density (`row_density`); subproject display; progress rings and open task counts in the drawer (with `include_subproject_task_count` to roll up subprojects into parent counts); the drawer's arrangement: the views hidden from it (`hidden_drawer_views`), the bottom bar's views it lists as well (`drawer_bar_views`) and the order of its views and blocks (`drawer_order`, empty for the default); the planner on or off (`planner_enabled`), routines on its timeline (`planner_show_routines`), whether Today opens on Day (`planner_today_day_view`), the evening nudge (`planner_nudge`), the Plan drawer's last list (`planner_source`). General, Input, Plan, and Projects, Display | Kept | Included | `task_completion_sound_enabled` / `_path`, `confirm_before_delete`, `subtask_display`, `row_density`, `show_project_progress`, `show_project_task_count`, `include_subproject_task_count`, `sidebar_hidden_lists`, `sidebar_order`, `planner_enabled`, `planner_show_routines`, `planner_view`, `planner_source` |
+| `BehaviorPrefsStore` (`behavior_prefs`) | Completion sound on and the chosen sound; confirm before delete; "Move dated tasks out of Inbox"; what a swipe right and a swipe left do (`swipe_right`, `swipe_left`, Gestures; `swipe_left` replaces the older `schedule_action`, read until it is written); keep the entry sheet open; the quick-add chips: which are pinned (`entry_chips_pinned`, never written is Standard, empty is Minimal), their order (`entry_chip_order`) and open at full height (`entry_open_full`), names of a newer version kept; left-handed + button; subtask display; task row density (`row_density`); subproject display; progress rings and open task counts in the drawer (with `include_subproject_task_count` to roll up subprojects into parent counts); the drawer's arrangement: the views hidden from it (`hidden_drawer_views`), the bottom bar's views it lists as well (`drawer_bar_views`) and the order of its views and blocks (`drawer_order`, empty for the default); the planner on or off (`planner_enabled`), routines on its timeline (`planner_show_routines`), whether Today opens on Day (`planner_today_day_view`), the evening nudge (`planner_nudge`), the Plan drawer's last list (`planner_source`); the assistant button (`assistant_press`, `assistant_over_lock`, `assistant_tones`, `assistant_vibrate`, `assistant_read_back`; Android only). General, Input, Plan, and Projects, Display | Kept | Included | `task_completion_sound_enabled` / `_path`, `confirm_before_delete`, `subtask_display`, `row_density`, `show_project_progress`, `show_project_task_count`, `include_subproject_task_count`, `sidebar_hidden_lists`, `sidebar_order`, `planner_enabled`, `planner_show_routines`, `planner_view`, `planner_source` |
 | `NlpPrefsStore` (`nlp_prefs`) | Quick-add parsing on, Todoist or Vikunja syntax, "!" means today. Input, Parsing | Kept | Included | `nlp_enabled`, `nlp_syntax_mode`, `exclamation_today` |
 | `NotificationPrefsStore` (`notification_prefs`) | Task reminders; morning and afternoon summaries with their times; what the summary counts (overdue, due today, upcoming); sound; the default reminder (offset and what it is relative to); the count on the app icon (`today_count_badge`, off by default: the number of tasks on the Today list, a badge on iOS and a silent notification on Android). Notifications tab | Kept (the summaries are cancelled with the account's background work; the icon count goes until the next sign-in) | Included | `notifications_*` keys, `show_today_overdue_badge` |
 | `ReviewPrefsStore` (`review_prefs`) | Review on; default cadence (14 days); leave the Inbox out. Projects, Review | Kept | Included | `review.enabled`, `.default_cadence_days`, `.exclude_inbox` |

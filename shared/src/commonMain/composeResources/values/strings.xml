@@ -5421,4 +5421,58 @@
     </plurals>
     <!-- Snackbar when Uncheck all finds no completed tasks. -->
     <string name="project_uncheck_all_none">No completed tasks to uncheck</string>
+    <!-- Assistant button card (Vicu as the phone's assistant): title after a task was added. %1$s is "Inbox" or the project's name. -->
+    <string name="assistant_added_to">Added to %1$s</string>
+    <!-- Assistant button card: under "Didn't catch that" or a failure. -->
+    <string name="assistant_nothing_added">Nothing was added.</string>
+    <!-- Assistant button: read aloud through headphones after an add. %1$s is the task's title. -->
+    <string name="assistant_read_back">Added: %1$s</string>
+    <!-- Assistant button: read aloud through headphones after an add. %1$s is the task's title, %2$s its date, as "tomorrow 9:00". -->
+    <string name="assistant_read_back_due">Added: %1$s, %2$s</string>
+    <!-- Settings, Input: section for Vicu as the phone's digital assistant app (Android). -->
+    <string name="settings_assistant_button">Assistant button</string>
+    <!-- Settings, Input, Assistant button: the system role. Below it the name of the app that holds it. -->
+    <string name="settings_assistant_button_app">Digital assistant app</string>
+    <!-- Settings, Input, Assistant button: no app holds the digital assistant role. -->
+    <string name="settings_assistant_button_app_none">None</string>
+    <!-- Settings, Input, Assistant button: opens the system's Default apps screen. -->
+    <string name="settings_assistant_button_change">Change</string>
+    <!-- Settings, Input, Assistant button: the voice button of a Bluetooth headset. -->
+    <string name="settings_assistant_button_headset">Headset button</string>
+    <!-- Settings, Input, Assistant button: Vicu answers the headset's voice button. -->
+    <string name="settings_assistant_button_headset_vicu">Vicu answers it, also over the lock screen</string>
+    <!-- Settings, Input, Assistant button: another app answers the headset's voice button. %1$s is its name. -->
+    <string name="settings_assistant_button_headset_other">%1$s answers it. Tap Set up and choose Vicu, Always</string>
+    <!-- Settings, Input, Assistant button: the phone asks each time which app answers the headset's voice button. -->
+    <string name="settings_assistant_button_headset_not_chosen">Not chosen yet. Tap Set up and choose Vicu, Always</string>
+    <!-- Settings, Input, Assistant button: button that makes the phone ask which app answers the headset's voice button. -->
+    <string name="settings_assistant_button_set_up">Set up</string>
+    <!-- Settings, Input, Assistant button: heading of the choice of what a press does. -->
+    <string name="settings_assistant_button_pressed">When it is pressed</string>
+    <!-- Settings, Input, Assistant button: a press adds a task by voice. -->
+    <string name="settings_assistant_button_add">Add a task</string>
+    <!-- Settings, Input, Assistant button: under Add a task. -->
+    <string name="settings_assistant_button_add_description">Say it, Vicu adds it</string>
+    <!-- Settings, Input, Assistant button: a press opens Ask with the microphone on. -->
+    <string name="settings_assistant_button_talk">Talk to Ask</string>
+    <!-- Settings, Input, Assistant button: under Talk to Ask. -->
+    <string name="settings_assistant_button_talk_description">When unlocked; locked, adds a task</string>
+    <!-- Settings, Input, Assistant button: switch for adding a task without unlocking. -->
+    <string name="settings_assistant_button_lock">Over the lock screen</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen. -->
+    <string name="settings_assistant_button_lock_description">Add without unlocking. Nothing else shows.</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when no speech model is on the phone. -->
+    <string name="settings_assistant_button_lock_needs_model">Needs a speech model on the phone. Without one the phone asks for an unlock first.</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when the microphone was not allowed yet. -->
+    <string name="settings_assistant_button_lock_needs_mic">Press it once while unlocked to allow the microphone. Until then the phone asks for an unlock first.</string>
+    <!-- Settings, Input, Assistant button: opens Settings, Assistant, where speech models are downloaded. -->
+    <string name="settings_assistant_button_open_hearing">Speech models</string>
+    <!-- Settings, Input, Assistant button: switch for the tones at the start and the end. -->
+    <string name="settings_assistant_button_tones">Tones</string>
+    <!-- Settings, Input, Assistant button: switch for the buzz at the start and the end. -->
+    <string name="settings_assistant_button_vibrate">Vibrate</string>
+    <!-- Settings, Input, Assistant button: switch for reading the added task aloud. -->
+    <string name="settings_assistant_button_read_back">Read the task back</string>
+    <!-- Settings, Input, Assistant button: under Read the task back. -->
+    <string name="settings_assistant_button_read_back_description">Through headphones only</string>
 </resources>

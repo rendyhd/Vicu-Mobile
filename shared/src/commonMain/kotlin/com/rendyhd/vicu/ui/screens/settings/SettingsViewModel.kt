@@ -820,6 +820,26 @@ class SettingsViewModel(
         viewModelScope.launch { behaviorPrefsStore.setSwipeLeft(action) }
     }
 
+    fun setAssistantPress(press: com.rendyhd.vicu.voice.AssistantPress) {
+        viewModelScope.launch { behaviorPrefsStore.setAssistantPress(press) }
+    }
+
+    fun setAssistantOverLockScreen(enabled: Boolean) {
+        viewModelScope.launch { behaviorPrefsStore.setAssistantOverLockScreen(enabled) }
+    }
+
+    fun setAssistantTones(enabled: Boolean) {
+        viewModelScope.launch { behaviorPrefsStore.setAssistantTones(enabled) }
+    }
+
+    fun setAssistantVibrate(enabled: Boolean) {
+        viewModelScope.launch { behaviorPrefsStore.setAssistantVibrate(enabled) }
+    }
+
+    fun setAssistantReadBack(enabled: Boolean) {
+        viewModelScope.launch { behaviorPrefsStore.setAssistantReadBack(enabled) }
+    }
+
     fun setKeepEntryOpen(enabled: Boolean) {
         viewModelScope.launch { behaviorPrefsStore.setKeepEntryOpen(enabled) }
     }

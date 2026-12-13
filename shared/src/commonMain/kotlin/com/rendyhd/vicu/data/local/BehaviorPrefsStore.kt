@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.data.local
 
+import com.rendyhd.vicu.voice.AssistantButtonPrefs
+import com.rendyhd.vicu.voice.AssistantPress
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -120,6 +122,8 @@ data class BehaviorPrefs(
     val workModeShowWorkLabel: Boolean = false,
     /** With the feature on, Pro shows only in All and Work mode (contract 22.8). */
     val proOnlyInWork: Boolean = false,
+    /** Vicu as the digital assistant app (Android; Settings, Input, Assistant button). */
+    val assistantButton: AssistantButtonPrefs = AssistantButtonPrefs(),
 ) {
     /** The device settings the work rules read. This app has no standalone mode. */
     val workSwitches: WorkModeSwitches
@@ -219,6 +223,11 @@ class BehaviorPrefsStore(
         private val KEY_WORK_MODE_SHOW_ALL = booleanPreferencesKey("work_mode_show_all")
         private val KEY_WORK_MODE_SHOW_WORK_LABEL = booleanPreferencesKey("work_mode_show_work_label")
         private val KEY_PRO_ONLY_IN_WORK = booleanPreferencesKey("pro_only_in_work")
+        private val KEY_ASSISTANT_PRESS = stringPreferencesKey("assistant_press")
+        private val KEY_ASSISTANT_OVER_LOCK = booleanPreferencesKey("assistant_over_lock")
+        private val KEY_ASSISTANT_TONES = booleanPreferencesKey("assistant_tones")
+        private val KEY_ASSISTANT_VIBRATE = booleanPreferencesKey("assistant_vibrate")
+        private val KEY_ASSISTANT_READ_BACK = booleanPreferencesKey("assistant_read_back")
 
         /** A stored JSON value, or null when there is none or it does not read. */
         private fun parseJson(raw: String?): JsonElement? =
@@ -294,6 +303,13 @@ class BehaviorPrefsStore(
                 workModeShowAll = prefs[KEY_WORK_MODE_SHOW_ALL] ?: false,
                 workModeShowWorkLabel = prefs[KEY_WORK_MODE_SHOW_WORK_LABEL] ?: false,
                 proOnlyInWork = prefs[KEY_PRO_ONLY_IN_WORK] ?: false,
+                assistantButton = AssistantButtonPrefs(
+                    press = AssistantPress.of(prefs[KEY_ASSISTANT_PRESS]),
+                    overLockScreen = prefs[KEY_ASSISTANT_OVER_LOCK] ?: true,
+                    tones = prefs[KEY_ASSISTANT_TONES] ?: true,
+                    vibrate = prefs[KEY_ASSISTANT_VIBRATE] ?: true,
+                    readBack = prefs[KEY_ASSISTANT_READ_BACK] ?: false,
+                ),
             )
         }
 
@@ -412,6 +428,26 @@ class BehaviorPrefsStore(
 
     suspend fun setWorkModeShowWorkLabel(shown: Boolean) {
         dataStore.edit { it[KEY_WORK_MODE_SHOW_WORK_LABEL] = shown }
+    }
+
+    suspend fun setAssistantPress(press: AssistantPress) {
+        dataStore.edit { it[KEY_ASSISTANT_PRESS] = press.key }
+    }
+
+    suspend fun setAssistantOverLockScreen(enabled: Boolean) {
+        dataStore.edit { it[KEY_ASSISTANT_OVER_LOCK] = enabled }
+    }
+
+    suspend fun setAssistantTones(enabled: Boolean) {
+        dataStore.edit { it[KEY_ASSISTANT_TONES] = enabled }
+    }
+
+    suspend fun setAssistantVibrate(enabled: Boolean) {
+        dataStore.edit { it[KEY_ASSISTANT_VIBRATE] = enabled }
+    }
+
+    suspend fun setAssistantReadBack(enabled: Boolean) {
+        dataStore.edit { it[KEY_ASSISTANT_READ_BACK] = enabled }
     }
 
     suspend fun setProOnlyInWork(enabled: Boolean) {
