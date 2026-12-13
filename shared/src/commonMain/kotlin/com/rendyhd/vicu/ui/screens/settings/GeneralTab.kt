@@ -5,6 +5,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rendyhd.vicu.ai.AiSettings
 import com.rendyhd.vicu.ai.AiSettingsStore
@@ -30,13 +33,15 @@ internal fun GeneralTab(
     val backgroundActivity = koinInject<PlatformSettingsHooks>().hasBackgroundActivityLog
     // The drawer lists Ask once it is set up, so only then can it be hidden from there.
     val aiSettings by koinInject<AiSettingsStore>().settings.collectAsStateWithLifecycle(initialValue = AiSettings())
+    // Which row's slots the Bottom Bar section lists.
+    var bottomBarEditRow by rememberSaveable { mutableIntStateOf(0) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         state = listState,
     ) {
         accountSection(state, openDialog)
         appearanceSection(state, useDeviceColors, pureBlack, viewModel)
-        bottomBarSection(state, viewModel, openDialog)
+        bottomBarSection(state, viewModel, openDialog, bottomBarEditRow) { bottomBarEditRow = it }
         workModeSection()
         // Plan sits with Pro's tools, as on the desktop, and works whether Pro is on or off.
         proSection()

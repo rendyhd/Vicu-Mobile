@@ -222,6 +222,26 @@ class DrawerStateTest {
     }
 
     @Test
+    fun `a smart list in the bar's second row counts as in the bar`() {
+        val first = listOf(
+            BottomBarSlot(BottomBarSlotType.TODAY),
+            BottomBarSlot(BottomBarSlotType.PROJECT, referenceId = "4"),
+            BottomBarSlot(BottomBarSlotType.CUSTOM_LIST, referenceId = "l"),
+        )
+        val second = listOf(
+            BottomBarSlot(BottomBarSlotType.UPCOMING),
+            BottomBarSlot(BottomBarSlotType.CUSTOM_LIST, referenceId = "m"),
+            BottomBarSlot(BottomBarSlotType.CUSTOM_LIST, referenceId = "n"),
+        )
+        val state = buildDrawerState(sources(), first, ReviewPrefs(), emptyList(), today, bottomBarSecondRow = second)
+
+        assertEquals(
+            listOf(DrawerView.ANYTIME, DrawerView.LOGBOOK, DrawerView.ROUTINES, DrawerView.REVIEW),
+            state.views(askReady = false),
+        )
+    }
+
+    @Test
     fun `Plan is a choice only while the planner is on and not in the bar`() {
         val slots = BottomBarSlot.DEFAULT_SLOTS
         assertTrue(DrawerView.PLAN in drawerViewChoices(slots, routinesEnabled = false, reviewEnabled = false, askReady = false, plannerEnabled = true))

@@ -110,7 +110,7 @@ internal fun LazyListScope.drawerSection(
     val prefs = state.behaviorPrefs
     item(key = "drawer_entries") {
         val offers = drawerViewOffers(
-            slots = state.bottomBarSlots,
+            slots = state.bottomBarSlots + state.bottomBarShownSecondRow,
             routinesEnabled = state.routineVisibility.enabled,
             reviewEnabled = state.reviewPrefs.enabled,
             askReady = askReady,

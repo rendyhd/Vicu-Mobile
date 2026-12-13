@@ -1300,6 +1300,22 @@
     <string name="settings_bottom_bar_colors_description">Draw the Inbox, Today, Upcoming and Anytime icons in their own colours</string>
     <!-- Settings, General: Bottom Bar: a button. -->
     <string name="settings_bottom_bar_reset">Reset to Defaults</string>
+    <!-- Settings, General: Bottom Bar: a switch that adds a second set of three slots to the bar. -->
+    <string name="settings_bottom_bar_second_row">Second row</string>
+    <!-- Settings, General: Bottom Bar: under that switch. -->
+    <string name="settings_bottom_bar_second_row_description">Swipe the bar or hold Inbox to switch</string>
+    <!-- Settings, General: Bottom Bar: a button that lists the first row's slots below it. -->
+    <string name="settings_bottom_bar_first_row_tab">First row</string>
+    <!-- Settings, General: Bottom Bar: a button that lists the second row's slots below it. -->
+    <string name="settings_bottom_bar_second_row_tab">Second row</string>
+    <!-- The bottom bar: the message shown once, when the bar first has a second row. -->
+    <string name="bottom_bar_swipe_hint">Swipe the bar for your second row</string>
+    <!-- The bottom bar: the button of that message, which closes it. -->
+    <string name="bottom_bar_got_it">Got it</string>
+    <!-- The bottom bar: what TalkBack offers on Inbox (its long-press action) to bring up the second row. -->
+    <string name="bottom_bar_show_second_row">Show second row</string>
+    <!-- The bottom bar: the same action while the second row shows. -->
+    <string name="bottom_bar_show_first_row">Show first row</string>
     <!-- Settings, General: Plan: the section title. -->
     <string name="settings_plan_title">Plan</string>
     <!-- Settings, General: Plan: a switch. -->

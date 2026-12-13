@@ -127,6 +127,9 @@ data class SettingsUiState(
     // Bottom Bar
     val bottomBarSlots: List<BottomBarSlot> = BottomBarSlot.DEFAULT_SLOTS,
     val bottomBarSmartListColors: Boolean = true,
+    /** The second row's slots (kept while it is off) and whether it is on. */
+    val bottomBarSecondRow: List<BottomBarSlot> = emptyList(),
+    val bottomBarSecondRowEnabled: Boolean = false,
     // Widget
     val widgetSmartAdd: Boolean = true,
     val widgetContextNav: Boolean = true,
@@ -141,7 +144,11 @@ data class SettingsUiState(
     // Messages
     val error: UiText? = null,
     val successMessage: UiText? = null,
-)
+) {
+    /** The second row as the bar shows it: its slots while it is on, else none. */
+    val bottomBarShownSecondRow: List<BottomBarSlot>
+        get() = if (bottomBarSecondRowEnabled && bottomBarSecondRow.size == BottomBarSlot.ROW_SIZE) bottomBarSecondRow else emptyList()
+}
 
 private data class UserInfo(
     val username: String = "",
@@ -306,6 +313,8 @@ class SettingsViewModel(
             isOnline = s.isOnline,
             bottomBarSlots = a.bottomBar.slots,
             bottomBarSmartListColors = a.bottomBar.smartListColors,
+            bottomBarSecondRow = a.bottomBar.secondRow,
+            bottomBarSecondRowEnabled = a.bottomBar.secondRowEnabled,
             widgetSmartAdd = p.widget.smartAdd,
             widgetContextNav = p.widget.contextNav,
             widgetVoiceButton = p.widget.voiceButton,
@@ -660,6 +669,13 @@ class SettingsViewModel(
             bottomBarPrefsStore.updateSlot(index, slot)
             _messages.update { null to UiText.Res(Res.string.settings_msg_bottom_bar_updated) }
         }
+    }
+
+    /** Turns the bar's second row on or off; the first time on, it starts with lists the first row lacks. */
+    fun setBottomBarSecondRow(enabled: Boolean) {
+        val state = uiState.value
+        val seed = BottomBarSlot.secondRowSeed(state.bottomBarSlots, state.customLists.map { it.id })
+        viewModelScope.launch { bottomBarPrefsStore.setSecondRowEnabled(enabled, seed) }
     }
 
     fun setBottomBarSmartListColors(enabled: Boolean) {

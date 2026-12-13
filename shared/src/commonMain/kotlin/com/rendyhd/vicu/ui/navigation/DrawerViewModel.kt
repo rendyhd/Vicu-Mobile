@@ -100,6 +100,8 @@ data class DrawerUiState(
     val listsExpanded: Boolean = true,
     val tagsExpanded: Boolean = true,
     val bottomBarSlots: List<BottomBarSlot> = BottomBarSlot.DEFAULT_SLOTS,
+    /** The bar's second row while it is on (Settings, General, Bottom Bar), else empty. */
+    val bottomBarSecondRow: List<BottomBarSlot> = emptyList(),
     /** Whether the bottom bar draws the smart list icons in their identity colours (Settings). */
     val bottomBarSmartListColors: Boolean = true,
     val inboxProjectId: Long = 0L,
@@ -123,7 +125,8 @@ data class DrawerUiState(
     /** What the drawer draws, in the user's order: the views it lists, and the projects, lists and labels ([DrawerLayout]). */
     fun entries(askReady: Boolean): List<DrawerEntry> = DrawerLayout.shown(
         drawerOrder,
-        drawerViewOffers(bottomBarSlots, routinesEnabled, reviewEnabled, askReady, plannerEnabled, proAvailability, proPromises),
+        // A view in either row of the bar is one the bar holds.
+        drawerViewOffers(bottomBarSlots + bottomBarSecondRow, routinesEnabled, reviewEnabled, askReady, plannerEnabled, proAvailability, proPromises),
         hiddenViews,
         barViews,
     )
@@ -193,6 +196,22 @@ class DrawerViewModel(
 
     fun setWorkMode(mode: WorkMode) {
         viewModelScope.launch { workModeSource?.setMode(mode) }
+    }
+
+    /** The bottom bar's row on show (0 or 1); null until it is read, so the bar does not jump at start. */
+    val bottomBarRow: StateFlow<Int?> = bottomBarPrefsStore.shownRow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setBottomBarRow(row: Int) {
+        viewModelScope.launch { bottomBarPrefsStore.setShownRow(row) }
+    }
+
+    /** Whether "Swipe the bar for your second row" was shown on this device; null until it is read. */
+    val bottomBarSwipeHintShown: StateFlow<Boolean?> = bottomBarPrefsStore.swipeHintShown
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun markBottomBarSwipeHintShown() {
+        viewModelScope.launch { bottomBarPrefsStore.markSwipeHintShown() }
     }
 
     /** Exposed for the app-root CompositionLocal that positions the FAB. */
@@ -277,6 +296,7 @@ class DrawerViewModel(
         buildDrawerState(
             sources, bottomBar.slots, reviewPrefs, labelOrder, today, routinesEnabled,
             bottomBarSmartListColors = bottomBar.smartListColors,
+            bottomBarSecondRow = bottomBar.shownSecondRow,
             hiddenViews = drawerPrefs.hiddenViews,
             barViews = drawerPrefs.barViews,
             drawerOrder = drawerPrefs.drawerOrder,
@@ -671,6 +691,7 @@ internal fun buildDrawerState(
     today: LocalDate,
     routinesEnabled: Boolean = true,
     bottomBarSmartListColors: Boolean = true,
+    bottomBarSecondRow: List<BottomBarSlot> = emptyList(),
     hiddenViews: Set<DrawerView> = emptySet(),
     plannerEnabled: Boolean = false,
     proAvailability: Boolean = false,
@@ -734,6 +755,7 @@ internal fun buildDrawerState(
         listsExpanded = sources.expanded.lists,
         tagsExpanded = sources.expanded.tags,
         bottomBarSlots = slots,
+        bottomBarSecondRow = bottomBarSecondRow,
         bottomBarSmartListColors = bottomBarSmartListColors,
         inboxProjectId = inboxId ?: 0L,
         reviewEnabled = reviewPrefs.enabled,

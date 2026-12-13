@@ -48,6 +48,11 @@ import com.rendyhd.vicu.resources.settings_bottom_bar_colors_description
 import com.rendyhd.vicu.resources.settings_bottom_bar_description
 import com.rendyhd.vicu.resources.settings_bottom_bar_reset
 import com.rendyhd.vicu.resources.settings_bottom_bar_title
+import com.rendyhd.vicu.domain.model.BottomBarSlot
+import com.rendyhd.vicu.resources.settings_bottom_bar_second_row
+import com.rendyhd.vicu.resources.settings_bottom_bar_second_row_description
+import com.rendyhd.vicu.resources.settings_bottom_bar_first_row_tab
+import com.rendyhd.vicu.resources.settings_bottom_bar_second_row_tab
 import com.rendyhd.vicu.resources.settings_dialog_days
 import com.rendyhd.vicu.resources.settings_logbook_hide_old
 import com.rendyhd.vicu.resources.settings_logbook_hide_old_description
@@ -100,10 +105,17 @@ import com.rendyhd.vicu.resources.settings_widget_voice_description
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
 
+/**
+ * Settings, General, Bottom Bar: the three slots after the Inbox and, once "Second row" is on,
+ * a second set of three reached by a swipe on the bar. [editRow] is the row whose slots are listed
+ * (0 or 1), chosen with the First row / Second row buttons.
+ */
 internal fun LazyListScope.bottomBarSection(
     state: SettingsUiState,
     viewModel: SettingsViewModel,
     openDialog: (SettingsDialog) -> Unit,
+    editRow: Int,
+    onEditRow: (Int) -> Unit,
 ) {
     item(key = "bottombar_header") {
         Text(
@@ -124,11 +136,53 @@ internal fun LazyListScope.bottomBarSection(
         )
     }
 
-    state.bottomBarSlots.forEachIndexed { index, slot ->
+    item(key = "bottombar_second_row") {
+        SwitchRow(
+            label = stringResource(Res.string.settings_bottom_bar_second_row),
+            description = stringResource(Res.string.settings_bottom_bar_second_row_description),
+            checked = state.bottomBarSecondRowEnabled,
+            onCheckedChange = { on ->
+                viewModel.setBottomBarSecondRow(on)
+                onEditRow(if (on) 1 else 0)
+            },
+        )
+    }
+
+    val secondRowOn = state.bottomBarShownSecondRow.isNotEmpty()
+    val row = if (secondRowOn) editRow.coerceIn(0, 1) else 0
+    if (secondRowOn) {
+        item(key = "bottombar_row_picker") {
+            @OptIn(ExperimentalMaterial3Api::class)
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                val options = listOf(
+                    stringResource(Res.string.settings_bottom_bar_first_row_tab),
+                    stringResource(Res.string.settings_bottom_bar_second_row_tab),
+                )
+                options.forEachIndexed { index, label ->
+                    SegmentedButton(
+                        selected = row == index,
+                        onClick = { onEditRow(index) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                    ) {
+                        Text(label)
+                    }
+                }
+            }
+        }
+    }
+
+    val rowSlots = if (row == 0) state.bottomBarSlots else state.bottomBarShownSecondRow
+    rowSlots.forEachIndexed { position, slot ->
+        // The slot's place in the bar's six: 0 to 2 the first row, 3 to 5 the second.
+        val index = row * BottomBarSlot.ROW_SIZE + position
         item(key = "bottombar_slot_$index") {
             BottomBarSlotRow(
                 slot = slot,
-                slotIndex = index,
+                slotIndex = position,
                 projects = state.projects,
                 customLists = state.customLists,
                 smartListColors = state.bottomBarSmartListColors,

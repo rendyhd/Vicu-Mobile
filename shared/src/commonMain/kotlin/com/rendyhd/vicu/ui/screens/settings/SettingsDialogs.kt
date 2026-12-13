@@ -38,6 +38,7 @@ import com.rendyhd.vicu.ui.components.category.MoveToCategoryDialog
 import com.rendyhd.vicu.ui.components.shared.ArchiveProjectDialog
 import com.rendyhd.vicu.ui.components.shared.TaskOrderDialog
 import com.rendyhd.vicu.ui.components.shared.BottomBarSlotEditor
+import com.rendyhd.vicu.domain.model.BottomBarSlot
 import com.rendyhd.vicu.ui.components.shared.DeleteProjectDialog
 import com.rendyhd.vicu.ui.screens.routines.rememberSharedRoutineNames
 import com.rendyhd.vicu.ui.components.shared.CustomListDialog
@@ -402,16 +403,17 @@ internal fun SettingsDialogHost(
             onDismiss = dismiss,
         )
 
-        is SettingsDialog.BottomBarSlot -> if (dialog.index in state.bottomBarSlots.indices) {
+        // The index counts the bar's six slots: 0 to 2 the first row, 3 to 5 the second.
+        is SettingsDialog.BottomBarSlot -> (state.bottomBarSlots + state.bottomBarShownSecondRow).getOrNull(dialog.index)?.let { slot ->
             BottomBarSlotEditor(
-                currentSlot = state.bottomBarSlots[dialog.index],
-                slotIndex = dialog.index,
+                currentSlot = slot,
+                slotIndex = dialog.index % BottomBarSlot.ROW_SIZE,
                 // The bar already starts with the Inbox, so a slot for it would only be left out.
                 projects = state.projects.filter { it.id != state.inboxProjectId },
                 customLists = state.customLists,
                 plannerEnabled = state.behaviorPrefs.plannerEnabled,
-                onSave = { slot ->
-                    viewModel.updateBottomBarSlot(dialog.index, slot)
+                onSave = { updated ->
+                    viewModel.updateBottomBarSlot(dialog.index, updated)
                     dismiss()
                 },
                 onDismiss = dismiss,
