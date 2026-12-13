@@ -57,6 +57,11 @@
     public abstract *;
 }
 
+# Bundled SQLite driver (JNI)
+-keepclassmembers class androidx.sqlite.driver.bundled.** {
+    native <methods>;
+}
+
 # =============================================================================
 # Glance (Widgets)
 # =============================================================================

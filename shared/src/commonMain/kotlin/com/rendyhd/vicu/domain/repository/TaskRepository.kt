@@ -13,7 +13,8 @@ interface TaskRepository {
     fun getTodayTasks(): Flow<List<Task>>
     fun getUpcomingTasks(): Flow<List<Task>>
     fun getAnytimeTasks(inboxProjectId: Long): Flow<List<Task>>
-    fun getLogbookTasks(): Flow<List<Task>>
+    /** Completed tasks, newest first, optionally bounded to the newest [limit] cached rows (null = all). */
+    fun getLogbookTasks(limit: Int? = null): Flow<List<Task>>
     fun getByProjectId(projectId: Long): Flow<List<Task>>
     fun getById(id: Long): Flow<Task?>
 

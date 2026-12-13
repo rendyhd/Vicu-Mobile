@@ -121,7 +121,16 @@ class FakeTaskRepository : TaskRepository {
     override fun getUpcomingTasks(): Flow<List<Task>> = upcomingTasks.filterNotNull()
     override fun getAnytimeTasks(inboxProjectId: Long): Flow<List<Task>> =
         all.map { list -> list.filter { !it.done && it.projectId != inboxProjectId } }
-    override fun getLogbookTasks(): Flow<List<Task>> = all.map { tasks -> tasks.filter { it.done } }
+    /** The limits [getLogbookTasks] was started with, in order. */
+    val logbookLimits = mutableListOf<Int?>()
+
+    override fun getLogbookTasks(limit: Int?): Flow<List<Task>> {
+        logbookLimits += limit
+        return all.map { tasks ->
+            val done = tasks.filter { it.done }
+            if (limit != null && limit >= 0) done.take(limit) else done
+        }
+    }
     override fun getByProjectId(projectId: Long): Flow<List<Task>> =
         all.map { tasks -> tasks.filter { it.projectId == projectId } }
     override fun getById(id: Long): Flow<Task?> = rowFor(id)

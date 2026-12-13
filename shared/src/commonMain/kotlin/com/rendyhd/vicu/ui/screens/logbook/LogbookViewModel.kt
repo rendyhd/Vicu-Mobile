@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.logbook
 
+import com.rendyhd.vicu.data.repository.TaskRepositoryImpl
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.inWorkMode
 import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
@@ -15,11 +16,16 @@ import com.rendyhd.vicu.data.sync.ScreenRefresher
 import com.rendyhd.vicu.data.sync.refreshErrorShown
 import com.rendyhd.vicu.ui.navigation.NavigationTicker
 import com.rendyhd.vicu.ui.screens.shared.CompletionHold
+import com.rendyhd.vicu.util.Logger
 import com.rendyhd.vicu.util.NetworkResult
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.rendyhd.vicu.i18n.UiText
@@ -30,13 +36,16 @@ data class LogbookUiState(
     val isRefreshing: Boolean = false,
     val error: UiText? = null,
     val uncompletedTaskIds: Set<Long> = emptySet(),
-    /** Whether the server has older completed tasks than the pages loaded so far. */
+    /** Whether older completed tasks exist (on the server or already cached locally). */
     val hasMore: Boolean = false,
     val isLoadingMore: Boolean = false,
-    /** Pages of completed tasks fetched so far; the screen asks for the next one when it ends. */
+    /** Pages of completed tasks fetched from the server so far. */
     val pagesLoaded: Int = 0,
+    /** Local cache window in pages (each [TaskRepositoryImpl.LOGBOOK_PAGE_SIZE] rows). */
+    val localPages: Int = 1,
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class LogbookViewModel(
     private val taskRepository: TaskRepository,
     private val projectRepository: ProjectRepository,
@@ -49,8 +58,17 @@ class LogbookViewModel(
     private val standaloneProjects: StandaloneProjectsSource? = null,
 ) : ViewModel() {
 
+    private companion object {
+        const val TAG = "LogbookViewModel"
+    }
+
     private val _uiState = MutableStateFlow(LogbookUiState())
     val uiState: StateFlow<LogbookUiState> = _uiState.asStateFlow()
+
+    /** Number of cached rows the Room query is allowed to read; grows a page at a time. */
+    private val localPageLimit = MutableStateFlow(TaskRepositoryImpl.LOGBOOK_PAGE_SIZE)
+    private var serverHasMore = false
+    private var hasMoreCached = false
 
     /**
      * Rows reopened on this screen. Reopening changes the stored task at once, which takes it
@@ -64,16 +82,35 @@ class LogbookViewModel(
         }
         viewModelScope.launch {
             combine(
-                taskRepository.getLogbookTasks()
-                    .withoutStandalone(standaloneProjects, ::parentTaskOf)
-                    .inWorkMode(workMode),
+                localPageLimit.flatMapLatest { limit ->
+                    val moreCached = MutableStateFlow(false)
+                    taskRepository.getLogbookTasks(limit = limit + 1)
+                        .map { raw ->
+                            val hasMore = raw.size > limit
+                            moreCached.value = hasMore
+                            if (hasMore) raw.take(limit) else raw
+                        }
+                        .withoutStandalone(standaloneProjects, ::parentTaskOf)
+                        .inWorkMode(workMode)
+                        .map { filtered -> filtered to moreCached.value }
+                },
                 projectRepository.getAll(),
                 completions.state,
-            ) { tasks, projects, _ ->
+            ) { (tasks, moreCached), projects, _ ->
                 val activeIds = projects.mapTo(mutableSetOf()) { it.id }
-                completions.merge(tasks.filter { it.projectId in activeIds })
-            }.collect { visibleTasks ->
-                _uiState.update { it.copy(tasks = visibleTasks, isLoading = false) }
+                completions.merge(tasks.filter { it.projectId in activeIds }) to moreCached
+            }.catch { e ->
+                Logger.e(TAG, "Failed to observe logbook tasks: ${e.message}", e)
+                _uiState.update { it.copy(isLoading = false) }
+            }.collect { (visibleTasks, moreCached) ->
+                hasMoreCached = moreCached
+                _uiState.update {
+                    it.copy(
+                        tasks = visibleTasks,
+                        isLoading = false,
+                        hasMore = serverHasMore || hasMoreCached,
+                    )
+                }
             }
         }
         // Completed history is not part of the normal sync: the first page is fetched whenever
@@ -91,7 +128,15 @@ class LogbookViewModel(
     private suspend fun loadFirstPage(): NetworkResult<*> {
         val result = taskRepository.loadLogbookPage(1)
         if (result is NetworkResult.Success) {
-            _uiState.update { it.copy(hasMore = result.data.hasMore, pagesLoaded = 1) }
+            serverHasMore = result.data.hasMore
+            localPageLimit.value = TaskRepositoryImpl.LOGBOOK_PAGE_SIZE
+            _uiState.update {
+                it.copy(
+                    hasMore = serverHasMore || hasMoreCached,
+                    pagesLoaded = 1,
+                    localPages = 1,
+                )
+            }
         }
         return result
     }
@@ -99,17 +144,43 @@ class LogbookViewModel(
     /** Fetches the next page of older completed tasks; the screen calls it when the list ends. */
     fun loadMore() {
         val current = _uiState.value
-        if (!current.hasMore || current.isLoadingMore || current.pagesLoaded == 0) return
+        if (!current.hasMore || current.isLoadingMore) return
+        if (!serverHasMore || current.pagesLoaded == 0) {
+            if (hasMoreCached) {
+                val nextLocal = current.localPages + 1
+                localPageLimit.value = nextLocal * TaskRepositoryImpl.LOGBOOK_PAGE_SIZE
+                _uiState.update { it.copy(localPages = nextLocal) }
+            }
+            return
+        }
         _uiState.update { it.copy(isLoadingMore = true) }
         viewModelScope.launch {
             val next = current.pagesLoaded + 1
             when (val result = taskRepository.loadLogbookPage(next)) {
-                is NetworkResult.Success -> _uiState.update {
-                    it.copy(isLoadingMore = false, hasMore = result.data.hasMore, pagesLoaded = next)
+                is NetworkResult.Success -> {
+                    serverHasMore = result.data.hasMore
+                    val nextLocal = maxOf(current.localPages, next)
+                    localPageLimit.value = nextLocal * TaskRepositoryImpl.LOGBOOK_PAGE_SIZE
+                    _uiState.update {
+                        it.copy(
+                            isLoadingMore = false,
+                            hasMore = serverHasMore || hasMoreCached,
+                            pagesLoaded = next,
+                            localPages = nextLocal,
+                        )
+                    }
                 }
-                is NetworkResult.Error -> _uiState.update {
-                    // The user scrolled to the end and asked for this, so say why it did not work.
-                    it.copy(isLoadingMore = false, error = result.shown)
+                is NetworkResult.Error -> {
+                    if (result.offline && hasMoreCached) {
+                        val nextLocal = current.localPages + 1
+                        localPageLimit.value = nextLocal * TaskRepositoryImpl.LOGBOOK_PAGE_SIZE
+                        _uiState.update {
+                            it.copy(isLoadingMore = false, localPages = nextLocal, error = result.shown)
+                        }
+                    } else {
+                        // The user scrolled to the end and asked for this, so say why it did not work.
+                        _uiState.update { it.copy(isLoadingMore = false, error = result.shown) }
+                    }
                 }
                 else -> _uiState.update { it.copy(isLoadingMore = false) }
             }

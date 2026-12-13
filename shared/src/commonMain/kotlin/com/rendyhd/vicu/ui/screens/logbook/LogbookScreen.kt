@@ -96,7 +96,7 @@ fun LogbookScreen(
                 .padding(padding),
         ) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize().listScrollbar(listState), contentPadding = PaddingValues(bottom = FabClearance)) {
-                if (state.tasks.isEmpty() && !state.isLoading) {
+                if (state.tasks.isEmpty() && !state.isLoading && !state.hasMore) {
                     item {
                         EmptyState(
                             icon = Icons.Outlined.CheckCircle,
@@ -132,7 +132,7 @@ fun LogbookScreen(
                         item(key = "logbook-more", contentType = "more") {
                             // Reaching the end of what is loaded asks for the next older page; the
                             // button is the way to try again when that fetch failed.
-                            LaunchedEffect(state.pagesLoaded) { viewModel.loadMore() }
+                            LaunchedEffect(state.pagesLoaded, state.localPages) { viewModel.loadMore() }
                             Box(
                                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                                 contentAlignment = Alignment.Center,

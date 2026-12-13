@@ -306,6 +306,63 @@ class RefreshResultViewModelsTest {
         assertTrue(rig.tasks.logbookPages.isEmpty(), "a second attempt would fail the same way")
     }
 
+    @Test
+    fun `logbook bounds its local query to one page at a time and pages cached history while offline`() = runTest {
+        val rig = Rig().apply {
+            staleness.markSynced()
+            tasks.logbookResult = { offline }
+            for (i in 1..120) {
+                tasks.put(Task(id = i.toLong(), title = "Done $i", done = true, projectId = 1))
+            }
+        }
+
+        val vm = rig.logbookViewModel()
+        runCurrent()
+
+        assertEquals(50, vm.uiState.value.tasks.size, "only the first local page is read from cache")
+        assertTrue(vm.uiState.value.hasMore, "more cached rows remain locally even when offline")
+        assertEquals(listOf<Int?>(51), rig.tasks.logbookLimits)
+
+        vm.loadMore()
+        runCurrent()
+        assertEquals(100, vm.uiState.value.tasks.size)
+        assertTrue(vm.uiState.value.hasMore)
+        assertEquals(2, vm.uiState.value.localPages)
+        assertEquals(listOf<Int?>(51, 101), rig.tasks.logbookLimits)
+
+        vm.loadMore()
+        runCurrent()
+        assertEquals(120, vm.uiState.value.tasks.size)
+        assertFalse(vm.uiState.value.hasMore)
+        assertEquals(3, vm.uiState.value.localPages)
+    }
+
+    @Test
+    fun `pulling down in the logbook resets the local page window back to page one`() = runTest {
+        val rig = Rig().apply {
+            staleness.markSynced()
+            tasks.logbookResult = { NetworkResult.Success(LogbookPage(it, hasMore = it < 3)) }
+            for (i in 1..120) {
+                tasks.put(Task(id = i.toLong(), title = "Done $i", done = true, projectId = 1))
+            }
+        }
+
+        val vm = rig.logbookViewModel()
+        runCurrent()
+        vm.loadMore()
+        runCurrent()
+        assertEquals(100, vm.uiState.value.tasks.size)
+        assertEquals(2, vm.uiState.value.localPages)
+
+        vm.refresh(showSpinner = true)
+        runCurrent()
+
+        assertEquals(50, vm.uiState.value.tasks.size)
+        assertEquals(1, vm.uiState.value.localPages)
+        assertEquals(1, vm.uiState.value.pagesLoaded)
+        assertTrue(vm.uiState.value.hasMore)
+    }
+
     // --- Search ----------------------------------------------------------------------------
 
     @Test

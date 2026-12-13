@@ -8,6 +8,7 @@ import com.rendyhd.vicu.domain.repository.LogbookPage
 import com.rendyhd.vicu.util.NetworkResult
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -187,5 +188,40 @@ class TaskRepositoryLogbookTest {
 
         assertTrue(server.lists().none { it.isCompletedQuery() && it.query == null }, "no scan of completed tasks: ${server.lists()}")
         assertEquals(listOf(500L), h.taskDao.snapshot().map { it.id })
+    }
+
+    @Test
+    fun `page one commits upserts and stale deletions in a single atomic batch`() = runTest {
+        completed(5)
+        val local = FakeTaskDao(
+            listOf(
+                TaskEntity(id = 900, title = "Deleted elsewhere", done = true, doneAt = "2026-12-01T00:00:00Z", projectId = 7),
+            ),
+        )
+        val h = harness(taskDao = local)
+
+        h.repository.loadLogbookPage(1)
+
+        assertEquals(listOf(5 to 1), local.upsertAndDeleteBatches, "upserts and stale deletes commit in one transaction")
+        assertNull(local.entity(900))
+    }
+
+    @Test
+    fun `local logbook query respects an explicit limit and passes -1 when unbounded`() = runTest {
+        val local = FakeTaskDao(
+            (1..75).map { i ->
+                val day = (1 + i / 24).toString().padStart(2, '0')
+                val hour = (i % 24).toString().padStart(2, '0')
+                TaskEntity(id = i.toLong(), title = "Done $i", done = true, doneAt = "2026-09-${day}T${hour}:00:00Z", projectId = 7)
+            },
+        )
+        val h = harness(taskDao = local)
+
+        val bounded = h.repository.getLogbookTasks(limit = 50).first()
+        val unbounded = h.repository.getLogbookTasks().first()
+
+        assertEquals(50, bounded.size)
+        assertEquals(75, unbounded.size)
+        assertEquals(listOf(50, -1), local.logbookLimits)
     }
 }

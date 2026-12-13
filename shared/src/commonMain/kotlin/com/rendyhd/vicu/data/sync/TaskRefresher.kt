@@ -197,9 +197,11 @@ class TaskRefresher(
         val from = Instant.fromEpochSeconds(since.epochSeconds - OVERLAP_SECONDS)
         val dtos = api.getAllTasks(mapOf("filter" to "updated >= '$from'"), expandSubtasks = false, collabSignals = true)
         val acc = Accumulator()
-        merge(dtos, acc)
+        stageMerge(dtos, acc)
+        flushWrites(acc)
         storeSignals(dtos)
         checkSharedCarriers(now, acc)
+        flushWrites(acc)
         finish(acc)
         val newest = (dtos.mapNotNull { DateUtils.parseIsoDate(it.updated) } + since).max()
         guarded { cursorStore.commit(ticket, newest.toString()) }
@@ -254,8 +256,7 @@ class TaskRefresher(
         val carriers = doneRoutineCarriers()
 
         val acc = Accumulator()
-        merge(open + carriers, acc)
-        storeSignals(open)
+        stageMerge(open + carriers, acc)
 
         val protectedIds = pendingActionDao.getTaskIdsWithPendingActions().toSet()
         val serverIds = HashSet<Long>().apply {
@@ -266,14 +267,18 @@ class TaskRefresher(
         // Rows the server no longer lists as open, and rows that only existed on this device
         // (an offline create whose queued action is gone). Completed tasks are not swept here.
         val vanished = taskDao.getOpenOrLocalOnlyIds().filter { it !in serverIds && it !in protectedIds }
-        remove(vanished, acc)
+        stageRemove(vanished, acc)
 
         // Archive parts are read on demand and never cached; an older build may have cached some,
         // and another user's carriers from a shared project too.
         val cachedCarriers = taskDao.getRoutineCarriersSync()
         val me = currentUser.knownId()
         val foreign = cachedCarriers.filter { it.id > 0L && !readsRow(it, me) }.map { it.id }
-        remove(cachedCarriers.filter { RoutineEnvelope.hasArchiveMarker(it.description) }.map { it.id } + foreign, acc)
+        stageRemove(cachedCarriers.filter { RoutineEnvelope.hasArchiveMarker(it.description) }.map { it.id } + foreign, acc)
+
+        // Commit upserts and removals together so Room notifies observers once on the final state.
+        flushWrites(acc)
+        storeSignals(open)
 
         // Cached routine carriers the search did not return may be deleted on the server, or the
         // search may have missed them: ask the server about each one.
@@ -282,6 +287,7 @@ class TaskRefresher(
                 it.id !in serverIds && it.id !in protectedIds
         }
         verifyCarriers(unlisted.take(MAX_CARRIER_CHECKS), acc)
+        flushWrites(acc)
         // The search found carriers, so it works and the cache now matches the server's; or there
         // was nothing cached the search could have missed. An empty search next to cached carriers
         // proves nothing (the server may not search descriptions), so the history waits.
@@ -313,14 +319,14 @@ class TaskRefresher(
     private suspend fun verifyCarriers(candidates: List<TaskEntity>, acc: Accumulator) {
         for (entity in candidates) {
             try {
-                merge(listOf(api.getTask(entity.id)), acc)
+                stageMerge(listOf(api.getTask(entity.id)), acc)
             } catch (c: CancellationException) {
                 throw c
             } catch (e: VikunjaApiException) {
                 // A shared routine nobody let this account read any more (its project stopped
                 // being shared with it, or the routine moved out) is gone for this account.
                 val noAccess = e.httpStatus == 403 && !e.tokenPermission && isSharedRow(entity)
-                if (noAccess || missing.taskGone(entity.id, e)) remove(listOf(entity.id), acc)
+                if (noAccess || missing.taskGone(entity.id, e)) stageRemove(listOf(entity.id), acc)
             } catch (e: Exception) {
                 Logger.w(TAG, "Could not check routine carrier ${entity.id}: ${e.message}")
             }
@@ -358,17 +364,18 @@ class TaskRefresher(
         val entity = taskDao.getByIdSync(taskId) ?: return@withLock false
         val acc = Accumulator()
         val asked = try {
-            merge(listOf(api.getTask(taskId)), acc)
+            stageMerge(listOf(api.getTask(taskId)), acc)
             true
         } catch (c: CancellationException) {
             throw c
         } catch (e: VikunjaApiException) {
-            if (e.httpStatus == 403 && !e.tokenPermission && isSharedRow(entity)) remove(listOf(taskId), acc)
+            if (e.httpStatus == 403 && !e.tokenPermission && isSharedRow(entity)) stageRemove(listOf(taskId), acc)
             e.httpStatus == 403 || e.httpStatus == 404
         } catch (e: Exception) {
             Logger.w(TAG, "Could not read routine carrier $taskId: ${e.message}")
             false
         }
+        flushWrites(acc)
         finish(acc)
         asked
     }
@@ -386,17 +393,18 @@ class TaskRefresher(
         for (id in ids.filter { it > 0L }.distinct()) {
             try {
                 val dto = api.getTask(id)
-                if (dto.id == id) merge(listOf(dto), acc)
+                if (dto.id == id) stageMerge(listOf(dto), acc)
             } catch (c: CancellationException) {
                 throw c
             } catch (e: VikunjaApiException) {
                 val protectedIds = pendingActionDao.getTaskIdsWithPendingActions().toSet()
-                if (id !in protectedIds && missing.taskGone(id, e)) remove(listOf(id), acc) else allRead = false
+                if (id !in protectedIds && missing.taskGone(id, e)) stageRemove(listOf(id), acc) else allRead = false
             } catch (e: Exception) {
                 Logger.w(TAG, "Could not read task $id back: ${e.message}")
                 allRead = false
             }
         }
+        flushWrites(acc)
         finish(acc)
         allRead
     }
@@ -406,7 +414,8 @@ class TaskRefresher(
         startRun()
         val acc = Accumulator()
         val dtos = api.getAllTasks(filters, expandSubtasks = false, collabSignals = true)
-        merge(dtos, acc)
+        stageMerge(dtos, acc)
+        flushWrites(acc)
         storeSignals(dtos)
         finish(acc)
     }
@@ -444,10 +453,11 @@ class TaskRefresher(
         val dtos = response.items
         val hasMore = page < response.totalPages || (response.totalPages == 0 && dtos.size >= pageSize)
         val acc = Accumulator()
-        merge(dtos, acc)
-        storeSignals(dtos)
+        stageMerge(dtos, acc)
         // A narrowed page does not hold every completed task, so it cannot say which cached ones are gone.
         if (page == 1 && extraClause.isNullOrBlank()) reconcileCompletedHead(dtos, hasMore, completedSince, acc)
+        flushWrites(acc)
+        storeSignals(dtos)
         finish(acc)
         CompletedPage(loaded = dtos.size, hasMore = hasMore, total = response.total)
     }
@@ -469,12 +479,14 @@ class TaskRefresher(
         val stale = taskDao.getCompletedAfter(lowerBound)
             .filter { it.id !in onPage && it.id !in protectedIds && !RoutineEnvelope.hasMarker(it.description) }
             .map { it.id }
-        remove(stale, acc)
+        stageRemove(stale, acc)
     }
 
     // ---- shared pieces --------------------------------------------------------------------------------
 
     private class Accumulator {
+        val pendingUpserts = LinkedHashMap<Long, TaskEntity>()
+        val pendingDeletes = LinkedHashSet<Long>()
         val alarmTasks = mutableListOf<Task>()
         val removedIds = LinkedHashSet<Long>()
         var routinesTouched = false
@@ -504,7 +516,7 @@ class TaskRefresher(
      * a kind this version does not know, or another user's private carrier, is no business of
      * the cache. A cached routine its owner stopped sharing leaves it.
      */
-    private suspend fun merge(dtos: List<TaskDto>, acc: Accumulator) {
+    private suspend fun stageMerge(dtos: List<TaskDto>, acc: Accumulator) {
         val me = currentUser.knownId()
         val (visible, hidden) = dtos.partition {
             !HiddenTasks.isHidden(it.description) || readsCarrier(it, me)
@@ -513,7 +525,7 @@ class TaskRefresher(
         if (unshared.isNotEmpty()) {
             val protectedIds = pendingActionDao.getTaskIdsWithPendingActions().toSet()
             val cached = taskDao.getByIds(unshared).map { it.id }.filter { it !in protectedIds }
-            if (cached.isNotEmpty()) remove(cached, acc)
+            if (cached.isNotEmpty()) stageRemove(cached, acc)
         }
         if (visible.isEmpty()) return
         val entities = visible.map { with(taskMapper) { it.toEntity() } }.distinctBy { it.id }
@@ -522,8 +534,9 @@ class TaskRefresher(
         val changed = entities.filter { it.id !in protectedIds && existing[it.id] != it }
             .map { writeLostRoutineChanges(it, existing[it.id]) }
         if (changed.isEmpty()) return
-        guarded { taskDao.upsertAll(changed) }
         for (entity in changed) {
+            acc.pendingDeletes.remove(entity.id)
+            acc.pendingUpserts[entity.id] = entity
             val old = existing[entity.id]
             if (RoutineEnvelope.hasMarker(entity.description) || RoutineEnvelope.hasMarker(old?.description)) {
                 acc.routinesTouched = true
@@ -604,18 +617,33 @@ class TaskRefresher(
         }
     }
 
-    private suspend fun remove(ids: List<Long>, acc: Accumulator) {
-        if (ids.isEmpty()) return
-        val rows = taskDao.getByIds(ids)
+    private suspend fun stageRemove(ids: List<Long>, acc: Accumulator) {
+        val fresh = ids.filter { it !in acc.pendingDeletes }.distinct()
+        if (fresh.isEmpty()) return
+        val rows = taskDao.getByIds(fresh)
         if (rows.any { RoutineEnvelope.hasMarker(it.description) }) acc.routinesTouched = true
-        guarded { taskDao.deleteByIds(ids) }
+        fresh.forEach {
+            acc.pendingUpserts.remove(it)
+            acc.pendingDeletes += it
+        }
         // Only tasks that could have an alarm need it cancelled.
         acc.removedIds += rows.filter { it.remindersJson != "[]" }.map { it.id }
-        acc.removed += ids.size
+        acc.removed += fresh.size
+    }
+
+    /** Commits all staged task upserts and deletes in a single Room transaction. */
+    private suspend fun flushWrites(acc: Accumulator) {
+        if (acc.pendingUpserts.isEmpty() && acc.pendingDeletes.isEmpty()) return
+        val upserts = acc.pendingUpserts.values.toList()
+        val deletes = acc.pendingDeletes.toList()
+        acc.pendingUpserts.clear()
+        acc.pendingDeletes.clear()
+        guarded { taskDao.upsertAndDelete(upserts, deletes) }
     }
 
     /** The side effects of a refresh, once: alarms for the tasks that need them, routines, widgets. */
     private suspend fun finish(acc: Accumulator): Unit = guarded {
+        flushWrites(acc)
         val alarmWork = acc.alarmTasks.size + acc.removedIds.size
         when {
             alarmWork == 0 -> Unit

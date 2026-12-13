@@ -11,13 +11,16 @@ import kotlinx.coroutines.flow.Flow
 interface TaskDao {
 
     /** The Inbox in its list view's order (see [INBOX_TASKS_SQL]); the screen puts dated tasks first. */
+    @Transaction
     @Query(INBOX_TASKS_SQL)
     fun getInboxTasks(inboxProjectId: Long, includeDated: Boolean): Flow<List<TaskEntity>>
 
     /** What may be on the Today list; a superset (see [TODAY_TASKS_SQL]). */
+    @Transaction
     @Query(TODAY_TASKS_SQL)
     fun getTodayTasks(startOfToday: String, startOfTomorrow: String): Flow<List<TaskEntity>>
 
+    @Transaction
     @Query(
         """
         SELECT * FROM tasks
@@ -32,6 +35,7 @@ interface TaskDao {
     fun getUpcomingTasks(startOfTomorrow: String): Flow<List<TaskEntity>>
 
     /** The tasks of a stretch of days on the day planner (see [PLAN_TASKS_SQL]). */
+    @Transaction
     @Query(PLAN_TASKS_SQL)
     fun getPlanTasks(
         fromInclusive: String,
@@ -40,9 +44,15 @@ interface TaskDao {
         withOverdue: Boolean,
     ): Flow<List<TaskEntity>>
 
+    @Transaction
     @Query("SELECT * FROM tasks WHERE done = 0 AND isMetadata = 0 AND projectId != :inboxProjectId ORDER BY updated DESC")
     fun getAnytimeTasks(inboxProjectId: Long): Flow<List<TaskEntity>>
 
+    /**
+     * Completed tasks, newest first, bounded by [limit] (`-1` for all rows in SQLite).
+     * Runs in a read transaction so multi-row reads always observe a single consistent snapshot.
+     */
+    @Transaction
     @Query(
         """
         SELECT * FROM tasks
@@ -50,10 +60,12 @@ interface TaskDao {
         AND isMetadata = 0
         AND (:cutoff = '' OR doneAt = '' OR doneAt = '0001-01-01T00:00:00Z' OR doneAt >= :cutoff)
         ORDER BY doneAt DESC
+        LIMIT :limit
         """
     )
-    fun getLogbookTasks(cutoff: String): Flow<List<TaskEntity>>
+    fun getLogbookTasks(cutoff: String, limit: Int): Flow<List<TaskEntity>>
 
+    @Transaction
     @Query("SELECT * FROM tasks WHERE isMetadata = 0 AND projectId = :projectId ORDER BY position ASC")
     fun getByProjectId(projectId: Long): Flow<List<TaskEntity>>
 
@@ -61,12 +73,15 @@ interface TaskDao {
     fun getById(id: Long): Flow<TaskEntity?>
 
     /** Open and completed tasks whose title or description matches [pattern] (a LIKE pattern, see [com.rendyhd.vicu.util.SqlLike]). */
+    @Transaction
     @Query(TASK_SEARCH_SQL)
     fun search(pattern: String): Flow<List<TaskEntity>>
 
+    @Transaction
     @Query("SELECT * FROM tasks WHERE done = 0 AND isMetadata = 0 ORDER BY updated DESC")
     fun getAllOpenTasks(): Flow<List<TaskEntity>>
 
+    @Transaction
     @Query("SELECT * FROM tasks WHERE isMetadata = 0")
     fun getAllTasksFlow(): Flow<List<TaskEntity>>
 
@@ -78,6 +93,7 @@ interface TaskDao {
     @Query("SELECT id, projectId FROM tasks WHERE isMetadata = 1 AND done = 1")
     suspend fun getDoneMetadataRefs(): List<MetadataTaskRef>
 
+    @Transaction
     @Query("SELECT * FROM tasks WHERE description LIKE '%<!-- vicu-routine:%'")
     fun getRoutineCarriersFlow(): Flow<List<TaskEntity>>
 
@@ -132,14 +148,17 @@ interface TaskDao {
     suspend fun countDueTomorrow(startOfTomorrow: String, startOfDayAfterTomorrow: String): Int
 
     /** [getTodayTasks] once. No limit: the caller decides which rows are on the list before it cuts them. */
+    @Transaction
     @Query(TODAY_TASKS_SQL)
     suspend fun getTodayTasksSync(startOfToday: String, startOfTomorrow: String): List<TaskEntity>
 
     /** What the daily summary adds to the tasks due today (see [STARTING_TODAY_WITHOUT_DUE_TODAY_SQL]). */
+    @Transaction
     @Query(STARTING_TODAY_WITHOUT_DUE_TODAY_SQL)
     suspend fun getStartingTodayWithoutDueToday(startOfToday: String, startOfTomorrow: String): List<TaskEntity>
 
     /** Tasks due strictly within today's window (excludes overdue) — for the daily summary list. */
+    @Transaction
     @Query(
         """
         SELECT * FROM tasks
@@ -155,6 +174,7 @@ interface TaskDao {
     )
     suspend fun getDueTodaySync(startOfToday: String, startOfTomorrow: String, limit: Int): List<TaskEntity>
 
+    @Transaction
     @Query(
         """
         SELECT * FROM tasks
@@ -165,6 +185,7 @@ interface TaskDao {
     )
     suspend fun getInboxTasksSync(inboxProjectId: Long, limit: Int, includeDated: Boolean): List<TaskEntity>
 
+    @Transaction
     @Query(
         """
         SELECT * FROM tasks
@@ -179,15 +200,19 @@ interface TaskDao {
     )
     suspend fun getUpcomingTasksSync(startOfTomorrow: String, limit: Int): List<TaskEntity>
 
+    @Transaction
     @Query("SELECT * FROM tasks WHERE done = 0 AND isMetadata = 0 AND projectId != :inboxProjectId ORDER BY updated DESC LIMIT :limit")
     suspend fun getAnytimeTasksSync(inboxProjectId: Long, limit: Int): List<TaskEntity>
 
+    @Transaction
     @Query("SELECT * FROM tasks WHERE done = 0 AND isMetadata = 0 ORDER BY updated DESC")
     suspend fun getAllOpenTasksSync(): List<TaskEntity>
 
+    @Transaction
     @Query("SELECT * FROM tasks WHERE done = 0 AND isMetadata = 0 AND projectId = :projectId ORDER BY position ASC LIMIT :limit")
     suspend fun getByProjectIdSync(projectId: Long, limit: Int): List<TaskEntity>
 
+    @Transaction
     @Query("SELECT * FROM tasks WHERE remindersJson != '[]' AND done = 0")
     suspend fun getAllWithReminders(): List<TaskEntity>
 
@@ -223,9 +248,11 @@ interface TaskDao {
 
     suspend fun upsert(task: TaskEntity) = upsertAll(listOf(task))
 
+    @Transaction
     @Query("SELECT * FROM tasks")
     suspend fun getAllSync(): List<TaskEntity>
 
+    @Transaction
     @Query("SELECT * FROM tasks WHERE description LIKE '%<!-- vicu-routine:%'")
     suspend fun getRoutineCarriersSync(): List<TaskEntity>
 
@@ -242,6 +269,7 @@ interface TaskDao {
     suspend fun countOpenServerTasks(): Int
 
     /** Completed tasks of the server (positive ids) finished after [doneAt], for the Logbook's page-one reconcile. */
+    @Transaction
     @Query(
         """
         SELECT * FROM tasks
@@ -252,6 +280,7 @@ interface TaskDao {
     suspend fun getCompletedAfter(doneAt: String): List<TaskEntity>
 
     /** Tasks whose cached labels contain [pattern] (a LIKE pattern); a pre-filter, callers check exactly. */
+    @Transaction
     @Query("SELECT * FROM tasks WHERE labelsJson LIKE :pattern")
     suspend fun getByLabelsJsonLike(pattern: String): List<TaskEntity>
 
@@ -266,6 +295,16 @@ interface TaskDao {
     @Transaction
     suspend fun deleteByIds(ids: List<Long>) {
         ids.sqlIdChunks().forEach { deleteByIdsChunk(it) }
+    }
+
+    /**
+     * Upserts [upserts] (preserving stored non-zero positions) and deletes [deleteIds] in a single
+     * transaction, so Room's invalidation tracker fires once after both mutations have committed.
+     */
+    @Transaction
+    suspend fun upsertAndDelete(upserts: List<TaskEntity>, deleteIds: List<Long>) {
+        if (upserts.isNotEmpty()) upsertAll(upserts)
+        if (deleteIds.isNotEmpty()) deleteByIds(deleteIds)
     }
 
     @Query("UPDATE tasks SET position = :position WHERE id = :taskId")

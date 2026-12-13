@@ -92,7 +92,28 @@ class FakeTaskDao(initial: List<TaskEntity> = emptyList()) : TaskDao {
         return flowOf(emptyList())
     }
     override fun getAnytimeTasks(inboxProjectId: Long): Flow<List<TaskEntity>> = flowOf(emptyList())
-    override fun getLogbookTasks(cutoff: String): Flow<List<TaskEntity>> = flowOf(emptyList())
+    /** The limits [getLogbookTasks] was started with, in order. */
+    val logbookLimits = mutableListOf<Int>()
+
+    /** Number of [upsertAndDelete] calls (and how many upserts/deletes each batch carried). */
+    val upsertAndDeleteBatches = mutableListOf<Pair<Int, Int>>()
+
+    override fun getLogbookTasks(cutoff: String, limit: Int): Flow<List<TaskEntity>> {
+        logbookLimits += limit
+        return flow {
+            emit(
+                lock.withLock {
+                    val matching = rows.values
+                        .filter {
+                            it.done && !it.isMetadata &&
+                                (cutoff.isEmpty() || it.doneAt.isEmpty() || it.doneAt == "0001-01-01T00:00:00Z" || it.doneAt >= cutoff)
+                        }
+                        .sortedByDescending { it.doneAt }
+                    if (limit >= 0) matching.take(limit) else matching
+                },
+            )
+        }
+    }
     override fun getByProjectId(projectId: Long): Flow<List<TaskEntity>> = flowOf(emptyList())
     override fun getById(id: Long): Flow<TaskEntity?> = flowOf(null)
     /** The LIKE patterns the search was started with, in order. */
@@ -233,6 +254,11 @@ class FakeTaskDao(initial: List<TaskEntity> = emptyList()) : TaskDao {
             deletedIdListSizes += ids.size
             ids.forEach { rows.remove(it) }
         }
+    }
+
+    override suspend fun upsertAndDelete(upserts: List<TaskEntity>, deleteIds: List<Long>) {
+        upsertAndDeleteBatches += upserts.size to deleteIds.size
+        super.upsertAndDelete(upserts, deleteIds)
     }
 
     /** Ids passed to [updatePosition], in order, so a test can tell which rows a position refresh wrote. */

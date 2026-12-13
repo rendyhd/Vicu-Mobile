@@ -489,12 +489,12 @@ class TaskRepositoryImpl(
             entities.toTopLevelTasks()
         }.flowOn(mappingDispatcher)
 
-    override fun getLogbookTasks(): Flow<List<Task>> =
+    override fun getLogbookTasks(limit: Int?): Flow<List<Task>> =
         logbookPrefsStore.getPrefs()
             .map { if (it.enabled) DateUtils.isoDaysAgo(it.retentionDays) else "" }
             .distinctUntilChanged()
             .flatMapLatest { cutoff ->
-                taskDao.getLogbookTasks(cutoff).distinctUntilChanged().map { entities ->
+                taskDao.getLogbookTasks(cutoff, limit ?: -1).distinctUntilChanged().map { entities ->
                     entities.toTopLevelTasks()
                 }
             }
