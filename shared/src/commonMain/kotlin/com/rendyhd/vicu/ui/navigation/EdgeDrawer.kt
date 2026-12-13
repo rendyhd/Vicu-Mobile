@@ -10,6 +10,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -211,35 +212,44 @@ private val EDGE_WIDTH = 24.dp
  * a row under the finger does not take the drag for its own swipe, and it takes nothing else: a tap
  * or a scroll there reaches the content as before.
  */
-internal fun Modifier.edgeDrawerDrag(enabled: Boolean, onOpen: () -> Unit): Modifier =
-    if (!enabled) {
-        this
-    } else {
-        pointerInput(onOpen) {
-            val edge = EDGE_WIDTH.toPx()
-            val slop = viewConfiguration.touchSlop
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                if (down.position.x > edge) return@awaitEachGesture
+@Composable
+internal fun Modifier.edgeDrawerDrag(enabled: Boolean, onOpen: () -> Unit): Modifier {
+    val latestEnabled = rememberUpdatedState(enabled)
+    val latestOnOpen = rememberUpdatedState(onOpen)
+    return edgeDrawerDrag(latestEnabled, latestOnOpen)
+}
+
+/**
+ * Always attached, and asked whether it is on: taking a pointer input off a parent in the middle of
+ * a gesture cancels every gesture under it, such as holding the + button (issue 128).
+ */
+internal fun Modifier.edgeDrawerDrag(
+    enabled: State<Boolean>,
+    onOpen: State<() -> Unit>,
+): Modifier = pointerInput(Unit) {
+    val edge = EDGE_WIDTH.toPx()
+    val slop = viewConfiguration.touchSlop
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        if (!enabled.value || down.position.x > edge) return@awaitEachGesture
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed || !enabled.value) break
+            val dx = change.position.x - down.position.x
+            val dy = change.position.y - down.position.y
+            if (abs(dy) > slop && abs(dy) >= abs(dx)) break
+            if (dx > slop && dx > abs(dy)) {
+                change.consume()
+                onOpen.value()
+                // The rest of this drag is the drawer's: the row under it must not swipe.
                 while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) break
-                    val dx = change.position.x - down.position.x
-                    val dy = change.position.y - down.position.y
-                    if (abs(dy) > slop && abs(dy) >= abs(dx)) break
-                    if (dx > slop && dx > abs(dy)) {
-                        change.consume()
-                        onOpen()
-                        // The rest of this drag is the drawer's: the row under it must not swipe.
-                        while (true) {
-                            val rest = awaitPointerEvent(PointerEventPass.Initial)
-                            rest.changes.forEach { it.consume() }
-                            if (rest.changes.none { it.pressed }) break
-                        }
-                        break
-                    }
+                    val rest = awaitPointerEvent(PointerEventPass.Initial)
+                    rest.changes.forEach { it.consume() }
+                    if (rest.changes.none { it.pressed }) break
                 }
+                break
             }
         }
     }
+}

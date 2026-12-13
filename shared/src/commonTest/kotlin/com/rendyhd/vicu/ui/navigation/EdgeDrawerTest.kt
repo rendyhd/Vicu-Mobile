@@ -1,9 +1,12 @@
 package com.rendyhd.vicu.ui.navigation
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /** A Back swipe from the left edge of a list screen opens the drawer; every other Back is passed on. */
@@ -116,5 +119,18 @@ class EdgeDrawerTest {
         for (key in listOf("PlanRoute", "SettingsRoute", "SearchRoute", "AskRoute", "SetupRoute", null)) {
             assertFalse(isEdgeDrawerRoute(key), key.toString())
         }
+    }
+
+    @Test
+    fun `edgeDrawerDrag stays attached when disabled so child gestures are not cancelled`() {
+        val enabled = mutableStateOf(true)
+        val onOpen = mutableStateOf<() -> Unit>({})
+        val active = Modifier.edgeDrawerDrag(enabled, onOpen)
+        enabled.value = false
+        val disabled = Modifier.edgeDrawerDrag(enabled, onOpen)
+
+        assertNotEquals<Modifier>(Modifier, disabled, "disabled must keep its pointerInput element attached")
+        assertEquals(active::class, disabled::class, "enabled and disabled must produce the same Modifier.Element")
+        assertEquals(1, disabled.foldIn(0) { count, _ -> count + 1 })
     }
 }

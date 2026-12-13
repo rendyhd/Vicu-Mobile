@@ -863,8 +863,10 @@ fun VicuApp(
 
     // The drawer by a swipe from the left edge of a list screen (EdgeDrawer): through the system's
     // Back gesture where the edge is the system's, by a plain drag where it is not (three buttons).
-    val voiceHeld by fabController.holdToTalk.state.collectAsStateWithLifecycle()
-    val edgeAllowed = rememberUpdatedState(enableDrawerGestures && drawerState.isClosed && voiceHeld == null)
+    val voiceActive by remember(fabController) {
+        fabController.holdToTalk.state.map { it != null }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = fabController.holdToTalk.isActive)
+    val edgeAllowed = rememberUpdatedState(enableDrawerGestures && drawerState.isClosed && !voiceActive)
     val edgeOpen = rememberUpdatedState(drawerState.isOpen)
     val edgeDrawer = remember(navController, drawerState) {
         EdgeDrawer(
