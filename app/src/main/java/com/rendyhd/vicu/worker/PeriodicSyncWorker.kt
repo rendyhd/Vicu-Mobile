@@ -16,6 +16,7 @@ import com.rendyhd.vicu.data.remote.BaseUrlHolder
 import com.rendyhd.vicu.location.LocationReminderCoordinator
 import com.rendyhd.vicu.domain.repository.PlatformRepositoryHooks
 import com.rendyhd.vicu.notification.AlarmScheduler
+import com.rendyhd.vicu.notification.RoutineAlarmScheduler
 import java.util.concurrent.TimeUnit
 
 /**
@@ -28,6 +29,7 @@ class PeriodicSyncWorker(
     params: WorkerParameters,
     private val syncEngine: SyncEngine,
     private val alarmScheduler: AlarmScheduler,
+    private val routineAlarmScheduler: RoutineAlarmScheduler,
     private val hooks: PlatformRepositoryHooks,
     private val authManager: AuthManager,
     private val baseUrlHolder: BaseUrlHolder,
@@ -41,7 +43,10 @@ class PeriodicSyncWorker(
                 !authManager.getVikunjaUrl().isNullOrBlank()
             },
             sync = syncEngine::performSync,
-            rescheduleAlarms = alarmScheduler::rescheduleAll,
+            rescheduleAlarms = {
+                alarmScheduler.rescheduleAll()
+                routineAlarmScheduler.topUpIfLow()
+            },
             updateWidgets = hooks::updateWidgets,
             replanLocations = { synced -> locationReminders.replan(force = true, pruneMissing = synced) },
         )

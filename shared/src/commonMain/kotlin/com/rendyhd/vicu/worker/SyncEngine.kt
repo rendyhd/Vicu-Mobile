@@ -617,9 +617,25 @@ class SyncEngine(
     private suspend fun dropGoneTask(taskId: Long, actionType: String) {
         val local = taskDao.getByIdSync(taskId)
         taskDao.deleteById(taskId)
-        platformHooks.cancelAlarm(taskId)
-        if (RoutineEnvelope.hasMarker(local?.description)) platformHooks.routinesChanged()
+        safeAlarmHook("cancel alarm for task $taskId") { platformHooks.cancelAlarm(taskId) }
+        if (RoutineEnvelope.hasMarker(local?.description)) {
+            safeAlarmHook("refresh routines after dropping task $taskId") { platformHooks.routinesChanged() }
+        }
         Logger.w(TAG, "Task $taskId no longer exists on the server; dropped $actionType and the local row")
+    }
+
+    /**
+     * Local alarm/routine side effects run after the server has already accepted the write and must
+     * never mark a completed sync action as permanently failed (issue #131).
+     */
+    private suspend fun safeAlarmHook(label: String, block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.w(TAG, "Could not $label: ${e.message}")
+        }
     }
 
     /** Sends [action]; false when it has to wait for something still in the queue. */
@@ -733,13 +749,15 @@ class SyncEngine(
                 }
                 val created = with(taskMapper) { finalEntity.toDomain() }
                 if (created.done) {
-                    platformHooks.cancelAlarm(created.id)
+                    safeAlarmHook("cancel alarm for task ${created.id}") { platformHooks.cancelAlarm(created.id) }
                 } else {
-                    platformHooks.scheduleAlarm(created)
+                    safeAlarmHook("schedule alarm for task ${created.id}") { platformHooks.scheduleAlarm(created) }
                 }
                 // The offline create scheduled its alarms under the temporary id; they now belong
                 // to the real one, which was scheduled just above.
-                if (action.entityId != created.id) platformHooks.cancelAlarm(action.entityId)
+                if (action.entityId != created.id) {
+                    safeAlarmHook("cancel temp alarm for task ${action.entityId}") { platformHooks.cancelAlarm(action.entityId) }
+                }
                 // The server prepends new tasks. A create that was answered by an earlier attempt
                 // was positioned by it, but one found by looking for it (the attempt timed out) was
                 // not; metadata carriers and completed tasks are in no list.
@@ -776,9 +794,9 @@ class SyncEngine(
                 taskDao.upsert(responseEntity)
                 val updated = with(taskMapper) { responseEntity.toDomain() }
                 if (updated.done) {
-                    platformHooks.cancelAlarm(updated.id)
+                    safeAlarmHook("cancel alarm for task ${updated.id}") { platformHooks.cancelAlarm(updated.id) }
                 } else {
-                    platformHooks.scheduleAlarm(updated)
+                    safeAlarmHook("schedule alarm for task ${updated.id}") { platformHooks.scheduleAlarm(updated) }
                 }
             }
             "delete" -> {

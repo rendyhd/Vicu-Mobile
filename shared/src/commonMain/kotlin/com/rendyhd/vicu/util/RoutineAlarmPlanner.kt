@@ -30,13 +30,28 @@ data class RoutineAlarmSpec(
  * The routine reminders to set, from today through [horizonDays] days ahead: one for every
  * pending occurrence whose slot has its reminder on, at the slot's local time, and its follow-up
  * when the slot has one. Reminders already in the past are left out, and so is the follow-up of a
- * reminder in the past. Pure, so Android (45 days of alarms) and iOS (what the notification budget
- * allows) plan the same reminders.
+ * reminder in the past. Results are ordered chronologically and capped at [maxAlarms], so Android
+ * stays well under AlarmManager's per-UID 500-alarm limit without starving later routines, while
+ * iOS trims through its own notification budget.
  */
 object RoutineAlarmPlanner {
-    const val ANDROID_HORIZON_DAYS = 45
+    /** Rolling window on Android; midnight maintenance and low-water top-ups slide it forward. */
+    const val ANDROID_HORIZON_DAYS = 7
 
-    fun plan(routines: List<Routine>, now: Instant, zone: TimeZone, horizonDays: Int): List<RoutineAlarmSpec> {
+    /** Hard cap on Android routine alarms so tasks + snoozes + routines stay well under 500. */
+    const val ANDROID_MAX_ALARMS = 120
+
+    /** Prior Android horizon used for a one-time sweep of alarms orphaned by older versions. */
+    const val LEGACY_ANDROID_HORIZON_DAYS = 45
+
+    fun plan(
+        routines: List<Routine>,
+        now: Instant,
+        zone: TimeZone,
+        horizonDays: Int,
+        maxAlarms: Int = Int.MAX_VALUE,
+    ): List<RoutineAlarmSpec> {
+        if (maxAlarms <= 0) return emptyList()
         val today = now.toLocalDateTime(zone).date
         val specs = mutableListOf<RoutineAlarmSpec>()
         for (routine in routines) {
@@ -68,6 +83,7 @@ object RoutineAlarmPlanner {
                     }
             }
         }
-        return specs
+        specs.sortWith(compareBy<RoutineAlarmSpec>({ it.triggerAt }, { it.occurrenceKey }, { it.followUp }))
+        return if (specs.size > maxAlarms) specs.subList(0, maxAlarms).toList() else specs
     }
 }

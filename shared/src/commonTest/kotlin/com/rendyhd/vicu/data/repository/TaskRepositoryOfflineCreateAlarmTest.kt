@@ -76,4 +76,52 @@ class TaskRepositoryOfflineCreateAlarmTest {
 
         assertTrue(created.id in h.hooks.cancelled)
     }
+
+    @Test
+    fun `an AlarmManager failure after updating a task does not fail or roll back the save`() = runTest {
+        val h = TaskRepositoryHarness { request ->
+            if (request.method.value == "PATCH") {
+                respond(
+                    """{"id":55,"title":"Pay rent","project_id":7,"reminders":[{"reminder":"2030-01-01T09:00:00Z"}]}""",
+                    HttpStatusCode.OK,
+                    authTestJsonHeaders,
+                )
+            } else {
+                serviceUnavailable()
+            }
+        }
+        h.taskDao.upsert(com.rendyhd.vicu.data.local.entity.TaskEntity(id = 55, title = "Pay rent", projectId = 7))
+        h.hooks.scheduleAlarmFailure = {
+            IllegalStateException("Maximum limit of concurrent alarms 500 reached")
+        }
+
+        val result = h.repository.update(Task(id = 55, title = "Pay rent", projectId = 7, reminders = listOf(reminder)))
+
+        assertIs<NetworkResult.Success<Task>>(result)
+        assertEquals(listOf(reminder), result.data.reminders)
+        assertTrue(h.taskDao.getByIdSync(55)!!.remindersJson.contains("2030-01-01T09:00:00Z"))
+    }
+
+    @Test
+    fun `an AlarmManager failure after creating a task does not fail the create`() = runTest {
+        val h = TaskRepositoryHarness { request ->
+            if (request.method.value == "POST") {
+                respond(
+                    """{"id":56,"title":"Call mum","project_id":7}""",
+                    HttpStatusCode.Created,
+                    authTestJsonHeaders,
+                )
+            } else {
+                serviceUnavailable()
+            }
+        }
+        h.hooks.scheduleAlarmFailure = {
+            IllegalStateException("Maximum limit of concurrent alarms 500 reached")
+        }
+
+        val result = h.repository.create(Task(id = 0, title = "Call mum", projectId = 7, reminders = listOf(reminder)))
+
+        assertIs<NetworkResult.Success<Task>>(result)
+        assertEquals(56L, result.data.id)
+    }
 }

@@ -116,11 +116,19 @@ class TodayCountNotification(
     /** One alarm at the next local midnight, replaced on every refresh; inexact and without waking the device. */
     private fun scheduleMidnight(at: Instant) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC, at.toEpochMilliseconds() + MIDNIGHT_SLACK_MS, midnightIntent())
+        try {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC, at.toEpochMilliseconds() + MIDNIGHT_SLACK_MS, midnightIntent())
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not schedule midnight badge refresh", e)
+        }
     }
 
     private fun cancelMidnight() {
-        context.getSystemService(AlarmManager::class.java)?.cancel(midnightIntent())
+        try {
+            context.getSystemService(AlarmManager::class.java)?.cancel(midnightIntent())
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not cancel midnight badge refresh", e)
+        }
     }
 
     private fun midnightIntent(): PendingIntent = PendingIntent.getBroadcast(

@@ -99,4 +99,42 @@ class RoutineAlarmPlannerTest {
         assertEquals(listOf("2026-10-25T08:00"), specs.map { it.localTriggerAt.toString() })
         assertEquals(at("2026-10-25T08:00"), specs.single().triggerAt)
     }
+
+    @Test
+    fun multipleRoutinesAreSortedChronologicallyAndCappedWithoutStarvingLaterRoutines() {
+        val routines = (1..10).map { i ->
+            val slot = RoutineSlot("s$i", "Slot $i", RoutinePeriod.MORNING, reminderMinutes = (8 * 60) + i, followUpMinutes = 30)
+            Routine(
+                taskId = i.toLong(),
+                payload = RoutinePayload(
+                    definition = RoutineDefinition(
+                        id = "r$i",
+                        name = "Routine $i",
+                        kind = RoutineKind.HEALTH,
+                        schedule = RoutineSchedule.Calendar(anchorDate = "2026-10-01"),
+                        slots = listOf(slot),
+                        activeFrom = "2026-10-01",
+                        createdAt = "2026-10-01T08:00:00Z",
+                        updatedAt = "2026-10-01T08:00:00Z",
+                        updatedBy = "phone",
+                    ),
+                    occurrences = emptyMap(),
+                ),
+            )
+        }
+        val specs = RoutineAlarmPlanner.plan(routines, at("2026-10-12T07:00"), zone, horizonDays = 7, maxAlarms = 20)
+        assertEquals(20, specs.size)
+        // All 10 routines get their day-0 reminders (20 alarms total: 10 primary + 10 follow-up) before any day-1 alarm.
+        assertEquals((1..10).map { "r$it" }.toSet(), specs.map { it.routineId }.toSet())
+        assertTrue(specs.all { it.date == "2026-10-12" })
+        assertEquals(specs.sortedBy { it.triggerAt }, specs)
+    }
+
+    @Test
+    fun androidCombinedAlarmBudgetsStayWellBelow500() {
+        assertTrue(
+            RoutineAlarmPlanner.ANDROID_MAX_ALARMS + ReminderAlarmCoordinator.DEFAULT_MAX_ALARMS < 450,
+            "combined cap must leave headroom below Android's 500-alarm per-UID limit",
+        )
+    }
 }

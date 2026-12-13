@@ -52,12 +52,21 @@ class AlarmScheduler(
             override fun cancel(requestCode: Int) = cancelReminderAlarm(requestCode)
         },
         nowMillis = { time.now().toEpochMilliseconds() },
+        allTasksProvider = {
+            taskDao.getAllWithReminders().map { entity -> with(taskMapper) { entity.toDomain() } }
+        },
     )
 
     /** Replaces the alarms of [task] with the ones its reminders call for right now. */
     suspend fun scheduleForTask(task: Task) {
-        coordinator.scheduleForTask(task)
-        dismissStaleReminders(mapOf(task.id to task))
+        try {
+            coordinator.scheduleForTask(task)
+            dismissStaleReminders(mapOf(task.id to task))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "scheduleForTask(${task.id}) failed", e)
+        }
     }
 
     suspend fun rescheduleAll() {
@@ -81,18 +90,30 @@ class AlarmScheduler(
      * loses a pending snooze.
      */
     suspend fun updateAlarms(changed: List<Task>, removedTaskIds: Set<Long>) {
-        coordinator.reconcileTasks(changed, removedTaskIds)
-        changed.filter { it.done }.forEach { cancelSnooze(it.id) }
-        removedTaskIds.forEach { cancelSnooze(it) }
-        dismissStaleReminders(changed.associateBy { it.id } + removedTaskIds.associateWith { null })
+        try {
+            coordinator.reconcileTasks(changed, removedTaskIds)
+            changed.filter { it.done }.forEach { cancelSnooze(it.id) }
+            removedTaskIds.forEach { cancelSnooze(it) }
+            dismissStaleReminders(changed.associateBy { it.id } + removedTaskIds.associateWith { null })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "updateAlarms() failed", e)
+        }
     }
 
     /** Cancels everything for a task, including a pending snooze (task done/deleted). */
     override suspend fun cancelForTask(taskId: Long) {
-        coordinator.cancelForTask(taskId)
-        cancelSnooze(taskId)
-        val task = taskDao.getByIdSync(taskId)?.let { entity -> with(taskMapper) { entity.toDomain() } }
-        dismissStaleReminders(mapOf(taskId to task))
+        try {
+            coordinator.cancelForTask(taskId)
+            cancelSnooze(taskId)
+            val task = taskDao.getByIdSync(taskId)?.let { entity -> with(taskMapper) { entity.toDomain() } }
+            dismissStaleReminders(mapOf(taskId to task))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "cancelForTask($taskId) failed", e)
+        }
     }
 
     /**
@@ -128,8 +149,14 @@ class AlarmScheduler(
 
     /** Sign-out: cancels every reminder alarm and every pending snooze. */
     suspend fun cancelAll() {
-        coordinator.cancelAll()
-        snoozeStore.all().forEach { cancelSnooze(it.taskId) }
+        try {
+            coordinator.cancelAll()
+            snoozeStore.all().forEach { cancelSnooze(it.taskId) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "cancelAll() failed", e)
+        }
     }
 
     /** The "Snooze" notification action: fires the reminder again one snooze period from now. */
@@ -151,19 +178,27 @@ class AlarmScheduler(
         reminderAtMillis: Long? = null,
     ) {
         snoozeStore.put(SnoozeEntry(taskId, taskTitle, triggerAtMillis, due, reminderAtMillis))
-        registerSnoozeAlarm(taskId, taskTitle, triggerAtMillis)
+        try {
+            registerSnoozeAlarm(taskId, taskTitle, triggerAtMillis)
+        } catch (e: Exception) {
+            Log.e(TAG, "scheduleSnooze($taskId) failed", e)
+        }
     }
 
     suspend fun cancelSnooze(taskId: Long) {
-        val pending = PendingIntent.getBroadcast(
-            context,
-            snoozeRequestCode(taskId),
-            Intent(context, AlarmReceiver::class.java),
-            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
-        )
-        if (pending != null) {
-            alarmManager.cancel(pending)
-            pending.cancel()
+        try {
+            val pending = PendingIntent.getBroadcast(
+                context,
+                snoozeRequestCode(taskId),
+                Intent(context, AlarmReceiver::class.java),
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            )
+            if (pending != null) {
+                alarmManager.cancel(pending)
+                pending.cancel()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "cancelSnooze($taskId) failed", e)
         }
         snoozeStore.remove(taskId)
     }
@@ -172,7 +207,11 @@ class AlarmScheduler(
     suspend fun rescheduleSnoozes() {
         val now = time.now().toEpochMilliseconds()
         snoozeStore.all().forEach { entry ->
-            registerSnoozeAlarm(entry.taskId, entry.title, SnoozeRules.triggerAfterRestore(entry.triggerAtMillis, now))
+            try {
+                registerSnoozeAlarm(entry.taskId, entry.title, SnoozeRules.triggerAfterRestore(entry.triggerAtMillis, now))
+            } catch (e: Exception) {
+                Log.e(TAG, "rescheduleSnoozes(${entry.taskId}) failed", e)
+            }
         }
     }
 
@@ -218,27 +257,36 @@ class AlarmScheduler(
             // The receiver checks that the task still has a reminder resolving to this time.
             putExtra(AlarmReceiver.EXTRA_TRIGGER_AT_MILLIS, alarm.triggerAtMillis)
         }
-        val pending = PendingIntent.getBroadcast(
+        fun buildPending(): PendingIntent = PendingIntent.getBroadcast(
             context,
             alarm.requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
-            // Without the exact-alarm permission, fall back to an inexact alarm so the
-            // reminder still fires (approximately) instead of silently dying. The Settings
-            // banner prompts the user to grant exact alarms for precise timing.
-            Log.w(TAG, "Exact alarms not permitted - scheduling inexact fallback")
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, alarm.triggerAtMillis, pending)
-            return
+        fun setAlarm(pending: PendingIntent) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+                // Without the exact-alarm permission, fall back to an inexact alarm so the
+                // reminder still fires (approximately) instead of silently dying. The Settings
+                // banner prompts the user to grant exact alarms for precise timing.
+                Log.w(TAG, "Exact alarms not permitted - scheduling inexact fallback")
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, alarm.triggerAtMillis, pending)
+                return
+            }
+            alarmManager.setExactAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                alarm.triggerAtMillis,
+                pending,
+            )
         }
 
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            alarm.triggerAtMillis,
-            pending,
-        )
+        try {
+            setAlarm(buildPending())
+        } catch (e: IllegalStateException) {
+            // AlarmManager checks the 500-alarm UID limit before replacing a matching PendingIntent.
+            // Cancelling this code first frees its slot for an in-place update.
+            cancelReminderAlarm(alarm.requestCode)
+            setAlarm(buildPending())
+        }
         Log.d(TAG, "Scheduled alarm taskId=${alarm.taskId} index=${alarm.reminderIndex} at ${alarm.triggerAtMillis}")
     }
 }

@@ -175,4 +175,62 @@ class ReminderAlarmCoordinatorTest {
 
         assertTrue(registry.all().isEmpty())
     }
+
+    @Test
+    fun `reconcileAll caps alarms to maxAlarms keeping the soonest triggers`() = runTest {
+        val bounded = ReminderAlarmCoordinator(registry, backend, nowMillis = { now }, maxAlarms = 2)
+        val tasks = listOf(task(1, 15), task(2, 9), task(3, 12), task(4, 18))
+
+        bounded.reconcileAll(tasks)
+
+        assertEquals(setOf(code(2, 0), code(3, 0)), backend.live.keys)
+        assertEquals(setOf(2L, 3L), registry.all().keys)
+    }
+
+    @Test
+    fun `scheduleForTask at capacity evicts the furthest-out alarm via allTasksProvider`() = runTest {
+        val allTasks = mutableListOf(task(1, 15), task(2, 18))
+        val bounded = ReminderAlarmCoordinator(
+            registry = registry,
+            backend = backend,
+            nowMillis = { now },
+            maxAlarms = 2,
+            allTasksProvider = { allTasks.toList() },
+        )
+        bounded.reconcileAll(allTasks)
+        assertEquals(setOf(code(1, 0), code(2, 0)), backend.live.keys)
+
+        val urgent = task(3, 9)
+        allTasks += urgent
+        bounded.scheduleForTask(urgent)
+
+        assertEquals(setOf(code(3, 0), code(1, 0)), backend.live.keys)
+        assertEquals(listOf(code(2, 0)), backend.cancelled)
+    }
+
+    @Test
+    fun `partial failure mid-batch persists already-scheduled alarms so none are orphaned`() = runTest {
+        var calls = 0
+        val failingBackend = object : ReminderAlarmBackend {
+            val live = LinkedHashSet<Int>()
+            override fun schedule(alarm: ReminderAlarmSpec, taskTitle: String) {
+                calls++
+                if (calls == 2) throw IllegalStateException("Maximum limit of concurrent alarms 500 reached")
+                live += alarm.requestCode
+            }
+
+            override fun cancel(requestCode: Int) {
+                live.remove(requestCode)
+            }
+        }
+        val failingCoordinator = ReminderAlarmCoordinator(registry, failingBackend, nowMillis = { now })
+
+        val error = runCatching {
+            failingCoordinator.reconcileAll(listOf(task(1, 9), task(2, 10), task(3, 11)))
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalStateException)
+        assertEquals(setOf(code(1, 0)), failingBackend.live)
+        assertEquals(mapOf(1L to setOf(code(1, 0))), registry.all())
+    }
 }

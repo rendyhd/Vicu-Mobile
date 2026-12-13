@@ -547,12 +547,17 @@ class RecordingRepositoryHooks : PlatformRepositoryHooks {
         return previewPlays
     }
 
+    var scheduleAlarmFailure: (() -> Exception)? = null
+    var cancelAlarmFailure: (() -> Exception)? = null
+
     override suspend fun scheduleAlarm(task: Task) {
         scheduled += task.id
+        scheduleAlarmFailure?.invoke()?.let { throw it }
     }
 
     override suspend fun cancelAlarm(taskId: Long) {
         cancelled += taskId
+        cancelAlarmFailure?.invoke()?.let { throw it }
     }
 
     override suspend fun rescheduleAlarms() {

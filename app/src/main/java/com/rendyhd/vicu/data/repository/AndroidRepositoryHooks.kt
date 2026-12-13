@@ -58,7 +58,6 @@ class AndroidRepositoryHooks(
 
     override suspend fun rescheduleAlarms() {
         alarmScheduler.rescheduleAll()
-        routineAlarmSchedulerProvider().rescheduleAll()
     }
 
     override suspend fun updateAlarms(changed: List<Task>, removedTaskIds: Set<Long>) {

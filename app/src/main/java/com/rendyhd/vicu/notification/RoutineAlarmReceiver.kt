@@ -28,6 +28,7 @@ class RoutineAlarmReceiver : BroadcastReceiver(), KoinComponent {
     }
 
     private val check: RoutineReminderCheck by inject()
+    private val alarmScheduler: RoutineAlarmScheduler by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
         val routineId = intent.getStringExtra(EXTRA_ROUTINE_ID) ?: return
@@ -41,6 +42,8 @@ class RoutineAlarmReceiver : BroadcastReceiver(), KoinComponent {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 if (check.stillDue(routineId, date, key)) post(context, routineId, date, slotId, title, key, followUp)
+                // Extend the rolling window if coverage is running low (for example if midnight maintenance was delayed).
+                alarmScheduler.topUpIfLow()
             } finally {
                 pending.finish()
             }

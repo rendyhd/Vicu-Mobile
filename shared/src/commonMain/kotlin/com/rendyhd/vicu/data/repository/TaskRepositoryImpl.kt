@@ -218,10 +218,34 @@ class TaskRepositoryImpl(
     private suspend fun dropIfDeleted(taskId: Long, e: Exception): Boolean {
         if (e !is VikunjaApiException || e.httpStatus != 404) return false
         if (!missing.taskGone(taskId, e)) return false
-        platformHooks.cancelAlarm(taskId)
+        safeCancelAlarm(taskId)
         taskDao.deleteById(taskId)
         platformHooks.updateWidgets()
         return true
+    }
+
+    /**
+     * Local alarm scheduling is a best-effort OS side effect and must never fail or roll back a
+     * task write that already succeeded on the server or in Room (issue #131).
+     */
+    private suspend fun safeScheduleAlarm(task: Task) {
+        try {
+            platformHooks.scheduleAlarm(task)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.w(TAG, "Could not schedule alarm for task ${task.id}: ${e.message}")
+        }
+    }
+
+    private suspend fun safeCancelAlarm(taskId: Long) {
+        try {
+            platformHooks.cancelAlarm(taskId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.w(TAG, "Could not cancel alarm for task $taskId: ${e.message}")
+        }
     }
 
     private val completionBatchesMutex = Mutex()
@@ -563,7 +587,7 @@ class TaskRepositoryImpl(
             val responseEntity = with(taskMapper) { responseDto.toEntity() }.copy(position = positionOfNewTask(task))
             taskDao.upsert(responseEntity)
             val created = with(taskMapper) { responseEntity.toDomain() }
-            platformHooks.scheduleAlarm(created)
+            safeScheduleAlarm(created)
             // The server puts a new task at the top; moving it to the end happens in the
             // background, so the create returns as soon as the task exists. Metadata tasks
             // (routine carriers) are hidden from every list, so their position does not matter.
@@ -610,7 +634,7 @@ class TaskRepositoryImpl(
         queueTaskAction(tempId, "create", json.encodeToString(Task.serializer(), localTask))
         // The reminders must fire without waiting for the sync. The alarm is keyed by the
         // temporary id; the sync cancels it and schedules the real one when the create replays.
-        platformHooks.scheduleAlarm(localTask)
+        safeScheduleAlarm(localTask)
         platformHooks.updateWidgets()
         return localTask
     }
@@ -670,7 +694,7 @@ class TaskRepositoryImpl(
             queue = {
                 queueTaskAction(task.id, "update", queuedUpdatePayload(task, NotesMerge.withBase(patch, base)))
                 // The reminders may have changed with this edit; the alarms follow the local row.
-                platformHooks.scheduleAlarm(task)
+                safeScheduleAlarm(task)
                 platformHooks.updateWidgets()
                 NetworkResult.Success(task)
             },
@@ -701,7 +725,7 @@ class TaskRepositoryImpl(
         }
         queueTaskAction(task.id, "update", json.encodeToString(Task.serializer(), task))
         // A task that only exists here: its reminders may have changed with this edit.
-        platformHooks.scheduleAlarm(task)
+        safeScheduleAlarm(task)
         platformHooks.updateWidgets()
         return NetworkResult.Success(task)
     }
@@ -719,7 +743,7 @@ class TaskRepositoryImpl(
         taskDao.upsert(responseEntity)
 
         val updated = with(taskMapper) { responseEntity.toDomain() }
-        platformHooks.scheduleAlarm(updated)
+        safeScheduleAlarm(updated)
         platformHooks.updateWidgets()
         return NetworkResult.Success(updated)
     }
@@ -831,7 +855,7 @@ class TaskRepositoryImpl(
     private suspend fun deleteSingle(taskId: Long): NetworkResult<Unit> {
         if (taskId < 0L) {
             val outcome = changeLocalTask(taskId) {
-                platformHooks.cancelAlarm(taskId)
+                safeCancelAlarm(taskId)
                 taskDao.deleteById(taskId)
                 queueTaskAction(taskId, "delete", "")
                 platformHooks.updateWidgets()
@@ -842,7 +866,7 @@ class TaskRepositoryImpl(
                 is LocalChange.Created -> deleteSingle(outcome.realId)
             }
         }
-        platformHooks.cancelAlarm(taskId)
+        safeCancelAlarm(taskId)
         taskDao.deleteById(taskId)
         return writeGate.sendOrQueue(
             taskId = taskId,
@@ -891,7 +915,7 @@ class TaskRepositoryImpl(
 
             val createdSubtask = with(taskMapper) { linkedChildEntity.toDomain() }
             // Like any new task: its reminders are armed, and it goes to the end of its list.
-            platformHooks.scheduleAlarm(createdSubtask)
+            safeScheduleAlarm(createdSubtask)
             if (!HiddenTasks.isHidden(subtask.description)) {
                 positioner.anchorAtEndInBackground(subtask.projectId, createdSubtask.id)
                 // Vikunja puts a new task first in every view: the subtask goes to the end of its list.
@@ -1081,7 +1105,7 @@ class TaskRepositoryImpl(
                     "toggle_done",
                     queuedUpdatePayload(toggled, patch),
                 )
-                if (toggled.done) platformHooks.cancelAlarm(subtask.id)
+                if (toggled.done) safeCancelAlarm(subtask.id)
                 platformHooks.updateWidgets()
                 NetworkResult.Success(toggled)
             }
@@ -1100,7 +1124,7 @@ class TaskRepositoryImpl(
                 "toggle_done",
                 queuedUpdatePayload(toggled, queuedDonePatch(patch, completedDue)),
             )
-            if (toggled.done) platformHooks.cancelAlarm(subtask.id)
+            if (toggled.done) safeCancelAlarm(subtask.id)
             platformHooks.updateWidgets()
             NetworkResult.Success(toggled)
         }
@@ -1118,7 +1142,7 @@ class TaskRepositoryImpl(
                 val result = with(taskMapper) { responseEntity.toDomain() }
                 if (targetDone) noteAdvanced(current, result)
                 updateParentDoneReferences(result, responseDto.done, parentTaskId)
-                if (result.done) platformHooks.cancelAlarm(subtask.id) else platformHooks.scheduleAlarm(result)
+                if (result.done) safeCancelAlarm(subtask.id) else safeScheduleAlarm(result)
                 platformHooks.updateWidgets()
                 NetworkResult.Success(result)
             },
@@ -1352,7 +1376,7 @@ class TaskRepositoryImpl(
         val entity = with(taskMapper) { server.toEntity() }
         taskDao.upsert(entity)
         val result = with(taskMapper) { entity.toDomain() }
-        if (result.done) platformHooks.cancelAlarm(taskId) else platformHooks.scheduleAlarm(result)
+        if (result.done) safeCancelAlarm(taskId) else safeScheduleAlarm(result)
         platformHooks.updateWidgets()
         return result
     }
@@ -1412,7 +1436,7 @@ class TaskRepositoryImpl(
                     queuedUpdatePayload(toggled, patch),
                 )
                 updateParentDoneReferences(toggled, toggled.done)
-                if (toggled.done) platformHooks.cancelAlarm(task.id)
+                if (toggled.done) safeCancelAlarm(task.id)
                 platformHooks.updateWidgets()
                 NetworkResult.Success(toggled)
             }
@@ -1431,7 +1455,7 @@ class TaskRepositoryImpl(
             )
             updateParentDoneReferences(toggled, toggled.done)
             if (toggled.done) {
-                platformHooks.cancelAlarm(task.id)
+                safeCancelAlarm(task.id)
             }
             platformHooks.updateWidgets()
             NetworkResult.Success(toggled)
@@ -1454,9 +1478,9 @@ class TaskRepositoryImpl(
                 if (targetDone) noteAdvanced(current, result)
                 updateParentDoneReferences(toggled, responseDto.done)
                 if (result.done) {
-                    platformHooks.cancelAlarm(task.id)
+                    safeCancelAlarm(task.id)
                 } else {
-                    platformHooks.scheduleAlarm(result)
+                    safeScheduleAlarm(result)
                 }
                 platformHooks.updateWidgets()
                 NetworkResult.Success(result)

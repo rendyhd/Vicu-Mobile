@@ -34,4 +34,27 @@ class SyncEngineOfflineCreateAlarmTest {
         assertEquals(listOf(501L), h.hooks.scheduled.filter { it > 0 }, "the real id gets its alarms")
         h.close()
     }
+
+    @Test
+    fun `an AlarmManager failure during sync replay does not mark the completed action failed`() = runTest {
+        val h = SyncEngineHarness { request ->
+            when {
+                request.method == HttpMethod.Post && request.url.encodedPath == "/projects/7/tasks" ->
+                    created("""{"id":502,"title":"Call mum","project_id":7}""")
+                request.method == HttpMethod.Get -> emptyPage()
+                else -> error("Unexpected ${request.method.value} ${request.url.encodedPath}")
+            }
+        }
+        h.hooks.scheduleAlarmFailure = {
+            IllegalStateException("Maximum limit of concurrent alarms 500 reached")
+        }
+        h.taskDao.upsert(TaskEntity(id = -1, title = "Call mum", projectId = 7))
+        h.pendingActionDao.insert(queuedCreate(tempId = -1, title = "Call mum"))
+
+        h.engine.performSync()
+
+        assertTrue(h.pendingActionDao.snapshot().none { it.status == "failed" })
+        assertTrue(h.pendingActionDao.snapshot().all { it.status == "completed" })
+        h.close()
+    }
 }
