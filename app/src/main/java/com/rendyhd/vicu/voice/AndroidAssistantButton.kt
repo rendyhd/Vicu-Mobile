@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import com.rendyhd.vicu.speech.MicrophoneAccess
@@ -30,12 +31,16 @@ class AndroidAssistantButton(
         val vicuIsAssistant = isAssistant(app)
         val holder = if (vicuIsAssistant) app.packageName else assistantPackage()
         val headset = pm.resolveActivity(Intent(Intent.ACTION_VOICE_COMMAND), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
-        // The system's chooser ("android") answers while no app was picked Always.
-        val headsetPackage = headset?.packageName?.takeIf { it != "android" && headset.name != RESOLVER }
+        // The system's chooser ("android" / intentresolver) answers while no app was picked Always.
+        val headsetPackage = headset?.packageName?.takeIf { pkg ->
+            pkg != "android" && !pkg.endsWith(".intentresolver") &&
+                !headset.name.endsWith("ResolverActivity") && !headset.name.endsWith("ChooserActivity")
+        }
         return AssistantButtonStatus(
             assistantApp = holder?.let { labelOf(it) },
             vicuIsAssistant = vicuIsAssistant,
             headsetApp = headsetPackage?.let { labelOf(it) },
+            headsetPackage = headsetPackage,
             vicuAnswersHeadset = headsetPackage == app.packageName,
             localModel = speech.hasLocalModel(),
             micGranted = speech.microphoneAccess() == MicrophoneAccess.GRANTED,
@@ -66,6 +71,16 @@ class AndroidAssistantButton(
         }
     }
 
+    override fun openAppInfo(packageName: String) {
+        val info = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            app.startActivity(info)
+        } catch (_: ActivityNotFoundException) {
+            openDefaultApps()
+        }
+    }
+
     /** The package of the assistant when another app holds the role, read where the system keeps it. */
     private fun assistantPackage(): String? {
         val keys = listOf("assistant", "voice_interaction_service") // i18n-ignore: system setting names
@@ -82,8 +97,6 @@ class AndroidAssistantButton(
     }.getOrDefault(packageName)
 
     companion object {
-        private const val RESOLVER = "com.android.internal.app.ResolverActivity"
-
         /** Vicu holds the digital assistant role. */
         fun isAssistant(context: Context): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             context.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true

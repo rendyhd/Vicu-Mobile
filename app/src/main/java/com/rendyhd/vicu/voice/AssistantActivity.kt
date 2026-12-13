@@ -87,6 +87,12 @@ class AssistantActivity : ComponentActivity() {
         /** The press was handled (listening, a prompt or the speech screen started); a recreated activity waits. */
         var begun = false
 
+        /** True when unlocked without a local model (or mic denied): Try again reopens the system speech screen. */
+        var usesSystemSpeech = false
+
+        /** True while waiting for the microphone prompt or the system speech screen to return a result. */
+        var waitingForResult = false
+
         /** The card was on screen: when it goes, the activity goes. */
         var shown = false
 
@@ -99,28 +105,50 @@ class AssistantActivity : ComponentActivity() {
     private val keyguard: KeyguardManager by lazy { getSystemService(KeyguardManager::class.java) }
 
     private val systemSpeech = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val capture = held.capture.value
-        if (result.resultCode != RESULT_OK || capture == null) {
+        held.waitingForResult = false
+        if (result.resultCode != RESULT_OK) {
             finish()
             return@registerForActivityResult
         }
         val text = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-        lifecycleScope.launch { capture.addWords(text) }
+        lifecycleScope.launch {
+            val capture = held.capture.value ?: run {
+                held.prefs = behaviorPrefsStore.getPrefs().first().assistantButton
+                newCapture()
+            }
+            capture.addWords(text)
+        }
     }
 
     private val microphone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        held.waitingForResult = false
         if (granted) listen(locked = false) else openSystemSpeech()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (!held.begun && savedInstanceState?.getBoolean(KEY_BEGUN) != true) {
-            held.begun = true
-            lifecycleScope.launch { begin() }
-        } else if (keyguard.isKeyguardLocked) {
-            // Recreated over the lock screen (a rotation while listening there).
-            showOverLockScreen()
+        when {
+            !held.begun && savedInstanceState?.getBoolean(KEY_BEGUN) != true -> {
+                held.begun = true
+                lifecycleScope.launch { begin() }
+            }
+            !held.begun -> {
+                // Process death: keep waiting only if the system speech screen or permission prompt
+                // is returning a result; otherwise close so the translucent activity cannot hang.
+                held.usesSystemSpeech = savedInstanceState?.getBoolean(KEY_USES_SYSTEM_SPEECH) == true
+                if (savedInstanceState?.getBoolean(KEY_WAITING_FOR_RESULT) == true) {
+                    held.begun = true
+                    held.waitingForResult = true
+                } else {
+                    finish()
+                    return
+                }
+            }
+            keyguard.isKeyguardLocked -> {
+                // Recreated over the lock screen (a rotation while listening there).
+                showOverLockScreen()
+            }
         }
         setContent {
             val capture by held.capture.collectAsState()
@@ -129,7 +157,7 @@ class AssistantActivity : ComponentActivity() {
             val themeMode by themePrefsStore.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.System)
             val useDeviceColors by themePrefsStore.useDeviceColors.collectAsStateWithLifecycle(initialValue = false)
             val pureBlack by themePrefsStore.pureBlack.collectAsStateWithLifecycle(initialValue = false)
-            LaunchedEffect(state == null) {
+            LaunchedEffect(current, state == null) {
                 if (state != null) held.shown = true else if (held.shown) finish()
             }
             VicuTheme(themeMode = themeMode, dynamicColor = useDeviceColors, pureBlack = pureBlack) {
@@ -141,7 +169,7 @@ class AssistantActivity : ComponentActivity() {
                         onCancel = current::cancel,
                         onUndo = current::undo,
                         onOpen = { openTask(card) },
-                        onTryAgain = current::start,
+                        onTryAgain = ::retry,
                     )
                 }
             }
@@ -152,17 +180,26 @@ class AssistantActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val capture = held.capture.value ?: return
+        val capture = held.capture.value
+        if (capture == null || capture.isEnded) {
+            if (!held.waitingForResult) {
+                held.shown = false
+                lifecycleScope.launch { begin() }
+            }
+            return
+        }
         when {
             capture.listening -> capture.done()
             capture.state.value is AssistantCardState.Listening -> Unit
-            else -> capture.start()
+            else -> retry()
         }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_BEGUN, held.begun)
+        outState.putBoolean(KEY_USES_SYSTEM_SPEECH, held.usesSystemSpeech)
+        outState.putBoolean(KEY_WAITING_FOR_RESULT, held.waitingForResult)
     }
 
     override fun onStop() {
@@ -188,6 +225,7 @@ class AssistantActivity : ComponentActivity() {
                 locked || mic == MicrophoneAccess.GRANTED -> listen(locked)
                 mic == MicrophoneAccess.NOT_ASKED -> {
                     platformSpeech.markAsked()
+                    held.waitingForResult = true
                     microphone.launch(Manifest.permission.RECORD_AUDIO)
                 }
                 else -> openSystemSpeech()
@@ -238,12 +276,23 @@ class AssistantActivity : ComponentActivity() {
     }
 
     private fun newCapture(): AssistantCapture {
-        val cues = AndroidAssistantCues(this, held.prefs, speechOutput)
+        // Capture only application-scoped values and singletons so Held (ViewModel) never retains an Activity.
+        val appContext = applicationContext
+        val prefs = held.prefs
+        val debugWords = scriptedWords()
+        val speechInput = speech
+        val scope = appScope
+        val taskCreator = creator
+        val tasks = taskRepository
+        val projects = projectRepository
+        val auth = authManager
+        val clock = dayClock
+        val cues = AndroidAssistantCues(appContext, prefs, speechOutput)
         held.cues = cues
         val capture = AssistantCapture(
-            scope = appScope,
-            newRecording = { scriptedWords()?.let { ScriptedRecording(it, appScope) } ?: speech.localRecording(VoiceAddSession.END_OF_TASK_MS) },
-            add = ::add,
+            scope = scope,
+            newRecording = { debugWords?.let { ScriptedRecording(it, scope) } ?: speechInput.localRecording(VoiceAddSession.END_OF_TASK_MS) },
+            add = { text -> addAssistantTask(appContext, prefs, text, taskCreator, auth, projects, tasks, clock) },
             cues = cues,
             micFailed = AssistantTexts.couldNotListen,
         )
@@ -252,10 +301,15 @@ class AssistantActivity : ComponentActivity() {
     }
 
     private fun listen(locked: Boolean) {
+        held.usesSystemSpeech = false
         if (locked) showOverLockScreen()
         // The screen stays on while the card is up, also over the lock screen.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val capture = newCapture()
+        startListening(capture)
+    }
+
+    private fun startListening(capture: AssistantCapture) {
         val cues = held.cues
         appScope.launch {
             cues?.useHeadset()
@@ -263,14 +317,36 @@ class AssistantActivity : ComponentActivity() {
         }
     }
 
+    /** Try again, or a second press after Added / NotCaught / Failed: reuse the same input path. */
+    private fun retry() {
+        if (held.usesSystemSpeech) {
+            openSystemSpeech()
+            return
+        }
+        val capture = held.capture.value
+        if (capture == null || capture.isEnded) {
+            held.shown = false
+            lifecycleScope.launch { begin() }
+        } else {
+            startListening(capture)
+        }
+    }
+
     /** Unlocked without a local model: the system speech screen hears the task, the card says what was added. */
     private fun openSystemSpeech() {
+        held.usesSystemSpeech = true
+        val previous = held.capture.value
+        // Reset shown before replacing/closing the prior capture so LaunchedEffect does not finish while the speech screen opens.
+        held.shown = false
         newCapture()
+        previous?.close()
         val listen = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         try {
+            held.waitingForResult = true
             systemSpeech.launch(listen)
         } catch (_: ActivityNotFoundException) {
+            held.waitingForResult = false
             startActivity(
                 Intent(this, MainActivity::class.java)
                     .putExtra(MainActivity.EXTRA_SHOW_TASK_ENTRY, true)
@@ -290,42 +366,6 @@ class AssistantActivity : ComponentActivity() {
         held.capture.value?.close()
     }
 
-    /** Adds the words like quick add, and says where the task went and when it is due. */
-    private suspend fun add(text: String): AssistantAdd {
-        val format = DateDisplayFormat.system(DateFormat.is24HourFormat(applicationContext))
-        return when (val result = creator.create(text, format)) {
-            is TextTaskCreator.Result.Failed -> AssistantAdd.Failed(UiText.Raw(result.message))
-            is TextTaskCreator.Result.Created -> {
-                val task = result.task
-                val inbox = authManager.getInboxProjectId()
-                val projectName = if (task.projectId == inbox) null else projectRepository.getById(task.projectId).first()?.title
-                val (chip, spoken) = whenOf(task, format)
-                val readBack = if (held.prefs.readBack) AssistantTexts.readBack(task.title, spoken).load() else null
-                AssistantAdd.Added(
-                    title = task.title,
-                    place = projectName?.let { UiText.Raw(it) } ?: AssistantTexts.inbox,
-                    due = chip,
-                    taskId = task.id,
-                    readBack = readBack,
-                    undo = { taskRepository.delete(task.id) },
-                )
-            }
-        }
-    }
-
-    /** The chip's date ("Tomorrow 9:00", a time block's times) and the same in a sentence ("tomorrow 9:00"). */
-    private fun whenOf(task: Task, format: DateDisplayFormat): Pair<String?, String?> {
-        val day = dayClock.day.value
-        val block = TimeBlocks.blockOf(task, day.zone)
-        val chip = if (block != null) {
-            DateDisplay.formatBlockRow(block.start.toLocalDateTime(day.zone), block.end.toLocalDateTime(day.zone), day.date, format)
-        } else {
-            DateDisplay.formatDue(DateContext.CHIP, task.dueDate, day.date, day.zone, format)
-        }
-        if (chip.isBlank()) return null to null
-        return chip to DateDisplay.midSentence(chip)
-    }
-
     /**
      * Debug builds only: words handed in with the intent stand in for the microphone, which records
      * silence on an emulator (`scripts/ui-verify` presses the button with them). Release builds ignore it.
@@ -335,8 +375,55 @@ class AssistantActivity : ComponentActivity() {
 
     private companion object {
         const val KEY_BEGUN = "begun"
+        const val KEY_USES_SYSTEM_SPEECH = "uses_system_speech"
+        const val KEY_WAITING_FOR_RESULT = "waiting_for_result"
         const val EXTRA_DEBUG_WORDS = "vicu.debug_words" // i18n-ignore: an intent extra
     }
+}
+
+/** Adds the words like quick add, and says where the task went and when it is due. */
+private suspend fun addAssistantTask(
+    appContext: android.content.Context,
+    prefs: AssistantButtonPrefs,
+    text: String,
+    creator: TextTaskCreator,
+    authManager: AuthManager,
+    projectRepository: ProjectRepository,
+    taskRepository: TaskRepository,
+    dayClock: DayClock,
+): AssistantAdd {
+    val format = DateDisplayFormat.system(DateFormat.is24HourFormat(appContext))
+    return when (val result = creator.create(text, format)) {
+        is TextTaskCreator.Result.Failed -> AssistantAdd.Failed(UiText.Raw(result.message))
+        is TextTaskCreator.Result.Created -> {
+            val task = result.task
+            val inbox = authManager.getInboxProjectId()
+            val projectName = if (task.projectId == inbox) null else projectRepository.getById(task.projectId).first()?.title
+            val (chip, spoken) = whenOf(task, format, dayClock)
+            val readBack = if (prefs.readBack) AssistantTexts.readBack(task.title, spoken).load() else null
+            AssistantAdd.Added(
+                title = task.title,
+                place = projectName?.let { UiText.Raw(it) } ?: AssistantTexts.inbox,
+                due = chip,
+                taskId = task.id,
+                readBack = readBack,
+                undo = { taskRepository.delete(task.id) },
+            )
+        }
+    }
+}
+
+/** The chip's date ("Tomorrow 9:00", a time block's times) and the same in a sentence ("tomorrow 9:00"). */
+private fun whenOf(task: Task, format: DateDisplayFormat, dayClock: DayClock): Pair<String?, String?> {
+    val day = dayClock.day.value
+    val block = TimeBlocks.blockOf(task, day.zone)
+    val chip = if (block != null) {
+        DateDisplay.formatBlockRow(block.start.toLocalDateTime(day.zone), block.end.toLocalDateTime(day.zone), day.date, format)
+    } else {
+        DateDisplay.formatDue(DateContext.CHIP, task.dueDate, day.date, day.zone, format)
+    }
+    if (chip.isBlank()) return null to null
+    return chip to DateDisplay.midSentence(chip)
 }
 
 /** A recording that "hears" [words] after a moment and then pauses: the debug stand-in of [scriptedWords]. */

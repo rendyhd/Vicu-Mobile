@@ -5442,7 +5442,7 @@
     <!-- Settings, Input, Assistant button: Vicu answers the headset's voice button. -->
     <string name="settings_assistant_button_headset_vicu">Vicu answers it, also over the lock screen</string>
     <!-- Settings, Input, Assistant button: another app answers the headset's voice button. %1$s is its name. -->
-    <string name="settings_assistant_button_headset_other">%1$s answers it. Tap Set up and choose Vicu, Always</string>
+    <string name="settings_assistant_button_headset_other">%1$s answers it. Tap Change, clear its defaults under Open by default, then return to set up Vicu</string>
     <!-- Settings, Input, Assistant button: the phone asks each time which app answers the headset's voice button. -->
     <string name="settings_assistant_button_headset_not_chosen">Not chosen yet. Tap Set up and choose Vicu, Always</string>
     <!-- Settings, Input, Assistant button: button that makes the phone ask which app answers the headset's voice button. -->

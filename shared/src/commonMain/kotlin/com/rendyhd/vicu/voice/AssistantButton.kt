@@ -100,6 +100,9 @@ interface AssistantCues {
     /** One low tone: nothing was added. */
     fun nothing()
 
+    /** Stops any pending or playing read-back (Undo, Cancel, or listening again). */
+    fun stopSpeech() {}
+
     /** The card is gone: stop what still plays and give the audio route back. */
     fun release()
 }
@@ -142,27 +145,40 @@ class AssistantCapture(
 
     /** Listens with a new recording (the first press, and Try again); the tone plays as the card opens. */
     fun start() {
+        if (ended) return
         closing?.cancel()
         undo = null
+        session?.cancel()
+        session = null
         watch?.cancel()
+        cues.stopSpeech()
         watch = scope.launch {
             val recording = newRecording()
+            if (ended) {
+                recording?.cancel()
+                return@launch
+            }
             if (recording == null) {
                 show(AssistantCardState.Failed(micFailed))
                 return@launch
             }
-            val voice = VoiceAddSession(
+            var voice: VoiceAddSession? = null
+            val created = VoiceAddSession(
                 recording = recording,
                 scope = scope,
                 onWords = ::addWords,
-                onFailed = { show(AssistantCardState.Failed(micFailed)) },
+                onFailed = {
+                    if (session === voice) session = null
+                    show(AssistantCardState.Failed(micFailed))
+                },
             )
-            session = voice
+            voice = created
+            session = created
             _state.value = AssistantCardState.Listening(VoiceAddState())
             cues.listening()
-            voice.start()
-            voice.state.collect { heard ->
-                if (heard != null && session === voice) _state.value = AssistantCardState.Listening(heard)
+            created.start()
+            created.state.collect { heard ->
+                if (heard != null && session === created) _state.value = AssistantCardState.Listening(heard)
             }
         }
     }
@@ -197,6 +213,7 @@ class AssistantCapture(
         val take = undo ?: return
         undo = null
         closing?.cancel()
+        cues.stopSpeech()
         scope.launch { take() }
         close()
     }
@@ -205,11 +222,15 @@ class AssistantCapture(
     fun cancel() {
         session?.cancel()
         session = null
+        cues.stopSpeech()
         close()
     }
 
     /** The card is listening (the screen going off cancels it then). */
     val listening: Boolean get() = _state.value is AssistantCardState.Listening && session?.state?.value?.phase == VoicePhase.LISTENING
+
+    /** True once [close] has ended this capture; a new press must create a fresh one. */
+    val isEnded: Boolean get() = ended
 
     fun close() {
         ended = true

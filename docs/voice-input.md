@@ -110,7 +110,8 @@ A place phrase works here too: "call mom when I get home" sets the location remi
   button, Change), the assistant gesture, a long press of the power button where the phone offers
   it, and a wired headset's long press start `AssistantActivity` (`ACTION_ASSIST`,
   `ACTION_VOICE_SEARCH_HANDS_FREE`); a Bluetooth headset's button sends `ACTION_VOICE_COMMAND`,
-  which the system asks about once (Set up, then Vicu, Always). It listens with the downloaded
+  which the system asks about once (Set up, then Vicu, Always; if another app already holds Always,
+  Change opens its App info to clear defaults first). It listens with the downloaded
   local speech model (`AssistantCapture`, the rules in `voice/AssistantButton.kt`), shows the
   words on `AssistantCard`, adds the task through `TextTaskCreator` and closes 3 s after "Added to
   Inbox" (or the project). Over the lock screen it uses `showWhenLocked` and `turnScreenOn`, never

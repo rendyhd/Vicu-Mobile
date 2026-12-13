@@ -1,6 +1,10 @@
 package com.rendyhd.vicu.voice
 
+import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
@@ -14,6 +18,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import com.rendyhd.vicu.speech.SpeechOutput
 import com.rendyhd.vicu.util.Logger
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
@@ -38,16 +43,27 @@ class AndroidAssistantCues(
     private var track: AudioTrack? = null
     private var headsetLink = false
     private var legacySco = false
+    private var previousAudioMode: Int? = null
+    private var readBackTask: Runnable? = null
+    private var readBackSpoken = false
+    private var releaseTask: Runnable? = null
 
     /**
      * Opens a Bluetooth headset's voice link when one is connected, and waits for it (at most
      * [LINK_WAIT_MS]) so the first words come from the headset. Nothing happens without one.
      */
     suspend fun useHeadset() {
+        releaseTask?.let(main::removeCallbacks)
+        releaseTask = null
+        if (headsetLink || legacySco) return
         val audio = audio ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val device = audio.availableCommunicationDevices.firstOrNull { it.type in VOICE_LINKS } ?: return
-            if (!runCatching { audio.setCommunicationDevice(device) }.getOrDefault(false)) return
+            enterCommunicationMode(audio)
+            if (!runCatching { audio.setCommunicationDevice(device) }.getOrDefault(false)) {
+                restoreAudioMode(audio)
+                return
+            }
             headsetLink = true
             withTimeoutOrNull(LINK_WAIT_MS) {
                 while (audio.communicationDevice?.id != device.id) delay(50)
@@ -56,20 +72,38 @@ class AndroidAssistantCues(
             @Suppress("DEPRECATION")
             if (!audio.isBluetoothScoAvailableOffCall) return
             if (audio.getDevices(AudioManager.GET_DEVICES_INPUTS).none { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }) return
-            @Suppress("DEPRECATION")
-            runCatching {
-                audio.startBluetoothSco()
-                audio.isBluetoothScoOn = true
-                legacySco = true
+            enterCommunicationMode(audio)
+            val connected = CompletableDeferred<Boolean>()
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    when (intent?.getIntExtra(AudioManager.EXTRA_SCO_AUDIO_STATE, AudioManager.SCO_AUDIO_STATE_ERROR)) {
+                        AudioManager.SCO_AUDIO_STATE_CONNECTED -> connected.complete(true)
+                        AudioManager.SCO_AUDIO_STATE_ERROR -> connected.complete(false)
+                    }
+                }
             }
-            withTimeoutOrNull(LINK_WAIT_MS) {
+            runCatching { app.registerReceiver(receiver, IntentFilter(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED)) }
+            try {
                 @Suppress("DEPRECATION")
-                while (!audio.isBluetoothScoOn) delay(50)
+                val started = runCatching {
+                    audio.startBluetoothSco()
+                    audio.isBluetoothScoOn = true
+                    legacySco = true
+                    true
+                }.getOrDefault(false)
+                if (!started) {
+                    restoreAudioMode(audio)
+                    return
+                }
+                withTimeoutOrNull(LINK_WAIT_MS) { connected.await() }
+            } finally {
+                runCatching { app.unregisterReceiver(receiver) }
             }
         }
     }
 
     override fun listening() {
+        stopSpeech()
         if (prefs.tones) play(Tones.rising())
         if (prefs.vibrate) buzz(longArrayOf(0, BUZZ_MS))
     }
@@ -81,10 +115,17 @@ class AndroidAssistantCues(
         if (readBack == null || !prefs.readBack) return
         // Read aloud only where nobody else hears it. The voice link is let go first, so the voice
         // plays in the headset's own (better) sound, after the tone.
-        main.postDelayed({
+        readBackTask?.let(main::removeCallbacks)
+        val task = Runnable {
+            readBackTask = null
             closeHeadset()
-            if (speechOutput.isAvailable && speechOutput.playsPrivately) speechOutput.speak(readBack, null) {}
-        }, if (prefs.tones) Tones.lengthMs(tone) + 80 else 0)
+            if (speechOutput.isAvailable && speechOutput.playsPrivately) {
+                readBackSpoken = true
+                speechOutput.speak(readBack, null) { readBackSpoken = false }
+            }
+        }
+        readBackTask = task
+        main.postDelayed(task, if (prefs.tones) Tones.lengthMs(tone) + 80 else 0)
     }
 
     override fun nothing() {
@@ -92,9 +133,35 @@ class AndroidAssistantCues(
         if (prefs.vibrate) buzz(longArrayOf(0, LONG_BUZZ_MS))
     }
 
+    override fun stopSpeech() {
+        readBackTask?.let(main::removeCallbacks)
+        readBackTask = null
+        if (readBackSpoken) {
+            readBackSpoken = false
+            speechOutput.stop()
+        }
+    }
+
     override fun release() {
         // A tone still playing (the falling one as the card closes) ends by itself.
-        main.postDelayed({ closeHeadset() }, RELEASE_DELAY_MS)
+        releaseTask?.let(main::removeCallbacks)
+        val task = Runnable {
+            releaseTask = null
+            closeHeadset()
+        }
+        releaseTask = task
+        main.postDelayed(task, RELEASE_DELAY_MS)
+    }
+
+    private fun enterCommunicationMode(audio: AudioManager) {
+        if (previousAudioMode == null) previousAudioMode = audio.mode
+        runCatching { audio.mode = AudioManager.MODE_IN_COMMUNICATION }
+    }
+
+    private fun restoreAudioMode(audio: AudioManager) {
+        val mode = previousAudioMode ?: return
+        previousAudioMode = null
+        runCatching { audio.mode = mode }
     }
 
     private fun closeHeadset() {
@@ -111,6 +178,7 @@ class AndroidAssistantCues(
             }
             legacySco = false
         }
+        restoreAudioMode(audio)
     }
 
     private fun play(samples: ShortArray) {
@@ -209,8 +277,11 @@ class AndroidAssistantCues(
         const val RELEASE_DELAY_MS = 600L
 
         /** A headset's voice link: the microphone and speaker of a call. */
+        // TYPE_BLE_HEADSET is a compile-time int constant; safe to compare on API 26+.
+        @SuppressLint("InlinedApi")
         val VOICE_LINKS = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET)
 
+        @SuppressLint("InlinedApi")
         val HEADPHONES = setOf(
             AudioDeviceInfo.TYPE_WIRED_HEADSET,
             AudioDeviceInfo.TYPE_WIRED_HEADPHONES,

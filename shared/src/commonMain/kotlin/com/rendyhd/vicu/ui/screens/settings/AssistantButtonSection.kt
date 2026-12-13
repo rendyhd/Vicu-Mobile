@@ -28,7 +28,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +76,8 @@ data class AssistantButtonStatus(
     val vicuIsAssistant: Boolean = false,
     /** The app a headset's voice button starts; null when the phone asks each time. */
     val headsetApp: String? = null,
+    /** Package name of [headsetApp], so Settings can open its App info to clear defaults. */
+    val headsetPackage: String? = null,
     val vicuAnswersHeadset: Boolean = false,
     /** A local speech model is chosen and on the device: the only way to listen over the lock screen. */
     val localModel: Boolean = false,
@@ -95,6 +96,9 @@ interface AssistantButtonPlatform {
 
     /** Starts what a headset's voice button starts, so the phone asks once which app answers it. */
     fun setUpHeadset()
+
+    /** Opens App info for [packageName] so the user can clear its default for the headset button. */
+    fun openAppInfo(packageName: String)
 }
 
 /** Settings, Input, Assistant button. */
@@ -110,7 +114,6 @@ internal fun LazyListScope.assistantButtonSection(
     item(key = "assistant_button_rows") {
         var status by remember { mutableStateOf<AssistantButtonStatus?>(null) }
         val scope = rememberCoroutineScope()
-        LaunchedEffect(platform) { status = platform.status() }
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { status = platform.status() } }
         val current = status ?: AssistantButtonStatus()
         Column(Modifier.fillMaxWidth()) {
@@ -130,7 +133,16 @@ internal fun LazyListScope.assistantButtonSection(
                     else -> stringResource(Res.string.settings_assistant_button_headset_not_chosen)
                 },
             ) {
-                OutlinedButton(onClick = platform::setUpHeadset) { Text(stringResource(Res.string.settings_assistant_button_set_up)) }
+                val holderPackage = current.headsetPackage
+                if (holderPackage != null) {
+                    OutlinedButton(onClick = { platform.openAppInfo(holderPackage) }) {
+                        Text(stringResource(Res.string.settings_assistant_button_change))
+                    }
+                } else {
+                    OutlinedButton(onClick = platform::setUpHeadset) {
+                        Text(stringResource(Res.string.settings_assistant_button_set_up))
+                    }
+                }
             }
 
             Text(

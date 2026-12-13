@@ -20,14 +20,14 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private class Recording : SpeechRecording {
+private class Recording(private val startSucceeds: Boolean = true) : SpeechRecording {
     override val state = MutableStateFlow(LocalSpeechState())
     private val channel = Channel<LocalSpeechEvent>(Channel.UNLIMITED)
     override val events = channel.receiveAsFlow()
     val transcript = CompletableDeferred<String>()
     var cancelled = false
 
-    override suspend fun start(): Boolean = true
+    override suspend fun start(): Boolean = startSucceeds
 
     override suspend fun finish(): String {
         channel.close()
@@ -61,6 +61,10 @@ private class Cues : AssistantCues {
 
     override fun nothing() {
         heard += "nothing"
+    }
+
+    override fun stopSpeech() {
+        heard += "stopSpeech"
     }
 
     override fun release() {
@@ -130,14 +134,14 @@ class AssistantButtonTest {
         val cues = Cues()
         val capture = capture(recording, cues)
         assertIs<AssistantCardState.Listening>(capture.state.value)
-        assertEquals(listOf("listening"), cues.heard)
+        assertEquals(listOf("stopSpeech", "listening"), cues.heard)
 
         recording.said("Call the dentist tomorrow at nine")
         runCurrent()
         assertEquals(listOf("Call the dentist tomorrow at nine"), added)
         val card = assertIs<AssistantCardState.Added>(capture.state.value)
         assertEquals("Tomorrow 9:00", card.due)
-        assertEquals(listOf("listening", "added:Added: Call the dentist tomorrow at nine"), cues.heard)
+        assertEquals(listOf("stopSpeech", "listening", "added:Added: Call the dentist tomorrow at nine"), cues.heard)
 
         advanceTimeBy(AssistantButton.ADDED_CLOSE_MS - 1)
         runCurrent()
@@ -145,7 +149,8 @@ class AssistantButtonTest {
         advanceTimeBy(2)
         runCurrent()
         assertNull(capture.state.value)
-        assertEquals("release", cues.heard.last())
+        // Natural auto-close releases the audio route without cutting off a read-back mid-sentence.
+        assertEquals(listOf("stopSpeech", "listening", "added:Added: Call the dentist tomorrow at nine", "release"), cues.heard)
     }
 
     @Test
@@ -158,7 +163,7 @@ class AssistantButtonTest {
         runCurrent()
         assertTrue(added.isEmpty())
         assertEquals(AssistantCardState.NotCaught, capture.state.value)
-        assertEquals(listOf("listening", "nothing"), cues.heard)
+        assertEquals(listOf("stopSpeech", "listening", "nothing"), cues.heard)
     }
 
     @Test
@@ -184,30 +189,79 @@ class AssistantButtonTest {
     }
 
     @Test
-    fun undoTakesTheTaskAwayAndClosesTheCard() = runTest {
+    fun undoTakesTheTaskAwayStopsReadBackAndClosesTheCard() = runTest {
         val recording = Recording()
-        val capture = capture(recording, Cues())
+        val cues = Cues()
+        val capture = capture(recording, cues)
         recording.said("Buy milk")
         runCurrent()
         capture.undo()
         runCurrent()
         assertEquals(1, undone)
         assertNull(capture.state.value)
+        assertTrue(capture.isEnded)
+        assertEquals(listOf("stopSpeech", "release"), cues.heard.takeLast(2))
         capture.undo()
         runCurrent()
         assertEquals(1, undone, "once")
     }
 
     @Test
-    fun cancelWhileListeningAddsNothing() = runTest {
+    fun cancelWhileListeningAddsNothingAndStopsReadBack() = runTest {
         val recording = Recording()
-        val capture = capture(recording, Cues())
+        val cues = Cues()
+        val capture = capture(recording, cues)
         assertTrue(capture.listening)
         capture.cancel()
         runCurrent()
         assertTrue(recording.cancelled)
         assertTrue(added.isEmpty())
         assertNull(capture.state.value)
+        assertEquals(listOf("stopSpeech", "release"), cues.heard.takeLast(2))
+    }
+
+    @Test
+    fun startAfterCloseDoesNotResurrectAClosedCapture() = runTest {
+        var creations = 0
+        val cues = Cues()
+        val capture = AssistantCapture(
+            scope = backgroundScope,
+            newRecording = { creations++; Recording() },
+            add = { AssistantAdd.Failed(UiText.Raw("x")) },
+            cues = cues,
+            micFailed = UiText.Raw("m"),
+        )
+        capture.close()
+        assertTrue(capture.isEnded)
+        capture.start()
+        runCurrent()
+        assertEquals(0, creations)
+        assertNull(capture.state.value)
+    }
+
+    @Test
+    fun failedRecordingStartClearsSessionAndAllowsRetry() = runTest {
+        var next = Recording(startSucceeds = false)
+        val cues = Cues()
+        val capture = AssistantCapture(
+            scope = backgroundScope,
+            newRecording = { next },
+            add = { text -> AssistantAdd.Added(text, UiText.Raw("Inbox"), null, 1, null, undo = {}) },
+            cues = cues,
+            micFailed = UiText.Raw("Could not listen."),
+        )
+        capture.start()
+        runCurrent()
+        assertEquals(AssistantCardState.Failed(UiText.Raw("Could not listen.")), capture.state.value)
+        assertEquals(false, capture.listening)
+
+        next = Recording(startSucceeds = true)
+        capture.start()
+        runCurrent()
+        assertIs<AssistantCardState.Listening>(capture.state.value)
+        next.said("Buy bread")
+        runCurrent()
+        assertIs<AssistantCardState.Added>(capture.state.value)
     }
 
     @Test
