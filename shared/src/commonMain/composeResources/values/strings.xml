@@ -788,6 +788,73 @@
     <string name="settings_tab_input">Input</string>
     <!-- Settings: the name of the fifth tab (the AI assistant). -->
     <string name="settings_tab_assistant">Assistant</string>
+    <!-- Settings, About (issue 123): the last tab of Settings. -->
+    <string name="settings_tab_about">About</string>
+    <!-- Said by a screen reader after the About tab's name when a new version is waiting. -->
+    <string name="about_tab_new_version">New version available</string>
+    <!-- Under the app's name: the version and the build number, such as "Version 3.0.2 (60)". -->
+    <string name="about_version">Version %1$s (%2$s)</string>
+    <string name="about_version_no_build">Version %1$s</string>
+    <!-- Where this copy of Vicu was installed from. -->
+    <string name="about_source_github">Installed from GitHub</string>
+    <string name="about_source_play">Installed from Google Play</string>
+    <string name="about_source_app_store">Installed from the App Store</string>
+    <string name="about_source_testflight">Installed from TestFlight</string>
+    <string name="about_source_test">Test build</string>
+    <string name="about_updates">Updates</string>
+    <string name="about_up_to_date">Vicu is up to date</string>
+    <string name="about_not_checked">Vicu has not checked for updates yet</string>
+    <string name="about_checking">Checking for updates…</string>
+    <string name="about_check_failed">Could not reach GitHub. Try again later.</string>
+    <!-- When the last check reached GitHub, such as "Checked today 9:41". -->
+    <string name="about_checked_at">Checked %1$s</string>
+    <string name="about_check_now">Check now</string>
+    <string name="about_auto_check">Tell me about new versions</string>
+    <string name="about_auto_check_description">Looks once a day on GitHub and shows a short message in the app</string>
+    <!-- The update card's title and the app-wide message announcing it, such as "Vicu 3.0.3 is available". -->
+    <string name="about_update_available">Vicu %1$s is available</string>
+    <string name="about_update_you_have">You have %1$s.</string>
+    <!-- Such as "You have 3.0.2. Released Tuesday, December 16." -->
+    <string name="about_update_you_have_released">You have %1$s. Released %2$s.</string>
+    <string name="about_read_full_notes">Read the full notes</string>
+    <string name="about_download_update">Download update</string>
+    <string name="about_skip_version">Skip this version</string>
+    <string name="about_skipped">You skipped this version. Vicu will tell you about the next one.</string>
+    <string name="about_download_note">The download opens in your browser, and Android asks before it installs the update.</string>
+    <string name="about_store_play_title">Google Play keeps Vicu up to date</string>
+    <string name="about_store_play_text">New versions arrive through Google Play, sometimes a little later than on GitHub. Vicu does not check on its own.</string>
+    <string name="about_store_play_button">Open in Google Play</string>
+    <string name="about_store_app_store_title">The App Store keeps Vicu up to date</string>
+    <string name="about_store_app_store_text">New versions arrive through the App Store, sometimes a little later than on GitHub. Vicu does not check on its own.</string>
+    <string name="about_store_app_store_button">Open in the App Store</string>
+    <string name="about_store_testflight_title">TestFlight keeps Vicu up to date</string>
+    <string name="about_store_testflight_text">New test builds arrive through TestFlight. Vicu does not check on its own.</string>
+    <string name="about_store_testflight_button">Open TestFlight</string>
+    <string name="about_test_build_title">This is a test build</string>
+    <string name="about_test_build_text">Test builds do not check for updates. A release from GitHub, Google Play or the App Store does.</string>
+    <!-- A section heading, such as "What's new in 3.0.2". -->
+    <string name="about_whats_new_in">What’s new in %1$s</string>
+    <!-- Such as "Released Tuesday, December 9". -->
+    <string name="about_released">Released %1$s</string>
+    <!-- Opens the full release notes of a version, such as "All 8 changes in 3.0.2". -->
+    <plurals name="about_all_changes">
+        <item quantity="one">The change in %2$s</item>
+        <item quantity="other">All %1$d changes in %2$s</item>
+    </plurals>
+    <!-- Opens the list of every release on GitHub. -->
+    <string name="about_all_release_notes">All release notes</string>
+    <string name="about_help">Help and details</string>
+    <string name="about_server">Server</string>
+    <!-- The server's Vikunja version, such as "Vikunja 2.4.1". -->
+    <string name="about_server_version">Vikunja %1$s</string>
+    <string name="about_copy_details">Copy details for a bug report</string>
+    <string name="about_copy_details_description">The version, where it came from, your phone and the Vikunja version</string>
+    <string name="about_details_copied">Details copied</string>
+    <string name="about_report_problem">Report a problem or ask for a feature</string>
+    <string name="about_source_code">Source code</string>
+    <string name="about_privacy_policy">Privacy policy</string>
+    <!-- The action of the message that announces a new version; opens Settings, About. -->
+    <string name="about_notice_action">What’s new</string>
     <!-- Settings, General, Preferences, Week starts on: the title of the setting. -->
     <string name="settings_week_start_title">Week starts on</string>
     <!-- Settings, General, Preferences, Week starts on: the text under the title. -->

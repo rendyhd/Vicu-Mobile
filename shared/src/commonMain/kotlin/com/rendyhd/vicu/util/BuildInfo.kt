@@ -19,8 +19,14 @@ object BuildInfo {
     var versionName: String = ""
         private set
 
-    fun configure(isDebug: Boolean, versionName: String = "") {
+    /** The build number ("60"): Android's versionCode, iOS's CFBundleVersion. Empty until [configure] runs. */
+    @Volatile
+    var buildNumber: String = ""
+        private set
+
+    fun configure(isDebug: Boolean, versionName: String = "", buildNumber: String = "") {
         this.isDebug = isDebug
         this.versionName = versionName
+        this.buildNumber = buildNumber
     }
 }

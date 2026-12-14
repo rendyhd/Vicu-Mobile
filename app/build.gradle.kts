@@ -186,3 +186,22 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
+
+// Settings, About shows the release notes of the installed version from docs/releases/vX.Y.Z.md
+// (:shared:generateReleaseNotes). A release build stops when that file is missing, so a release
+// cannot ship with the previous version's notes. A version with a suffix (the Pro builds'
+// 3.0.0-pro.N) is a test build and carries the newest notes there are instead.
+val checkReleaseNotes by tasks.registering {
+    val versionName = versionProps.getProperty("versionName").trim()
+    val notes = rootProject.layout.projectDirectory.file("docs/releases/v$versionName.md").asFile
+    inputs.property("versionName", versionName)
+    doLast {
+        if ('-' !in versionName && !notes.exists()) {
+            throw GradleException(
+                "docs/releases/v$versionName.md is missing. Write the release notes before building a release: " +
+                    "Settings, About shows them.",
+            )
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkReleaseNotes) }

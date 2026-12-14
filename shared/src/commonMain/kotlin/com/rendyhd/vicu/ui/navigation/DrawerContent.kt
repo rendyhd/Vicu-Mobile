@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.material3.Badge
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -113,6 +114,7 @@ import com.rendyhd.vicu.resources.nav_people
 import com.rendyhd.vicu.resources.nav_projects
 import com.rendyhd.vicu.resources.nav_projects_new
 import com.rendyhd.vicu.resources.nav_settings
+import com.rendyhd.vicu.resources.about_tab_new_version
 import com.rendyhd.vicu.resources.nav_waiting_on
 import com.rendyhd.vicu.resources.section_collapse
 import com.rendyhd.vicu.resources.section_expand
@@ -173,6 +175,8 @@ fun DrawerContent(
     /** Work and Personal (contract 22): the control at the top shows only while the feature is on. */
     workSettings: WorkSettings = WorkSettings(),
     onWorkMode: (WorkMode) -> Unit = {},
+    /** A newer version waits (Settings, About): a dot on the Settings entry. */
+    settingsDot: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
     val listState = rememberLazyListState()
@@ -506,6 +510,14 @@ fun DrawerContent(
                         },
                         selected = currentRoute == "SettingsRoute",
                         onClick = { onNavigate(SettingsRoute) },
+                        badge = if (settingsDot) {
+                            {
+                                val newVersion = stringResource(Res.string.about_tab_new_version)
+                                Badge(Modifier.semantics { contentDescription = newVersion })
+                            }
+                        } else {
+                            null
+                        },
                         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                     )
                 }

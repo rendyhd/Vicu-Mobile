@@ -57,6 +57,7 @@ object IosApp {
         BuildInfo.configure(
             isDebug = Platform.isDebugBinary,
             versionName = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "",
+            buildNumber = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleVersion") as? String ?: "",
         )
         AuthDebugLog.init(null)
         startKoin { modules(sharedModules + iosModule) }

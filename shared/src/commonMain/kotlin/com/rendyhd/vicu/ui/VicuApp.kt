@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui
 
+import com.rendyhd.vicu.data.repository.AppUpdates
+import com.rendyhd.vicu.ui.screens.settings.UpdateNotice
 import com.rendyhd.vicu.data.repository.WhenChoicesPreferences
 import com.rendyhd.vicu.i18n.load
 import com.rendyhd.vicu.ui.components.shared.LocalWhenChoices
@@ -509,6 +511,12 @@ fun VicuApp(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val tempIds = koinInject<TempIdGenerator>()
+    // Settings, About: a newer version on GitHub, announced once and marked with dots until installed or skipped.
+    val appUpdates = koinInject<AppUpdates>()
+    val updatesState by appUpdates.state.collectAsStateWithLifecycle()
+    UpdateNotice(enabled = authState == AuthState.Authenticated) {
+        navController.navigateTopLevel(SettingsRoute)
+    }
     val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(appMessages) {
         appMessages.messages.collectLatest { message ->
@@ -891,6 +899,7 @@ fun VicuApp(
         drawerContent = {
             CompositionLocalProvider(*appLocals) {
                 DrawerContent(
+                    settingsDot = updatesState.showsDot,
                     workSettings = workSettings,
                     onWorkMode = drawerViewModel::setWorkMode,
                     showAsk = aiSettings.askReady,

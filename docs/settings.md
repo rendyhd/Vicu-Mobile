@@ -263,6 +263,7 @@ Stores that hold app state, not settings:
 | `KeptTranscriptStore` (`ai_kept_transcript`) | A dictation the model could not turn into tasks, kept until it is added or discarded | Cleared | Excluded |
 | `AiKeyStore` (Android: Tink-encrypted DataStore `ai_keys`; iOS: the Keychain) | The provider's API key, per provider, and per address for a typed provider (Other, Ollama, Open WebUI). Never synced, never logged | Kept (a device setting); "Delete assistant data" removes it | Excluded |
 | Speech models (files in `noBackupFilesDir/speech-models`, iOS Application Support excluded from backup) | Downloaded Whisper and Parakeet models, checked by SHA-256 | Kept | Excluded |
+| `UpdatePrefsStore` (`update_check`) | Settings, About (issue 123): "Tell me about new versions" (`auto_check`, on unless turned off), when a check last reached GitHub (`last_check`), the newest release it found (`latest`: version, page, APK address, notes, date), the version Skip this version silenced (`skipped_version`) and the version the message already announced (`announced_version`). Only an install from GitHub checks; Google Play, the App Store, TestFlight and test builds never do | Kept (it is about the app, not the account) | Excluded |
 | `AndroidSpeechInput` (SharedPreferences `speech_input`, Android only) | Whether the first hold of + asked for the microphone, so a refusal is told apart from never asked | Kept | Included |
 
 ---

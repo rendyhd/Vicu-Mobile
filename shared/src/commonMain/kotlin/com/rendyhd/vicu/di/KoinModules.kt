@@ -32,6 +32,8 @@ import com.rendyhd.vicu.ui.screens.guided.GuidedWriter
 import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.util.postIfRefused
 import com.rendyhd.vicu.util.BuildInfo
+import com.rendyhd.vicu.util.InstallSource
+import com.rendyhd.vicu.util.platformInstallSource
 import com.rendyhd.vicu.permission.NotificationPermissionCoordinator
 import com.rendyhd.vicu.util.DayClock
 import com.rendyhd.vicu.util.NetworkMonitor
@@ -104,6 +106,18 @@ val databaseModule = module {
     single { ProLedgerStore(createDataStore(get(), "pro_ledger")) }
     single { TempIdGenerator(createDataStore(get(), "temp_ids")) }
     single { ThemePrefsStore(createDataStore(get(), "theme_prefs")) }
+    single { UpdatePrefsStore(createDataStore(get(), "update_check")) }
+    // Settings, About: the GitHub update check (only an install from GitHub uses it).
+    single {
+        AppUpdates(
+            engine = get(),
+            store = get(),
+            time = get(),
+            scope = get(),
+            source = InstallSource.of(platformInstallSource(get()), BuildInfo.isDebug, BuildInfo.versionName),
+            currentVersion = BuildInfo.versionName,
+        )
+    }
     single { SavedPlacesStore(createDataStore(get(), "saved_places"), get()) }
     single { LocationReminderStore(createDataStore(get(), "location_reminders"), get()) }
     single { LocationRepository(synced = get<SyncedPreferences>(), positions = get(), local = get()) }
