@@ -43,6 +43,9 @@ typealias MinuteRange = BusyRange
 /** A task placed by Fit, in minutes from the local midnight of the day. */
 data class FittedTask(val task: Task, val start: Int, val end: Int)
 
+/** What a row with a block shows of its due date (section 16.4): the due phrase, and whether the block phrase is overdue. */
+data class RowDates(val showsDue: Boolean, val blockOverdue: Boolean)
+
 /** Overdue, then the Today section (section 2). */
 data class TodaySplit(val overdue: List<Task>, val today: List<Task>)
 
@@ -128,13 +131,18 @@ object TimeBlocks {
     fun startsOn(task: Task, day: LocalDate, zone: TimeZone): Boolean = blockOf(task, zone)?.day == day
 
     /**
-     * A date-only due date on the block's own day says nothing the block does not (section 16.4), so
-     * a row leaves it out. An overdue one stays: it is a warning, not a day phrase.
+     * Which date phrases a row with [block] shows (section 16.4, vectors `timeBlocks.rowDates`). A
+     * date-only due date on the block's own day says nothing the block does not, so it is left out;
+     * when it is overdue the block phrase takes the overdue style in its place.
      */
-    fun dueRepeatsBlockDay(due: String?, block: TimeBlock, today: LocalDate, zone: TimeZone): Boolean =
-        DueDates.isDateOnly(due, zone) &&
-            DueDates.localDateOf(due, zone) == block.day &&
-            !DueDates.isOverdue(due, today, zone)
+    fun rowDates(due: String?, block: TimeBlock, today: LocalDate, zone: TimeZone): RowDates {
+        val dueDay = DueDates.localDateOf(due, zone) ?: return RowDates(showsDue = false, blockOverdue = false)
+        val repeatsBlockDay = DueDates.isDateOnly(due, zone) && dueDay == block.day
+        return RowDates(
+            showsDue = !repeatsBlockDay,
+            blockOverdue = repeatsBlockDay && DueDates.isOverdue(due, today, zone),
+        )
+    }
 
     // --- The Today list (sections 2 and 16.4) ------------------------------------------------------
 
