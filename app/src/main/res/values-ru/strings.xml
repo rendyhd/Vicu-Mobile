@@ -1,0 +1,103 @@
+<resources>
+    <string name="app_name">Vicu</string>
+    <string name="widget_name">Задачи Vicu</string>
+    <string name="widget_description">Показывать задачи из любого вида</string>
+    <string name="widget_loading">Загрузка…</string>
+    <string name="routine_widget_name">Регулярные Vicu</string>
+    <string name="routine_widget_description">Отмечать регулярные задачи на сегодня одним касанием</string>
+    <string name="quick_add_tile_label">Добавить задачу</string>
+    <string name="quick_add_tile_description">Быстро добавить задачу в Vicu</string>
+    <string name="quick_add_widget_name">Быстрое добавление Vicu</string>
+    <string name="quick_add_widget_description">Добавить задачу голосом или открыть быстрое добавление</string>
+    <string name="shortcut_add_task">Добавить задачу</string>
+    <string name="shortcut_dictate">Надиктовать</string>
+    <!-- Notification channel names and descriptions, shown in the system's notification settings. -->
+    <string name="channel_task_reminders_name">Напоминания о задачах</string>
+    <string name="channel_task_reminders_description">Уведомления о напоминаниях по задачам</string>
+    <string name="channel_daily_summary_name">Ежедневная сводка</string>
+    <string name="channel_daily_summary_description">Ежедневная подборка задач</string>
+    <string name="channel_routines_name">Напоминания о регулярных задачах</string>
+    <string name="channel_routines_description">Напоминания по регулярным задачам</string>
+    <string name="channel_planner_name">План на завтра</string>
+    <string name="channel_planner_description">Вечернее напоминание спланировать завтрашний день</string>
+    <string name="channel_today_count_name">Счётчик на сегодня</string>
+    <string name="channel_today_count_description">Число задач со сроком на сегодня на значке приложения</string>
+    <!-- Widgets: accessibility labels of the buttons. -->
+    <string name="widget_add_by_voice">Добавить задачу голосом</string>
+    <string name="widget_add_task">Добавить задачу</string>
+    <string name="widget_completed">Выполнено</string>
+    <string name="widget_mark_complete">Отметить выполненной</string>
+    <string name="widget_complete">Выполнить</string>
+    <string name="widget_undo">Отменить</string>
+    <!-- Widgets: accessibility labels of the priority mark of a task. -->
+    <string name="widget_priority_low">Низкий приоритет</string>
+    <string name="widget_priority_medium">Средний приоритет</string>
+    <string name="widget_priority_high">Высокий приоритет</string>
+    <string name="widget_priority_urgent">Срочный приоритет</string>
+    <string name="widget_priority_do_now">Приоритет «Сделать сейчас»</string>
+    <!-- Task list widget: shown when the list has no tasks. -->
+    <string name="widget_no_tasks">Нет задач</string>
+    <!-- Routines widget. -->
+    <string name="routine_widget_title">Регулярные</string>
+    <!-- Small routines widget title: the number done of the number scheduled today. -->
+    <string name="routine_widget_title_with_count">Регулярные  %1$d/%2$d</string>
+    <string name="routine_widget_all_done">На сегодня всё выполнено</string>
+    <string name="routine_widget_nothing_scheduled">Ничего не запланировано</string>
+    <!-- Widget configuration screen. -->
+    <string name="widget_config_title">Настройка виджета</string>
+    <string name="widget_config_save">Сохранить виджет</string>
+    <string name="widget_config_appearance">Внешний вид</string>
+    <string name="widget_config_transparent">Прозрачный фон</string>
+    <string name="widget_config_smart_lists">Умные списки</string>
+    <string name="widget_config_projects">Проекты</string>
+    <string name="widget_config_custom_lists">Пользовательские списки</string>
+    <string name="widget_config_all_tasks">Все задачи</string>
+    <!-- Widget configuration: project grouping and per-widget ordering controls. -->
+    <string name="widget_config_group_by_project">Группировать по проекту</string>
+    <string name="widget_config_task_sort">Сортировать задачи внутри проектов</string>
+    <string name="widget_config_view_order">Порядок видов</string>
+    <string name="widget_config_project_order">Порядок проектов</string>
+    <string name="widget_config_hide_order">Скрыть</string>
+    <string name="widget_config_reorder">Изменить порядок</string>
+    <!-- Accessibility label for moving a project up or down in widget order; %1$s is the project name. -->
+    <string name="widget_config_move_project_up">Переместить %1$s вверх</string>
+    <string name="widget_config_move_project_down">Переместить %1$s вниз</string>
+    <string name="widget_config_reset_order">Вернуть алфавитный порядок</string>
+    <!-- Accessibility label for the + button next to a project heading on the widget; %1$s is the project name. -->
+    <string name="widget_add_task_to_project">Добавить задачу в %1$s</string>
+    <!-- Footer shown on a widget when more tasks match than are displayed; %1$d shown, %2$d total. -->
+    <string name="widget_showing_tasks">Показано задач: %1$d из %2$d</string>
+    <!-- Widget configuration: the built-in lists a widget can show; also the widget title. -->
+    <string name="widget_view_today">Сегодня</string>
+    <string name="widget_view_inbox">Входящие</string>
+    <string name="widget_view_upcoming">Предстоящие</string>
+    <string name="widget_view_anytime">В любое время</string>
+    <!-- Notification actions of a task reminder. -->
+    <string name="notification_action_mark_complete">Выполнить</string>
+    <string name="notification_action_snooze">Отложить на 15 мин</string>
+    <!-- Notification actions of a routine reminder. -->
+    <string name="notification_action_complete">Выполнить</string>
+    <string name="notification_action_skip">Пропустить</string>
+    <!-- Routine reminder notification: title of the follow-up, with the routine's name. -->
+    <string name="routine_notification_still_time">Ещё есть время: %1$s</string>
+    <string name="routine_notification_follow_up">Нажмите «Выполнить», когда сделаете</string>
+    <string name="routine_notification_reminder">Напоминание о регулярной задаче</string>
+    <!-- Settings, Notifications, Send test notification. -->
+    <string name="notification_test_title">Тестовое уведомление</string>
+    <string name="notification_test_text">Напоминания о задачах работают.</string>
+    <!-- A task reminder notification: the title when the task's own is not known, and the text under the task's title. -->
+    <string name="notification_task_reminder_title">Напоминание о задаче</string>
+    <string name="notification_task_reminder_text">Напоминание о задаче</string>
+    <!-- Sign-in with the browser, when the phone has no browser to open. -->
+    <string name="oidc_no_browser">Браузер не установлен</string>
+    <!-- Add by voice (the launcher shortcut and the widget's microphone). -->
+    <string name="voice_add_not_caught">Не удалось распознать. Повторите.</string>
+    <string name="voice_add_failed">Не удалось прослушать. Повторите.</string>
+    <!-- The prompt of the system's speech screen for Add by voice. -->
+    <string name="voice_add_prompt">Какая задача?</string>
+    <!-- Local speech: the microphone stopped while listening; %1$d is the system's error code. -->
+    <string name="mic_stopped_code">Микрофон остановился (ошибка %1$d).</string>
+    <!-- Local speech: the microphone stopped while listening; %1$s is the system's reason. -->
+    <string name="mic_stopped_reason">Микрофон остановился: %1$s</string>
+    <string name="mic_in_use">Микрофон занят другим приложением.</string>
+</resources>
