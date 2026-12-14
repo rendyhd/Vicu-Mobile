@@ -4,6 +4,7 @@ import com.rendyhd.vicu.ui.screens.ask.AskViewModel
 import com.rendyhd.vicu.ui.screens.guided.GuidedReviewViewModel
 import com.rendyhd.vicu.ui.screens.guided.GuidedSortViewModel
 import com.rendyhd.vicu.ui.screens.guided.WeeklyReviewViewModel
+import com.rendyhd.vicu.ui.screens.settings.AboutViewModel
 import com.rendyhd.vicu.ui.screens.settings.AssistantSettingsViewModel
 import com.rendyhd.vicu.ui.SyncStateViewModel
 import com.rendyhd.vicu.ui.components.collab.CollabViewModel
@@ -103,6 +104,7 @@ val viewModelModule = module {
     viewModelOf(::TaskCommentsViewModel)
     viewModelOf(::PlacesViewModel)
     viewModelOf(::AssistantSettingsViewModel)
+    viewModelOf(::AboutViewModel)
     viewModelOf(::SavedFilterImportViewModel)
     viewModelOf(::AskViewModel)
     viewModelOf(::GuidedSortViewModel)

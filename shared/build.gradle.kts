@@ -218,6 +218,63 @@ val generateAiContract by tasks.registering {
 }
 kotlin.sourceSets.matching { it.name == "commonMain" }.configureEach { kotlin.srcDir(generateAiContract) }
 
+// Settings, About shows the installed version's release notes, read from docs/releases/vX.Y.Z.md:
+// the file every release already has (the GitHub release is made from it), so nothing is written
+// twice. A version without a file of its own (a Pro test build, a version bumped before its notes
+// are written) carries the newest file at or before it. :app's checkReleaseNotes and the iOS
+// TestFlight script stop a release build whose file is missing.
+val generateReleaseNotes by tasks.registering {
+    val versionFile = rootProject.layout.projectDirectory.file("version.properties")
+    val releasesDir = rootProject.layout.projectDirectory.dir("docs/releases")
+    val outputDir = layout.buildDirectory.dir("generated/releaseNotes/kotlin")
+    inputs.file(versionFile)
+    inputs.dir(releasesDir)
+    outputs.dir(outputDir)
+    doLast {
+        val versionName = versionFile.asFile.readLines()
+            .firstOrNull { it.trim().startsWith("versionName=") }?.substringAfter('=')?.trim().orEmpty()
+        fun numbers(version: String): List<Int> =
+            version.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }.let { it + List(maxOf(0, 3 - it.size)) { 0 } }
+        fun compare(a: List<Int>, b: List<Int>): Int =
+            a.zip(b).map { (x, y) -> x.compareTo(y) }.firstOrNull { it != 0 } ?: 0
+        val files = releasesDir.asFile.listFiles { f -> f.isFile && Regex("""v\d+\.\d+\.\d+\.md""").matches(f.name) }
+            .orEmpty().associateBy { it.name.removePrefix("v").removeSuffix(".md") }
+        val current = numbers(versionName)
+        val picked = files[versionName]?.let { versionName to it }
+            ?: files.entries.filter { compare(numbers(it.key), current) <= 0 }
+                .maxWithOrNull { a, b -> compare(numbers(a.key), numbers(b.key)) }?.toPair()
+        val notesVersion = picked?.first.orEmpty()
+        val text = picked?.second?.readText(Charsets.UTF_8)?.replace("\r\n", "\n").orEmpty()
+        fun literal(s: String): String = buildString {
+            append('"')
+            for (c in s) {
+                when {
+                    c == '\\' -> append("\\\\")
+                    c == '"' -> append("\\\"")
+                    c == '$' -> append("\\$")
+                    c == '\n' -> append("\\n")
+                    c.code < 0x20 || c.code > 0x7e -> append("\\u").append(c.code.toString(16).padStart(4, '0'))
+                    else -> append(c)
+                }
+            }
+            append('"')
+        }
+        val pieces = text.chunked(8_000).ifEmpty { listOf("") }.joinToString(",\n        ") { literal(it) }
+        val file = outputDir.get().file("com/rendyhd/vicu/util/ReleaseNotesSource.kt").asFile
+        file.parentFile.mkdirs()
+        file.writeText(
+            "package com.rendyhd.vicu.util\n\n" +
+                "/** Generated from docs/releases/ by :shared:generateReleaseNotes. Do not edit. */\n" +
+                "internal object ReleaseNotesSource {\n" +
+                "    /** The version of the notes carried, which can be older than the app's own. */\n" +
+                "    const val VERSION: String = ${literal(notesVersion)}\n\n" +
+                "    val markdown: String get() = PIECES.joinToString(\"\")\n\n" +
+                "    private val PIECES = arrayOf(\n        $pieces,\n    )\n}\n",
+        )
+    }
+}
+kotlin.sourceSets.matching { it.name == "commonMain" }.configureEach { kotlin.srcDir(generateReleaseNotes) }
+
 // `-Pi18nBaseline` makes HardcodedTextTest write its baseline again instead of comparing with it
 // (after text moved into composeResources; docs/translating.md, CLAUDE.md "Translations").
 tasks.withType<Test>().configureEach {

@@ -41,6 +41,11 @@ scripts/generate.sh
 version=$(sed -n 's/^MARKETING_VERSION = //p' Configuration/Version.xcconfig)
 build=$(sed -n 's/^CURRENT_PROJECT_VERSION = //p' Configuration/Version.xcconfig)
 out=build/testflight/$version-$build
+# Settings, About shows the installed version's notes from docs/releases (:shared:generateReleaseNotes).
+case "$version" in
+  *-*) ;;
+  *) [ -f "../docs/releases/v$version.md" ] || { echo "error: docs/releases/v$version.md is missing; write the release notes first" >&2; exit 1; } ;;
+esac
 archive=$out/Vicu.xcarchive
 echo "Vicu $version ($build), team $team -> $archive"
 

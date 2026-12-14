@@ -25,8 +25,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rendyhd.vicu.ui.components.shared.VicuSnackbarHost
 import com.rendyhd.vicu.ui.rememberCompletionSoundPicker
 import com.rendyhd.vicu.ui.components.shared.VicuTopAppBar
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import com.rendyhd.vicu.data.repository.AppUpdates
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.about_tab_new_version
+import com.rendyhd.vicu.resources.settings_tab_about
 import com.rendyhd.vicu.resources.settings_tab_assistant
 import com.rendyhd.vicu.resources.settings_tab_general
 import com.rendyhd.vicu.resources.settings_tab_input
@@ -36,7 +44,7 @@ import com.rendyhd.vicu.resources.settings_title
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Settings: the tabs (General, Projects, Notifications, Input, Assistant), their scroll positions and the
+ * Settings: the tabs (General, Projects, Notifications, Input, Assistant, About), their scroll positions and the
  * one open dialog. Everything that has to survive a rotation lives in saveable state here: the tab,
  * whether the archived projects are open, the open dialog (by id, see [SettingsDialog]) and each
  * tab's scroll. The tabs are in GeneralTab, ProjectsTab, NotificationsTab and InputTab; the
@@ -71,6 +79,18 @@ fun SettingsScreen(
     val notificationsListState = rememberLazyListState()
     val gesturesListState = rememberLazyListState()
     val assistantListState = rememberLazyListState()
+    val aboutListState = rememberLazyListState()
+
+    // The app-wide "Vicu 3.0.3 is available" message's What's new opens this tab.
+    val updates: AppUpdates = koinInject()
+    val aboutRequested by updates.aboutRequested.collectAsStateWithLifecycle()
+    val updatesState by updates.state.collectAsStateWithLifecycle()
+    LaunchedEffect(aboutRequested) {
+        if (aboutRequested) {
+            selectedTab = ABOUT_TAB
+            updates.aboutShown()
+        }
+    }
 
     // Custom completion-sound picker; the platform keeps access to the file across restarts.
     val pickCompletionSound = rememberCompletionSoundPicker { viewModel.setCompletionSoundUri(it) }
@@ -92,7 +112,9 @@ fun SettingsScreen(
         stringResource(Res.string.settings_tab_notifications),
         stringResource(Res.string.settings_tab_input),
         stringResource(Res.string.settings_tab_assistant),
+        stringResource(Res.string.settings_tab_about),
     )
+    val newVersion = stringResource(Res.string.about_tab_new_version)
 
     Scaffold(
         topBar = {
@@ -112,10 +134,19 @@ fun SettingsScreen(
             // so they start at the edge and all fit at common widths.
             PrimaryScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 0.dp) {
                 tabTitles.forEachIndexed { index, title ->
+                    val dot = index == ABOUT_TAB && updatesState.showsDot
                     Tab(
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
-                        text = { Text(title) },
+                        text = {
+                            if (dot) {
+                                BadgedBox(
+                                    badge = { Badge(Modifier.semantics { contentDescription = newVersion }) },
+                                ) { Text(title) }
+                            } else {
+                                Text(title)
+                            }
+                        },
                     )
                 }
             }
@@ -158,6 +189,7 @@ fun SettingsScreen(
                     listState = assistantListState,
                     onOpenAsk = onOpenAsk,
                 )
+                ABOUT_TAB -> AboutTab(listState = aboutListState)
             }
         }
     }
@@ -172,3 +204,6 @@ fun SettingsScreen(
         dismiss = { dialog = null },
     )
 }
+
+/** The last tab, Settings, About (issue 123). */
+private const val ABOUT_TAB = 5
