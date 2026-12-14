@@ -43,6 +43,16 @@ data class HandledLeftover(val task: Task, val label: UiText)
 /** One row of the Leftovers step. */
 data class LeftoverRow(val task: Task, val handled: UiText?, val action: LeftoverAction?, val reason: String?)
 
+/** Add more's lists (contract 14.10). */
+sealed interface AddFrom {
+    data object NoDate : AddFrom
+    data object NextSeven : AddFrom
+    data class Project(val id: Long) : AddFrom
+}
+
+/** The group of Choose that holds a found task, said on its row in Add more. */
+enum class ChooseGroup { ON_DAY, INBOX, COMING_UP }
+
 /** What the person chose so far. Nothing here is saved; the view model writes what is written at once. */
 internal data class PlanChoices(
     val step: Int = STEP_LEFTOVERS,
@@ -57,10 +67,18 @@ internal data class PlanChoices(
     val pins: Map<Long, MinuteRange> = emptyMap(),
     val lengths: Map<Long, Int> = emptyMap(),
     val handled: Map<Long, HandledLeftover> = emptyMap(),
-    val projectId: Long? = null,
+    /** Add more's list, until one is picked none. */
+    val addFrom: AddFrom? = null,
+    /** Add more's find text: while it is not blank, found tasks take the list's place. */
+    val find: String = "",
+    /** How many of Add more's tasks are shown. */
+    val addMoreShown: Int = PlanDay.ADD_MORE_PAGE,
     val remindersOn: Boolean = false,
     val accepting: Boolean = false,
 ) {
+    /** The project whose tasks the view model reads for Add more. */
+    val addFromProject: Long? get() = (addFrom as? AddFrom.Project)?.id
+
     val assistantActive: Boolean get() = assistantReady && assistantOn
 }
 
@@ -81,7 +99,7 @@ internal data class PlanSessionData(
     val open: List<Task>,
     /** The Inbox's open tasks in the Inbox's order. */
     val inbox: List<Task>,
-    /** The open tasks of the project picked for "From a project", in its order. */
+    /** The open tasks of the project picked in Add more, in its order. */
     val picked: List<Task>,
     val projects: List<Project>,
     val collab: CollabState,
@@ -135,8 +153,16 @@ data class PlanMyDayUiState(
     val onDay: List<Task> = emptyList(),
     val inbox: List<Task> = emptyList(),
     val comingUp: List<Task> = emptyList(),
-    val fromProject: List<Task> = emptyList(),
-    val projectId: Long? = null,
+    /** Ticked tasks in no group above and not on Add more's list as shown, in the order ticked. */
+    val added: List<Task> = emptyList(),
+    /** Add more's tasks as shown: the list picked, or the found tasks. */
+    val addMore: List<Task> = emptyList(),
+    /** How many more Add more has past those shown. */
+    val addMoreLeft: Int = 0,
+    /** For found tasks, the group above that holds them. */
+    val addMoreIn: Map<Long, ChooseGroup> = emptyMap(),
+    val addFrom: AddFrom? = null,
+    val find: String = "",
     val projectRows: List<PlanProjectRow> = emptyList(),
     val ticked: Set<Long> = emptySet(),
     val chosen: List<Task> = emptyList(),
@@ -231,11 +257,30 @@ internal fun planMyDayState(
     val onDay = groups.onDay
     val inbox = groups.inbox
     val comingUp = groups.comingUp
-    val fromProject = if (choices.projectId == null) {
-        emptyList()
+    val groupTasks = onDay + inbox + comingUp
+    // Add more (14.10): every open task the person can change, standalone lists left out except in a picked project.
+    val unscheduled = data.open.filter(data::canChange)
+    val pickedOpen = data.picked.filter { !it.done && data.canChange(it) }
+    val finding = choices.find.isNotBlank()
+    val addMoreAll = if (finding) {
+        PlanDay.foundTasks(unscheduled, choices.find, zone)
     } else {
-        PlanDay.withoutTasks(PlanDay.withoutTasks(data.picked.filter { !it.done && data.canChange(it) }, onDay), comingUp)
-            .take(PlanDay.PROJECT_GROUP_MAX)
+        when (val from = choices.addFrom) {
+            null -> emptyList()
+            AddFrom.NoDate -> PlanDay.withoutTasks(PlanDay.noDateTasks(unscheduled, zone), groupTasks)
+            AddFrom.NextSeven -> PlanDay.withoutTasks(PlanDay.nextSevenTasks(unscheduled, day, zone), groupTasks)
+            is AddFrom.Project -> PlanDay.withoutTasks(pickedOpen, groupTasks)
+        }
+    }
+    val addMore = addMoreAll.take(choices.addMoreShown)
+    val addMoreIn = if (!finding) {
+        emptyMap()
+    } else {
+        val where = HashMap<Long, ChooseGroup>()
+        comingUp.forEach { where[it.id] = ChooseGroup.COMING_UP }
+        inbox.forEach { where[it.id] = ChooseGroup.INBOX }
+        onDay.forEach { where[it.id] = ChooseGroup.ON_DAY }
+        addMore.mapNotNull { task -> where[task.id]?.let { task.id to it } }.toMap()
     }
 
     val active = choices.assistantActive
@@ -245,13 +290,15 @@ internal fun planMyDayState(
     val leftoverSuggestions = answer?.leftovers.orEmpty().associateBy { it.taskId }
 
     val byId = HashMap<Long, Task>()
-    for (list in listOf(fromProject, inbox, comingUp, groups.leftovers, onDay)) for (task in list) byId[task.id] = task
+    // A tick counts wherever its task is now, so every list a tick can come from is here.
+    for (list in listOf(unscheduled, pickedOpen, addMore, inbox, comingUp, groups.leftovers, onDay)) for (task in list) byId[task.id] = task
 
     val ticked = choices.picked ?: onDay.mapTo(LinkedHashSet()) { it.id }
     val chosen = ticked.mapNotNull { byId[it] }.filter { !it.done }
+    val added = PlanDay.addedIds(ticked, groupTasks, addMore).mapNotNull { byId[it] }.filter { !it.done }
 
     fun lengthOf(id: Long): Int = choices.lengths[id] ?: picks[id]?.minutes ?: data.defaultLength
-    val lengths = (chosen + inbox + comingUp + fromProject).associate { it.id to lengthOf(it.id) }
+    val lengths = (chosen + inbox + comingUp + addMore).associate { it.id to lengthOf(it.id) }
     val suggestedLengths = picks.values.filter { it.minutes != null && it.taskId !in choices.lengths }.mapTo(HashSet()) { it.taskId }
 
     val reasons = if (active) picks.values.associate { it.taskId to it.reason }.filterValues { it.isNotEmpty() } else emptyMap()
@@ -299,8 +346,12 @@ internal fun planMyDayState(
         onDay = onDay,
         inbox = inbox,
         comingUp = comingUp,
-        fromProject = fromProject,
-        projectId = choices.projectId,
+        added = added,
+        addMore = addMore,
+        addMoreLeft = addMoreAll.size - addMore.size,
+        addMoreIn = addMoreIn,
+        addFrom = choices.addFrom,
+        find = choices.find,
         projectRows = PlanViewModel.projectRows(data.projects, data.inboxId),
         ticked = ticked,
         chosen = chosen,

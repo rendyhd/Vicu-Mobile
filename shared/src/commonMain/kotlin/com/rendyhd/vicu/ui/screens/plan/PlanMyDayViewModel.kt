@@ -146,7 +146,7 @@ class PlanMyDayViewModel(
     private val inboxList = authManager.inboxProjectId.distinctUntilChanged().flatMapLatest { id ->
         projectList(id).map { id to it }
     }
-    private val pickedList = choices.map { it.projectId }.distinctUntilChanged().flatMapLatest(::projectList)
+    private val pickedList = choices.map { it.addFromProject }.distinctUntilChanged().flatMapLatest(::projectList)
 
     private val routines: Flow<List<TimelineRoutine>> = combine(
         day,
@@ -378,7 +378,17 @@ class PlanMyDayViewModel(
         }
     }
 
-    fun setProject(id: Long?) = choices.update { it.copy(projectId = id) }
+    /** Add more's list: picking the one picked again puts it away. A new list starts at its first page. */
+    fun setAddFrom(from: AddFrom?) = choices.update {
+        it.copy(addFrom = from.takeIf { next -> next != it.addFrom }, addMoreShown = PlanDay.ADD_MORE_PAGE)
+    }
+
+    fun setFind(text: String) = choices.update {
+        if (text == it.find) it else it.copy(find = text, addMoreShown = PlanDay.ADD_MORE_PAGE)
+    }
+
+    /** Ten more of Add more's tasks. */
+    fun showMore() = choices.update { it.copy(addMoreShown = it.addMoreShown + PlanDay.ADD_MORE_PAGE) }
 
     /** What can wait: the next day, written at once, and no longer ticked. */
     fun moveToNextDay(task: Task) {

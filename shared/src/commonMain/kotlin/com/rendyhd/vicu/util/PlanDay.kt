@@ -52,8 +52,8 @@ data class PlanDraft(val placed: List<DraftBlock>, val noSlot: List<Long>)
  * writes. Pure: the clock and the zone are passed in, and the view model runs the writes.
  */
 object PlanDay {
-    /** At most this many tasks of a picked project. */
-    const val PROJECT_GROUP_MAX = 6
+    /** Add more shows this many tasks at a time, and this many more on each ask. */
+    const val ADD_MORE_PAGE = 10
 
     /** What a tap on a length goes through. */
     val LENGTH_CYCLE: List<Int> = listOf(15, 30, 45, 60, 90, 120)
@@ -137,6 +137,47 @@ object PlanDay {
     fun withoutTasks(tasks: List<Task>, taken: List<Task>): List<Task> {
         val ids = taken.mapTo(HashSet()) { it.id }
         return tasks.filter { it.id !in ids }
+    }
+
+    // --- Add more --------------------------------------------------------------------------------
+
+    /** By due date, tasks without one last, then priority from high to low, then id. */
+    private fun dueThenPriority(zone: TimeZone): Comparator<Task> =
+        compareBy<Task> { if (DueDates.localDateOf(it.dueDate, zone) == null) 1 else 0 }
+            .thenBy { DateUtils.parseIsoDate(it.dueDate) }
+            .thenByDescending { it.priority }
+            .thenBy { it.id }
+
+    /** Add more's No date: open tasks without a due date, by priority from high to low, then id. */
+    fun noDateTasks(tasks: List<Task>, zone: TimeZone): List<Task> =
+        tasks.filter { !it.done && DueDates.localDateOf(it.dueDate, zone) == null }
+            .sortedWith(compareByDescending<Task> { it.priority }.thenBy { it.id })
+
+    /** Add more's Next 7 days: due after the day and at most seven days after it, by due date, priority, id. */
+    fun nextSevenTasks(tasks: List<Task>, day: LocalDate, zone: TimeZone): List<Task> {
+        val last = day.plus(7, DateTimeUnit.DAY)
+        return tasks
+            .filter { task ->
+                val due = DueDates.localDateOf(task.dueDate, zone)
+                !task.done && due != null && due > day && due <= last
+            }
+            .sortedWith(dueThenPriority(zone))
+    }
+
+    /** Add more's Found: open tasks whose title holds the text, trimmed and in any case. None for no text. */
+    fun foundTasks(tasks: List<Task>, text: String, zone: TimeZone): List<Task> {
+        val needle = text.trim().lowercase()
+        if (needle.isEmpty()) return emptyList()
+        return tasks.filter { !it.done && it.title.lowercase().contains(needle) }.sortedWith(dueThenPriority(zone))
+    }
+
+    /**
+     * The Added group: the ticked tasks in none of the [groups] and not on Add more's list as [shown],
+     * in the order they were ticked.
+     */
+    fun addedIds(ticked: Iterable<Long>, groups: List<Task>, shown: List<Task>): List<Long> {
+        val out = groups.mapTo(HashSet()) { it.id }.apply { shown.mapTo(this) { it.id } }
+        return ticked.filter { it !in out }
     }
 
     /** The ticked tasks that need a time: no block on the day, not kept without one. */

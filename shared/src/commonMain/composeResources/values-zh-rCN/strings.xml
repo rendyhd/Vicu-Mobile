@@ -1873,9 +1873,9 @@
     <string name="plan_day_leftovers_note">这些是之前未完成的任务，不会自动移动，请逐条决定，或直接跳过。</string>
     <!-- Plan my day: shown while the assistant is working on suggestions. -->
     <string name="plan_day_asking">正在向 AI 获取建议…</string>
-    <!-- Plan my day, Leftovers: chip that applies all the assistant's suggestions at once; %d is how many. -->
+    <!-- Plan my day, Leftovers: chip that applies all the assistant's suggestions at once; %1$d is how many. -->
     <plurals name="plan_day_apply_suggestions">
-        <item quantity="other">应用这 %d 条建议</item>
+        <item quantity="other">应用这 %1$d 条建议</item>
     </plurals>
     <!-- Plan my day, Leftovers: shown when there are no leftover tasks. -->
     <string name="plan_day_nothing_left">没有遗留任务。</string>
@@ -1897,13 +1897,11 @@
     <string name="plan_day_inbox">待整理</string>
     <!-- Plan my day, Choose: heading above the tasks due in the coming days. -->
     <string name="plan_day_coming_up">即将到来</string>
-    <!-- Plan my day, Choose: shown when the picked project has no other open task. -->
-    <string name="plan_day_nothing_open">此项目中没有其他未完成任务。</string>
     <!-- Plan my day, Choose: what a screen reader says for the length chip of a task; %1$s is the task's title, %2$s the length, e.g. "30m". -->
     <string name="plan_day_length_desc">%1$s的时长：%2$s。点击可切换时长。</string>
     <!-- Plan my day, Choose: how many tasks are picked. -->
     <plurals name="plan_day_meter_tasks">
-        <item quantity="other">%d 项任务</item>
+        <item quantity="other">%1$d 项任务</item>
     </plurals>
     <!-- Plan my day, Choose: the meter; %1$s is the number of tasks ("3 tasks"), %2$s the time to place, %3$s the free time. -->
     <string name="plan_day_meter_line">%1$s · 待安排 %2$s · 空闲 %3$s</string>
@@ -1925,10 +1923,6 @@
     <string name="plan_day_no_suggestions">无 AI 建议：%1$s</string>
     <!-- Plan my day, Choose: said when the assistant failed without saying why. -->
     <string name="plan_day_no_suggestions_silent">无 AI 建议：模型没有应答。</string>
-    <!-- Plan my day, Choose: label beside the project picker. -->
-    <string name="plan_day_from_project">来自项目</string>
-    <!-- Plan my day, Choose: the project picker's button while no project is picked. -->
-    <string name="plan_day_pick_one">选择一个</string>
     <!-- Plan my day, Choose: the item that clears the project picked. -->
     <string name="plan_day_none">无</string>
     <!-- Plan my day, Arrange: choice that lays the draft out in the assistant's order. -->
@@ -1997,7 +1991,7 @@
     <string name="plan_event_deleted">日程已删除</string>
     <!-- Plan, snackbar: events were imported from a calendar file. -->
     <plurals name="plan_events_imported">
-        <item quantity="other">已导入 %d 条日程</item>
+        <item quantity="other">已导入 %1$d 条日程</item>
     </plurals>
     <!-- Plan, snackbar: the file picked could not be read. -->
     <string name="plan_msg_file_unreadable">无法读取该文件</string>
