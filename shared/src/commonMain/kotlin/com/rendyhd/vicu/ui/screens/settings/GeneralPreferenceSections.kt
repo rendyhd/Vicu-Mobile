@@ -46,6 +46,7 @@ import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.settings_bottom_bar_colors
 import com.rendyhd.vicu.resources.settings_bottom_bar_colors_description
 import com.rendyhd.vicu.resources.settings_bottom_bar_description
+import com.rendyhd.vicu.resources.settings_bottom_bar_description_two_rows
 import com.rendyhd.vicu.resources.settings_bottom_bar_reset
 import com.rendyhd.vicu.resources.settings_bottom_bar_title
 import com.rendyhd.vicu.domain.model.BottomBarSlot
@@ -129,7 +130,13 @@ internal fun LazyListScope.bottomBarSection(
 
     item(key = "bottombar_desc") {
         Text(
-            text = stringResource(Res.string.settings_bottom_bar_description),
+            text = stringResource(
+                if (state.bottomBarSecondRowEnabled) {
+                    Res.string.settings_bottom_bar_description_two_rows
+                } else {
+                    Res.string.settings_bottom_bar_description
+                },
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),

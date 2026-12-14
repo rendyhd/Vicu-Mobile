@@ -1294,6 +1294,8 @@
     <string name="settings_bottom_bar_title">Bottom Bar</string>
     <!-- Settings, General: Bottom Bar: the text under the title. -->
     <string name="settings_bottom_bar_description">Customize the last 3 slots. Inbox always stays first.</string>
+    <!-- Settings, General: Bottom Bar: the text under the title when the second row is on. -->
+    <string name="settings_bottom_bar_description_two_rows">Customize the 3 slots on each row. Inbox always stays first.</string>
     <!-- Settings, General: Bottom Bar: a switch. -->
     <string name="settings_bottom_bar_colors">Smart list colours</string>
     <!-- Settings, General: Bottom Bar: under that switch. -->
