@@ -46,6 +46,8 @@ class LabelRepositoryImpl(
     private val writeGate: TaskWriteGate = TaskWriteGate(pendingActionDao),
     /** Where Room rows are mapped to domain models: off the main thread; tests pass an unconfined one. */
     private val mappingDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /** Synced label sort order (section 26); null in unit tests that do not care about sorting. */
+    private val labelOrderPreferences: LabelOrderPreferences? = null,
 ) : LabelRepository {
 
     private companion object {
@@ -83,10 +85,13 @@ class LabelRepositoryImpl(
         }
     }
 
-    override fun getAll(): Flow<List<Label>> =
-        labelDao.getAll().map { entities ->
+    override fun getAll(): Flow<List<Label>> {
+        val mapped = labelDao.getAll().map { entities ->
             entities.map { with(labelMapper) { it.toDomain() } }
-        }.flowOn(mappingDispatcher)
+        }
+        val ordered = labelOrderPreferences?.sortFlow(mapped) ?: mapped
+        return ordered.flowOn(mappingDispatcher)
+    }
 
     override suspend fun getById(id: Long): Label? =
         labelDao.getById(id)?.let { with(labelMapper) { it.toDomain() } }

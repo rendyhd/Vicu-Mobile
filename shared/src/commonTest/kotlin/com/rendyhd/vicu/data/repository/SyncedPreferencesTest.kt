@@ -5,6 +5,7 @@ import com.rendyhd.vicu.auth.authHarness
 import com.rendyhd.vicu.auth.authTestJson
 import com.rendyhd.vicu.auth.authTestJsonHeaders
 import com.rendyhd.vicu.data.local.CarrierIdStore
+import com.rendyhd.vicu.data.local.LabelOrderPrefsStore
 import com.rendyhd.vicu.data.local.SyncedPrefsStore
 import com.rendyhd.vicu.data.remote.api.VikunjaApiService
 import com.rendyhd.vicu.data.sync.CarrierFinder
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -63,7 +65,12 @@ class SyncedPreferencesTest {
     private fun entry(value: Long?, wall: Long = 100, device: String = "desk") =
         SyncedPrefEntry(value?.let { JsonPrimitive(it) }, CustomListRevision(wall, 0, device))
 
-    private suspend fun TestScope.rig(tasks: TaskListServer = TaskListServer(), inbox: Long? = 5): Rig {
+    private suspend fun TestScope.rig(
+        tasks: TaskListServer = TaskListServer(),
+        inbox: Long? = 5,
+        labelOrderPrefs: LabelOrderPrefsStore? = null,
+        alreadyMoved: Boolean = false,
+    ): Rig {
         var nextId = 950L
         val client = HttpClient(
             MockEngine { request ->
@@ -95,8 +102,11 @@ class SyncedPreferencesTest {
         }
         val time = MutableTimeSource(now)
         val hooks = RecordingRepositoryHooks()
+        val store = SyncedPrefsStore(InMemoryPreferencesDataStore()).also {
+            if (alreadyMoved) it.setMoved()
+        }
         val prefs = SyncedPreferences(
-            store = SyncedPrefsStore(InMemoryPreferencesDataStore()),
+            store = store,
             api = api,
             carrierFinder = CarrierFinder(api, CarrierIdStore(InMemoryPreferencesDataStore()), time),
             authManager = authHarness(backgroundScope, storage) { respond("", HttpStatusCode.NotFound) }.manager,
@@ -104,6 +114,7 @@ class SyncedPreferencesTest {
             json = authTestJson,
             messages = AppMessages(),
             time = time,
+            labelOrderPrefs = labelOrderPrefs,
         )
         return Rig(prefs, tasks, storage, hooks)
     }
@@ -190,5 +201,46 @@ class SyncedPreferencesTest {
         val stored = rig.carrier()?.entries?.get(SyncedPrefKeys.TASK_ORDER)
         assertTrue(stored != null && stored.value == null, stored.toString())
         assertEquals(mapOf(SyncedPrefKeys.TASK_ORDER to null), rig.prefs.entries.first().filterKeys { it == SyncedPrefKeys.TASK_ORDER })
+    }
+
+    @Test
+    fun `legacy local drawer label order migrates once to manual synced prefs even when Inbox was already moved`() = runTest {
+        val legacyStore = LabelOrderPrefsStore(InMemoryPreferencesDataStore()).apply {
+            setOrder(listOf(3L, 1L, 2L))
+        }
+        val rig = rig(inbox = 5, labelOrderPrefs = legacyStore, alreadyMoved = true)
+
+        rig.prefs.sync()
+
+        assertEquals(JsonPrimitive("manual"), rig.carrier()?.entries?.get(SyncedPrefKeys.LABEL_ORDER)?.value)
+        assertEquals(
+            JsonArray(listOf(JsonPrimitive(3L), JsonPrimitive(1L), JsonPrimitive(2L))),
+            rig.carrier()?.entries?.get(SyncedPrefKeys.LABEL_ORDER_MANUAL)?.value,
+        )
+        assertEquals(emptyList(), legacyStore.getOrder().first(), "legacy local order is cleared after migration")
+    }
+
+    @Test
+    fun `legacy local drawer label order does not overwrite a carrier that already has label_order`() = runTest {
+        val legacyStore = LabelOrderPrefsStore(InMemoryPreferencesDataStore()).apply {
+            setOrder(listOf(3L, 1L))
+        }
+        val tasks = TaskListServer().apply {
+            put(
+                800,
+                done = true,
+                description = carrierOf(
+                    SyncedPrefKeys.LABEL_ORDER to SyncedPrefEntry(JsonPrimitive("newest"), CustomListRevision(100, 0, "desk")),
+                ),
+            )
+        }
+        val rig = rig(tasks, inbox = 5, labelOrderPrefs = legacyStore, alreadyMoved = true)
+
+        rig.prefs.sync()
+
+        assertEquals(JsonPrimitive("newest"), rig.carrier()?.entries?.get(SyncedPrefKeys.LABEL_ORDER)?.value)
+        assertNull(rig.carrier()?.entries?.get(SyncedPrefKeys.LABEL_ORDER_MANUAL))
+        assertEquals(emptyList(), rig.writes())
+        assertEquals(emptyList(), legacyStore.getOrder().first(), "legacy local order is still cleared")
     }
 }

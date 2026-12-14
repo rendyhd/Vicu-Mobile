@@ -517,11 +517,12 @@ internal fun LabelRow(
     label: Label,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val dotColor = parseHexColor(label.hexColor)
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clickable(onClickLabel = stringResource(Res.string.common_edit), onClick = onEdit)

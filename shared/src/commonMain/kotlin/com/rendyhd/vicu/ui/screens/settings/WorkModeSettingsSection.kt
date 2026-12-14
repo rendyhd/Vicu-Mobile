@@ -168,7 +168,7 @@ private fun WorkLabelRow(source: WorkModeSource) {
                         scope.launch { source.setWorkLabel(null) }
                     },
                 )
-                labels.sortedBy { it.title.lowercase() }.forEach { label ->
+                labels.forEach { label ->
                     DropdownMenuItem(
                         text = { Text(label.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         onClick = {

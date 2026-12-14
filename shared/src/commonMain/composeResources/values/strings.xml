@@ -1561,6 +1561,19 @@
     </plurals>
     <!-- Settings, Projects: Labels: the header of the list. -->
     <string name="settings_labels_title">Labels</string>
+    <!-- Settings, Projects: Labels: row that opens the label sort picker. -->
+    <string name="settings_labels_sort">Sort labels</string>
+    <!-- Settings, Projects: Labels: shown under the sort row when Manual is chosen. -->
+    <string name="settings_labels_hint_manual">Long-press a label to reorder.</string>
+    <!-- Settings, Projects: Labels: title of the label sort dialog. -->
+    <string name="settings_dialog_label_order">Sort labels</string>
+    <!-- Label order choices (Settings, Projects, Labels). -->
+    <string name="shared_label_order_title">A to Z</string>
+    <string name="shared_label_order_title_desc">Z to A</string>
+    <string name="shared_label_order_newest">Newest first</string>
+    <string name="shared_label_order_oldest">Oldest first</string>
+    <string name="shared_label_order_manual">Manual</string>
+    <string name="shared_label_order_note">Applies to the drawer, Settings, and label pickers on every device.</string>
     <!-- Settings, Projects: Labels: shown when there is none. -->
     <string name="settings_labels_empty">No labels yet</string>
     <!-- Settings, Projects: Custom Lists: the header of the list. -->

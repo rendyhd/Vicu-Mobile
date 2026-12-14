@@ -6,6 +6,9 @@ import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.data.local.BottomBarPrefsStore
 import com.rendyhd.vicu.data.local.DrawerView
 import com.rendyhd.vicu.data.local.LabelOrderPrefsStore
+import com.rendyhd.vicu.data.repository.LabelOrderPreferences
+import com.rendyhd.vicu.domain.model.LabelOrder
+import com.rendyhd.vicu.domain.model.LabelOrderSettings
 import com.rendyhd.vicu.data.local.ReviewPrefs
 import com.rendyhd.vicu.data.local.ReviewPrefsStore
 import com.rendyhd.vicu.data.local.RoutinePrefsStore
@@ -95,6 +98,8 @@ data class DrawerUiState(
     /** Every active project, the Inbox included: the tree leaves it out, the project pickers need it. */
     val allProjects: List<Project> = emptyList(),
     val labels: List<Label> = emptyList(),
+    /** Whether labels can be dragged / moved in the drawer (Manual sort only, section 26.3). */
+    val canReorderLabels: Boolean = false,
     val customLists: List<CustomList> = emptyList(),
     val projectsExpanded: Boolean = true,
     val listsExpanded: Boolean = true,
@@ -184,6 +189,8 @@ class DrawerViewModel(
     private val workModeSource: WorkModeSource? = null,
     /** Standalone lists (contract 25): muted eye-off mark in drawer and excluded from Review badge; none in tests. */
     private val standaloneProjects: StandaloneProjectsSource? = null,
+    /** Synced label sort order (contract 26); null falls back to legacy [labelOrderPrefsStore] in tests. */
+    private val labelOrderPreferences: LabelOrderPreferences? = null,
 ) : ViewModel() {
 
     /** The device's Work and Personal switches: the control shows only while the feature is on. */
@@ -268,6 +275,11 @@ class DrawerViewModel(
         val standaloneIds: Set<Long>,
     )
 
+    private val labelOrderSettings: Flow<LabelOrderSettings> =
+        labelOrderPreferences?.settings ?: labelOrderPrefsStore.getOrder().map { ids ->
+            if (ids.isEmpty()) LabelOrderSettings() else LabelOrderSettings(LabelOrder.MANUAL, ids)
+        }
+
     /**
      * What the repositories and the preferences hold. Built on the default dispatcher: the project
      * tree, the label order and the review badge (which parses every project's description) are
@@ -289,7 +301,7 @@ class DrawerViewModel(
             }.distinctUntilChanged(),
         ) { bottomBar, drawerPrefs -> bottomBar to drawerPrefs },
         combine(reviewPrefsStore.getPrefs(), routinePrefsStore.enabled) { review, routines -> review to routines },
-        labelOrderPrefsStore.getOrder(),
+        labelOrderSettings,
         // A review that falls due at midnight must show up in the badge without a restart.
         dayClock.today,
     ) { sources, (bottomBar, drawerPrefs), (reviewPrefs, routinesEnabled), labelOrder, today ->
@@ -594,8 +606,9 @@ class DrawerViewModel(
         }
     }
 
-    /** Saves the new order of the labels after a drag: [idsInNewOrder] is every label, [movedId] the dragged one. */
+    /** Saves the new order of the labels after a drag (only in Manual order, section 26.3). */
     fun reorderLabel(movedId: Long, idsInNewOrder: List<Long>) {
+        if (!stored.value.canReorderLabels) return
         val current = stored.value.labels.map { it.id }
         val newOrder = idsInNewOrder.distinct().filter { it in current }
         if (movedId !in newOrder || newOrder == current) return
@@ -603,7 +616,11 @@ class DrawerViewModel(
         pendingOrder.update { it.copy(labelIds = newOrder) }
         viewModelScope.launch {
             reorderMutex.withLock {
-                if (saved { labelOrderPrefsStore.setOrder(newOrder) }) {
+                val save: suspend () -> Unit = {
+                    val prefs = labelOrderPreferences
+                    if (prefs != null) prefs.setManualOrder(newOrder) else labelOrderPrefsStore.setOrder(newOrder)
+                }
+                if (saved(save)) {
                     awaitStored { state -> state.labels.map { it.id } == newOrder }
                 }
                 pendingOrder.update { if (it.labelIds == newOrder) it.copy(labelIds = null) else it }
@@ -682,12 +699,45 @@ internal data class DrawerSources(
     val standaloneIds: Set<Long> = emptySet(),
 )
 
-/** The drawer's state: pure, so it can run on any thread and be tested without a view model. */
+/** Overload kept for existing pure state tests passing a manual id list. */
 internal fun buildDrawerState(
     sources: DrawerSources,
     slots: List<BottomBarSlot>,
     reviewPrefs: ReviewPrefs,
     labelOrder: List<Long>,
+    today: LocalDate,
+    routinesEnabled: Boolean = true,
+    bottomBarSmartListColors: Boolean = true,
+    bottomBarSecondRow: List<BottomBarSlot> = emptyList(),
+    hiddenViews: Set<DrawerView> = emptySet(),
+    plannerEnabled: Boolean = false,
+    proAvailability: Boolean = false,
+    proPromises: Boolean = false,
+    barViews: Set<DrawerView> = emptySet(),
+    drawerOrder: List<String> = emptyList(),
+): DrawerUiState = buildDrawerState(
+    sources = sources,
+    slots = slots,
+    reviewPrefs = reviewPrefs,
+    labelOrder = if (labelOrder.isEmpty()) LabelOrderSettings() else LabelOrderSettings(LabelOrder.MANUAL, labelOrder),
+    today = today,
+    routinesEnabled = routinesEnabled,
+    bottomBarSmartListColors = bottomBarSmartListColors,
+    bottomBarSecondRow = bottomBarSecondRow,
+    hiddenViews = hiddenViews,
+    plannerEnabled = plannerEnabled,
+    proAvailability = proAvailability,
+    proPromises = proPromises,
+    barViews = barViews,
+    drawerOrder = drawerOrder,
+)
+
+/** The drawer's state: pure, so it can run on any thread and be tested without a view model. */
+internal fun buildDrawerState(
+    sources: DrawerSources,
+    slots: List<BottomBarSlot>,
+    reviewPrefs: ReviewPrefs,
+    labelOrder: LabelOrderSettings,
     today: LocalDate,
     routinesEnabled: Boolean = true,
     bottomBarSmartListColors: Boolean = true,
@@ -749,7 +799,8 @@ internal fun buildDrawerState(
         collapsedCategoryIds = collapsedCategories,
         projectItems = items,
         allProjects = active,
-        labels = applyLabelOrder(sources.labels, labelOrder),
+        labels = labelOrder.sort(sources.labels),
+        canReorderLabels = labelOrder.canReorder,
         customLists = sources.customLists,
         projectsExpanded = sources.expanded.projects,
         listsExpanded = sources.expanded.lists,
@@ -795,14 +846,7 @@ internal fun topLevelGroupIds(state: DrawerUiState, categoryId: String?): List<L
         ?.items?.map { it.project.id }
         .orEmpty()
 
-/** Orders [labels] by the stored client-side [order]; ids not present fall back to A to Z at the end. */
-private fun applyLabelOrder(labels: List<Label>, order: List<Long>): List<Label> {
-    if (order.isEmpty()) return labels.sortedBy { it.title.lowercase() }
-    val byId = labels.associateBy { it.id }
-    val ordered = order.mapNotNull { byId[it] }
-    val remaining = labels.filterNot { it.id in order }.sortedBy { it.title.lowercase() }
-    return ordered + remaining
-}
+/** Top-level group helper above; labels are ordered through [LabelOrderSettings.sort]. */
 
 /**
  * Open task counts per project for the drawer: either each project's own open tasks, or rolled up

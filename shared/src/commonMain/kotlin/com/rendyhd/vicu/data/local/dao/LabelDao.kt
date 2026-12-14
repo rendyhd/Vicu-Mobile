@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface LabelDao {
 
-    @Query("SELECT * FROM labels ORDER BY title ASC")
+    @Query("SELECT * FROM labels ORDER BY title COLLATE NOCASE ASC, id ASC")
     fun getAll(): Flow<List<LabelEntity>>
 
     @Query("SELECT * FROM labels WHERE id = :id")

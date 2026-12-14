@@ -92,6 +92,8 @@ val viewModelModule = module {
             syncCursor = get(),
             projectActions = get(),
             taskOrderPreferences = get(),
+            labelOrderPreferences = get(),
+            workMode = get(),
         )
     }
     viewModelOf(::SetupViewModel)

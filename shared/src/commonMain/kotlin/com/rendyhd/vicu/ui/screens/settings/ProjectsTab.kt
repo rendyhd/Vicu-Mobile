@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Project
 import org.koin.compose.viewmodel.koinViewModel
 import com.rendyhd.vicu.ui.components.task.moveCustomActions
@@ -47,6 +48,7 @@ import com.rendyhd.vicu.ui.navigation.droppedPlace
 import com.rendyhd.vicu.ui.navigation.indexOfCategory
 import com.rendyhd.vicu.ui.navigation.indexOfProject
 import com.rendyhd.vicu.ui.navigation.levelSiblings
+import com.rendyhd.vicu.ui.navigation.moveItem
 import com.rendyhd.vicu.ui.navigation.moveProjectItem
 import com.rendyhd.vicu.ui.navigation.visibleProjectRows
 import com.rendyhd.vicu.ui.navigation.withoutDescendants
@@ -71,6 +73,14 @@ import com.rendyhd.vicu.i18n.UiText
 
 private const val PROJECT_KEY_PREFIX = "settings_project/"
 private const val CATEGORY_KEY_PREFIX = "settings_category/"
+private const val LABEL_KEY_PREFIX = "settings_label/"
+
+/** The lazy item key of a reorderable label's row in Settings (Manual label sort). */
+internal fun settingsLabelKey(labelId: Long): String = "$LABEL_KEY_PREFIX$labelId"
+
+/** The label a lazy item [key] stands for, or null for any other row. */
+internal fun settingsLabelId(key: Any?): Long? =
+    (key as? String)?.takeIf { it.startsWith(LABEL_KEY_PREFIX) }?.removePrefix(LABEL_KEY_PREFIX)?.toLongOrNull()
 
 /** The lazy item key of an active project's row: the rows that can be dragged. */
 internal fun settingsProjectKey(projectId: Long): String = "$PROJECT_KEY_PREFIX$projectId"
@@ -117,17 +127,31 @@ internal fun ProjectsTab(
         standaloneScope.launch { standaloneSource.setStandalone(project, want) }
     }
     var liveItems by remember { mutableStateOf<List<ProjectListItem>?>(null) }
+    var liveLabels by remember { mutableStateOf<List<Label>?>(null) }
     val items = liveItems ?: projectItems
+    val labels = liveLabels ?: state.labels
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
-        val sourceId = settingsProjectId(from.key) ?: return@rememberReorderableLazyListState
-        val current = liveItems ?: projectItems
-        val targetIndex = settingsCategoryId(to.key)?.let { current.indexOfCategory(it) }
-            ?: settingsProjectId(to.key)?.let { current.indexOfProject(it) }
-            ?: return@rememberReorderableLazyListState
-        val moved = moveProjectItem(current, sourceId, targetIndex)
-        if (moved != null) {
-            liveItems = moved
-            haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) // a reorder step (design-system-v1, haptics)
+        val sourceProjectId = settingsProjectId(from.key)
+        if (sourceProjectId != null) {
+            val current = liveItems ?: projectItems
+            val targetIndex = settingsCategoryId(to.key)?.let { current.indexOfCategory(it) }
+                ?: settingsProjectId(to.key)?.let { current.indexOfProject(it) }
+                ?: return@rememberReorderableLazyListState
+            val moved = moveProjectItem(current, sourceProjectId, targetIndex)
+            if (moved != null) {
+                liveItems = moved
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) // a reorder step (design-system-v1, haptics)
+            }
+            return@rememberReorderableLazyListState
+        }
+        val sourceLabelId = settingsLabelId(from.key)
+        val targetLabelId = settingsLabelId(to.key)
+        if (state.labelOrder.canReorder && sourceLabelId != null && targetLabelId != null) {
+            val moved = moveItem(liveLabels ?: state.labels, sourceLabelId.toString(), targetLabelId.toString()) { it.id.toString() }
+            if (moved != null) {
+                liveLabels = moved
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            }
         }
     }
 
@@ -165,7 +189,17 @@ internal fun ProjectsTab(
         }
         displaySection(state, viewModel, openDialog)
         reviewSection(state, viewModel, openDialog)
-        labelsSection(state, viewModel, openDialog)
+        labelsSection(
+            state = state,
+            labels = labels,
+            reorderState = reorderState,
+            onLabelDragStopped = { labelId ->
+                liveLabels?.let { dropped -> viewModel.reorderLabel(labelId, dropped.map { it.id }) }
+                liveLabels = null
+            },
+            viewModel = viewModel,
+            openDialog = openDialog,
+        )
         customListsSection(state, viewModel, openDialog, savedFilters)
         item(key = "projects_tab_bottom_spacer") {
             Spacer(modifier = Modifier.height(32.dp))

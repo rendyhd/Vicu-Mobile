@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.data.repository
 
 import com.rendyhd.vicu.auth.AuthManager
+import com.rendyhd.vicu.data.local.LabelOrderPrefsStore
 import com.rendyhd.vicu.data.local.SyncedPrefsStore
 import com.rendyhd.vicu.data.local.dao.ProjectDao
 import com.rendyhd.vicu.data.remote.api.VikunjaApiService
@@ -13,6 +14,8 @@ import com.rendyhd.vicu.data.sync.SyncedDocumentMessages
 import com.rendyhd.vicu.data.sync.SyncedDocumentState
 import com.rendyhd.vicu.data.sync.SyncedDocumentStatus
 import com.rendyhd.vicu.data.sync.SyncedDocumentSync
+import com.rendyhd.vicu.domain.model.LabelOrder
+import com.rendyhd.vicu.domain.model.LabelOrderSettings
 import com.rendyhd.vicu.domain.model.SyncedPrefKeys
 import com.rendyhd.vicu.domain.model.SyncedPrefsDocument
 import com.rendyhd.vicu.domain.model.SyncedPrefsLocalState
@@ -26,6 +29,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -91,6 +95,8 @@ class SyncedPreferences(
     private val projectDao: ProjectDao? = null,
     private val messages: AppMessages? = null,
     private val time: TimeSource = SystemTimeSource,
+    /** Legacy local drawer label order migrated once into synced prefs (section 26.3); none in tests. */
+    private val labelOrderPrefs: LabelOrderPrefsStore? = null,
 ) : SyncedEntries {
     private val _syncStatus = MutableStateFlow<SyncedDocumentStatus>(SyncedDocumentStatus.Idle)
     val syncStatus: StateFlow<SyncedDocumentStatus> = _syncStatus
@@ -178,13 +184,30 @@ class SyncedPreferences(
      * no default, so the first device to update decides for the others.
      */
     private suspend fun moveDeviceSettings(state: SyncedDocumentState<SyncedPrefsDocument>): SyncedPrefsDocument {
-        if (store.isMoved()) return state.document
         var document = state.document
-        val localInbox = authManager.getInboxProjectId()?.takeIf { it > 0L }?.let { JsonPrimitive(it) }
-        if (SyncedPrefsEnvelope.shouldMove(localInbox, default = null, carrierHasEntry = SyncedPrefKeys.INBOX_PROJECT_ID in document.entries)) {
-            document = SyncedPrefsEnvelope.set(document, SyncedPrefKeys.INBOX_PROJECT_ID, localInbox, state.deviceId, now())
+        if (!store.isMoved()) {
+            val localInbox = authManager.getInboxProjectId()?.takeIf { it > 0L }?.let { JsonPrimitive(it) }
+            if (SyncedPrefsEnvelope.shouldMove(localInbox, default = null, carrierHasEntry = SyncedPrefKeys.INBOX_PROJECT_ID in document.entries)) {
+                document = SyncedPrefsEnvelope.set(document, SyncedPrefKeys.INBOX_PROJECT_ID, localInbox, state.deviceId, now())
+            }
+            store.setMoved()
         }
-        store.setMoved()
+        // One-time migration of the legacy local drawer label order (section 26.3): runs even on
+        // devices that already moved their Inbox, then clears the local store so it runs once.
+        if (labelOrderPrefs != null) {
+            val localLabelOrder = labelOrderPrefs.getOrder().first()
+            if (localLabelOrder.isNotEmpty()) {
+                val manualJson = LabelOrderSettings.manualIdsToJson(localLabelOrder)
+                if (manualJson != null &&
+                    SyncedPrefKeys.LABEL_ORDER !in document.entries &&
+                    SyncedPrefKeys.LABEL_ORDER_MANUAL !in document.entries
+                ) {
+                    document = SyncedPrefsEnvelope.set(document, SyncedPrefKeys.LABEL_ORDER, JsonPrimitive(LabelOrder.MANUAL.key), state.deviceId, now())
+                    document = SyncedPrefsEnvelope.set(document, SyncedPrefKeys.LABEL_ORDER_MANUAL, manualJson, state.deviceId, now())
+                }
+                labelOrderPrefs.clear()
+            }
+        }
         return document
     }
 

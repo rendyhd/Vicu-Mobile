@@ -219,8 +219,12 @@ fun DrawerContent(
                 moveItem(liveLists ?: state.customLists, source.id, target.id) { it.id }
                     ?.also { liveLists = it } != null
             DrawerGroup.LABEL ->
-                moveItem(liveLabels ?: state.labels, source.id, target.id) { it.id.toString() }
-                    ?.also { liveLabels = it } != null
+                if (state.canReorderLabels) {
+                    moveItem(liveLabels ?: state.labels, source.id, target.id) { it.id.toString() }
+                        ?.also { liveLabels = it } != null
+                } else {
+                    false
+                }
         }
         if (moved) haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) // a reorder step (design-system-v1, haptics)
     }
@@ -417,37 +421,35 @@ fun DrawerContent(
                             key = { drawerKey(DrawerGroup.LABEL, it.id) },
                             contentType = { "label" },
                         ) { label ->
-                            LongPressReorderableRow(
-                                reorderState = reorderState,
-                                key = drawerKey(DrawerGroup.LABEL, label.id),
-                                onDragStopped = {
-                                    liveLabels?.let { onReorderLabel(label.id, it.map { moved -> moved.id }) }
-                                    liveLabels = null
-                                },
-                            ) { clickGuard ->
-                                NavigationDrawerItem(
-                                    label = { Text(label.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                    icon = {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(12.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    parseHexColor(label.hexColor)
-                                                        ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                                                ),
-                                        )
+                            if (state.canReorderLabels) {
+                                LongPressReorderableRow(
+                                    reorderState = reorderState,
+                                    key = drawerKey(DrawerGroup.LABEL, label.id),
+                                    onDragStopped = {
+                                        liveLabels?.let { onReorderLabel(label.id, it.map { moved -> moved.id }) }
+                                        liveLabels = null
                                     },
+                                ) { clickGuard ->
+                                    DrawerLabelItem(
+                                        label = label,
+                                        selected = currentRoute == "TagRoute/${label.id}",
+                                        onClick = clickGuard.guarded { onNavigate(TagRoute(label.id)) },
+                                        modifier = Modifier
+                                            .padding(NavigationDrawerItemDefaults.ItemPadding)
+                                            .moveCustomActions(
+                                                onMoveUp = moveIdBy(labelIds, label.id, -1)
+                                                    ?.let { order -> { onReorderLabel(label.id, order) } },
+                                                onMoveDown = moveIdBy(labelIds, label.id, 1)
+                                                    ?.let { order -> { onReorderLabel(label.id, order) } },
+                                            ),
+                                    )
+                                }
+                            } else {
+                                DrawerLabelItem(
+                                    label = label,
                                     selected = currentRoute == "TagRoute/${label.id}",
-                                    onClick = clickGuard.guarded { onNavigate(TagRoute(label.id)) },
-                                    modifier = Modifier
-                                        .padding(NavigationDrawerItemDefaults.ItemPadding)
-                                        .moveCustomActions(
-                                            onMoveUp = moveIdBy(labelIds, label.id, -1)
-                                                ?.let { order -> { onReorderLabel(label.id, order) } },
-                                            onMoveDown = moveIdBy(labelIds, label.id, 1)
-                                                ?.let { order -> { onReorderLabel(label.id, order) } },
-                                        ),
+                                    onClick = { onNavigate(TagRoute(label.id)) },
+                                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                                 )
                             }
                         }
@@ -588,6 +590,33 @@ internal fun LazyItemScope.LongPressReorderableRow(
             content(clickGuard)
         }
     }
+}
+
+/** A label row in the drawer: its colour dot and title. */
+@Composable
+private fun DrawerLabelItem(
+    label: Label,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NavigationDrawerItem(
+        label = { Text(label.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        icon = {
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(
+                        parseHexColor(label.hexColor)
+                            ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+            )
+        },
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+    )
 }
 
 /** A project of the tree: indented by its depth, with a button to open or close what is below it. */

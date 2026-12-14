@@ -223,6 +223,7 @@ val repositoryModule = module {
             tempIds = get(),
             labelRefresher = get(),
             writeGate = get(),
+            labelOrderPreferences = get(),
         )
     }
     single<AttachmentRepository> {
@@ -266,10 +267,12 @@ val repositoryModule = module {
             projectDao = get(),
             messages = get(),
             time = get(),
+            labelOrderPrefs = get(),
         )
     }
     // A change redraws the widgets that show a project in its order (SyncedPreferences.set does).
     single { TaskOrderPreferences(synced = get<SyncedPreferences>()) }
+    single { LabelOrderPreferences(synced = get<SyncedPreferences>()) }
     single { RoutinePersonalPreferences(synced = get<SyncedPreferences>()) }
     single { ProjectCategoryPreferences(synced = get<SyncedPreferences>()) }
     single { ProjectIconPreferences(synced = get<SyncedPreferences>()) }

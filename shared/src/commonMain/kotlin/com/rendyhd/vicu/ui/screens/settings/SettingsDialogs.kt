@@ -36,6 +36,7 @@ import com.rendyhd.vicu.ui.components.category.CategoryLabels
 import com.rendyhd.vicu.ui.components.category.CategoryNameDialog
 import com.rendyhd.vicu.ui.components.category.MoveToCategoryDialog
 import com.rendyhd.vicu.ui.components.shared.ArchiveProjectDialog
+import com.rendyhd.vicu.ui.components.shared.LabelOrderDialog
 import com.rendyhd.vicu.ui.components.shared.TaskOrderDialog
 import com.rendyhd.vicu.ui.components.shared.BottomBarSlotEditor
 import com.rendyhd.vicu.domain.model.BottomBarSlot
@@ -70,6 +71,7 @@ import com.rendyhd.vicu.resources.settings_dialog_review_cadence_custom
 import com.rendyhd.vicu.resources.settings_dialog_review_custom
 import com.rendyhd.vicu.resources.settings_dialog_select_inbox
 import com.rendyhd.vicu.resources.settings_dialog_selected
+import com.rendyhd.vicu.resources.settings_dialog_label_order
 import com.rendyhd.vicu.resources.settings_dialog_task_order
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -424,6 +426,13 @@ internal fun SettingsDialogHost(
             title = stringResource(Res.string.settings_dialog_task_order),
             selected = state.taskOrders.global,
             onSelect = { order -> order?.let(viewModel::setGlobalTaskOrder) },
+            onDismiss = dismiss,
+        )
+
+        SettingsDialog.LabelOrderPicker -> LabelOrderDialog(
+            title = stringResource(Res.string.settings_dialog_label_order),
+            selected = state.labelOrder,
+            onSelect = viewModel::setLabelOrder,
             onDismiss = dismiss,
         )
 
