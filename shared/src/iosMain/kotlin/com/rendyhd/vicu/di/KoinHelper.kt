@@ -28,6 +28,7 @@ import com.rendyhd.vicu.auth.TokenStorage
 import com.rendyhd.vicu.data.local.PlatformContext
 import com.rendyhd.vicu.data.remote.BaseUrlHolder
 import com.rendyhd.vicu.data.remote.VikunjaCoilInterceptor
+import com.rendyhd.vicu.data.remote.omitAcceptCharset
 import com.rendyhd.vicu.data.repository.IosRepositoryHooks
 import com.rendyhd.vicu.data.repository.ListPositioner
 import com.rendyhd.vicu.domain.repository.PlatformRepositoryHooks
@@ -236,7 +237,7 @@ val iosModule = module {
                         token = { authManager.getBestTokenSync() ?: authManager.ensureInitializedAndGetToken() },
                     ),
                 )
-                add(KtorNetworkFetcherFactory(httpClient = { HttpClient(darwinEngine()) }))
+                add(KtorNetworkFetcherFactory(httpClient = { HttpClient(darwinEngine()).omitAcceptCharset() }))
             }
             .diskCache {
                 DiskCache.Builder()

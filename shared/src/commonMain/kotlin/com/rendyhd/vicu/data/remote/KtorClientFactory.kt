@@ -17,6 +17,7 @@ import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.plugin
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.HttpRequestPipeline
+import io.ktor.client.request.HttpSendPipeline
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -288,6 +289,22 @@ object KtorClientFactory {
             saved
         }
 
+        // 5. Omit the deprecated Accept-Charset header (RFC 9110 §12.5.2; OWASP CRS 920450).
+        client.omitAcceptCharset()
+
         return client
+    }
+}
+
+/**
+ * Strips the deprecated `Accept-Charset` header (RFC 9110 §12.5.2) before a request leaves the
+ * client. Ktor's default `HttpPlainText` plugin adds it in `HttpRequestPipeline.Render`, which
+ * triggers WAF rules such as OWASP CRS 920450; removing it at `HttpSendPipeline.Before` covers
+ * every outgoing request (including retries and redirects) while keeping UTF-8 text encoding,
+ * response decoding, and `Content-Type` charset parameters intact.
+ */
+internal fun HttpClient.omitAcceptCharset(): HttpClient = apply {
+    sendPipeline.intercept(HttpSendPipeline.Before) {
+        context.headers.remove(HttpHeaders.AcceptCharset)
     }
 }
