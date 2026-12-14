@@ -1972,12 +1972,12 @@
     <string name="plan_day_leftovers_note">Незавершённые задачи с прошлого. Ничего не переносится само: решите по каждой или пропустите.</string>
     <!-- Plan my day: shown while the assistant is working on suggestions. -->
     <string name="plan_day_asking">Запрос подсказок…</string>
-    <!-- Plan my day, Leftovers: chip that applies all the assistant's suggestions at once; %d is how many. -->
+    <!-- Plan my day, Leftovers: chip that applies all the assistant's suggestions at once; %1$d is how many. -->
     <plurals name="plan_day_apply_suggestions">
-        <item quantity="one">Применить подсказку</item>
-        <item quantity="few">Применить подсказки (%d)</item>
-        <item quantity="many">Применить подсказки (%d)</item>
-        <item quantity="other">Применить подсказки (%d)</item>
+        <item quantity="one">Применить %1$d подсказку</item>
+        <item quantity="few">Применить подсказки (%1$d)</item>
+        <item quantity="many">Применить подсказки (%1$d)</item>
+        <item quantity="other">Применить подсказки (%1$d)</item>
     </plurals>
     <!-- Plan my day, Leftovers: shown when there are no leftover tasks. -->
     <string name="plan_day_nothing_left">Ничего не осталось.</string>
@@ -1999,16 +1999,14 @@
     <string name="plan_day_inbox">Входящие</string>
     <!-- Plan my day, Choose: heading above the tasks due in the coming days. -->
     <string name="plan_day_coming_up">Скоро</string>
-    <!-- Plan my day, Choose: shown when the picked project has no other open task. -->
-    <string name="plan_day_nothing_open">В этом проекте больше ничего не открыто.</string>
     <!-- Plan my day, Choose: what a screen reader says for the length chip of a task; %1$s is the task's title, %2$s the length, e.g. "30m". -->
     <string name="plan_day_length_desc">Длительность %1$s: %2$s. Изменить.</string>
     <!-- Plan my day, Choose: how many tasks are picked. -->
     <plurals name="plan_day_meter_tasks">
-        <item quantity="one">%d задача</item>
-        <item quantity="few">%d задачи</item>
-        <item quantity="many">%d задач</item>
-        <item quantity="other">%d задачи</item>
+        <item quantity="one">%1$d задача</item>
+        <item quantity="few">%1$d задачи</item>
+        <item quantity="many">%1$d задач</item>
+        <item quantity="other">%1$d задачи</item>
     </plurals>
     <!-- Plan my day, Choose: the meter; %1$s is the number of tasks ("3 tasks"), %2$s the time to place, %3$s the free time. -->
     <string name="plan_day_meter_line">%1$s · разместить: %2$s · свободно: %3$s</string>
@@ -2030,10 +2028,6 @@
     <string name="plan_day_no_suggestions">Нет подсказок: %1$s</string>
     <!-- Plan my day, Choose: said when the assistant failed without saying why. -->
     <string name="plan_day_no_suggestions_silent">Нет подсказок: модель не ответила.</string>
-    <!-- Plan my day, Choose: label beside the project picker. -->
-    <string name="plan_day_from_project">Из проекта</string>
-    <!-- Plan my day, Choose: the project picker's button while no project is picked. -->
-    <string name="plan_day_pick_one">Выберите</string>
     <!-- Plan my day, Choose: the item that clears the project picked. -->
     <string name="plan_day_none">Нет</string>
     <!-- Plan my day, Arrange: choice that lays the draft out in the assistant's order. -->
@@ -2102,10 +2096,10 @@
     <string name="plan_event_deleted">Событие удалено</string>
     <!-- Plan, snackbar: events were imported from a calendar file. -->
     <plurals name="plan_events_imported">
-        <item quantity="one">Импортировано %d событие</item>
-        <item quantity="few">Импортировано %d события</item>
-        <item quantity="many">Импортировано %d событий</item>
-        <item quantity="other">Импортировано %d события</item>
+        <item quantity="one">Импортировано %1$d событие</item>
+        <item quantity="few">Импортировано %1$d события</item>
+        <item quantity="many">Импортировано %1$d событий</item>
+        <item quantity="other">Импортировано %1$d события</item>
     </plurals>
     <!-- Plan, snackbar: the file picked could not be read. -->
     <string name="plan_msg_file_unreadable">Не удалось прочитать этот файл</string>
@@ -3901,8 +3895,6 @@
         <item quantity="many">Выполнено, %1$d задач</item>
         <item quantity="other">Выполнено, %1$d задачи</item>
     </plurals>
-    <!-- Project screen and Inbox: under the opened Completed row when the project has no completed tasks. -->
-    <string name="project_completed_empty">Выполненных задач пока нет</string>
     <!-- Project screen and Inbox: the button under the listed completed tasks that lists the next older ones. -->
     <string name="project_completed_show_more">Показать ещё</string>
     <!-- Screen reader label of the button that opens the project options menu. -->
