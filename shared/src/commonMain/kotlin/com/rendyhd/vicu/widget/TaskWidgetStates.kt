@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.widget
 
 import com.rendyhd.vicu.data.repository.AnytimePreferences
+import com.rendyhd.vicu.data.repository.ProjectCategoryPreferences
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.WorkState
 import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
@@ -27,6 +28,8 @@ import com.rendyhd.vicu.util.ClockDay
 import com.rendyhd.vicu.util.CustomListContext
 import com.rendyhd.vicu.util.DateUtils
 import com.rendyhd.vicu.util.DueDates
+import com.rendyhd.vicu.util.ProjectCategoryState
+import com.rendyhd.vicu.util.StandaloneProject
 import com.rendyhd.vicu.util.TimeBlocks
 import com.rendyhd.vicu.util.TimeSource
 import com.rendyhd.vicu.util.WeekStart
@@ -64,6 +67,8 @@ class TaskWidgetStates(
     private val standaloneProjects: StandaloneProjectsSource? = null,
     /** "Hide dated tasks in Anytime" (contract 11.3); none in tests. */
     private val anytimePreferences: AnytimePreferences? = null,
+    /** Project categories, for custom list widgets with `category_ids` (contract 3.2); none in tests. */
+    private val categoryPreferences: ProjectCategoryPreferences? = null,
 ) {
     /** Signed in with a token the widget's data can belong to. */
     suspend fun isSignedIn(): Boolean =
@@ -93,6 +98,8 @@ class TaskWidgetStates(
             work = workMode?.currentState() ?: WorkState.OFF,
             standaloneIds = standaloneProjects?.currentIds().orEmpty(),
             anytimeExcludeDated = anytimePreferences?.current() ?: false,
+            scopeProjects = projects.map { StandaloneProject(it.id, it.parentProjectId.takeIf { p -> p > 0L }, it.isArchived) },
+            projectCategories = categoryPreferences?.state?.first() ?: ProjectCategoryState.EMPTY,
         )
     }
 
@@ -115,6 +122,10 @@ class TaskWidgetStates(
         private val standaloneIds: Set<Long> = emptySet(),
         /** "Hide dated tasks in Anytime" (contract 11.3). */
         private val anytimeExcludeDated: Boolean = false,
+        /** Active projects with parent links, for `include_subprojects` and `category_ids` (contract 3.2). */
+        private val scopeProjects: List<StandaloneProject> = emptyList(),
+        /** Usable project categories and top-level assignments (contract 13). */
+        private val projectCategories: ProjectCategoryState = ProjectCategoryState.EMPTY,
     ) {
         private val activeProjectIds: Set<Long> get() = projectNames.keys
 
@@ -220,8 +231,14 @@ class TaskWidgetStates(
                     // The same source and evaluator as the list screen: every task (done ones when
                     // the list includes them), not a capped sample, filtered and sorted the same.
                     // The collaboration conditions read the members and signals stored on the device.
-                    val context = (if (customList.filter.hasCollaborationCondition) collaborationContext() else CustomListContext.NONE)
-                        .copy(weekStart = weekStart(), standaloneProjectIds = standaloneIds)
+                    val context = (if (customList.filter.hasCollaborationCondition || customList.filter.hasReminderCondition) collaborationContext() else CustomListContext.NONE)
+                        .copy(
+                            weekStart = weekStart(),
+                            standaloneProjectIds = standaloneIds,
+                            projects = scopeProjects,
+                            projectCategories = projectCategories,
+                            inboxProjectId = inboxId.takeIf { it > 0L },
+                        )
                     taskRepository.customListTasks(customList.filter, day.date, day.zone, activeProjectIds, context, time.now())
                 }
             }

@@ -20,9 +20,11 @@ import com.rendyhd.vicu.util.CustomListFilterBuilder
 import com.rendyhd.vicu.util.DateUtils
 import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.HiddenTasks
+import com.rendyhd.vicu.util.ProjectCategoryState
 import com.rendyhd.vicu.util.ReminderAlarms
 import com.rendyhd.vicu.util.ReviewMetadata
 import com.rendyhd.vicu.util.ReviewState
+import com.rendyhd.vicu.util.StandaloneProject
 import com.rendyhd.vicu.util.TimeBlocks
 import com.rendyhd.vicu.util.WeekStart
 import com.rendyhd.vicu.util.WorkProject
@@ -78,6 +80,8 @@ class AskSnapshot(
     val standaloneProjectIds: Set<Long> = emptySet(),
     /** "Hide dated tasks in Anytime" (contract 11.3). */
     val anytimeExcludeDated: Boolean = false,
+    /** Project categories, for custom list `category_ids` (contract 3.2, 13). */
+    val projectCategories: ProjectCategoryState = ProjectCategoryState.EMPTY,
 ) {
     val tasks: List<Task> = tasks.filterNot { HiddenTasks.isHidden(it.description) }
     val byId: Map<Long, Task> = this.tasks.associateBy { it.id }
@@ -266,7 +270,13 @@ class AskSnapshot(
             assigned = assigned,
         )
         val context = CustomListContext.of(collab, signals, weekStart)
-            .copy(locatedTaskIds = locatedTaskIds, standaloneProjectIds = standaloneProjectIds)
+            .copy(
+                locatedTaskIds = locatedTaskIds,
+                standaloneProjectIds = standaloneProjectIds,
+                projects = projects.map { StandaloneProject(it.id, it.parentProjectId.takeIf { p -> p > 0L }, it.isArchived) },
+                projectCategories = projectCategories,
+                inboxProjectId = inboxId,
+            )
         val allowed = if (projectIds.isNullOrEmpty()) activeProjectIds else activeProjectIds + projectIds
         val words = text?.lowercase()?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty()
         val matches = CustomListFilterBuilder.applyClientSideFilters(tasks, filter, today, zone, context)
@@ -332,7 +342,13 @@ class AskSnapshot(
                     today,
                     zone,
                     activeProjectIds,
-                    CustomListContext.of(collab, signals, weekStart).copy(locatedTaskIds = locatedTaskIds, standaloneProjectIds = standaloneProjectIds),
+                    CustomListContext.of(collab, signals, weekStart).copy(
+                        locatedTaskIds = locatedTaskIds,
+                        standaloneProjectIds = standaloneProjectIds,
+                        projects = projects.map { StandaloneProject(it.id, it.parentProjectId.takeIf { p -> p > 0L }, it.isArchived) },
+                        projectCategories = projectCategories,
+                        inboxProjectId = inboxId,
+                    ),
                 )
             }
             else -> return invalid("unknown view $view")

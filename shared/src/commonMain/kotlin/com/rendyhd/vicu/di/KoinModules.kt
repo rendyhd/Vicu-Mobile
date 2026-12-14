@@ -519,6 +519,7 @@ val commonModule = module {
             workMode = get(),
             standaloneProjects = get(),
             anytimePreferences = get(),
+            categoryPreferences = get(),
         )
     }
     single { AppIconCount(states = get(), notificationPrefs = get(), dayClock = get()) }

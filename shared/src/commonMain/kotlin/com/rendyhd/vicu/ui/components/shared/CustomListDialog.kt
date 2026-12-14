@@ -63,6 +63,7 @@ import com.rendyhd.vicu.domain.model.CustomList
 import com.rendyhd.vicu.domain.model.CustomListFilter
 import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Project
+import com.rendyhd.vicu.ui.components.category.LocalProjectCategories
 import com.rendyhd.vicu.ui.components.collab.LocalCollab
 import com.rendyhd.vicu.util.CustomListFilterBuilder
 import com.rendyhd.vicu.util.normalizeListColor
@@ -102,7 +103,15 @@ import com.rendyhd.vicu.resources.custom_list_due_this_month
 import com.rendyhd.vicu.resources.custom_list_due_this_week
 import com.rendyhd.vicu.resources.custom_list_due_today
 import com.rendyhd.vicu.resources.custom_list_edit_title
+import com.rendyhd.vicu.resources.custom_list_categories
+import com.rendyhd.vicu.resources.custom_list_categories_all
+import com.rendyhd.vicu.resources.custom_list_categories_excluded
+import com.rendyhd.vicu.resources.custom_list_categories_included
+import com.rendyhd.vicu.resources.custom_list_categories_none_excluded
+import com.rendyhd.vicu.resources.custom_list_category_unavailable
 import com.rendyhd.vicu.resources.custom_list_exclude
+import com.rendyhd.vicu.resources.custom_list_exclude_subprojects
+import com.rendyhd.vicu.resources.custom_list_exclude_subtasks
 import com.rendyhd.vicu.resources.custom_list_icon
 import com.rendyhd.vicu.resources.custom_list_imported_filter
 import com.rendyhd.vicu.resources.custom_list_imported_view
@@ -110,6 +119,7 @@ import com.rendyhd.vicu.resources.custom_list_inbox_default
 import com.rendyhd.vicu.resources.custom_list_include
 import com.rendyhd.vicu.resources.custom_list_include_done
 import com.rendyhd.vicu.resources.custom_list_include_overdue
+import com.rendyhd.vicu.resources.custom_list_include_subprojects
 import com.rendyhd.vicu.resources.custom_list_include_today
 import com.rendyhd.vicu.resources.custom_list_labels
 import com.rendyhd.vicu.resources.custom_list_labels_all
@@ -318,6 +328,24 @@ fun CustomListDialog(
     var projectFilterMode by remember {
         mutableStateOf(customList?.filter?.projectFilterMode ?: "include")
     }
+    var includeSubprojects by remember {
+        mutableStateOf(customList?.filter?.includeSubprojects ?: false)
+    }
+    var selectedCategoryIds by remember {
+        mutableStateOf(customList?.filter?.categoryIds?.toSet() ?: emptySet())
+    }
+    var categoryFilterMode by remember {
+        mutableStateOf(customList?.filter?.categoryFilterMode ?: "include")
+    }
+    var excludeSubtasks by remember {
+        mutableStateOf(customList?.filter?.excludeSubtasks ?: false)
+    }
+    val categories = LocalProjectCategories.current.categories
+    val unknownCategoryIds = remember(selectedCategoryIds, categories) {
+        val known = categories.mapTo(HashSet()) { it.id }
+        selectedCategoryIds.filter { it !in known }
+    }
+    val showCategories = categories.isNotEmpty() || selectedCategoryIds.isNotEmpty()
     var sortBy by remember { mutableStateOf(customList?.filter?.sortBy ?: "due_date") }
     var orderBy by remember { mutableStateOf(customList?.filter?.orderBy ?: "asc") }
     // The editor shows one "then by"; keys after it (an imported filter's) are kept.
@@ -362,6 +390,7 @@ fun CustomListDialog(
 
     val ruleDescription = stringResource(Res.string.custom_list_rule)
     var showProjectPicker by remember { mutableStateOf(false) }
+    var showCategoryPicker by remember { mutableStateOf(false) }
     var showLabelPicker by remember { mutableStateOf(false) }
 
     AlertDialog(
@@ -484,6 +513,131 @@ fun CustomListDialog(
                                     text = project.title,
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
+                            }
+                        }
+                    }
+                }
+                if (selectedProjectIds.isNotEmpty() || includeSubprojects) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (projectFilterMode == "exclude") Res.string.custom_list_exclude_subprojects
+                                else Res.string.custom_list_include_subprojects,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(checked = includeSubprojects, onCheckedChange = { includeSubprojects = it })
+                    }
+                }
+
+                // Project category filter
+                if (showCategories) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(Res.string.custom_list_categories),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        SegmentedButton(
+                            selected = categoryFilterMode != "exclude",
+                            onClick = { categoryFilterMode = "include" },
+                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        ) {
+                            Text(stringResource(Res.string.custom_list_include))
+                        }
+                        SegmentedButton(
+                            selected = categoryFilterMode == "exclude",
+                            onClick = { categoryFilterMode = "exclude" },
+                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        ) {
+                            Text(stringResource(Res.string.custom_list_exclude))
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showCategoryPicker = !showCategoryPicker },
+                        shape = MaterialTheme.shapes.small,
+                        tonalElevation = 1.dp,
+                    ) {
+                        Text(
+                            text = if (selectedCategoryIds.isEmpty()) {
+                                if (categoryFilterMode == "exclude") stringResource(Res.string.custom_list_categories_none_excluded)
+                                else stringResource(Res.string.custom_list_categories_all)
+                            } else {
+                                val picked = selectedCategoryIds.size
+                                if (categoryFilterMode == "exclude") pluralStringResource(Res.plurals.custom_list_categories_excluded, picked, picked)
+                                else pluralStringResource(Res.plurals.custom_list_categories_included, picked, picked)
+                            },
+                            modifier = Modifier.padding(12.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    if (showCategoryPicker) {
+                        LazyColumn(modifier = Modifier.heightIn(max = 150.dp)) {
+                            items(
+                                categories,
+                                key = { it.id },
+                                contentType = { "category" },
+                            ) { category ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedCategoryIds = if (category.id in selectedCategoryIds)
+                                                selectedCategoryIds - category.id
+                                            else
+                                                selectedCategoryIds + category.id
+                                        }
+                                        .padding(vertical = 2.dp, horizontal = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Checkbox(
+                                        checked = category.id in selectedCategoryIds,
+                                        onCheckedChange = {
+                                            selectedCategoryIds = if (category.id in selectedCategoryIds)
+                                                selectedCategoryIds - category.id
+                                            else
+                                                selectedCategoryIds + category.id
+                                        },
+                                    )
+                                    Text(
+                                        text = category.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                            }
+                            items(
+                                unknownCategoryIds,
+                                key = { "unknown:$it" },
+                                contentType = { "unknown_category" },
+                            ) { id ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { selectedCategoryIds = selectedCategoryIds - id }
+                                        .padding(vertical = 2.dp, horizontal = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Checkbox(
+                                        checked = true,
+                                        onCheckedChange = { selectedCategoryIds = selectedCategoryIds - id },
+                                    )
+                                    Text(
+                                        text = stringResource(Res.string.custom_list_category_unavailable),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }
@@ -794,6 +948,17 @@ fun CustomListDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Text(stringResource(Res.string.custom_list_exclude_subtasks), style = MaterialTheme.typography.bodyMedium)
+                    Switch(checked = excludeSubtasks, onCheckedChange = { excludeSubtasks = it })
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(stringResource(Res.string.custom_list_include_today), style = MaterialTheme.typography.bodySmall)
                     Switch(
                         checked = includeTodayAllProjects,
@@ -816,6 +981,10 @@ fun CustomListDialog(
                                 filter = (customList?.filter ?: CustomListFilter()).copy(
                                     projectIds = selectedProjectIds.toList(),
                                     projectFilterMode = projectFilterMode,
+                                    includeSubprojects = selectedProjectIds.isNotEmpty() && includeSubprojects,
+                                    categoryIds = selectedCategoryIds.toList(),
+                                    categoryFilterMode = if (selectedCategoryIds.isNotEmpty() && categoryFilterMode == "exclude") "exclude" else "include",
+                                    excludeSubtasks = excludeSubtasks,
                                     addToProjectId = addToProjectId,
                                     sortBy = sortBy,
                                     orderBy = orderBy,

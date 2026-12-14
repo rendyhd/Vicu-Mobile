@@ -11,6 +11,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 /**
  * The shared contract vectors (`test-fixtures/cross-app-semantics-v1.json`, identical in the
@@ -160,6 +161,28 @@ object CrossAppFixture {
     data class ReminderBlock(val located: List<Long>, val tasks: List<ReminderTask>, val vectors: List<ReminderVector>)
 
     @Serializable
+    data class ScopeProject(val id: Long, val title: String = "", val parent: Long = 0, val archived: Boolean = false)
+
+    @Serializable
+    data class ScopeTask(
+        val id: Long,
+        val projectId: Long,
+        val due: String? = null,
+        val done: Boolean,
+        val parentTaskIds: List<Long> = emptyList(),
+    )
+
+    /** Section 3.2: exclude_subtasks, include_subprojects, category_ids and category_filter_mode. */
+    @Serializable
+    data class ScopeBlock(
+        val inboxProjectId: Long,
+        val projects: List<ScopeProject>,
+        val categories: Map<String, JsonElement?>,
+        val tasks: List<ScopeTask>,
+        val vectors: List<CustomListVector>,
+    )
+
+    @Serializable
     data class Fixture(
         val contractVersion: Int,
         val dueDates: DueDatesSection,
@@ -169,6 +192,7 @@ object CrossAppFixture {
         val customLists: List<CustomListVector>,
         val customListActivity: ActivityBlock,
         val customListReminders: ReminderBlock,
+        val customListScope: ScopeBlock,
         val review: List<Review>,
     )
 

@@ -171,6 +171,50 @@ class CustomListFixtureTest {
         }
     }
 
+    // --- customListScope (section 3.2) --------------------------------------------------------
+
+    @Test
+    fun `every customListScope vector in every zone`() {
+        val block = fixture.customListScope
+        assertTrue(block.vectors.isNotEmpty())
+        val projects = block.projects.map { StandaloneProject(it.id, it.parent.takeIf { p -> p > 0L }, it.archived) }
+        val categoryState = ProjectCategories.state(block.categories)
+        val context = CustomListContext(
+            projects = projects,
+            projectCategories = categoryState,
+            inboxProjectId = block.inboxProjectId,
+        )
+        for (zone in zones) {
+            val all = block.tasks.map {
+                Task(
+                    id = it.id,
+                    title = "Task ${it.id}",
+                    done = it.done,
+                    projectId = it.projectId,
+                    dueDate = it.due?.let { due -> local(due, zone).toString() } ?: Constants.NULL_DATE_STRING,
+                    relatedTasks = if (it.parentTaskIds.isNotEmpty()) {
+                        mapOf(RelationKind.PARENTTASK to it.parentTaskIds.map { parentId -> Task(id = parentId, title = "Parent $parentId") })
+                    } else {
+                        emptyMap()
+                    },
+                )
+            }
+            for (vector in block.vectors) {
+                val filter = CustomListWire(id = "v", name = vector.name, filter = vector.filter).toDomain().toWire().toDomain().filter
+                val shown = CustomListFilterBuilder.applyClientSideFilters(all, filter, date(vector.today), zone, context)
+                assertEquals(vector.expect, shown.map { it.id }, "${vector.name} in $zone")
+
+                val serverFilter = CustomListFilterBuilder.buildFilterString(filter, date(vector.today), zone)
+                for (task in shown) {
+                    assertTrue(
+                        ServerFilterEval.matches(serverFilter, ServerFilterEval.Row(task.done, task.projectId, task.dueDate, task.updated)),
+                        "task ${task.id} of ${vector.name} in $zone is dropped by: $serverFilter",
+                    )
+                }
+            }
+        }
+    }
+
     // --- customListActivity (section 3.3) -----------------------------------------------------
 
     private val activity get() = fixture.customListActivity

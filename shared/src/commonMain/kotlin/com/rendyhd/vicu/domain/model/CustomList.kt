@@ -46,6 +46,14 @@ data class ListSortKey(val sortBy: String, val orderBy: String = "asc")
 data class CustomListFilter(
     val projectIds: List<Long> = emptyList(),
     val projectFilterMode: String = "include", // "include" or "exclude"
+    /** Whether [projectIds] also matches active descendant subprojects (cross-app semantics 3.2). */
+    val includeSubprojects: Boolean = false,
+    /** Project category ids to include or exclude (cross-app semantics 3.2). */
+    val categoryIds: List<String> = emptyList(),
+    /** "include" (default) or "exclude" for [categoryIds] (cross-app semantics 3.2). */
+    val categoryFilterMode: String = "include",
+    /** Whether subtasks (tasks with a `parenttask` relation) are excluded (cross-app semantics 3.2). */
+    val excludeSubtasks: Boolean = false,
     val addToProjectId: Long = 0L, // 0 = inbox (default)
     val sortBy: String = "due_date",
     val orderBy: String = "asc",

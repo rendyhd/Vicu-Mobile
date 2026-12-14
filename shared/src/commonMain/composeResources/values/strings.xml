@@ -750,6 +750,14 @@
     <string name="settings_filter_excl_overdue">excl. overdue</string>
     <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. How many projects the list reads from. -->
     <string name="settings_filter_projects">%1$d project(s)</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. Subprojects of included projects are included too. -->
+    <string name="settings_filter_incl_subprojects">incl. subprojects</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. Subprojects of excluded projects are excluded too. -->
+    <string name="settings_filter_excl_subprojects">excl. subprojects</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. How many project categories the list filters by. -->
+    <string name="settings_filter_categories">%1$d category(s)</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. Subtasks are excluded from the list. -->
+    <string name="settings_filter_excl_subtasks">excl. subtasks</string>
     <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. How many labels the list filters by. -->
     <string name="settings_filter_labels">%1$d label(s)</string>
     <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
@@ -3260,6 +3268,28 @@
         <item quantity="one">%1$d included</item>
         <item quantity="other">%1$d included</item>
     </plurals>
+    <!-- List editor: switch under project filter when mode is include. -->
+    <string name="custom_list_include_subprojects">Include subprojects</string>
+    <!-- List editor: switch under project filter when mode is exclude. -->
+    <string name="custom_list_exclude_subprojects">Also exclude subprojects</string>
+    <!-- List editor: heading above the project category filter. -->
+    <string name="custom_list_categories">Project categories</string>
+    <!-- List editor: summary of the category filter. -->
+    <string name="custom_list_categories_none_excluded">None excluded</string>
+    <!-- List editor: summary of the category filter. -->
+    <string name="custom_list_categories_all">All categories</string>
+    <!-- List editor: summary of the category filter. %1$d is how many categories. -->
+    <plurals name="custom_list_categories_excluded">
+        <item quantity="one">%1$d excluded</item>
+        <item quantity="other">%1$d excluded</item>
+    </plurals>
+    <!-- List editor: summary of the category filter. %1$d is how many categories. -->
+    <plurals name="custom_list_categories_included">
+        <item quantity="one">%1$d included</item>
+        <item quantity="other">%1$d included</item>
+    </plurals>
+    <!-- List editor: label for a selected category that was deleted or is no longer available. -->
+    <string name="custom_list_category_unavailable">Unavailable category</string>
     <!-- List editor: label of the due date choice. -->
     <string name="custom_list_due_filter">Due date filter</string>
     <!-- List editor: switch. -->
@@ -3309,6 +3339,8 @@
     <string name="custom_list_project_unavailable">Unavailable project (uses Inbox)</string>
     <!-- List editor: switch. -->
     <string name="custom_list_include_done">Include completed</string>
+    <!-- List editor: switch. -->
+    <string name="custom_list_exclude_subtasks">Exclude subtasks</string>
     <!-- List editor: switch. -->
     <string name="custom_list_include_today">Include today from all projects</string>
     <!-- List editor: note on a list imported from a project view. -->

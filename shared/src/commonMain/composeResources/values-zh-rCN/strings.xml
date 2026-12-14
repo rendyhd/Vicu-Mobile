@@ -729,6 +729,14 @@
     <string name="settings_filter_excl_overdue">不含已逾期</string>
     <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. How many projects the list reads from. -->
     <string name="settings_filter_projects">%1$d 个项目</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. Subprojects of included projects are included too. -->
+    <string name="settings_filter_incl_subprojects">含子项目</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. Subprojects of excluded projects are excluded too. -->
+    <string name="settings_filter_excl_subprojects">排除子项目</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. How many project categories the list filters by. -->
+    <string name="settings_filter_categories">%1$d 个分类</string>
+    <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. Subtasks are excluded from the list. -->
+    <string name="settings_filter_excl_subtasks">排除子任务</string>
     <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot. How many labels the list filters by. -->
     <string name="settings_filter_labels">%1$d 个标签</string>
     <!-- Settings, Projects, Custom Lists: part of the one-line summary under a custom list; the parts are joined with a dot.  -->
@@ -3076,6 +3084,26 @@
     <plurals name="custom_list_projects_included">
         <item quantity="other">已包含 %1$d 个</item>
     </plurals>
+    <!-- List editor: switch under project filter when mode is include. -->
+    <string name="custom_list_include_subprojects">包含子项目</string>
+    <!-- List editor: switch under project filter when mode is exclude. -->
+    <string name="custom_list_exclude_subprojects">同时排除子项目</string>
+    <!-- List editor: heading above the project category filter. -->
+    <string name="custom_list_categories">项目分类</string>
+    <!-- List editor: summary of the category filter. -->
+    <string name="custom_list_categories_none_excluded">未排除任何分类</string>
+    <!-- List editor: summary of the category filter. -->
+    <string name="custom_list_categories_all">全部分类</string>
+    <!-- List editor: summary of the category filter. %1$d is how many categories. -->
+    <plurals name="custom_list_categories_excluded">
+        <item quantity="other">已排除 %1$d 个</item>
+    </plurals>
+    <!-- List editor: summary of the category filter. %1$d is how many categories. -->
+    <plurals name="custom_list_categories_included">
+        <item quantity="other">已包含 %1$d 个</item>
+    </plurals>
+    <!-- List editor: label for a selected category that was deleted or is no longer available. -->
+    <string name="custom_list_category_unavailable">不可用的分类</string>
     <!-- List editor: label of the due date choice. -->
     <string name="custom_list_due_filter">截止日期筛选</string>
     <!-- List editor: switch. -->
@@ -3124,6 +3152,8 @@
     <string name="custom_list_project_unavailable">项目不可用（将使用“待整理”）</string>
     <!-- List editor: switch. -->
     <string name="custom_list_include_done">包含已完成</string>
+    <!-- List editor: switch. -->
+    <string name="custom_list_exclude_subtasks">排除子任务</string>
     <!-- List editor: switch. -->
     <string name="custom_list_include_today">包含所有项目的今日任务</string>
     <!-- List editor: note on a list imported from a project view. -->

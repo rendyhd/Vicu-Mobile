@@ -321,4 +321,48 @@ class CustomListWireTest {
         val normalizedDoc = CustomListEnvelope.normalize(CustomListEnvelope.fromLists(listOf(invalid), "desktop", 20))
         assertNull(normalizedDoc.lists.getValue("b").value!!.color)
     }
+
+    @Test
+    fun `include_subprojects, category_ids, category_filter_mode and exclude_subtasks omit defaults and round trip`() {
+        val plain = CustomList("a", "A", "", CustomListFilter()).toWire()
+        for (json in listOf(withDefaults, withoutDefaults)) {
+            val encoded = encode(json, plain).getValue("filter").jsonObject
+            assertFalse("include_subprojects" in encoded)
+            assertFalse("category_ids" in encoded)
+            assertFalse("category_filter_mode" in encoded)
+            assertFalse("exclude_subtasks" in encoded)
+        }
+
+        val full = CustomList(
+            id = "a",
+            name = "Main Work",
+            filter = CustomListFilter(
+                projectIds = listOf(10L),
+                includeSubprojects = true,
+                categoryIds = listOf("work", "work", " ", ""),
+                categoryFilterMode = "exclude",
+                excludeSubtasks = true,
+            ),
+        )
+        val wire = full.toWire()
+        assertEquals(true, wire.filter.includeSubprojects)
+        assertEquals(listOf("work"), wire.filter.categoryIds)
+        assertEquals("exclude", wire.filter.categoryFilterMode)
+        assertEquals(true, wire.filter.excludeSubtasks)
+
+        val marker = CustomListEnvelope.encode(CustomListEnvelope.fromLists(listOf(wire), "android", 100), withDefaults)
+        val synced = CustomListEnvelope.parse(marker, withDefaults).document!!.lists.getValue("a").value!!
+        val roundTripped = synced.toDomain()
+        assertTrue(roundTripped.filter.includeSubprojects)
+        assertEquals(listOf("work"), roundTripped.filter.categoryIds)
+        assertEquals("exclude", roundTripped.filter.categoryFilterMode)
+        assertTrue(roundTripped.filter.excludeSubtasks)
+
+        // category_filter_mode is omitted when include or when categoryIds is empty
+        val includeMode = full.copy(filter = full.filter.copy(categoryFilterMode = "include")).toWire()
+        assertNull(includeMode.filter.categoryFilterMode)
+        val noCategories = full.copy(filter = full.filter.copy(categoryIds = emptyList(), categoryFilterMode = "exclude")).toWire()
+        assertNull(noCategories.filter.categoryIds)
+        assertNull(noCategories.filter.categoryFilterMode)
+    }
 }

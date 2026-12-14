@@ -152,18 +152,54 @@ object StandaloneProjectsRules {
     // --- Custom list opt-in rule (section 25.3) ---
 
     /**
+     * Whether [projectId] is in [targetIds], or (when [includeSubprojects] is true) has an active
+     * (non-archived) ancestor in [targetIds] reachable by walking `parentProjectId` through active
+     * projects (cycle-safe, section 3.2).
+     */
+    fun matchesProjectSelection(
+        projectId: Long,
+        targetIds: Collection<Long>,
+        includeSubprojects: Boolean,
+        projects: Collection<StandaloneProject> = emptyList(),
+    ): Boolean {
+        if (projectId in targetIds) return true
+        if (!includeSubprojects || projects.isEmpty()) return false
+        val active = HashMap<Long, StandaloneProject>(projects.size)
+        for (project in projects) {
+            if (!project.isArchived) active[project.id] = project
+        }
+        val start = active[projectId] ?: return false
+        val seen = HashSet<Long>()
+        seen.add(projectId)
+        var current = start.parentProjectId ?: 0L
+        while (current > 0L) {
+            val node = active[current] ?: break
+            if (!seen.add(current)) break
+            if (current in targetIds) return true
+            current = node.parentProjectId ?: 0L
+        }
+        return false
+    }
+
+    /**
      * Whether a task in [projectId] is allowed through the standalone-list rule for [filter].
      * Normal projects always pass; a standalone project passes only when the list explicitly
-     * includes it by project, filters by a label, or carries a valid rule with a positive term
-     * (`=` or `in`) on `labels`, `project`, or `project_id`.
+     * includes it by project (or an active ancestor when `includeSubprojects` is true), filters by
+     * a label, or carries a valid rule with a positive term (`=` or `in`) on `labels`, `project`,
+     * or `project_id`.
      */
     fun customListAllowsStandalone(
         projectId: Long,
         filter: CustomListFilter,
         standaloneIds: Set<Long>,
+        projects: Collection<StandaloneProject> = emptyList(),
     ): Boolean {
         if (standaloneIds.isEmpty() || projectId !in standaloneIds) return true
-        if (filter.projectIds.isNotEmpty() && filter.projectFilterMode != "exclude" && projectId in filter.projectIds) {
+        if (
+            filter.projectIds.isNotEmpty() &&
+            filter.projectFilterMode != "exclude" &&
+            matchesProjectSelection(projectId, filter.projectIds, filter.includeSubprojects, projects)
+        ) {
             return true
         }
         if (filter.labelIds.isNotEmpty()) return true

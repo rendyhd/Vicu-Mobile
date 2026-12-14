@@ -46,6 +46,9 @@ class StandaloneProjectsFixtureTest {
     private data class FilterJson(
         @SerialName("project_ids") val projectIds: List<Long> = emptyList(),
         @SerialName("project_filter_mode") val projectFilterMode: String = "include",
+        @SerialName("include_subprojects") val includeSubprojects: Boolean = false,
+        @SerialName("category_ids") val categoryIds: List<String> = emptyList(),
+        @SerialName("category_filter_mode") val categoryFilterMode: String = "include",
         @SerialName("label_ids") val labelIds: List<Long> = emptyList(),
         @SerialName("priority_filter") val priorityFilter: List<Int> = emptyList(),
         val rule: String = "",
@@ -53,6 +56,9 @@ class StandaloneProjectsFixtureTest {
         fun toFilter() = CustomListFilter(
             projectIds = projectIds,
             projectFilterMode = projectFilterMode,
+            includeSubprojects = includeSubprojects,
+            categoryIds = categoryIds,
+            categoryFilterMode = categoryFilterMode,
             labelIds = labelIds,
             priorityFilter = priorityFilter,
             rule = rule.ifEmpty { null },
@@ -141,7 +147,7 @@ class StandaloneProjectsFixtureTest {
         for (v in block.customListAllows) {
             assertEquals(
                 v.expect,
-                StandaloneProjectsRules.customListAllowsStandalone(v.projectId, v.filter.toFilter(), v.standalone.toSet()),
+                StandaloneProjectsRules.customListAllowsStandalone(v.projectId, v.filter.toFilter(), v.standalone.toSet(), projects),
                 v.name,
             )
         }

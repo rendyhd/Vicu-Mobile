@@ -86,4 +86,31 @@ class CustomListFilterSummaryTest {
         assertEquals("rule | incl_done", summary(CustomListFilter(includeDone = true, rule = "done =")))
         assertEquals("incl_done", summary(CustomListFilter(includeDone = true, rule = "  ")))
     }
+
+    @Test
+    fun `subprojects, categories and excluded subtasks appear in the summary`() {
+        assertEquals(
+            "projects(2) | incl_subprojects | categories(1) | excl_subtasks",
+            summary(
+                CustomListFilter(
+                    projectIds = listOf(1L, 2L),
+                    includeSubprojects = true,
+                    categoryIds = listOf("work"),
+                    excludeSubtasks = true,
+                ),
+            ),
+        )
+        assertEquals(
+            "projects(1) | excl_subprojects",
+            summary(
+                CustomListFilter(
+                    projectIds = listOf(1L),
+                    projectFilterMode = "exclude",
+                    includeSubprojects = true,
+                ),
+            ),
+        )
+        // includeSubprojects without projects is not mentioned.
+        assertEquals("", summary(CustomListFilter(includeSubprojects = true)))
+    }
 }

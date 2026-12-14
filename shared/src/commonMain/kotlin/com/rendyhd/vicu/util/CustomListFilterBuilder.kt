@@ -32,6 +32,12 @@ data class CustomListContext(
     val locatedTaskIds: Set<Long> = emptySet(),
     /** Projects marked as standalone lists (section 25.3). */
     val standaloneProjectIds: Set<Long> = emptySet(),
+    /** Projects known to the app, for `include_subprojects` and `category_ids` (section 3.2). */
+    val projects: List<StandaloneProject> = emptyList(),
+    /** Usable project categories and top-level assignments (section 13.2). */
+    val projectCategories: ProjectCategoryState = ProjectCategoryState.EMPTY,
+    /** The Inbox project id (never in a category; its children are top-level; section 13.2). */
+    val inboxProjectId: Long? = null,
 ) {
     companion object {
         val NONE = CustomListContext()
@@ -123,6 +129,39 @@ object CustomListFilterBuilder {
     ): (Task) -> Boolean =
         CustomListRule.compile(filter.ruleText, filter.ruleIncludeNulls, now ?: DueDates.startOfDay(today, zone), zone, weekStart)
 
+    /** Whether [task] is a subtask (has at least one `parenttask` relation; section 3.2). */
+    fun isSubtask(task: Task): Boolean =
+        task.relatedTasks[RelationKind.PARENTTASK].orEmpty().isNotEmpty()
+
+    /**
+     * The usable project category id of [projectId] (section 13.2): archived projects, the Inbox,
+     * unknown projects, and projects in a parent cycle have none; a listed subproject inherits its
+     * top-level listed ancestor's category.
+     */
+    fun resolveProjectCategory(
+        projectId: Long,
+        projects: Collection<StandaloneProject>,
+        inboxProjectId: Long?,
+        categories: ProjectCategoryState,
+    ): String? {
+        if (projects.isEmpty() || categories.categories.isEmpty()) return null
+        val listed = HashMap<Long, StandaloneProject>(projects.size)
+        for (project in projects) {
+            if (!project.isArchived && project.id != inboxProjectId) listed[project.id] = project
+        }
+        if (projectId !in listed) return null
+        val seen = HashSet<Long>()
+        seen.add(projectId)
+        var current = projectId
+        while (true) {
+            val parent = listed[current]?.parentProjectId ?: 0L
+            if (parent <= 0L || parent !in listed) break
+            if (!seen.add(parent)) return null
+            current = parent
+        }
+        return categories.categoryOf(current)?.id
+    }
+
     /** The conditions of sections 3.1 to 3.3, without the rule. */
     private fun matchesForm(
         task: Task,
@@ -132,17 +171,38 @@ object CustomListFilterBuilder {
         context: CustomListContext,
     ): Boolean {
         if (!filter.includeDone && task.done) return false
-        if (!StandaloneProjectsRules.customListAllowsStandalone(task.projectId, filter, context.standaloneProjectIds)) return false
+        if (filter.excludeSubtasks && isSubtask(task)) return false
+        if (!StandaloneProjectsRules.customListAllowsStandalone(task.projectId, filter, context.standaloneProjectIds, context.projects)) return false
 
         val includeOverdue = filter.includesOverdue
         val due = DueDates.localDateOf(task.dueDate, zone)
         if (!inDateWindow(due, filter.dueDateFilter, includeOverdue, today, context.weekStart)) return false
 
-        if (filter.projectIds.isNotEmpty()) {
-            val listed = task.projectId in filter.projectIds
-            val projectOk = if (filter.projectFilterMode == "exclude") !listed else listed
-            // "Today from all projects" brings back anything in the today window, whatever its project.
-            if (!projectOk && !(filter.includeTodayAllProjects && inDateWindow(due, "today", includeOverdue, today))) {
+        if (filter.projectIds.isNotEmpty() || filter.categoryIds.isNotEmpty()) {
+            var scopeOk = true
+            if (filter.projectIds.isNotEmpty()) {
+                val listed = StandaloneProjectsRules.matchesProjectSelection(
+                    task.projectId,
+                    filter.projectIds,
+                    filter.includeSubprojects,
+                    context.projects,
+                )
+                val projectOk = if (filter.projectFilterMode == "exclude") !listed else listed
+                if (!projectOk) scopeOk = false
+            }
+            if (scopeOk && filter.categoryIds.isNotEmpty()) {
+                val category = resolveProjectCategory(
+                    task.projectId,
+                    context.projects,
+                    context.inboxProjectId,
+                    context.projectCategories,
+                )
+                val listed = category != null && category in filter.categoryIds
+                val categoryOk = if (filter.categoryFilterMode == "exclude") !listed else listed
+                if (!categoryOk) scopeOk = false
+            }
+            // "Today from all projects" brings back anything in the today window, whatever its project or category.
+            if (!scopeOk && !(filter.includeTodayAllProjects && inDateWindow(due, "today", includeOverdue, today))) {
                 return false
             }
         }
@@ -299,7 +359,7 @@ object CustomListFilterBuilder {
         if (!filter.includeDone) parts.add("done = false")
 
         val includeOverdue = filter.includesOverdue
-        if (filter.projectIds.isNotEmpty() && filter.projectFilterMode != "exclude") {
+        if (filter.projectIds.isNotEmpty() && filter.projectFilterMode != "exclude" && !filter.includeSubprojects) {
             val projectClause = if (filter.projectIds.size == 1) {
                 "project_id = ${filter.projectIds.first()}"
             } else {
