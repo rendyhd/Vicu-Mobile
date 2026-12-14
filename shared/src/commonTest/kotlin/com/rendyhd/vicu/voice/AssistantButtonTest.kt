@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -273,5 +274,83 @@ class AssistantButtonTest {
         runCurrent()
         assertEquals(AssistantCardState.Failed(UiText.Raw("Sign in to Vicu first.")), capture.state.value)
         assertEquals("nothing", cues.heard.last())
+    }
+
+    @Test
+    fun closeWhileListeningCancelsTheActiveRecording() = runTest {
+        val recording = Recording()
+        val cues = Cues()
+        val capture = capture(recording, cues)
+        assertTrue(capture.listening)
+        capture.close()
+        runCurrent()
+        assertTrue(recording.cancelled)
+        assertNull(capture.state.value)
+        assertTrue(capture.isEnded)
+        assertEquals("release", cues.heard.last())
+    }
+
+    @Test
+    fun cancelWhilePreparingBeforeListenPreventsRecordingFromStarting() = runTest {
+        val headsetReady = CompletableDeferred<Unit>()
+        var recordingsCreated = 0
+        val cues = Cues()
+        val capture = AssistantCapture(
+            scope = backgroundScope,
+            newRecording = { recordingsCreated++; Recording() },
+            add = { AssistantAdd.Failed(UiText.Raw("x")) },
+            cues = cues,
+            micFailed = UiText.Raw("m"),
+            beforeListen = { headsetReady.await() },
+        )
+        capture.start()
+        runCurrent()
+        assertTrue(capture.isStarting)
+        assertFalse(capture.listening)
+
+        capture.cancel()
+        assertFalse(capture.isStarting)
+        assertTrue(capture.isEnded)
+        headsetReady.complete(Unit)
+        runCurrent()
+
+        assertEquals(0, recordingsCreated)
+        assertNull(capture.state.value)
+        assertFalse("listening" in cues.heard)
+    }
+
+    @Test
+    fun repeatedStartDuringBeforeListenStartsOnlyOnce() = runTest {
+        val firstGate = CompletableDeferred<Unit>()
+        val secondGate = CompletableDeferred<Unit>()
+        var attempts = 0
+        var recordingsCreated = 0
+        val cues = Cues()
+        val capture = AssistantCapture(
+            scope = backgroundScope,
+            newRecording = { recordingsCreated++; Recording() },
+            add = { AssistantAdd.Failed(UiText.Raw("x")) },
+            cues = cues,
+            micFailed = UiText.Raw("m"),
+            beforeListen = {
+                if (++attempts == 1) firstGate.await() else secondGate.await()
+            },
+        )
+        capture.start()
+        runCurrent()
+        assertTrue(capture.isStarting)
+
+        capture.start()
+        runCurrent()
+        assertTrue(capture.isStarting, "cancelling the first attempt must not clear isStarting for the second")
+
+        firstGate.complete(Unit)
+        secondGate.complete(Unit)
+        runCurrent()
+
+        assertFalse(capture.isStarting)
+        assertTrue(capture.listening)
+        assertEquals(1, recordingsCreated)
+        assertEquals(1, cues.heard.count { it == "listening" })
     }
 }

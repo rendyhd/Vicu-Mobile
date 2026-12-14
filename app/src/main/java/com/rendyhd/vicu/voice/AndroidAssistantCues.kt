@@ -118,14 +118,29 @@ class AndroidAssistantCues(
         readBackTask?.let(main::removeCallbacks)
         val task = Runnable {
             readBackTask = null
+            val hadVoiceLink = headsetLink || legacySco
             closeHeadset()
-            if (speechOutput.isAvailable && speechOutput.playsPrivately) {
-                readBackSpoken = true
-                speechOutput.speak(readBack, null) { readBackSpoken = false }
+            if (hadVoiceLink) {
+                // Give a Bluetooth headset a moment to switch from HFP back to A2DP so the start isn't clipped.
+                val speakTask = Runnable {
+                    readBackTask = null
+                    speakPrivately(readBack)
+                }
+                readBackTask = speakTask
+                main.postDelayed(speakTask, HEADSET_SWITCH_MS)
+            } else {
+                speakPrivately(readBack)
             }
         }
         readBackTask = task
         main.postDelayed(task, if (prefs.tones) Tones.lengthMs(tone) + 80 else 0)
+    }
+
+    private fun speakPrivately(readBack: String) {
+        if (speechOutput.isAvailable && speechOutput.playsPrivately) {
+            readBackSpoken = true
+            speechOutput.speak(readBack, null) { readBackSpoken = false }
+        }
     }
 
     override fun nothing() {
@@ -274,6 +289,7 @@ class AndroidAssistantCues(
         const val BUZZ_GAP_MS = 90L
         const val LONG_BUZZ_MS = 120L
         const val LINK_WAIT_MS = 2_000L
+        const val HEADSET_SWITCH_MS = 350L
         const val RELEASE_DELAY_MS = 600L
 
         /** A headset's voice link: the microphone and speaker of a call. */

@@ -81,7 +81,6 @@ class AssistantActivity : ComponentActivity() {
     /** Keeps the press through a rotation. */
     class Held : ViewModel() {
         val capture = MutableStateFlow<AssistantCapture?>(null)
-        var cues: AndroidAssistantCues? = null
         var prefs = AssistantButtonPrefs()
 
         /** The press was handled (listening, a prompt or the speech screen started); a recreated activity waits. */
@@ -92,6 +91,9 @@ class AssistantActivity : ComponentActivity() {
 
         /** True while waiting for the microphone prompt or the system speech screen to return a result. */
         var waitingForResult = false
+
+        /** True while the lock screen's unlock prompt is up (in-memory only: its callback dies with the process). */
+        var waitingForUnlock = false
 
         /** The card was on screen: when it goes, the activity goes. */
         var shown = false
@@ -121,8 +123,11 @@ class AssistantActivity : ComponentActivity() {
     }
 
     private val microphone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        held.waitingForResult = false
-        if (granted) listen(locked = false) else openSystemSpeech()
+        lifecycleScope.launch {
+            held.prefs = behaviorPrefsStore.getPrefs().first().assistantButton
+            held.waitingForResult = false
+            if (granted) listen(locked = false) else openSystemSpeech()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -182,7 +187,7 @@ class AssistantActivity : ComponentActivity() {
         setIntent(intent)
         val capture = held.capture.value
         if (capture == null || capture.isEnded) {
-            if (!held.waitingForResult) {
+            if (!held.waitingForResult && !held.waitingForUnlock) {
                 held.shown = false
                 lifecycleScope.launch { begin() }
             }
@@ -190,7 +195,7 @@ class AssistantActivity : ComponentActivity() {
         }
         when {
             capture.listening -> capture.done()
-            capture.state.value is AssistantCardState.Listening -> Unit
+            capture.isStarting || capture.state.value is AssistantCardState.Listening -> Unit
             else -> retry()
         }
     }
@@ -208,7 +213,7 @@ class AssistantActivity : ComponentActivity() {
         // Words still being turned into text after Done or a pause are added all the same.
         if (isChangingConfigurations) return
         val capture = held.capture.value ?: return
-        if (capture.listening) {
+        if (capture.isStarting || capture.listening) {
             capture.cancel()
             finish()
         }
@@ -249,18 +254,27 @@ class AssistantActivity : ComponentActivity() {
      * that it is not listening, for a press from a pocket.
      */
     private fun askForUnlock(prefs: AssistantButtonPrefs) {
+        if (held.waitingForUnlock) return
+        held.waitingForUnlock = true
         if (prefs.overLockScreen) AndroidAssistantCues(this, prefs, speechOutput).nothing()
         showOverLockScreen()
         keyguard.requestDismissKeyguard(
             this,
             object : KeyguardManager.KeyguardDismissCallback() {
                 override fun onDismissSucceeded() {
+                    held.waitingForUnlock = false
                     lifecycleScope.launch { begin() }
                 }
 
-                override fun onDismissCancelled() = finish()
+                override fun onDismissCancelled() {
+                    held.waitingForUnlock = false
+                    finish()
+                }
 
-                override fun onDismissError() = finish()
+                override fun onDismissError() {
+                    held.waitingForUnlock = false
+                    finish()
+                }
             },
         )
     }
@@ -288,13 +302,13 @@ class AssistantActivity : ComponentActivity() {
         val auth = authManager
         val clock = dayClock
         val cues = AndroidAssistantCues(appContext, prefs, speechOutput)
-        held.cues = cues
         val capture = AssistantCapture(
             scope = scope,
             newRecording = { debugWords?.let { ScriptedRecording(it, scope) } ?: speechInput.localRecording(VoiceAddSession.END_OF_TASK_MS) },
             add = { text -> addAssistantTask(appContext, prefs, text, taskCreator, auth, projects, tasks, clock) },
             cues = cues,
             micFailed = AssistantTexts.couldNotListen,
+            beforeListen = cues::useHeadset,
         )
         held.capture.value = capture
         return capture
@@ -305,16 +319,7 @@ class AssistantActivity : ComponentActivity() {
         if (locked) showOverLockScreen()
         // The screen stays on while the card is up, also over the lock screen.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val capture = newCapture()
-        startListening(capture)
-    }
-
-    private fun startListening(capture: AssistantCapture) {
-        val cues = held.cues
-        appScope.launch {
-            cues?.useHeadset()
-            capture.start()
-        }
+        newCapture().start()
     }
 
     /** Try again, or a second press after Added / NotCaught / Failed: reuse the same input path. */
@@ -328,7 +333,7 @@ class AssistantActivity : ComponentActivity() {
             held.shown = false
             lifecycleScope.launch { begin() }
         } else {
-            startListening(capture)
+            capture.start()
         }
     }
 

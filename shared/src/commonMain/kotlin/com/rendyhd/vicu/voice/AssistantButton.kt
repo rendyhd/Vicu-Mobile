@@ -133,6 +133,8 @@ class AssistantCapture(
     private val add: suspend (String) -> AssistantAdd,
     private val cues: AssistantCues,
     private val micFailed: UiText,
+    /** Runs before opening the microphone on each listen (e.g. a Bluetooth headset's voice link). */
+    private val beforeListen: suspend () -> Unit = {},
 ) {
     private val _state = MutableStateFlow<AssistantCardState?>(null)
     val state: StateFlow<AssistantCardState?> = _state.asStateFlow()
@@ -142,6 +144,8 @@ class AssistantCapture(
     private var closing: Job? = null
     private var undo: (suspend () -> Unit)? = null
     private var ended = false
+    private var startSeq = 0
+    private var startingToken = 0
 
     /** Listens with a new recording (the first press, and Try again); the tone plays as the card opens. */
     fun start() {
@@ -151,34 +155,44 @@ class AssistantCapture(
         session?.cancel()
         session = null
         watch?.cancel()
+        val token = ++startSeq
+        startingToken = token
         cues.stopSpeech()
         watch = scope.launch {
-            val recording = newRecording()
-            if (ended) {
-                recording?.cancel()
-                return@launch
-            }
-            if (recording == null) {
-                show(AssistantCardState.Failed(micFailed))
-                return@launch
-            }
-            var voice: VoiceAddSession? = null
-            val created = VoiceAddSession(
-                recording = recording,
-                scope = scope,
-                onWords = ::addWords,
-                onFailed = {
-                    if (session === voice) session = null
+            try {
+                beforeListen()
+                if (ended) return@launch
+                val recording = newRecording()
+                if (ended) {
+                    recording?.cancel()
+                    return@launch
+                }
+                if (recording == null) {
+                    if (startingToken == token) startingToken = 0
                     show(AssistantCardState.Failed(micFailed))
-                },
-            )
-            voice = created
-            session = created
-            _state.value = AssistantCardState.Listening(VoiceAddState())
-            cues.listening()
-            created.start()
-            created.state.collect { heard ->
-                if (heard != null && session === created) _state.value = AssistantCardState.Listening(heard)
+                    return@launch
+                }
+                var voice: VoiceAddSession? = null
+                val created = VoiceAddSession(
+                    recording = recording,
+                    scope = scope,
+                    onWords = ::addWords,
+                    onFailed = {
+                        if (session === voice) session = null
+                        show(AssistantCardState.Failed(micFailed))
+                    },
+                )
+                voice = created
+                session = created
+                if (startingToken == token) startingToken = 0
+                _state.value = AssistantCardState.Listening(VoiceAddState())
+                cues.listening()
+                created.start()
+                created.state.collect { heard ->
+                    if (heard != null && session === created) _state.value = AssistantCardState.Listening(heard)
+                }
+            } finally {
+                if (startingToken == token) startingToken = 0
             }
         }
     }
@@ -220,11 +234,12 @@ class AssistantCapture(
 
     /** Cancel, a tap beside the card, or the screen gone: nothing half-said is added. */
     fun cancel() {
-        session?.cancel()
-        session = null
         cues.stopSpeech()
         close()
     }
+
+    /** Preparing to listen (waiting for a headset link or opening the microphone). */
+    val isStarting: Boolean get() = startingToken != 0
 
     /** The card is listening (the screen going off cancels it then). */
     val listening: Boolean get() = _state.value is AssistantCardState.Listening && session?.state?.value?.phase == VoicePhase.LISTENING
@@ -234,6 +249,9 @@ class AssistantCapture(
 
     fun close() {
         ended = true
+        startingToken = 0
+        session?.cancel()
+        session = null
         watch?.cancel()
         closing?.cancel()
         _state.value = null
