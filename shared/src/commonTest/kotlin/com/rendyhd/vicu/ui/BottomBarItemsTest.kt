@@ -8,6 +8,7 @@ import com.rendyhd.vicu.domain.model.CustomListFilter
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.ui.components.shared.SmartListIdentity
 import com.rendyhd.vicu.ui.navigation.bottomBarRowForRoute
+import com.rendyhd.vicu.ui.navigation.bottomBarSplitWidths
 import com.rendyhd.vicu.util.parseHexColor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -143,5 +144,15 @@ class BottomBarItemsTest {
         assertEquals(1, bottomBarRowForRoute(first, second, "TodayRoute", shownRow = 1))
         assertNull(bottomBarRowForRoute(first, second, "InboxRoute", shownRow = 1))
         assertNull(bottomBarRowForRoute(first, second, null, shownRow = 0))
+    }
+
+    @Test
+    fun `bottomBarSplitWidths gives Inbox and every paged slot equal width`() {
+        val gap = 24
+        val totalWidth = 1080
+        val (inboxWidth, pagerWidth) = bottomBarSplitWidths(totalWidth, gap, slotCount = 3)
+        val slotWidth = (pagerWidth - gap * 2) / 3
+        assertEquals(inboxWidth, slotWidth)
+        assertEquals(totalWidth, inboxWidth + gap + pagerWidth)
     }
 }

@@ -33,6 +33,7 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -129,28 +130,52 @@ internal fun AppBottomBar(
     val hold = rememberUpdatedState(::switchRow)
 
     NavigationBar {
-        BarItem(
-            inbox,
-            currentRoute,
-            onNavigate,
-            modifier = Modifier
-                .onHold(hold)
-                // TalkBack offers the other row as the Inbox's long-press action.
-                .semantics { onLongClick(switchLabel) { switchRow(); true } },
-        )
-        HorizontalPager(
-            state = pager,
-            // No fillMaxHeight: the bar is measured with the whole screen's height on offer.
-            modifier = Modifier.weight(ROW_WEIGHT),
-            verticalAlignment = Alignment.CenterVertically,
-        ) { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                // As NavigationBar spaces its own items, so the slots line up with the Inbox.
-                horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                (if (row == 0) firstRow else secondRow).forEach { BarItem(it, currentRoute, onNavigate) }
+        // Give Inbox and each slot inside the pager the exact same width a single-row bar gives them.
+        Layout(
+            modifier = Modifier.fillMaxWidth(),
+            content = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BarItem(
+                        inbox,
+                        currentRoute,
+                        onNavigate,
+                        modifier = Modifier
+                            .onHold(hold)
+                            // TalkBack offers the other row as the Inbox's long-press action.
+                            .semantics { onLongClick(switchLabel) { switchRow(); true } },
+                    )
+                }
+                HorizontalPager(
+                    state = pager,
+                    // No fillMaxHeight: the bar is measured with the whole screen's height on offer.
+                    verticalAlignment = Alignment.CenterVertically,
+                ) { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        // As NavigationBar spaces its own items, so the slots line up with the Inbox.
+                        horizontalArrangement = Arrangement.spacedBy(ITEM_SPACING),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        (if (row == 0) firstRow else secondRow).forEach { BarItem(it, currentRoute, onNavigate) }
+                    }
+                }
+            },
+        ) { measurables, constraints ->
+            val gap = ITEM_SPACING.roundToPx()
+            val slotCount = maxOf(firstRow.size, secondRow.size, 1)
+            val width = constraints.maxWidth
+            val (inboxWidth, pagerWidth) = bottomBarSplitWidths(width, gap, slotCount)
+            val childConstraints = constraints.copy(minHeight = 0)
+            val inboxPlaceable = measurables[0].measure(
+                childConstraints.copy(minWidth = inboxWidth, maxWidth = inboxWidth),
+            )
+            val pagerPlaceable = measurables[1].measure(
+                childConstraints.copy(minWidth = pagerWidth, maxWidth = pagerWidth),
+            )
+            val height = maxOf(inboxPlaceable.height, pagerPlaceable.height)
+            layout(width, height) {
+                inboxPlaceable.placeRelative(0, (height - inboxPlaceable.height) / 2)
+                pagerPlaceable.placeRelative(inboxWidth + gap, (height - pagerPlaceable.height) / 2)
             }
         }
     }
@@ -252,6 +277,16 @@ internal fun bottomBarRowForRoute(
     }
 }
 
+/**
+ * Splits [totalWidth] between Inbox and the paged row of [slotCount] slots separated by [gap],
+ * so Inbox and every slot inside the pager receive the same width as a flat NavigationBar.
+ */
+internal fun bottomBarSplitWidths(totalWidth: Int, gap: Int, slotCount: Int): Pair<Int, Int> {
+    val totalItems = 1 + slotCount.coerceAtLeast(1)
+    val itemWidth = ((totalWidth - gap * (totalItems - 1)).coerceAtLeast(0)) / totalItems
+    val pagerWidth = (totalWidth - itemWidth - gap).coerceAtLeast(0)
+    return itemWidth to pagerWidth
+}
+
 private const val ROW_COUNT = 2
-private const val ROW_WEIGHT = 3f
 private val ITEM_SPACING = 8.dp
