@@ -49,6 +49,9 @@ class MainActivity : ComponentActivity() {
 
         /** The launcher's Dictate shortcut: smart dictation or the voice card (`AppLink.Dictate`). */
         const val EXTRA_START_DICTATION = "start_dictation"
+
+        /** The assistant button set to Talk to Ask (`AssistantActivity`): Ask opens with the microphone on. */
+        const val EXTRA_TALK_TO_ASK = "talk_to_ask"
         private const val STATE_SHARE = "share_pending"
         private const val STATE_SHARE_TEXT = "share_text"
         private const val STATE_SHARE_SUBJECT = "share_subject"
@@ -73,6 +76,7 @@ class MainActivity : ComponentActivity() {
     private val _navigateToView = MutableStateFlow<ViewTarget?>(null)
     private val _sharedContent = MutableStateFlow<SharedContent?>(null)
     private val _startDictation = MutableStateFlow(false)
+    private val _startTalk = MutableStateFlow(false)
 
     private val launchNotificationPermissionRequest: () -> Unit = {
         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -191,6 +195,8 @@ class MainActivity : ComponentActivity() {
                     onSharedContentConsumed = { _sharedContent.value = null },
                     startDictation = _startDictation,
                     onStartDictationConsumed = { _startDictation.value = false },
+                    startTalk = _startTalk,
+                    onStartTalkConsumed = { _startTalk.value = false },
                 )
             }
         }
@@ -242,6 +248,9 @@ class MainActivity : ComponentActivity() {
 
         if (intent.getBooleanExtra(EXTRA_START_DICTATION, false)) {
             _startDictation.value = true
+        }
+        if (intent.getBooleanExtra(EXTRA_TALK_TO_ASK, false)) {
+            _startTalk.value = true
         }
 
         intent.viewTargetOrNull()?.let { _navigateToView.value = it }

@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.di
 
+import com.rendyhd.vicu.ui.screens.settings.AssistantButtonPlatform
+import com.rendyhd.vicu.voice.AndroidAssistantButton
 import com.rendyhd.vicu.calendar.AndroidDeviceCalendars
 import com.rendyhd.vicu.calendar.DeviceCalendars
 import com.rendyhd.vicu.voice.AndroidSpeechInput
@@ -110,6 +112,8 @@ val appModule = module {
     single<SpeechEngineNative> { AndroidSpeechEngineNative() }
     single<AudioRecorder> { AndroidAudioRecorder(get()) }
     single<SpeechOutput> { AndroidSpeechOutput(androidContext()) }
+    // Settings, Input, Assistant button (Android only: nothing binds it on iOS).
+    single<AssistantButtonPlatform> { AndroidAssistantButton(androidContext(), get()) }
     single<SpeechStorage> { AndroidSpeechStorage(androidContext()) }
     single<AiKeyStore> { AndroidAiKeyStore(androidContext()) }
     single<NotesFiles> { AndroidNotesFiles(androidContext()) }

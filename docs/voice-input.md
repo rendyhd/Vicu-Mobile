@@ -106,6 +106,23 @@ A place phrase works here too: "call mom when I get home" sets the location remi
   (see App icon shortcuts below). The earlier "Add by voice" is no longer offered; a copy pinned
   to the home screen still opens `VoiceAddActivity`.
 - **In the app**: hold + (above), or the keyboard's microphone in quick add.
+- **Assistant button**: with Vicu chosen as the digital assistant app (Settings, Input, Assistant
+  button, Change), the assistant gesture, a long press of the power button where the phone offers
+  it, and a wired headset's long press start `AssistantActivity` (`ACTION_ASSIST`,
+  `ACTION_VOICE_SEARCH_HANDS_FREE`); a Bluetooth headset's button sends `ACTION_VOICE_COMMAND`,
+  which the system asks about once (Set up, then Vicu, Always; if another app already holds Always,
+  Change opens its App info to clear defaults first). It listens with the downloaded
+  local speech model (`AssistantCapture`, the rules in `voice/AssistantButton.kt`), shows the
+  words on `AssistantCard`, adds the task through `TextTaskCreator` and closes 3 s after "Added to
+  Inbox" (or the project). Over the lock screen it uses `showWhenLocked` and `turnScreenOn`, never
+  dismisses the keyguard, shows only what was just said and where it went, offers Undo but not
+  Open, and needs a local model and the microphone; without them it asks for an unlock first. A
+  rising tone and one buzz start it, a falling two-note tone and two buzzes say it was added, one
+  low tone says nothing was heard (`AndroidAssistantCues`, through a Bluetooth headset when one is
+  connected); the task is read back only through headphones and only when chosen. Unlocked, a
+  press can open Talk in Ask instead. No VoiceInteractionService is needed: an exported
+  `ACTION_ASSIST` activity qualifies for the role. Keep the activity's name, because the role and
+  the "Always" choice point at it.
 - `VoiceAddActivity` uses `RecognizerIntent`, the system's speech screen, so it needs no
   microphone permission (only holding + does). Without a speech service it opens quick add instead.
 

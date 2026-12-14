@@ -370,6 +370,9 @@ fun VicuApp(
     onSharedContentConsumed: () -> Unit = {},
     startDictation: kotlinx.coroutines.flow.StateFlow<Boolean>? = null,
     onStartDictationConsumed: () -> Unit = {},
+    /** The assistant button set to Talk to Ask (Android): Ask opens with the microphone on. */
+    startTalk: kotlinx.coroutines.flow.StateFlow<Boolean>? = null,
+    onStartTalkConsumed: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -807,6 +810,30 @@ fun VicuApp(
                 askViewModel.startTalkingIfAsked()
             }
         }
+    }
+
+    // The assistant button set to Talk to Ask: Ask with the microphone on, or the voice card while
+    // Ask is not set up.
+    val startTalkValue = startTalk?.collectAsStateWithLifecycle()?.value
+    LaunchedEffect(startTalkValue, authState, openAsk) {
+        if (startTalkValue != true) return@LaunchedEffect
+        if (authState == AuthState.Loading) return@LaunchedEffect
+        if (authState != AuthState.Authenticated) {
+            onStartTalkConsumed()
+            return@LaunchedEffect
+        }
+        // Read from the store: the collected settings start as the defaults until it has loaded.
+        val askReady = aiSettingsStore.settings.first().askReady
+        when {
+            !askReady -> fabController.sayTask(TaskDefaults(listName = "Inbox")) { onShowTaskEntry(null, null) }
+            // Ask is set up and its opener comes with the next composition.
+            openAsk == null -> return@LaunchedEffect
+            else -> {
+                askEntry.startTalking = true
+                openAsk(TaskDefaults(listName = "Inbox"))
+            }
+        }
+        onStartTalkConsumed()
     }
 
     // The account's When choices (section 23), for every When picker.

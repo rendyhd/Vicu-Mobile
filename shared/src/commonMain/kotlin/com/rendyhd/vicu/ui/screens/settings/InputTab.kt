@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.settings
 
+import org.koin.compose.getKoin
+import androidx.compose.runtime.remember
 import com.rendyhd.vicu.i18n.text
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,7 +93,11 @@ internal fun InputTab(
     state: SettingsUiState,
     viewModel: SettingsViewModel,
     listState: LazyListState,
+    onOpenHearing: () -> Unit = {},
 ) {
+    // Android only: nothing binds it on iOS, where Siri and the Control Center control add tasks.
+    val koin = getKoin()
+    val assistantButton = remember(koin) { koin.getOrNull<AssistantButtonPlatform>() }
     val swipeRight = state.behaviorPrefs.swipeRight
     val swipeLeft = state.behaviorPrefs.swipeLeft
     val onSwipeRightChange: (SwipeAction) -> Unit = viewModel::setSwipeRight
@@ -106,6 +112,9 @@ internal fun InputTab(
         quickAddSection(state, viewModel)
         whenChoicesSection()
         inputParsingSection(state, viewModel)
+        if (assistantButton != null) {
+            assistantButtonSection(assistantButton, state.behaviorPrefs.assistantButton, viewModel, onOpenHearing)
+        }
 
         item(key = "swipes_header") {
             SectionHeader(icon = Icons.Outlined.Swipe, title = stringResource(Res.string.settings_gestures_swipes))
