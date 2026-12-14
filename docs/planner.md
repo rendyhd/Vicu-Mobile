@@ -83,9 +83,11 @@ The sun button on Plan. Four steps, today or tomorrow. It works fully without th
 
 1. **Leftovers.** Unfinished tasks from before: Today, Tomorrow, No date or Done, one at a time, or skip
    them. Each is written at once.
-2. **Choose.** Tick what you will do, from the day, the Inbox, what is coming up or a project. A meter
-   compares it with your free time, which is your work hours (the gear; 08:00 to 18:00 to start) less
-   what is planned. Tap a length to change it.
+2. **Choose.** Tick what you will do, from the day, the Inbox and what is coming up. Under Add more,
+   pick No date, Next 7 days or a project, or find any open task by its title; it shows ten at a time.
+   A tick stays when you pick another list: those tasks wait under Added. A meter compares what is
+   ticked with your free time, which is your work hours (the gear; 08:00 to 18:00 to start) less what
+   is planned. Tap a length to change it.
 3. **Arrange.** The dashed blocks are a draft in your free slots, and nothing is saved yet. Tap one to
    move it earlier or later, change its length or keep it without a time, or press and hold it and drag
    it. Accept the plan writes it.

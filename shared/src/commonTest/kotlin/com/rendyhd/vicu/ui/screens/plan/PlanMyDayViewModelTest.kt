@@ -302,6 +302,56 @@ class PlanMyDayViewModelTest {
     }
 
     @Test
+    fun `add more shows ten at a time and a tick stays under Added when another list is picked`() = runTest {
+        val rig = Rig(this)
+        rig.tasks.put(task(1, due = dateOnly(today)))
+        for (id in 10L..22L) rig.tasks.put(task(id))
+        rig.tasks.put(task(30, projectId = 2))
+        rig.open(this)
+
+        rig.vm.setAddFrom(AddFrom.NoDate)
+        runCurrent()
+        assertEquals((10L..19L).toList(), rig.vm.uiState.value.addMore.map { it.id })
+        assertEquals(4, rig.vm.uiState.value.addMoreLeft)
+
+        rig.vm.toggleTick(12)
+        rig.vm.showMore()
+        runCurrent()
+        assertEquals((10L..22L).toList() + 30L, rig.vm.uiState.value.addMore.map { it.id })
+        assertEquals(0, rig.vm.uiState.value.addMoreLeft)
+        assertTrue(rig.vm.uiState.value.added.isEmpty(), "a tick on the list shown is not Added")
+
+        rig.vm.setAddFrom(AddFrom.Project(2))
+        runCurrent()
+        val state = rig.vm.uiState.value
+        assertEquals(listOf(30L), state.addMore.map { it.id })
+        assertEquals(listOf(12L), state.added.map { it.id })
+        assertEquals(60, state.meter.toPlace, "the tick still counts")
+        assertTrue(rig.tasks.updates.isEmpty(), "ticking writes nothing")
+    }
+
+    @Test
+    fun `found tasks take the list's place and say which group holds them`() = runTest {
+        val rig = Rig(this)
+        rig.tasks.put(task(1, due = dateOnly(today)))
+        for (id in 10L..19L) rig.tasks.put(task(id))
+        rig.tasks.put(task(2))
+        rig.open(this)
+
+        rig.vm.setAddFrom(AddFrom.NoDate)
+        rig.vm.setFind("  TASK 1")
+        runCurrent()
+        val state = rig.vm.uiState.value
+        assertEquals(listOf(1L) + (10L..18L).toList(), state.addMore.map { it.id })
+        assertEquals(1, state.addMoreLeft)
+        assertEquals(mapOf(1L to ChooseGroup.ON_DAY), state.addMoreIn)
+
+        rig.vm.setFind("")
+        runCurrent()
+        assertEquals(listOf(2L) + (10L..18L).toList(), rig.vm.uiState.value.addMore.map { it.id }, "the list comes back")
+    }
+
+    @Test
     fun `a length goes round the cycle`() = runTest {
         val rig = Rig(this)
         rig.tasks.put(task(1, due = dateOnly(today)))

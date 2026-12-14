@@ -368,11 +368,12 @@ private fun SourcePicker(
 }
 
 /**
- * A text field the height of a row, for the drawer's two searches: a Material text field is 56 dp
- * with a label's room, too heavy for a panel this narrow. [onClear] adds a button that empties it.
+ * A text field the height of a row, for the drawer's two searches and Plan my day's Add more: a
+ * Material text field is 56 dp with a label's room, too heavy for a panel this narrow. [onClear]
+ * adds a button that empties it.
  */
 @Composable
-private fun DrawerField(
+internal fun DrawerField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,

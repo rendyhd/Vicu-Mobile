@@ -119,6 +119,57 @@ class PlanDayFixtureTest {
         }
     }
 
+    /** On the day, Inbox and Coming up of [day], by group name as the vectors write it. */
+    private fun groupsOf(day: LocalDate, zone: TimeZone): Map<String, List<Task>> {
+        val now = CrossAppFixture.local(nowText, zone)
+        val onDay = PlanDay.onDayTasks(tasks(zone), day, now, zone)
+        return mapOf(
+            "onDay" to onDay,
+            "inbox" to PlanDay.withoutTasks(PlanDay.inboxCandidates(tasks(zone), inboxId, zone), onDay),
+            "comingUp" to PlanDay.withoutTasks(PlanDay.comingUpTasks(tasks(zone), day, zone), onDay),
+        )
+    }
+
+    @Test
+    fun addMoreListsAndFinds() = forZones { zone ->
+        for (vector in list("addMore")) {
+            val name = "${vector.getValue("name").jsonPrimitive.content} in ${zone.id}"
+            val day = vector.day()
+            val groups = groupsOf(day, zone)
+            val inGroups = groups.values.flatten()
+            val find = vector.text("find")
+            val listed = if (find != null) {
+                PlanDay.foundTasks(tasks(zone), find, zone)
+            } else {
+                val source = when (vector.text("list")) {
+                    "no_date" -> PlanDay.noDateTasks(tasks(zone), zone)
+                    "next7" -> PlanDay.nextSevenTasks(tasks(zone), day, zone)
+                    "project" -> tasks(zone).filter { !it.done && it.projectId == vector.getValue("project").jsonPrimitive.long }
+                    else -> error("unknown list in $name")
+                }
+                PlanDay.withoutTasks(source, inGroups)
+            }
+            assertEquals(vector.ids("expect"), listed.map { it.id }, name)
+            if (find != null) {
+                val where = listed.mapNotNull { task ->
+                    groups.entries.firstOrNull { (_, tasks) -> tasks.any { it.id == task.id } }?.let { task.id.toString() to it.key }
+                }.toMap()
+                val expected = vector["in"]?.jsonObject.orEmpty().mapValues { it.value.jsonPrimitive.content }
+                assertEquals(expected, where, name)
+            }
+        }
+    }
+
+    @Test
+    fun theAddedGroup() = forZones { zone ->
+        for (vector in list("added")) {
+            val name = "${vector.getValue("name").jsonPrimitive.content} in ${zone.id}"
+            val groups = groupsOf(vector.day(), zone).values.flatten()
+            val shown = vector.ids("shown").map { byId(it, zone) }
+            assertEquals(vector.ids("expect"), PlanDay.addedIds(vector.ids("ticked"), groups, shown), name)
+        }
+    }
+
     @Test
     fun theFreeRanges() = forZones { zone ->
         val now = CrossAppFixture.local(nowText, zone)

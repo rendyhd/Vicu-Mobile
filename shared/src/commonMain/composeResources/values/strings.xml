@@ -2000,10 +2000,10 @@
     <string name="plan_day_leftovers_note">Unfinished tasks from before. Nothing moves on its own: decide each one, or skip.</string>
     <!-- Plan my day: shown while the assistant is working on suggestions. -->
     <string name="plan_day_asking">Asking for suggestions…</string>
-    <!-- Plan my day, Leftovers: chip that applies all the assistant's suggestions at once; %d is how many. -->
+    <!-- Plan my day, Leftovers: chip that applies all the assistant's suggestions at once; %1$d is how many. -->
     <plurals name="plan_day_apply_suggestions">
         <item quantity="one">Apply the suggestion</item>
-        <item quantity="other">Apply the %d suggestions</item>
+        <item quantity="other">Apply the %1$d suggestions</item>
     </plurals>
     <!-- Plan my day, Leftovers: shown when there are no leftover tasks. -->
     <string name="plan_day_nothing_left">Nothing left over.</string>
@@ -2025,14 +2025,12 @@
     <string name="plan_day_inbox">Inbox</string>
     <!-- Plan my day, Choose: heading above the tasks due in the coming days. -->
     <string name="plan_day_coming_up">Coming up</string>
-    <!-- Plan my day, Choose: shown when the picked project has no other open task. -->
-    <string name="plan_day_nothing_open">Nothing else open in this project.</string>
     <!-- Plan my day, Choose: what a screen reader says for the length chip of a task; %1$s is the task's title, %2$s the length, e.g. "30m". -->
     <string name="plan_day_length_desc">Length of %1$s: %2$s. Change it.</string>
     <!-- Plan my day, Choose: how many tasks are picked. -->
     <plurals name="plan_day_meter_tasks">
-        <item quantity="one">%d task</item>
-        <item quantity="other">%d tasks</item>
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
     </plurals>
     <!-- Plan my day, Choose: the meter; %1$s is the number of tasks ("3 tasks"), %2$s the time to place, %3$s the free time. -->
     <string name="plan_day_meter_line">%1$s · %2$s to place · %3$s free</string>
@@ -2054,10 +2052,34 @@
     <string name="plan_day_no_suggestions">No suggestions: %1$s</string>
     <!-- Plan my day, Choose: said when the assistant failed without saying why. -->
     <string name="plan_day_no_suggestions_silent">No suggestions: the model did not answer.</string>
-    <!-- Plan my day, Choose: label beside the project picker. -->
-    <string name="plan_day_from_project">From a project</string>
-    <!-- Plan my day, Choose: the project picker's button while no project is picked. -->
-    <string name="plan_day_pick_one">Pick one</string>
+    <!-- Plan my day, Choose: heading above ticked tasks that are in no group above and not on the list shown under Add more. -->
+    <string name="plan_day_added">Added</string>
+    <!-- Plan my day, Choose: heading of the last part, where more tasks can be found and ticked. -->
+    <string name="plan_day_add_more">Add more</string>
+    <!-- Plan my day, Choose: the find field under Add more; it searches the titles of every open task. -->
+    <string name="plan_day_find">Find any open task</string>
+    <!-- Plan my day, Choose: under the find field, how many open tasks it found. -->
+    <plurals name="plan_day_found">
+        <item quantity="one">%1$d open task matches, in every project.</item>
+        <item quantity="other">%1$d open tasks match, in every project.</item>
+    </plurals>
+    <!-- Plan my day, Choose: under the find field when nothing matches. -->
+    <string name="plan_day_nothing_found">No open task matches.</string>
+    <!-- Plan my day, Choose: on a found task that is already in a group above; %1$s is the group, e.g. "Coming up" or "Today". -->
+    <string name="plan_day_found_in">In %1$s above</string>
+    <!-- Plan my day, Choose: shown when the list picked under Add more has nothing that is not already above. -->
+    <string name="plan_day_nothing_more">Nothing else open here.</string>
+    <!-- Plan my day, Choose: button under Add more; %1$d is how many more it shows (at most 10), %2$d how many are not shown yet. The quantity follows %2$d. -->
+    <plurals name="plan_day_show_more">
+        <item quantity="one">Show %1$d more · %2$d left</item>
+        <item quantity="other">Show %1$d more · %2$d left</item>
+    </plurals>
+    <!-- Plan my day, Choose: chip under Add more that lists the open tasks without a due date. -->
+    <string name="plan_day_list_no_date">No date</string>
+    <!-- Plan my day, Choose: chip under Add more that lists the open tasks due in the seven days after the day planned. -->
+    <string name="plan_day_list_next_seven">Next 7 days</string>
+    <!-- Plan my day, Choose: chip under Add more that opens the project picker while no project is picked. -->
+    <string name="plan_day_list_project">Project</string>
     <!-- Plan my day, Choose: the item that clears the project picked. -->
     <string name="plan_day_none">None</string>
     <!-- Plan my day, Arrange: choice that lays the draft out in the assistant's order. -->
@@ -2126,8 +2148,8 @@
     <string name="plan_event_deleted">Event deleted</string>
     <!-- Plan, snackbar: events were imported from a calendar file. -->
     <plurals name="plan_events_imported">
-        <item quantity="one">Imported %d event</item>
-        <item quantity="other">Imported %d events</item>
+        <item quantity="one">Imported %1$d event</item>
+        <item quantity="other">Imported %1$d events</item>
     </plurals>
     <!-- Plan, snackbar: the file picked could not be read. -->
     <string name="plan_msg_file_unreadable">Could not read that file</string>
