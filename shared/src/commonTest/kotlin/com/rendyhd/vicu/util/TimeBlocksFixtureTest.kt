@@ -360,6 +360,21 @@ class TimeBlocksFixtureTest {
     }
 
     @Test
+    fun rowDates() {
+        val vectorsOf = vectors.getValue("rowDates").jsonObject.getValue("vectors").jsonArray.map { it.jsonObject }
+        for (zone in zones) {
+            for (vector in vectorsOf) {
+                val block = assertNotNull(TimeBlocks.blockOf(iso(vector.text("start"), zone), iso(vector.text("end"), zone), zone))
+                val due = vector.text("due")?.let { iso(it, zone) }
+                val dates = TimeBlocks.rowDates(due, block, date(vector.text("now")!!), zone)
+                val label = "${vector.text("name")} in $zone"
+                assertEquals(vector.getValue("showsDue").jsonPrimitive.boolean, dates.showsDue, label)
+                assertEquals(vector.getValue("blockOverdue").jsonPrimitive.boolean, dates.blockOverdue, label)
+            }
+        }
+    }
+
+    @Test
     fun thePreferences() {
         val prefs = vectors.getValue("prefs").jsonObject
         for (item in prefs.getValue("defaultLength").jsonArray) {
