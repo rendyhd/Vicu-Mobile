@@ -3832,8 +3832,6 @@
         <item quantity="one">Completed, %1$d task</item>
         <item quantity="other">Completed, %1$d tasks</item>
     </plurals>
-    <!-- Project screen and Inbox: under the opened Completed row when the project has no completed tasks. -->
-    <string name="project_completed_empty">No completed tasks yet</string>
     <!-- Project screen and Inbox: the button under the listed completed tasks that lists the next older ones. -->
     <string name="project_completed_show_more">Show more</string>
     <!-- Screen reader label of the button that opens the project options menu. -->

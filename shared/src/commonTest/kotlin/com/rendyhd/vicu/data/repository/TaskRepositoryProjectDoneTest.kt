@@ -113,4 +113,34 @@ class TaskRepositoryProjectDoneTest {
         assertIs<NetworkResult.Error>(h.repository.loadProjectDonePage(8, page = 1, pageSize = 20))
         assertTrue(h.taskDao.snapshot().isEmpty())
     }
+
+    // ---- uncheck all ----------------------------------------------------------------------------
+
+    @Test
+    fun `uncheck all skips done subtasks of open parents and reopens eligible done tasks`() = runTest {
+        server.put(1, "Open parent", done = false).projectId = 8
+        server.put(2, "Done child of open", done = true, updated = "2026-10-01T10:01:00Z").apply {
+            projectId = 8
+            relatedTasksJson = """{"parenttask":[{"id":1,"title":"Open parent","done":false}]}"""
+        }
+        server.put(3, "Done parent", done = true, updated = "2026-10-01T10:02:00Z").projectId = 8
+        server.put(4, "Done child of done", done = true, updated = "2026-10-01T10:03:00Z").apply {
+            projectId = 8
+            relatedTasksJson = """{"parenttask":[{"id":3,"title":"Done parent","done":true}]}"""
+        }
+        server.put(5, "Standalone done", done = true, updated = "2026-10-01T10:04:00Z").projectId = 8
+
+        val local = FakeTaskDao(
+            listOf(TaskEntity(id = 1, title = "Open parent", done = false, projectId = 8)),
+        )
+        val h = harness(local)
+
+        val result = h.repository.reopenProjectDoneTasks(setOf(8L))
+
+        assertEquals(NetworkResult.Success(3), result)
+        assertTrue(server.tasks[2]!!.done, "done subtask of open parent stays done")
+        assertTrue(!server.tasks[3]!!.done, "done parent reopened")
+        assertTrue(!server.tasks[4]!!.done, "done subtask of done parent reopened")
+        assertTrue(!server.tasks[5]!!.done, "standalone done task reopened")
+    }
 }

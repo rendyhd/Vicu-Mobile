@@ -144,8 +144,9 @@ Contract section 12.6, and 11.3 for the key.
 - **Show completed tasks** (Settings, Projects, Display) is a synced preference of the account:
   `projects.show_done`, `true` while it is on and `null` when it is turned off (the default), written
   through `ProjectShowDonePreferences`. Any other value reads as off and is kept until the switch is
-  used. While it is on, every project's list and the Inbox end with a folded Completed row, on every
-  device of the account. The desktop has the same switch under Settings, Projects.
+  used. While it is on, every project's list and the Inbox end with a folded Completed row whenever
+  they have at least one eligible completed task (excluding subtasks of uncompleted parents), on
+  every device of the account. The desktop has the same switch under Settings, Projects.
 - Whether a Completed row is open, and how many of its rows are listed, is not stored: it lasts while
   the screen's view model does (`ProjectCompletedRow`) and is forgotten when the project is left.
 - **Hide dated tasks in Anytime** (Settings, Projects, Display) is a synced preference of the account:

@@ -61,16 +61,17 @@ class ProjectCompletedRowTest {
     }
 
     @Test
-    fun aProjectWithoutDoneTasksStillShowsTheRowWithZero() {
+    fun aProjectWithoutDoneTasksHidesTheRow() {
         val state = CompletedRows.state(emptyList(), emptySet(), expanded = true, pages = 1, server = null)
-        assertTrue(state.shown)
+        assertFalse(state.shown)
+        assertFalse(state.expanded)
         assertEquals(0, state.count)
         assertTrue(state.tasks.isEmpty())
         assertFalse(state.hasMore)
     }
 
     @Test
-    fun doneSubtasksAreRowsOfTheirOwnSoTheRowsAddUpToTheCount() {
+    fun doneSubtasksOfCompletedParentsAreRowsOfTheirOwnSoTheRowsAddUpToTheCount() {
         val parent = done(1, 1)
         val child = done(2, 2).copy(
             relatedTasks = mapOf(com.rendyhd.vicu.util.RelationKind.PARENTTASK to listOf(parent)),
@@ -78,6 +79,39 @@ class ProjectCompletedRowTest {
         val state = CompletedRows.state(CompletedRows.ordered(listOf(parent, child)), emptySet(), expanded = true, pages = 1, server = null)
         assertEquals(listOf(2L, 1L), state.tasks.map { it.id })
         assertEquals(2, state.count)
+    }
+
+    @Test
+    fun doneSubtasksOfUncompletedParentsAreHiddenAndHideTheRowWhenNothingElseIsDone() {
+        val openParent = Task(id = 1, title = "Open parent", done = false, projectId = project)
+        val doneChild = done(2, 2).copy(
+            relatedTasks = mapOf(com.rendyhd.vicu.util.RelationKind.PARENTTASK to listOf(openParent)),
+        )
+        val standalone = done(3, 1)
+
+        val onlySubtask = CompletedRows.state(
+            done = CompletedRows.ordered(listOf(doneChild)),
+            held = emptySet(),
+            expanded = true,
+            pages = 1,
+            server = CompletedServerCount(total = 1, matchingAtLoad = 1, hasMore = false, pagesLoaded = 1),
+            openIds = setOf(openParent.id),
+        )
+        assertFalse(onlySubtask.shown)
+        assertEquals(0, onlySubtask.count)
+        assertTrue(onlySubtask.tasks.isEmpty())
+
+        val withStandalone = CompletedRows.state(
+            done = CompletedRows.ordered(listOf(doneChild, standalone)),
+            held = emptySet(),
+            expanded = true,
+            pages = 1,
+            server = CompletedServerCount(total = 2, matchingAtLoad = 2, hasMore = false, pagesLoaded = 1),
+            openIds = setOf(openParent.id),
+        )
+        assertTrue(withStandalone.shown)
+        assertEquals(1, withStandalone.count)
+        assertEquals(listOf(3L), withStandalone.tasks.map { it.id })
     }
 
     @Test
@@ -258,5 +292,100 @@ class ProjectCompletedRowTest {
         assertFalse(h.row.state.value.expanded)
         assertEquals(5, h.row.state.value.count)
         assertEquals(listOf(7L to 1, 7L to 1), h.tasks.projectDonePages)
+    }
+
+    @Test
+    fun projectWithOnlyDoneSubtasksOfAnOpenParentHidesTheRow() = runTest {
+        val openParent = Task(id = 100, title = "Open parent", done = false, projectId = project)
+        val doneChild = done(101, 1).copy(
+            relatedTasks = mapOf(com.rendyhd.vicu.util.RelationKind.PARENTTASK to listOf(openParent)),
+        )
+        val h = Harness(this)
+        h.tasks.put(openParent)
+        h.tasks.projectDoneResult = { _, page ->
+            h.tasks.put(doneChild)
+            NetworkResult.Success(ProjectDonePage(page, total = 1, hasMore = false))
+        }
+        runCurrent()
+
+        assertFalse(h.row.state.value.shown)
+        assertEquals(0, h.row.state.value.count)
+
+        // Completing the parent (while held in the open list) still hides both parent and subtask.
+        h.held.value = setOf(openParent.id)
+        h.tasks.put(openParent.copy(done = true, doneAt = "2026-10-01T10:00:00Z"))
+        runCurrent()
+        assertFalse(h.row.state.value.shown)
+
+        // Once the hold clears, both the parent and its done subtask appear in Completed.
+        h.held.value = emptySet()
+        runCurrent()
+        assertTrue(h.row.state.value.shown)
+        assertEquals(2, h.row.state.value.count)
+        h.row.toggle()
+        runCurrent()
+        assertEquals(listOf(100L, 101L), h.row.state.value.tasks.map { it.id })
+
+        // Reopening the parent hides both the parent and its done subtask and hides the Completed row.
+        h.tasks.put(openParent)
+        runCurrent()
+        assertFalse(h.row.state.value.shown)
+        assertFalse(h.row.state.value.expanded)
+    }
+
+    @Test
+    fun expandingTopsUpPagesWhenPageOneIsFilledWithSubtasksOfOpenParents() = runTest {
+        val openParent = Task(id = 500, title = "Open parent", done = false, projectId = project)
+        val h = Harness(this)
+        h.tasks.put(openParent)
+        h.tasks.projectDoneResult = { _, page ->
+            if (page == 1) {
+                (1L..20L).forEach { id ->
+                    h.tasks.put(
+                        done(id, id.toInt() + 20).copy(
+                            relatedTasks = mapOf(com.rendyhd.vicu.util.RelationKind.PARENTTASK to listOf(openParent)),
+                        ),
+                    )
+                }
+                NetworkResult.Success(ProjectDonePage(page, total = 25, hasMore = true))
+            } else {
+                (21L..25L).forEach { id -> h.tasks.put(done(id, id.toInt() - 20)) }
+                NetworkResult.Success(ProjectDonePage(page, total = 25, hasMore = false))
+            }
+        }
+        runCurrent()
+
+        // Folded: 20 hidden subtasks cached, 5 unseen on server -> shows count 5.
+        assertTrue(h.row.state.value.shown)
+        assertEquals(5, h.row.state.value.count)
+        assertEquals(listOf(7L to 1), h.tasks.projectDonePages)
+
+        // Expanding pulls page 2 automatically so the 5 real completed tasks appear right away.
+        h.row.toggle()
+        runCurrent()
+        assertEquals(listOf(7L to 1, 7L to 2), h.tasks.projectDonePages)
+        assertEquals(listOf(25L, 24L, 23L, 22L, 21L), h.row.state.value.tasks.map { it.id })
+        assertFalse(h.row.state.value.hasMore)
+    }
+
+    @Test
+    fun reopeningTheLastCompletedTaskHidesAndFoldsTheRow() = runTest {
+        val h = Harness(this)
+        h.serverWith(1)
+        runCurrent()
+        h.row.toggle()
+        runCurrent()
+        assertTrue(h.row.state.value.expanded)
+
+        h.tasks.put(done(1, 1).copy(done = false, doneAt = ""))
+        runCurrent()
+        assertFalse(h.row.state.value.shown)
+        assertFalse(h.row.state.value.expanded)
+
+        // Completing another task later brings the row back folded.
+        h.tasks.put(done(2, 2))
+        runCurrent()
+        assertTrue(h.row.state.value.shown)
+        assertFalse(h.row.state.value.expanded)
     }
 }

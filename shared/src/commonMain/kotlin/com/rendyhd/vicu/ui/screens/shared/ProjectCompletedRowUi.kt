@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.project_completed_description
-import com.rendyhd.vicu.resources.project_completed_empty
 import com.rendyhd.vicu.resources.project_completed_show_more
 import com.rendyhd.vicu.resources.project_completed_title
 import com.rendyhd.vicu.resources.project_menu_uncheck_all
@@ -52,10 +51,10 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Completed row at the very end of a project's list or the Inbox (contract 12.6): a quiet
- * folded button with the count, and while it is open the project's done tasks, newest completion
- * first, each showing the day it was completed, with "Show more" under them; a project without any
- * says "No completed tasks yet". The row shows with a count of 0 too. Nothing is drawn while the
- * setting is off.
+ * folded button with the count, and while it is open the project's eligible done tasks (excluding
+ * subtasks of uncompleted parents), newest completion first, each showing the day it was
+ * completed, with "Show more" under them. Nothing is drawn while the setting is off or when the
+ * count is 0.
  */
 internal fun LazyListScope.projectCompletedItems(
     state: CompletedRowState,
@@ -79,18 +78,7 @@ internal fun LazyListScope.projectCompletedItems(
         )
     }
     if (!state.expanded) return
-    if (state.tasks.isEmpty() && !state.hasMore) {
-        item(key = "completed_empty", contentType = "completed_empty") {
-            Text(
-                text = stringResource(Res.string.project_completed_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).animateItem(),
-            )
-        }
-        return
-    }
-    // Every done task is a row of its own, subtasks too, so the rows add up to the count.
+    // Every eligible done task (including done subtasks whose ancestors are also completed) is a row of its own.
     val rowView = RowView(projectId = projectId, showsCompletionDay = true)
     items(state.tasks, key = { "completed_task_${it.id}" }, contentType = { "completed_task" }) { task ->
         val sectionMeta = if (task.projectId != projectId) {

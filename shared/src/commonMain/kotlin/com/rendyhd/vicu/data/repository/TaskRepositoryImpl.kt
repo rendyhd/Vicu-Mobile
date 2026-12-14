@@ -45,6 +45,7 @@ import com.rendyhd.vicu.util.TimeBlocks
 import com.rendyhd.vicu.util.planDrop
 import com.rendyhd.vicu.util.withListedPositions
 import com.rendyhd.vicu.util.withoutNestedSubtasks
+import com.rendyhd.vicu.util.withoutSubtasksOfOpenParents
 import com.rendyhd.vicu.worker.MissingResourceCheck
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -1164,22 +1165,24 @@ class TaskRepositoryImpl(
         done: Boolean,
         explicitParentId: Long? = null,
     ) {
-        val parentIds = buildSet {
+        val relatedIds = buildSet {
             explicitParentId?.let(::add)
             task.relatedTasks[RelationKind.PARENTTASK].orEmpty().forEach { add(it.id) }
+            task.relatedTasks[RelationKind.SUBTASK].orEmpty().forEach { add(it.id) }
             taskDao.getByIdSync(task.id)?.let { entity ->
-                with(taskMapper) { entity.toDomain() }
-                    .relatedTasks[RelationKind.PARENTTASK]
-                    .orEmpty()
-                    .forEach { add(it.id) }
+                val cached = with(taskMapper) { entity.toDomain() }
+                cached.relatedTasks[RelationKind.PARENTTASK].orEmpty().forEach { add(it.id) }
+                cached.relatedTasks[RelationKind.SUBTASK].orEmpty().forEach { add(it.id) }
             }
+            remove(task.id)
         }
-        // Read, change and write one parent row at a time: siblings completed together (a bulk
+        // Read, change and write one related row at a time: siblings completed together (a bulk
         // complete runs several at once) would otherwise overwrite each other's change.
         parentReferenceMutex.withLock {
-            parentIds.forEach { parentId ->
-                taskDao.getByIdSync(parentId)?.let { parent ->
-                    taskDao.upsert(with(taskMapper) { parent.withRelatedTaskDone(task.id, done) })
+            relatedIds.forEach { relatedId ->
+                taskDao.getByIdSync(relatedId)?.let { related ->
+                    val updated = with(taskMapper) { related.withRelatedTaskDone(task.id, done) }
+                    if (updated != related) taskDao.upsert(updated)
                 }
             }
         }
@@ -1570,8 +1573,11 @@ class TaskRepositoryImpl(
             page++
         }
         val state = if (showAll) WorkState.OFF else workMode?.currentState() ?: WorkState.OFF
+        val openIds = getAllOpenTasksFlat().first().mapTo(HashSet()) { it.id }
         val targets = getProjectsDoneTasks(projectIds).first()
-            .filter { it.done && !HiddenTasks.isHidden(it.description) && state.passes(it) }
+            .filter { it.done && !HiddenTasks.isHidden(it.description) }
+            .withoutSubtasksOfOpenParents(openTaskIds = openIds)
+            .filter { state.passes(it) }
         var reopened = 0
         var lastError: NetworkResult.Error? = null
         for (task in targets) {

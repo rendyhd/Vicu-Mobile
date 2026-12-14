@@ -3618,8 +3618,6 @@
     <plurals name="project_completed_description">
         <item quantity="other">已完成，%1$d 项任务</item>
     </plurals>
-    <!-- Project screen and Inbox: under the opened Completed row when the project has no completed tasks. -->
-    <string name="project_completed_empty">暂无已完成任务</string>
     <!-- Project screen and Inbox: the button under the listed completed tasks that lists the next older ones. -->
     <string name="project_completed_show_more">显示更多</string>
     <!-- Screen reader label of the button that opens the project options menu. -->

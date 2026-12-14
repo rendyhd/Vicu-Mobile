@@ -8,6 +8,7 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -43,6 +44,7 @@ class TaskListServer {
         /** Sent only when the request asks for it (`expand=comment_count`, `expand=is_unread`). */
         var commentCount: Int = 0,
         var isUnread: Boolean = false,
+        var relatedTasksJson: String = "{}",
     )
 
     val tasks = LinkedHashMap<Long, T>()
@@ -76,6 +78,7 @@ class TaskListServer {
             """"updated":${quote(updated)},"reminders":$remindersJson,""" +
             (if ("comment_count" in expand && commentCount > 0) """"comment_count":$commentCount,""" else "") +
             (if ("is_unread" in expand && isUnread) """"is_unread":true,""" else "") +
+            (if (relatedTasksJson != "{}") """"related_tasks":$relatedTasksJson,""" else "") +
             """"created_by":{"id":$createdBy,"username":"user$createdBy"}}"""
 
     private fun quote(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
@@ -122,20 +125,27 @@ class TaskListServer {
                     authTestJsonHeaders,
                 )
             }
-            // A routine carrier write (cross-app semantics 6.8): a JSON Patch whose `test` must hold.
+            // A routine carrier write (JSON Patch array) or normal task update (JSON Merge Patch object).
             req.method == "PATCH" && single != null && tasks[single] != null -> {
                 val task = tasks.getValue(single)
-                val operations = Json.parseToJsonElement((request.body as TextContent).text).jsonArray.map { it.jsonObject }
-                val test = operations.firstOrNull { it["op"]?.jsonPrimitive?.content == "test" }
-                if (test != null && test["value"]?.jsonPrimitive?.content != task.description) {
-                    return respond("""{"title":"Unprocessable","status":422}""", HttpStatusCode.UnprocessableEntity, authTestJsonHeaders)
-                }
-                for (operation in operations.filter { it["op"]?.jsonPrimitive?.content == "replace" }) {
-                    val value = operation["value"] as? JsonPrimitive ?: continue
-                    when (operation["path"]?.jsonPrimitive?.content) {
-                        "/description" -> task.description = value.content
-                        "/title" -> task.title = value.content
-                        "/done" -> task.done = value.content.toBoolean()
+                val parsed = Json.parseToJsonElement((request.body as TextContent).text)
+                if (parsed is JsonObject) {
+                    parsed["description"]?.jsonPrimitive?.content?.let { task.description = it }
+                    parsed["title"]?.jsonPrimitive?.content?.let { task.title = it }
+                    parsed["done"]?.jsonPrimitive?.content?.toBooleanStrictOrNull()?.let { task.done = it }
+                } else {
+                    val operations = parsed.jsonArray.map { it.jsonObject }
+                    val test = operations.firstOrNull { it["op"]?.jsonPrimitive?.content == "test" }
+                    if (test != null && test["value"]?.jsonPrimitive?.content != task.description) {
+                        return respond("""{"title":"Unprocessable","status":422}""", HttpStatusCode.UnprocessableEntity, authTestJsonHeaders)
+                    }
+                    for (operation in operations.filter { it["op"]?.jsonPrimitive?.content == "replace" }) {
+                        val value = operation["value"] as? JsonPrimitive ?: continue
+                        when (operation["path"]?.jsonPrimitive?.content) {
+                            "/description" -> task.description = value.content
+                            "/title" -> task.title = value.content
+                            "/done" -> task.done = value.content.toBoolean()
+                        }
                     }
                 }
                 respond(task.toJson(), HttpStatusCode.OK, authTestJsonHeaders)

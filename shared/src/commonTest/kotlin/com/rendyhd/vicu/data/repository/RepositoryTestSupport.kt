@@ -114,7 +114,13 @@ class FakeTaskDao(initial: List<TaskEntity> = emptyList()) : TaskDao {
             )
         }
     }
-    override fun getByProjectId(projectId: Long): Flow<List<TaskEntity>> = flowOf(emptyList())
+    override fun getByProjectId(projectId: Long): Flow<List<TaskEntity>> = flow {
+        emit(
+            lock.withLock {
+                rows.values.filter { !it.isMetadata && it.projectId == projectId }.sortedBy { it.position }
+            },
+        )
+    }
     override fun getById(id: Long): Flow<TaskEntity?> = flowOf(null)
     /** The LIKE patterns the search was started with, in order. */
     val searchPatterns = mutableListOf<String>()
