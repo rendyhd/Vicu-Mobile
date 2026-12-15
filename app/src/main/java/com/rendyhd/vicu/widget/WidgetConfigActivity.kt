@@ -172,24 +172,11 @@ private fun ConfigScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             SectionLabel(stringResource(R.string.widget_config_appearance))
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .clickable {
-                        selectedConfig = selectedConfig.copy(
-                            transparentBackground = !selectedConfig.transparentBackground,
-                        )
-                    }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.widget_config_transparent), modifier = Modifier.weight(1f))
-                Switch(
-                    checked = selectedConfig.transparentBackground,
-                    onCheckedChange = {
-                        selectedConfig = selectedConfig.copy(transparentBackground = it)
-                    },
-                )
-            }
+            WidgetAppearanceSettings(
+                appearance = selectedConfig.look,
+                onChange = { selectedConfig = selectedConfig.withLook(it) },
+                showTextSize = true,
+            )
             if (selectedConfig.viewType.supportsProjectGrouping) {
                 Row(
                     modifier = Modifier.fillMaxWidth()

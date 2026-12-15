@@ -278,6 +278,16 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+
+        <!-- How the Routines and the Quick add widget look (res/xml-v31: optional, from the widget's edit button). -->
+        <activity
+            android:name=".widget.WidgetAppearanceActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Vicu">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

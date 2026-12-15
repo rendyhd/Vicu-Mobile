@@ -4,10 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.LocalContext
 import androidx.glance.GlanceModifier
@@ -29,7 +29,7 @@ import androidx.glance.ColorFilter
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.background
-import androidx.glance.color.ColorProvider
+import androidx.glance.unit.ColorProvider
 import com.rendyhd.vicu.R
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
@@ -74,27 +74,30 @@ class TaskListWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(COMPACT, MEDIUM, LARGE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val colors = loadWidgetColors(context)
+        val schemes = loadWidgetSchemes(context)
         provideContent {
             val prefs = currentState<androidx.datastore.preferences.core.Preferences>()
             val state = TaskWidgetStateDefinition.parseState(prefs)
+            val appearance = state.look
+            val look = remember(appearance) { widgetLook(context, schemes, appearance) }
 
-            GlanceTheme(colors = colors) {
-                val size = androidx.glance.LocalSize.current
-                when {
-                    size.width < 200.dp || size.height < 100.dp -> CompactWidget(state)
-                    else -> ScrollableWidget(state)
+            GlanceTheme(colors = look.colors) {
+                CompositionLocalProvider(LocalWidgetLook provides look) {
+                    val size = androidx.glance.LocalSize.current
+                    when {
+                        size.width < 200.dp || size.height < 100.dp -> CompactWidget(state)
+                        else -> ScrollableWidget(state)
+                    }
                 }
             }
         }
     }
 }
 
-// Status and priority colours come from the Vicu roles (not the Material You theming of the widget).
-private val overdueColor = ColorProvider(
-    day = VicuLightColorScheme.error,
-    night = VicuDarkColorScheme.error,
-)
+// Status and priority colours come from the Vicu roles (not the Material You theming of the widget),
+// in the tone of the widget's background: a black widget takes the dark theme's in the light theme too.
+private fun WidgetLook.overdueColor(): ColorProvider =
+    role(light = VicuLightColorScheme.error, dark = VicuDarkColorScheme.error)
 
 /** The vector drawable of a priority mark (docs/design-system-v1.md), or null when none is shown. */
 private fun priorityMarkDrawable(priority: Int): Int? = when (priority) {
@@ -114,15 +117,15 @@ private fun priorityMarkDescription(context: Context, priority: Int): String? = 
     else -> null
 }
 
-private fun priorityColor(priority: Int) = ColorProvider(
-    day = VicuLightColors.priority(priority) ?: VicuLightColors.priorityLow,
-    night = VicuDarkColors.priority(priority) ?: VicuDarkColors.priorityLow,
+private fun WidgetLook.priorityColor(priority: Int): ColorProvider = role(
+    light = VicuLightColors.priority(priority) ?: VicuLightColors.priorityLow,
+    dark = VicuDarkColors.priority(priority) ?: VicuDarkColors.priorityLow,
 )
 
+/** The widget's background: its colour at its opacity ([WidgetAppearance]). */
 @Composable
-private fun GlanceModifier.widgetBackground(state: TaskWidgetState): GlanceModifier =
-    if (state.transparentBackground) background(Color.Transparent)
-    else background(GlanceTheme.colors.widgetBackground)
+private fun GlanceModifier.widgetBackground(): GlanceModifier =
+    background(LocalWidgetLook.current.background)
 
 /**
  * Builds an [Intent] to launch [MainActivity] for widget taps that open a screen.
@@ -177,7 +180,7 @@ private fun CompactWidget(state: TaskWidgetState) {
             .fillMaxSize()
             .appWidgetBackground()
             .cornerRadius(16.dp)
-            .widgetBackground(state)
+            .widgetBackground()
             .clickable(titleClickAction(state))
             .padding(16.dp),
         contentAlignment = Alignment.CenterStart,
@@ -191,7 +194,7 @@ private fun CompactWidget(state: TaskWidgetState) {
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurface,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
+                    fontSize = LocalWidgetLook.current.sp(14),
                 ),
                 modifier = GlanceModifier.defaultWeight(),
             )
@@ -202,12 +205,13 @@ private fun CompactWidget(state: TaskWidgetState) {
 
 @Composable
 private fun ScrollableWidget(state: TaskWidgetState) {
+    val look = LocalWidgetLook.current
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
             .appWidgetBackground()
             .cornerRadius(16.dp)
-            .widgetBackground(state)
+            .widgetBackground()
             .padding(16.dp),
     ) {
         WidgetHeader(state)
@@ -221,7 +225,7 @@ private fun ScrollableWidget(state: TaskWidgetState) {
             ) {
                 Text(
                     text = error,
-                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp),
+                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = look.sp(14)),
                 )
             }
         } else if (state.tasks.isEmpty()) {
@@ -231,7 +235,7 @@ private fun ScrollableWidget(state: TaskWidgetState) {
             ) {
                 Text(
                     text = LocalContext.current.getString(if (state.lastUpdated.isEmpty()) R.string.widget_loading else R.string.widget_no_tasks),
-                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp),
+                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = look.sp(14)),
                 )
             }
         } else {
@@ -259,7 +263,7 @@ private fun ScrollableWidget(state: TaskWidgetState) {
                         Text(
                             text = LocalContext.current.getString(R.string.widget_showing_tasks, state.tasks.size, state.totalCount),
                             modifier = GlanceModifier.fillMaxWidth().padding(vertical = 8.dp).clickable(titleClickAction(state)),
-                            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+                            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = look.sp(12)),
                         )
                     }
                 }
@@ -280,7 +284,7 @@ private fun WidgetProjectHeader(task: WidgetTaskItem) {
             style = TextStyle(
                 color = GlanceTheme.colors.onSurface,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
+                fontSize = LocalWidgetLook.current.sp(14),
             ),
             maxLines = 1,
         )
@@ -309,7 +313,7 @@ private fun WidgetHeader(state: TaskWidgetState) {
             style = TextStyle(
                 color = GlanceTheme.colors.onSurface,
                 fontWeight = FontWeight.Medium,
-                fontSize = 18.sp,
+                fontSize = LocalWidgetLook.current.sp(18),
             ),
             modifier = GlanceModifier
                 .defaultWeight()
@@ -377,6 +381,7 @@ private fun AddButton(state: TaskWidgetState) {
 
 @Composable
 private fun WidgetTaskRow(task: WidgetTaskItem) {
+    val look = LocalWidgetLook.current
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()
@@ -415,7 +420,7 @@ private fun WidgetTaskRow(task: WidgetTaskItem) {
                 text = task.title,
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurface,
-                    fontSize = 14.sp,
+                    fontSize = look.sp(14),
                 ),
                 maxLines = 1,
             )
@@ -432,8 +437,8 @@ private fun WidgetTaskRow(task: WidgetTaskItem) {
                 Text(
                     text = dateLabel,
                     style = TextStyle(
-                        color = if (DateUtils.isOverdue(task.dueDate)) overdueColor else GlanceTheme.colors.onSurfaceVariant,
-                        fontSize = 11.sp,
+                        color = if (DateUtils.isOverdue(task.dueDate)) look.overdueColor() else GlanceTheme.colors.onSurfaceVariant,
+                        fontSize = look.sp(11),
                     ),
                 )
             }
@@ -444,7 +449,7 @@ private fun WidgetTaskRow(task: WidgetTaskItem) {
                 provider = ImageProvider(drawable),
                 contentDescription = priorityMarkDescription(LocalContext.current, task.priority),
                 modifier = GlanceModifier.size(14.dp),
-                colorFilter = ColorFilter.tint(priorityColor(task.priority)),
+                colorFilter = ColorFilter.tint(look.priorityColor(task.priority)),
             )
         }
     }

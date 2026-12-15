@@ -11,7 +11,10 @@ object TaskWidgetStateDefinition : GlanceStateDefinition<Preferences> {
 
     val KEY_STATE = stringPreferencesKey("task_widget_state")
 
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+    }
 
     override suspend fun getDataStore(
         context: Context,

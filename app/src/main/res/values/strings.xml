@@ -47,7 +47,23 @@
     <string name="widget_config_title">Configure Widget</string>
     <string name="widget_config_save">Save widget</string>
     <string name="widget_config_appearance">Appearance</string>
-    <string name="widget_config_transparent">Transparent background</string>
+    <!-- Widget configuration, Appearance: the colour behind the widget. -->
+    <string name="widget_config_background">Background</string>
+    <!-- A background choice: the app's own tinted colour (blue, or the wallpaper's colour with device colours). -->
+    <string name="widget_background_app">App colour</string>
+    <!-- A background choice: plain, near white in the light theme and near black in the dark theme. -->
+    <string name="widget_background_neutral">Neutral</string>
+    <string name="widget_background_black">Black</string>
+    <string name="widget_background_white">White</string>
+    <!-- Widget configuration, Appearance: how solid the background is. At 0 percent the wallpaper shows through fully. -->
+    <string name="widget_config_opacity">Opacity</string>
+    <!-- The chosen opacity as a percentage, for example 50%. -->
+    <string name="widget_config_opacity_value">%1$d%%</string>
+    <!-- Widget configuration, Appearance: the size of the widget's text. -->
+    <string name="widget_config_text_size">Text size</string>
+    <string name="widget_text_size_small">Small</string>
+    <string name="widget_text_size_default">Default</string>
+    <string name="widget_text_size_large">Large</string>
     <string name="widget_config_smart_lists">Smart Lists</string>
     <string name="widget_config_projects">Projects</string>
     <string name="widget_config_custom_lists">Custom Lists</string>

@@ -51,20 +51,42 @@ data class TaskWidgetState(
     val contextNav: Boolean = true,
     val voiceButton: Boolean = true,
     val addToProjectId: Long = 0L, // for custom lists: which project the + button targets
+    /** What "Transparent background" wrote before [appearance]; read through [look], never written. */
     val transparentBackground: Boolean = false,
     val groupByProject: Boolean = false,
+    val appearance: WidgetAppearance? = null,
 )
+
+/** How the widget is drawn: its [TaskWidgetState.appearance], or what an older version saved. */
+val TaskWidgetState.look: WidgetAppearance
+    get() = appearance ?: WidgetAppearance.before(transparentBackground)
 
 @Serializable
 data class WidgetConfig(
     val viewType: WidgetViewType = WidgetViewType.TODAY,
     val viewId: String = "",
     val viewName: String = "Today",
+    /** What "Transparent background" wrote before [appearance]; read through [look], never written. */
     val transparentBackground: Boolean = false,
     val groupByProject: Boolean = false,
     val projectOrder: List<Long> = emptyList(),
     val taskOrderKey: String? = null,
+    val appearance: WidgetAppearance? = null,
 )
+
+/** How the widget is drawn: its [WidgetConfig.appearance], or what an older version saved. */
+val WidgetConfig.look: WidgetAppearance
+    get() = appearance ?: WidgetAppearance.before(transparentBackground)
+
+/** [WidgetConfig] with [appearance] as its look, and the older switch folded into it. */
+fun WidgetConfig.withLook(appearance: WidgetAppearance): WidgetConfig =
+    copy(appearance = appearance, transparentBackground = false)
+
+/**
+ * What is left of a widget's configuration when the account goes: the view falls back to the
+ * default, the look stays, because it belongs to the home screen and not to the account.
+ */
+fun WidgetConfig.withoutAccount(): WidgetConfig = WidgetConfig().withLook(look)
 
 /** Saved project IDs go first. Newly discovered projects follow in title order. */
 fun WidgetConfig.orderedProjectIds(projectNames: Map<Long, String>): List<Long> {
@@ -87,6 +109,7 @@ fun TaskWidgetState.withConfig(config: WidgetConfig): TaskWidgetState {
         viewId = config.viewId,
         viewName = config.viewName,
         transparentBackground = config.transparentBackground,
+        appearance = config.appearance,
         groupByProject = effectiveGrouping,
         tasks = if (reloadTasks) emptyList() else tasks,
         totalCount = if (reloadTasks) 0 else totalCount,

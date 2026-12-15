@@ -48,7 +48,6 @@
     <string name="widget_config_title">配置小组件</string>
     <string name="widget_config_save">保存小组件</string>
     <string name="widget_config_appearance">外观</string>
-    <string name="widget_config_transparent">透明背景</string>
     <string name="widget_config_smart_lists">智能列表</string>
     <string name="widget_config_projects">项目</string>
     <string name="widget_config_custom_lists">自定义列表</string>

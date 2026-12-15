@@ -180,7 +180,7 @@ a headset's assistant button adds a task by voice, also over the lock screen (`d
 | The Vikunja server (section 1) | Custom lists, routines and their history, each project's review state, manual task positions, project and label fields | Yes | Yes (it is on the server) | Not needed |
 | Device preferences, DataStore (section 2) | Almost everything on the Settings screen | No | Yes, except the ones holding the account's ids | Android: most; iOS: none |
 | The session, `TokenStorage` (section 3) | Server, sign-in method, tokens, **the Inbox project** | No | No | No |
-| Widget configuration and state (section 4) | Which view each widget shows, the rows it last drew | No | Android: cleared; iOS: kept, but a project or custom list of the old account is no longer shown | No |
+| Widget configuration and state (section 4) | Which view each widget shows, how it looks (Android), the rows it last drew | No | Android: the view is cleared, the look is kept; iOS: kept, but a project or custom list of the old account is no longer shown | No |
 | Saved UI state (section 5) | Open dialogs, drafts, the screen and tab | No | Not applicable | No |
 
 Neither app writes Vikunja's own user settings (`settings` in `GET user`,
@@ -319,9 +319,10 @@ backup API token this device created, the install id, and **the Inbox project**.
 | | Android | iOS |
 |---|---|---|
 | Which view a widget shows | DataStore `widget_configs`, key `config_<appWidgetId>`, written by `WidgetConfigActivity` | The widget's WidgetKit configuration (`SelectViewIntent`; ids such as `today`, `project-12`, `list-<id>`). WidgetKit stores it, not the app |
-| What a widget shows | Glance state files `widget_state_*` and `routine_widget_state_*` in the no-backup folder (`WidgetStateFiles`) | JSON files in the App Group (`widgets/catalog.json`, `widgets/views/<key>.json`, `widgets/routines.json`), written by `IosWidgetSnapshots`; widget button taps wait in `widgets/actions/` until the app reads them |
+| What a widget shows | Glance state files `widget_state_*`, `routine_widget_state_*` and `quick_add_widget_state_*` in the no-backup folder (`WidgetStateFiles`) | JSON files in the App Group (`widgets/catalog.json`, `widgets/views/<key>.json`, `widgets/routines.json`), written by `IosWidgetSnapshots`; widget button taps wait in `widgets/actions/` until the app reads them |
+| How a widget looks | `WidgetAppearance` (background: App colour, Neutral, Black or White; opacity 0 to 100% in five stops; text size Small, Default or Large), per widget, set in the widget's own settings (the launcher's edit button on the widget). Tasks: in its `widget_configs` entry (`appearance`; the older `transparentBackground` reads as App colour at 0%). Routines and Quick add: in the widget's Glance state (`widget_appearance`, `WidgetAppearanceState`), set in `WidgetAppearanceActivity`, which Android 12 and later offer (`res/xml-v31`); Quick add has no text size | None: iOS draws the widget's container itself, on the neutral page colour |
 | Widget preferences | `WidgetPrefsStore` (section 2) | The same store |
-| On sign-out | Configurations cleared (`clearWidgetConfigurations`); the widgets fall back to Today | Configurations kept (WidgetKit owns them). `clearWidgetConfigurations` retires the account's tag (`widgets/account`): the ids of projects and custom lists carry it (`project-12@<tag>`), so a widget chosen under another account says to choose another list. Smart lists show whichever account is signed in. Widget taps not taken in yet are dropped. The snapshots are rewritten to the signed-out state |
+| On sign-out | The view is cleared and the look kept (`clearWidgetConfigurations`, `WidgetConfig.withoutAccount`); the widgets fall back to Today | Configurations kept (WidgetKit owns them). `clearWidgetConfigurations` retires the account's tag (`widgets/account`): the ids of projects and custom lists carry it (`project-12@<tag>`), so a widget chosen under another account says to choose another list. Smart lists show whichever account is signed in. Widget taps not taken in yet are dropped. The snapshots are rewritten to the signed-out state |
 | Backup | Excluded | Excluded: `widgets/` and `share-inbox/` in the App Group are marked |
 
 `TaskWidgetStates` (common code) builds what both platforms' task widgets show, from the

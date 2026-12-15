@@ -61,8 +61,7 @@ class TaskWidgetWorker(
                 for (glanceId in glanceIds) {
                     val appWidgetId = manager.getAppWidgetId(glanceId)
                     val config = WidgetConfigStore.getConfig(applicationContext, appWidgetId)
-                    val state = states.signedOut()
-                        .copy(transparentBackground = config?.transparentBackground ?: false)
+                    val state = states.signedOut().copy(appearance = config?.look)
                     renderIfChanged(glanceId, state, renderContext, forceRedraw)
                 }
                 return Result.success()
@@ -85,8 +84,7 @@ class TaskWidgetWorker(
 
                 val config = WidgetConfigStore.getConfig(applicationContext, appWidgetId)
                 Log.d(TAG, "Widget $appWidgetId config=$config (null means default TODAY)")
-                val state = batch.build(config ?: WidgetConfig())
-                    .copy(transparentBackground = config?.transparentBackground ?: false)
+                val state = batch.build(config ?: WidgetConfig()).copy(appearance = config?.look)
                 renderIfChanged(glanceId, state, renderContext, forceRedraw)
             }
 

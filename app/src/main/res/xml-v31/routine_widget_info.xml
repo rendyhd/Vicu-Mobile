@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later: the same widget with its optional Appearance settings (WidgetAppearanceActivity).
+     Before that a settings screen would open every time the widget is added. Keep in step with res/xml. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="72dp"
+    android:minResizeWidth="140dp"
+    android:minResizeHeight="64dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:configure="com.rendyhd.vicu.widget.WidgetAppearanceActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
+    android:initialLayout="@layout/widget_loading"
+    android:widgetCategory="home_screen"
+    android:description="@string/routine_widget_description" />

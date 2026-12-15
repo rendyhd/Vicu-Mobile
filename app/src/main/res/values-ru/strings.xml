@@ -47,7 +47,6 @@
     <string name="widget_config_title">Настройка виджета</string>
     <string name="widget_config_save">Сохранить виджет</string>
     <string name="widget_config_appearance">Внешний вид</string>
-    <string name="widget_config_transparent">Прозрачный фон</string>
     <string name="widget_config_smart_lists">Умные списки</string>
     <string name="widget_config_projects">Проекты</string>
     <string name="widget_config_custom_lists">Пользовательские списки</string>

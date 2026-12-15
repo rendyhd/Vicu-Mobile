@@ -3,9 +3,10 @@ package com.rendyhd.vicu.widget
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -82,16 +83,19 @@ class RoutineWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val schemes = loadWidgetSchemes(context)
-        val colors = schemes.toColorProviders()
-        val rings = RoutineRingColors(schemes)
         provideContent {
             val prefs = currentState<Preferences>()
             val state = RoutineWidgetStateDefinition.parseState(prefs)
-            GlanceTheme(colors = colors) {
-                if (androidx.glance.LocalSize.current.height < 120.dp) {
-                    CompactRoutineWidget(state, rings)
-                } else {
-                    LargeRoutineWidget(state, rings)
+            val appearance = WidgetAppearanceState.read(prefs)
+            val look = remember(appearance) { widgetLook(context, schemes, appearance) }
+            val rings = remember(look) { RoutineRingColors(look) }
+            GlanceTheme(colors = look.colors) {
+                CompositionLocalProvider(LocalWidgetLook provides look) {
+                    if (androidx.glance.LocalSize.current.height < 120.dp) {
+                        CompactRoutineWidget(state, rings)
+                    } else {
+                        LargeRoutineWidget(state, rings)
+                    }
                 }
             }
         }
@@ -187,14 +191,20 @@ class ToggleRoutineWidgetAction : ActionCallback {
 
 /**
  * The check ring of a routine in its own colour, day and night, moved only as far as it takes to
- * read on the widget. Glance draws the widget background from secondaryContainer with its tone
- * moved 5 lighter (light) or 10 darker (dark), which lies between surface and secondaryContainer
- * in both themes, so reading on those two covers it.
+ * read on the widget. Glance draws the app colour's background from secondaryContainer with its
+ * tone moved 5 lighter (light) or 10 darker (dark), which lies between surface and
+ * secondaryContainer in both themes, so reading on those two covers it; the widget's own
+ * background at full opacity covers black and white. What shows through a see-through background
+ * is the wallpaper, which nothing here can know.
  */
-private class RoutineRingColors(private val schemes: WidgetSchemes) {
+private class RoutineRingColors(private val look: WidgetLook) {
     fun of(hex: String): ColorProvider? {
-        val day = schemes.light.let { routineMarkColor(hex, it.onSurface, listOf(it.surface, it.secondaryContainer)) }
-        val night = schemes.dark.let { routineMarkColor(hex, it.onSurface, listOf(it.surface, it.secondaryContainer)) }
+        val day = look.schemes.light.let {
+            routineMarkColor(hex, it.onSurface, listOf(it.surface, it.secondaryContainer, look.solidBackground.day))
+        }
+        val night = look.schemes.dark.let {
+            routineMarkColor(hex, it.onSurface, listOf(it.surface, it.secondaryContainer, look.solidBackground.night))
+        }
         return if (day != null && night != null) DayNightColorProvider(day = day, night = night) else null
     }
 }
@@ -202,18 +212,19 @@ private class RoutineRingColors(private val schemes: WidgetSchemes) {
 @Composable
 private fun CompactRoutineWidget(state: RoutineWidgetState, rings: RoutineRingColors) {
     val context = LocalContext.current
+    val look = LocalWidgetLook.current
     val next = state.visibleOccurrences.firstOrNull { it.status == OccurrenceStatus.PENDING }
         ?: state.visibleOccurrences.firstOrNull()
     Row(
         modifier = GlanceModifier.fillMaxSize().cornerRadius(16.dp)
-            .background(GlanceTheme.colors.widgetBackground).padding(16.dp)
+            .background(look.background).padding(16.dp)
             .clickable(openRoutinesAction()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = GlanceModifier.defaultWeight()) {
             Text(
                 text = context.getString(R.string.routine_widget_title_with_count, state.completedCount, state.scheduledCount),
-                style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 14.sp),
+                style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = look.sp(14)),
                 maxLines = 1,
             )
             Text(
@@ -224,7 +235,7 @@ private fun CompactRoutineWidget(state: RoutineWidgetState, rings: RoutineRingCo
                 },
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurfaceVariant,
-                    fontSize = 12.sp,
+                    fontSize = look.sp(12),
                 ),
                 maxLines = 1,
             )
@@ -236,10 +247,11 @@ private fun CompactRoutineWidget(state: RoutineWidgetState, rings: RoutineRingCo
 @Composable
 private fun LargeRoutineWidget(state: RoutineWidgetState, rings: RoutineRingColors) {
     val context = LocalContext.current
+    val look = LocalWidgetLook.current
     val visibleOccurrences = state.visibleOccurrences
     Column(
         modifier = GlanceModifier.fillMaxSize().cornerRadius(16.dp)
-            .background(GlanceTheme.colors.widgetBackground).padding(16.dp),
+            .background(look.background).padding(16.dp),
     ) {
         Row(
             modifier = GlanceModifier.fillMaxWidth().clickable(openRoutinesAction()),
@@ -247,7 +259,7 @@ private fun LargeRoutineWidget(state: RoutineWidgetState, rings: RoutineRingColo
         ) {
             Text(
                 text = context.getString(R.string.routine_widget_title),
-                style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Medium, fontSize = 18.sp),
+                style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Medium, fontSize = look.sp(18)),
                 modifier = GlanceModifier.defaultWeight(),
             )
             Text(
@@ -255,7 +267,7 @@ private fun LargeRoutineWidget(state: RoutineWidgetState, rings: RoutineRingColo
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurfaceVariant,
                     fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
+                    fontSize = look.sp(14),
                 ),
             )
         }
@@ -263,7 +275,7 @@ private fun LargeRoutineWidget(state: RoutineWidgetState, rings: RoutineRingColo
         when {
             state.occurrences.isEmpty() -> {
                 Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(context.getString(R.string.routine_widget_nothing_scheduled), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp))
+                    Text(context.getString(R.string.routine_widget_nothing_scheduled), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = look.sp(13)))
                 }
             }
 
@@ -271,7 +283,7 @@ private fun LargeRoutineWidget(state: RoutineWidgetState, rings: RoutineRingColo
                 Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         context.getString(R.string.routine_widget_all_done),
-                        style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp),
+                        style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = look.sp(14)),
                     )
                 }
             }
@@ -291,12 +303,12 @@ private fun LargeRoutineWidget(state: RoutineWidgetState, rings: RoutineRingColo
                             Column(modifier = GlanceModifier.defaultWeight()) {
                                 Text(
                                     occurrence.routineName,
-                                    style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 14.sp),
+                                    style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = look.sp(14)),
                                     maxLines = 1,
                                 )
                                 Text(
                                     occurrence.slotLabel,
-                                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp),
+                                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = look.sp(11)),
                                     maxLines = 1,
                                 )
                             }

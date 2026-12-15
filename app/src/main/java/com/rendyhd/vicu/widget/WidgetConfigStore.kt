@@ -14,7 +14,12 @@ private val Context.widgetConfigDataStore: DataStore<Preferences>
 
 object WidgetConfigStore {
 
-    private val json = Json { ignoreUnknownKeys = true }
+    // A value a newer version wrote (a background this one does not know) reads as the default
+    // instead of losing the whole configuration.
+    private val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+    }
 
     private fun configKey(appWidgetId: Int) =
         stringPreferencesKey("config_$appWidgetId")
@@ -35,9 +40,25 @@ object WidgetConfigStore {
         }
     }
 
-    /** Forgets every widget's configuration (sign-out): they fall back to the default view. */
+    /**
+     * Sign-out: every widget falls back to the default view. Its look stays, because that belongs
+     * to the home screen and not to the account.
+     */
     suspend fun clearAll(context: Context) {
-        context.widgetConfigDataStore.edit { prefs -> prefs.clear() }
+        context.widgetConfigDataStore.edit { prefs ->
+            for ((key, value) in prefs.asMap().toMap()) {
+                val kept = (value as? String)?.let(::withoutAccount)
+                prefs.remove(key)
+                if (kept != null) prefs[stringPreferencesKey(key.name)] = kept
+            }
+        }
+    }
+
+    /** What stays of a saved configuration at sign-out, or null when nothing does. */
+    internal fun withoutAccount(raw: String): String? {
+        val config = runCatching { json.decodeFromString(WidgetConfig.serializer(), raw) }.getOrNull() ?: return null
+        val kept = config.withoutAccount()
+        return if (kept.look == WidgetAppearance()) null else json.encodeToString(WidgetConfig.serializer(), kept)
     }
 
     suspend fun deleteConfig(context: Context, appWidgetId: Int) {
