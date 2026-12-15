@@ -46,8 +46,8 @@ fun extractPriority(
     }
 
     if (mode == SyntaxMode.TODOIST) {
-        // Todoist: p1-p4 with word boundary
-        val re = Regex("""(?:^|(?<=\s))p([1-4])(?=\s|$)""")
+        // Todoist: p1-p4 with word boundary, in any case (a keyboard capitalizes the first word)
+        val re = Regex("""(?:^|(?<=\s))p([1-4])(?=\s|$)""", RegexOption.IGNORE_CASE)
         for (match in re.findAll(input)) {
             val start = match.range.first
             val end = match.range.last + 1

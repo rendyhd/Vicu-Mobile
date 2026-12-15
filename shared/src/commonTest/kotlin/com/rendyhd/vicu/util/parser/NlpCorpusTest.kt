@@ -167,7 +167,7 @@ class NlpCorpusTest {
     @Test
     fun `the corpus is the contract version this parser implements`() {
         assertEquals(1, NlpCorpusFixture.corpus.contractVersion)
-        assertEquals(241, NlpCorpusFixture.corpus.cases.size, "the corpus changed size")
+        assertEquals(244, NlpCorpusFixture.corpus.cases.size, "the corpus changed size")
     }
 
     @Test
