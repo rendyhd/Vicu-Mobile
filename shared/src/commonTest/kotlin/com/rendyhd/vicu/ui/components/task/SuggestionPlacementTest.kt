@@ -26,7 +26,7 @@ class SuggestionPlacementTest {
     }
 
     @Test
-    fun `a field that sits on the keyboard has the list above it, ending at the field`() {
+    fun `a field that sits on the keyboard has the list above it and ending at the field`() {
         // Compact quick add: only the row of chips is between the title and the keyboard.
         assertEquals(SuggestionPlacement(y = 600, maxHeight = 600, above = true), place(fieldTop = 1200, fieldBottom = 1350))
         // A shorter list still ends at the field.
@@ -41,7 +41,7 @@ class SuggestionPlacementTest {
     }
 
     @Test
-    fun `too little room on both sides takes the side with more, no taller than that room`() {
+    fun `too little room on both sides takes the side with more and no taller than that room`() {
         // More above: the list is cut to the room under the status bar.
         assertEquals(SuggestionPlacement(y = 100, maxHeight = 400, above = true), place(fieldTop = 500, fieldBottom = 1300))
         // More under: it stays under the field and ends at the keyboard.

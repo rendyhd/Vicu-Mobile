@@ -323,7 +323,7 @@ class CustomListWireTest {
     }
 
     @Test
-    fun `include_subprojects, category_ids, category_filter_mode and exclude_subtasks omit defaults and round trip`() {
+    fun `include_subprojects and category_ids and category_filter_mode and exclude_subtasks omit defaults and round trip`() {
         val plain = CustomList("a", "A", "", CustomListFilter()).toWire()
         for (json in listOf(withDefaults, withoutDefaults)) {
             val encoded = encode(json, plain).getValue("filter").jsonObject

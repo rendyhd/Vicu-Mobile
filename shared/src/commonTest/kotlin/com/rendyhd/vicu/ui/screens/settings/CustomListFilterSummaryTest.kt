@@ -88,7 +88,7 @@ class CustomListFilterSummaryTest {
     }
 
     @Test
-    fun `subprojects, categories and excluded subtasks appear in the summary`() {
+    fun `subprojects and categories and excluded subtasks appear in the summary`() {
         assertEquals(
             "projects(2) | incl_subprojects | categories(1) | excl_subtasks",
             summary(

@@ -120,7 +120,7 @@ class KtorClientFactoryAcceptCharsetTest {
     }
 
     @Test
-    fun `tasks, login, and 401 token check requests all omit Accept-Charset`() = runTest {
+    fun `tasks and login and 401 token check requests all omit Accept-Charset`() = runTest {
         val seen = Mutex()
         val requests = mutableListOf<HttpRequestData>()
         val h = LoginHarness { request ->
