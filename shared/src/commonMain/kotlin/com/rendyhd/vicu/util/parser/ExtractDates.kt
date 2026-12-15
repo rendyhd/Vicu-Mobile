@@ -29,7 +29,8 @@ import kotlin.time.Duration.Companion.minutes
  *   time atoms (`3pm`, `at 14:00`), and a date next to a time becomes one phrase;
  * - a date-only phrase is judged against the reference *day*, never against the clock, so
  *   "tuesday" typed on a Tuesday evening is today and not next week;
- * - three-letter weekday abbreviations only count after on/next/this/by/due or before a time;
+ * - a short weekday name ("mon") only counts after on/next/this/by/due/every, before a time or
+ *   "this week" or "next week", or as the last word (not "in the sun" or "fri to sun");
  * - a weekday directly followed by another date is a word of the title ("call Ana about Saturday
  *   tomorrow"), and "friday next week" is "next friday";
  * - a weekday in the past ("last friday", "friday last week") is a word of the title; the other
@@ -97,7 +98,9 @@ fun extractDate(
     options: DateOptions,
 ): DateResult {
     val working = buildWorkingText(input, consumed + options.hidden)
-    val atoms = findAtoms(working, consumed, options)
+    // What is left for the title, `for 30m` included: it decides which word is the last one.
+    val remaining = buildWorkingText(input, consumed)
+    val atoms = findAtoms(working, remaining, consumed, options)
     val phrases = mergeAtoms(atoms, working, consumed)
 
     // A time of day's name on its own ("morning run") is a word of the title (section 5.6).
@@ -307,7 +310,12 @@ private fun resolve(phrase: Phrase, options: DateOptions): Resolved {
     }
 }
 
-private fun findAtoms(working: String, consumed: List<IntRange>, options: DateOptions): List<Atom> {
+private fun findAtoms(
+    working: String,
+    remaining: String,
+    consumed: List<IntRange>,
+    options: DateOptions,
+): List<Atom> {
     val today = options.reference.date
     val atoms = mutableListOf<Atom>()
 
@@ -351,15 +359,20 @@ private fun findAtoms(working: String, consumed: List<IntRange>, options: DateOp
         atoms += dateAtom(m, date)
     }
 
+    // The times of day, longer names first, so "after work" is read before "work".
+    val names = options.timesOfDay.filter { WhenChoices.isReadableName(it.name) }.sortedByDescending { it.name.length }
+
     for (m in WEEKDAY_RE.findAll(working)) {
         val prefix = m.groupValues[1].lowercase()
         val name = m.groupValues[2].lowercase()
         val postfix = m.groupValues[3]
-        // An abbreviation is a plain word ("sun cream", "we sat on") unless something marks it.
+        // A short name is a plain word ("sun cream", "we sat on") unless something marks it.
         if (name !in FULL_WEEKDAY_NAMES && prefix.isEmpty()) {
-            val before = working.substring(0, m.range.first)
-            val after = working.substring(m.range.last + 1 - postfix.length)
-            if (!ABBREVIATION_PREFIX_RE.containsMatchIn(before) && !TIME_AFTER_RE.containsMatchIn(after)) continue
+            val start = m.range.first
+            val end = m.range.last + 1 - postfix.length
+            // The weekday of "every fri": "every" is taken out of the text by now.
+            val ofEvery = options.prefer?.let { start <= it.last && end > it.first } == true
+            if (!ofEvery && !shortNameCounts(working, remaining, start, end, names)) continue
         }
         // "last friday" and "friday last week" are in the past: the weekday is a word of the title.
         if (prefix.isEmpty() && PAST_BEFORE_RE.containsMatchIn(working.substring(0, m.range.first))) continue
@@ -418,10 +431,8 @@ private fun findAtoms(working: String, consumed: List<IntRange>, options: DateOp
     }
 
     // The times of day (section 5.6): "tomorrow morning", "at noon", "this afternoon", "tonight".
-    // Longer names first, so "after work" is read before "work".
-    val names = options.timesOfDay.filter { WhenChoices.isReadableName(it.name) }.sortedByDescending { it.name.length }
     for (timeOfDay in names) {
-        val words = timeOfDay.name.split(' ').joinToString(NAME_GAP) { Regex.escape(it) }
+        val words = wordsOf(timeOfDay)
         for (m in Regex("$WB(?:(at|this)\\s+)?$words$WE", IC).findAll(working)) {
             val start = m.range.first
             val end = m.range.last + 1
@@ -464,6 +475,30 @@ private fun findAtoms(working: String, consumed: List<IntRange>, options: DateOp
         !beforeAnotherDate
     }
 }
+
+/**
+ * A short weekday name counts after a connector, before a time, "this week" or "next week", or as
+ * the last word of what is left for the title ("Call mom mon"). Right after `the` or a word that
+ * joins two days ("in the sun", "sat and sun", "fri to sun") the last word stays a word.
+ */
+private fun shortNameCounts(
+    working: String,
+    remaining: String,
+    start: Int,
+    end: Int,
+    timesOfDay: List<TimeOfDay>,
+): Boolean {
+    val after = working.substring(end)
+    if (SHORT_NAME_PREFIX_RE.containsMatchIn(working.substring(0, start))) return true
+    if (TIME_AFTER_RE.containsMatchIn(after) || WEEK_AFTER_RE.containsMatchIn(after)) return true
+    if (timesOfDay.any { Regex("^\\s+(?:at\\s+)?${wordsOf(it)}$WE", IC).containsMatchIn(after) }) return true
+    return NOTHING_AFTER_RE.matches(remaining.substring(end)) &&
+        !NOT_LAST_WORD_AFTER_RE.containsMatchIn(remaining.substring(0, start))
+}
+
+/** The pattern of a time of day's name ("Morning", "After work"). */
+private fun wordsOf(timeOfDay: TimeOfDay): String =
+    timeOfDay.name.split(' ').joinToString(NAME_GAP) { Regex.escape(it) }
 
 private fun dateAtom(match: MatchResult, date: LocalDate): Atom =
     Atom(AtomKind.DATE, match.range.first, match.range.last + 1, date = date)
@@ -526,7 +561,8 @@ private val WE = """(?=\s|$|[!?.,;)])"""
 private const val MONTH_NAMES =
     "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
 
-private const val WEEKDAY_NAMES =
+/** Full and short weekday names, full ones first. */
+internal const val WEEKDAY_NAMES =
     "monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|wed|thu(?:rs?)?|fri|sat|sun"
 
 private val MONTH_BY_PREFIX = mapOf(
@@ -569,7 +605,11 @@ private val HOUR_RE = Regex("""${WB}(?:at\s+)?(\d{1,2})\s*($MERIDIEM)$WE""", IC)
 /** `on`/`by`/`due` right before a phrase, whatever it starts with. */
 private val CONNECTOR_BEFORE_RE = Regex("""(?:^|\s)((?:(?:on|by|due)\s+)+)$""", IC)
 
-private val ABBREVIATION_PREFIX_RE = Regex("""(?:^|\s)(?:on|next|this|by|due)\s+$""", IC)
+private val SHORT_NAME_PREFIX_RE = Regex("""(?:^|\s)(?:on|next|this|by|due|every)\s+$""", IC)
+private val WEEK_AFTER_RE = Regex("""^\s+(?:this|next)\s+week$WE""", IC)
+private val NOTHING_AFTER_RE = Regex("""[\s.,!?;)]*""")
+private val NOT_LAST_WORD_AFTER_RE =
+    Regex("""(?:^|\s)(?:the|and|or|&|to|until|till|through|[-\u2013~\u301C])\s+$""", IC)
 private val TIME_AFTER_RE =
     Regex("""^\s*(?:at\s+)?(?:\d{1,2}:\d{2}|\d{1,2}(?::\d{2})?\s*[ap]\.?m\b)""", IC)
 

@@ -36,7 +36,7 @@ private val UNIT_MAP = mapOf(
 /**
  * Extract recurrence from [input] (docs/cross-app-semantics-v1.md section 5.2). Patterns:
  * - "every N unit", "every unit";
- * - "every <weekday>" (full name): weekly; the weekday is returned as [RecurrenceResult.weekday]
+ * - "every <weekday>" (full or short name): weekly; the weekday is returned as [RecurrenceResult.weekday]
  *   so the caller can use it as the due date;
  * - shorthand "daily", "weekly", "monthly", "yearly", "annually", "biweekly", "fortnightly",
  *   only when it is the last word of what is left ("Water plants daily"), so a word that
@@ -75,9 +75,9 @@ fun extractRecurrence(
         return RecurrenceResult(recurrence, tokens)
     }
 
-    // "every monday": weekly. Only the word "every" is consumed here.
+    // "every monday", "every mon": weekly. Only the word "every" is consumed here.
     val weekdayRe = Regex(
-        """(?:^|(?<=\s))every(\s+)(monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?=\s|$)""",
+        """(?:^|(?<=\s))every(\s+)($WEEKDAY_NAMES)(?=\s|$)""",
         RegexOption.IGNORE_CASE,
     )
     for (match in weekdayRe.findAll(input)) {

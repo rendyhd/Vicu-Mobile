@@ -106,7 +106,7 @@ class TaskParserDatesTest {
     // --- Abbreviations and connectors ----------------------------------------------------------
 
     @Test
-    fun `three-letter abbreviations count only after a connector word or before a time`() {
+    fun `short weekday names count after a connector word or before a time`() {
         assertEquals("2026-10-09T23:59:59", dueAt("Pay rent due fri"))
         assertEquals("2026-10-17T23:59:59", dueAt("Pay rent next sat"))
         assertEquals("2026-10-10T23:59:59", dueAt("Pay rent this sat"))
@@ -114,6 +114,43 @@ class TaskParserDatesTest {
         assertEquals("2026-10-09T15:00:00", dueAt("Pay rent fri at 3pm"))
         assertNull(dueAt("Visit sat in the sun"))
         assertNull(dueAt("Wed cake"))
+    }
+
+    @Test
+    fun `short weekday names count as the last word of the title`() {
+        for (input in listOf("Call sat", "Call sat.", "Call sat!", "Call @home sat p2 #Personal", "sat")) {
+            assertEquals("2026-10-10T23:59:59", dueAt(input), input)
+        }
+    }
+
+    @Test
+    fun `the last word is no date after the and after a word that joins two days`() {
+        val inputs = listOf(
+            "Enjoy the sun", "Open sat & sun", "Sat or sun", "Open wed until sat", "Trip fri \u2013 sun",
+            "We sat for 2 hours", "We sat last week", "Digi-mon", "Sun's",
+        )
+        for (input in inputs) {
+            val r = parseAt(input)
+            assertNull(dueOf(r), input)
+            assertEquals(input, r.title)
+        }
+    }
+
+    @Test
+    fun `every with a short weekday name reads as with the full name`() {
+        val pairs = listOf(
+            "fri" to "friday", "mon 10am" to "monday 10am",
+            "fri starting oct 20" to "friday starting oct 20", "thu with Ana" to "thursday with Ana",
+        )
+        for ((short, full) in pairs) {
+            for (suppress in listOf(emptySet(), setOf(TokenType.DATE), setOf(TokenType.RECURRENCE))) {
+                val a = parseAt("Gym every $short", config = ParserConfig(suppressTypes = suppress))
+                val b = parseAt("Gym every $full", config = ParserConfig(suppressTypes = suppress))
+                assertEquals(b.title, a.title, short)
+                assertEquals(b.dueDate, a.dueDate, short)
+                assertEquals(b.recurrence, a.recurrence, short)
+            }
+        }
     }
 
     @Test
@@ -201,10 +238,9 @@ class TaskParserDatesTest {
         assertEquals("2026-10-09T23:59:59", dueAt("Meet friday next week", SUNDAY))
         assertEquals("2026-10-16T15:00:00", dueAt("Meet friday next week at 3pm"))
 
-        // An abbreviation still needs its marker: "fri next week" is only "next week".
-        val abbreviated = parseAt("Meet fri next week")
-        assertEquals("Meet fri", abbreviated.title)
-        assertEquals("2026-10-12T23:59:59", dueOf(abbreviated))
+        val short = parseAt("Meet fri next week")
+        assertEquals("Meet", short.title)
+        assertEquals("2026-10-16T23:59:59", dueOf(short))
     }
 
     // --- Splits, ranges, whole words and the past -----------------------------------------------
