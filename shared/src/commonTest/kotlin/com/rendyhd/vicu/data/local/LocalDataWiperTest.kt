@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.data.local
 
 import com.rendyhd.vicu.domain.model.BottomBarSlot
+import com.rendyhd.vicu.ui.navigation.DrawerSectionsExpanded
 import com.rendyhd.vicu.worker.SyncEngine
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -142,9 +143,12 @@ class LocalDataWiperTest {
         val oldDeviceId = f.routinePrefs.getOrCreateDeviceId()
         f.widgetPrefs.setSmartAdd(false)
         f.widgetPrefs.setContextNav(false)
+        f.drawerFolds.update { DrawerSectionsExpanded(tags = false, collapsedProjectIds = setOf(10), collapsedCategoryIds = setOf("work")) }
 
         f.wiper.wipeEverything()
 
+        // The folded Labels section is a choice about this device's drawer; the ids were the account's.
+        assertEquals(DrawerSectionsExpanded(tags = false), f.drawerFolds.folds.first())
         assertEquals(emptySet(), f.projectSections.collapsedSectionIds(10).first())
         assertEquals(emptyList(), f.labelOrder.getOrder().first())
         assertTrue(f.routinePrefs.remindersEnabled.first(), "back to the default")
@@ -193,11 +197,14 @@ class LocalDataWiperTest {
         f.projectSections.setExpanded(rootProjectId = 10, sectionProjectId = 11, isExpanded = false)
         f.labelOrder.setOrder(listOf(20, 21))
         f.widgetPrefs.setSmartAdd(false)
+        val folds = DrawerSectionsExpanded(lists = false, collapsedProjectIds = setOf(10), collapsedCategoryIds = setOf("work"))
+        f.drawerFolds.update { folds }
 
         f.wiper.clearCaches()
         f.wiper.discardUnsyncedAndClearCaches()
 
         // The same account is re-synced, so its ids are still valid.
+        assertEquals(folds, f.drawerFolds.folds.first())
         assertEquals(setOf(11L), f.projectSections.collapsedSectionIds(10).first())
         assertEquals(listOf(20L, 21L), f.labelOrder.getOrder().first())
         assertEquals(false, f.widgetPrefs.smartAdd.first())

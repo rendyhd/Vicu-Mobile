@@ -28,8 +28,9 @@ import kotlinx.coroutines.flow.flowOf
  *    history that is still waiting to be uploaded stay.
  *  - [discardUnsyncedAndClearCaches]: the same, after the user chose to drop the offline queue.
  *  - [wipeEverything]: sign-out, or a different account signed in. Also forgets the preferences
- *    that are keyed by the old account's ids (collapsed sections, label order, routine and
- *    widget settings), the synced settings' local copy and the location reminders, stops the
+ *    that are keyed by the old account's ids (collapsed sections, the drawer's folded projects
+ *    and categories, label order, routine and widget settings), the synced settings' local copy
+ *    and the location reminders, stops the
  *    account's background work and drops shares not added yet.
  *
  * Every operation waits for a running sync to finish and blocks new ones while it works, so a
@@ -74,6 +75,8 @@ class LocalDataWiper(
      * old account's rows or arm its reminders afterwards.
      */
     private val accountEpoch: AccountEpoch? = null,
+    /** The drawer's folded projects and categories are the old account's; its folded sections stay. */
+    private val drawerFolds: DrawerFoldPrefsStore? = null,
 ) {
     /**
      * Entries of routine history that have not been uploaded to the server yet (the phone-only
@@ -155,6 +158,7 @@ class LocalDataWiper(
         // Preferences keyed by the old account's project and label ids, and the routine
         // device id. A cache clear keeps them: the same account is synced again.
         projectSectionPrefs.clear()
+        drawerFolds?.clearAccount()
         labelOrderPrefs.clear()
         routinePrefs.clear()
         widgetPrefs.clear()
