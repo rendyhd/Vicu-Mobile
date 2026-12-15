@@ -173,8 +173,13 @@ class TranslationsTest {
         val plist = File(root, "iosApp/Vicu/Info.plist").readText().replace("\r\n", "\n")
         val block = Regex("""<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>""", RegexOption.DOT_MATCHES_ALL).find(plist)?.groupValues?.get(1).orEmpty()
         val ios = Regex("<string>([^<]+)</string>").findAll(block).map { it.groupValues[1] }.sorted().toList()
+        // XcodeGen writes Info.plist anew from project.yml, so the list in project.yml is the one a build gets.
+        val yml = File(root, "iosApp/project.yml").readText().replace("\r\n", "\n")
+        val ymlBlock = Regex("""( +)CFBundleLocalizations:\n((?:\1  - [^\n]*\n)+)""").find(yml)?.groupValues?.get(2).orEmpty()
+        val iosProject = Regex("- \"([^\"]+)\"").findAll(ymlBlock).map { it.groupValues[1] }.sorted().toList()
         val hint = "run ./gradlew syncLanguages and commit what it writes"
         assertEquals("app/src/main/res/xml/locales_config.xml: $hint", tags, android)
+        assertEquals("iosApp/project.yml CFBundleLocalizations: $hint", tags, iosProject)
         assertEquals("iosApp/Vicu/Info.plist CFBundleLocalizations: $hint", tags, ios)
     }
 

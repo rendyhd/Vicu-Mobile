@@ -161,6 +161,13 @@ dependencies {
     add("kspIosSimulatorArm64", libs.room.compiler)
 }
 
+// TranslationsTest reads the language lists outside this module, so a change in one runs it again.
+tasks.withType<Test>().configureEach {
+    inputs.files(
+        rootProject.files("app/src/main/res/xml/locales_config.xml", "iosApp/project.yml", "iosApp/Vicu/Info.plist"),
+    ).withPropertyName("languageLists").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 // The iOS tests read test-fixtures/ from this repository (the simulator runs on this Mac and can
 // read its files), at the path written into a generated constant.
 val generateIosTestPaths by tasks.registering {

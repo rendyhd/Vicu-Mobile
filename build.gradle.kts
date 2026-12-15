@@ -13,13 +13,16 @@ plugins {
 // The languages the app is translated into are the values-<language> folders of
 // shared/src/commonMain/composeResources (docs/translating.md). Android and iOS each want them
 // listed, so their settings can offer a language for Vicu: res/xml/locales_config.xml and
-// CFBundleLocalizations in the iOS Info.plist. This task writes both lists from the folders;
-// TranslationsTest fails while they are out of step.
+// CFBundleLocalizations in iosApp/project.yml. XcodeGen writes the iOS Info.plist anew from
+// project.yml on every iosApp/scripts/generate.sh, so a list in Info.plist alone never reaches a
+// build; the checked-in Info.plist gets the same list so that generating changes nothing. This task
+// writes the lists from the folders; TranslationsTest fails while they are out of step.
 tasks.register("syncLanguages") {
     group = "vicu"
-    description = "Lists the translated languages for Android (locales_config.xml) and iOS (Info.plist)."
+    description = "Lists the translated languages for Android (locales_config.xml) and iOS (project.yml, Info.plist)."
     val resources = layout.projectDirectory.dir("shared/src/commonMain/composeResources").asFile
     val localesConfig = layout.projectDirectory.file("app/src/main/res/xml/locales_config.xml").asFile
+    val projectYml = layout.projectDirectory.file("iosApp/project.yml").asFile
     val infoPlist = layout.projectDirectory.file("iosApp/Vicu/Info.plist").asFile
     doLast {
         // values-nl is "nl", values-pt-rBR is "pt-BR"; English is the unqualified values folder.
@@ -38,6 +41,17 @@ tasks.register("syncLanguages") {
                 "</locale-config>",
                 "",
             ).joinToString("\n"),
+        )
+
+        // Quoted, because YAML reads a bare no (Norwegian) as false.
+        val yml = projectYml.readText().replace("\r\n", "\n")
+        val ymlPresent = Regex("""( +)CFBundleLocalizations:\n(?:\1  - [^\n]*\n)+""")
+        check(ymlPresent.findAll(yml).count() == 1) { "iosApp/project.yml: expected one CFBundleLocalizations list" }
+        projectYml.writeText(
+            ymlPresent.replace(yml) { match ->
+                val indent = match.groupValues[1]
+                "${indent}CFBundleLocalizations:\n" + tags.joinToString("") { "$indent  - \"$it\"\n" }
+            },
         )
 
         val tab = "\t"

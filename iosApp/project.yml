@@ -44,6 +44,12 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.productivity
+        # The languages iOS offers for Vicu. Written by ./gradlew syncLanguages.
+        CFBundleLocalizations:
+          - "en"
+          - "nl"
+          - "ru"
+          - "zh-CN"
         ITSAppUsesNonExemptEncryption: false
         # Compose Multiplatform draws at the display's full refresh rate only with this key.
         CADisableMinimumFrameDurationOnPhone: true
