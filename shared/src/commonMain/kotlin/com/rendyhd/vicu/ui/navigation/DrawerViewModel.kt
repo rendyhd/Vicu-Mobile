@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.data.local.BottomBarPrefsStore
+import com.rendyhd.vicu.data.local.DrawerFoldPrefsStore
 import com.rendyhd.vicu.data.local.DrawerView
 import com.rendyhd.vicu.data.local.LabelOrderPrefsStore
 import com.rendyhd.vicu.data.repository.LabelOrderPreferences
@@ -191,6 +192,8 @@ class DrawerViewModel(
     private val standaloneProjects: StandaloneProjectsSource? = null,
     /** Synced label sort order (contract 26); null falls back to legacy [labelOrderPrefsStore] in tests. */
     private val labelOrderPreferences: LabelOrderPreferences? = null,
+    /** What is folded in the drawer, remembered on this device; none in tests, where it lasts as long as the view model. */
+    private val drawerFolds: DrawerFoldPrefsStore? = null,
 ) : ViewModel() {
 
     /** The device's Work and Personal switches: the control shows only while the feature is on. */
@@ -251,7 +254,24 @@ class DrawerViewModel(
         .map { it.showProjectProgress }
         .distinctUntilChanged()
 
-    private val _sectionsExpanded = MutableStateFlow(DrawerSectionsExpanded())
+    /**
+     * What is folded: what [drawerFolds] holds, with a change just made shown ahead of its save.
+     * Null until the store is read, so the drawer never starts open and then folds.
+     */
+    private val _sectionsExpanded = MutableStateFlow(if (drawerFolds == null) DrawerSectionsExpanded() else null)
+
+    init {
+        // The store is followed, not only read once: a sign-out clears the folded projects in it.
+        drawerFolds?.let { store ->
+            viewModelScope.launch { store.folds.collect { _sectionsExpanded.value = it } }
+        }
+    }
+
+    /** Folds or opens something now and saves it for the next start. */
+    private fun changeFolds(change: (DrawerSectionsExpanded) -> DrawerSectionsExpanded) {
+        _sectionsExpanded.update { it?.let(change) }
+        viewModelScope.launch { drawerFolds?.update(change) }
+    }
 
     private val sources: Flow<DrawerSources> = combine(
         combine(
@@ -262,7 +282,7 @@ class DrawerViewModel(
         ) { projects, categories, work, standalone -> ProjectAndModes(projects, categories, work, standalone) },
         labelRepository.getAll(),
         customListRepository.lists,
-        _sectionsExpanded,
+        _sectionsExpanded.filterNotNull(),
         authManager.inboxProjectId,
     ) { (projects, categories, work, standalone), labels, customLists, expanded, inboxId ->
         DrawerSources(projects, labels, customLists, expanded, inboxId, categories, work, standalone)
@@ -462,15 +482,15 @@ class DrawerViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DrawerUiState())
 
     fun toggleProjectsExpanded() {
-        _sectionsExpanded.update { it.copy(projects = !it.projects) }
+        changeFolds { it.copy(projects = !it.projects) }
     }
 
     fun toggleListsExpanded() {
-        _sectionsExpanded.update { it.copy(lists = !it.lists) }
+        changeFolds { it.copy(lists = !it.lists) }
     }
 
     fun toggleTagsExpanded() {
-        _sectionsExpanded.update { it.copy(tags = !it.tags) }
+        changeFolds { it.copy(tags = !it.tags) }
     }
 
     fun saveCustomList(customList: CustomList) {
@@ -491,15 +511,15 @@ class DrawerViewModel(
 
     /** Opens or closes the projects below [projectId]. */
     fun toggleProjectCollapsed(projectId: Long) {
-        _sectionsExpanded.update { sections ->
+        changeFolds { sections ->
             val collapsed = sections.collapsedProjectIds
             sections.copy(collapsedProjectIds = if (projectId in collapsed) collapsed - projectId else collapsed + projectId)
         }
     }
 
-    /** Opens or closes a category's projects; kept on this device only, as long as the app runs. */
+    /** Opens or closes a category's projects; kept on this device only (contract 13.3). */
     fun toggleCategoryCollapsed(categoryId: String) {
-        _sectionsExpanded.update { sections ->
+        changeFolds { sections ->
             val collapsed = sections.collapsedCategoryIds
             sections.copy(collapsedCategoryIds = if (categoryId in collapsed) collapsed - categoryId else collapsed + categoryId)
         }

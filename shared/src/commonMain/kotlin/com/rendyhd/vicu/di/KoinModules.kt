@@ -97,6 +97,7 @@ val databaseModule = module {
     single { NotificationPermissionStore(createDataStore(get(), "notification_permission")) }
     single { NotificationPrefsStore(createDataStore(get(), "notification_prefs")) }
     single { ProjectSectionPrefsStore(createDataStore(get(), "project_section_prefs")) }
+    single { DrawerFoldPrefsStore(createDataStore(get(), "drawer_folds")) }
     single { ReminderAlarmRegistry(createDataStore(get(), "reminder_alarm_registry"), get()) }
     single { ReviewPrefsStore(createDataStore(get(), "review_prefs")) }
     single { RoutinePrefsStore(createDataStore(get(), "routine_prefs")) }
@@ -585,6 +586,7 @@ val commonModule = module {
             offlineAttachments = get(),
             proLedger = get(),
             accountEpoch = get(),
+            drawerFolds = get(),
         )
     }
     single {

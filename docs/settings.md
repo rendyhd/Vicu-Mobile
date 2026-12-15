@@ -69,9 +69,9 @@ Contract section 13; design-system section 5 for the header.
   `ProjectActions` through `ProjectCategoryPreferences` (several keys as one change,
   `SyncedEntries.setAll`). Two people who share a project each file it in a category of their own.
   With none, the project list is as before.
-- Which categories are collapsed in the drawer is per device and lasts as long as the app runs
-  (`DrawerSectionsExpanded`, like collapsed projects). The desktop keeps it in `config.json`
-  (`sidebar_collapsed_categories`, account-specific).
+- Which categories are collapsed in the drawer is per device and remembered (`DrawerFoldPrefsStore`,
+  like collapsed projects and the folded Projects, Lists and Labels sections; section 2). The
+  desktop keeps it in `config.json` (`sidebar_collapsed_categories`, account-specific).
 
 ## Changes with guided organizing
 
@@ -257,7 +257,8 @@ cloud backup and device transfer (section 8). The desktop column names the deskt
 | `WidgetPrefsStore` (`widget_prefs`) | Widget smart add, widget opens in context, the task widget's voice button (`widget_voice_button`, on unless turned off; Android only, the iOS widget has none). General, Widget. Read by both platforms' widgets | Cleared | Included | None |
 | `BottomBarPrefsStore` (`bottom_bar_prefs`) | The three bottom bar slots (smart list, project or custom list, with icon and colour), smart list colours, the optional second row of three (`bottom_bar_second_row_json`, kept while `bottom_bar_second_row_enabled` is off), the row the bar showed last (`bottom_bar_shown_row`) and whether the one-time "Swipe the bar for your second row" message was shown (`bottom_bar_swipe_hint_shown`). General, Bottom bar. Holds project and list ids | Cleared | Included | None |
 | `LabelOrderPrefsStore` (`label_order_prefs`) | The drawer's label order (label ids). Dragging labels in the drawer. Vikunja has no label position | Cleared | Included | None |
-| `ProjectSectionPrefsStore` (`project_section_prefs`) | Collapsed sections, per project. Collapsing a section in a project | Cleared | Included | `sidebar_collapsed_projects` (the sidebar, not sections) |
+| `ProjectSectionPrefsStore` (`project_section_prefs`) | Collapsed sections, per project. Collapsing a section in a project | Cleared | Included | None |
+| `DrawerFoldPrefsStore` (`drawer_folds`) | What is folded in the drawer: the Projects, Lists and Labels sections (`projects_folded`, `lists_folded`, `labels_folded`), and the projects and categories folded inside Projects (`folded_project_ids`, `folded_category_ids`). Only what is folded is written. The section headers, a project's chevron and a category header in the drawer | Partly: keeps the sections, drops the project and category ids | Included | `sidebar_collapsed_blocks`, `sidebar_collapsed_projects`, `sidebar_collapsed_categories` |
 | `SavedPlacesStore` (`saved_places`) | Where this phone found each saved place (position and address, by place id), and the one-time move flag. The places' ids and names sync (`place.<id>`, `LocationRepository`); positions never do. Notifications, Places, and "Save as place" in the location reminder | Kept | Excluded (privacy: positions stay on the device) | Reads the synced names, has no positions |
 | `CustomListStore` (`custom_lists`) | The local copy of the synced custom lists and their sync state (`custom_lists_sync_v1`: device id, document, dirty, carrier id, last sync), plus the older plain list kept for widgets and downgrades | Cleared (`clearLocal`) | Excluded | `custom_lists`, `custom_lists_sync` |
 | `CalendarPrefsStore` (`calendar_prefs`) | Each phone calendar's choices on the Plan screen (contract 20.9): shown, colour, counts as busy, Busy only, by the calendar provider's id. Plan settings, Calendars | Kept | Excluded (calendar ids differ per device) | The desktop's calendar links (`calendar-feeds.json`) |
@@ -400,11 +401,12 @@ merged in the main process.
   widget state is in the no-backup folder.
 - Included: `theme_prefs`, `behavior_prefs`, `nlp_prefs`, `notification_prefs`, `review_prefs`,
   `logbook_prefs`, `notification_permission`, `widget_prefs`, `bottom_bar_prefs`,
-  `label_order_prefs` and `project_section_prefs`.
+  `label_order_prefs`, `project_section_prefs` and `drawer_folds`.
 
 A restored phone has no session, so its first sign-in is a WIPE_ALL. That clears four of the
 included stores again (`widget_prefs`, `bottom_bar_prefs`, `label_order_prefs`,
-`project_section_prefs`). Theme, behaviour, quick add, notifications, review and logbook choices
+`project_section_prefs`) and the folded projects and categories of `drawer_folds`. Theme,
+behaviour, quick add, notifications, review and logbook choices and the drawer's folded sections
 do come back.
 
 ### 8.2 iOS

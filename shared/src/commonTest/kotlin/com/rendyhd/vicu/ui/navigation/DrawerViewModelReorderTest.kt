@@ -6,6 +6,7 @@ import com.rendyhd.vicu.auth.InMemoryTokenStorage
 import com.rendyhd.vicu.auth.RecordingAuthHooks
 import com.rendyhd.vicu.data.local.BehaviorPrefsStore
 import com.rendyhd.vicu.data.local.BottomBarPrefsStore
+import com.rendyhd.vicu.data.local.DrawerFoldPrefsStore
 import com.rendyhd.vicu.data.local.LabelOrderPrefsStore
 import com.rendyhd.vicu.data.local.ReviewPrefsStore
 import com.rendyhd.vicu.data.repository.InMemoryPreferencesDataStore
@@ -121,6 +122,7 @@ class DrawerViewModelReorderTest {
         projects: List<Project> = emptyList(),
         lists: List<CustomList> = emptyList(),
         labels: List<Label> = emptyList(),
+        folds: DrawerFoldPrefsStore? = null,
     ): Rig {
         val authScope = CoroutineScope(SupervisorJob())
         val auth = AuthManager(
@@ -155,6 +157,7 @@ class DrawerViewModelReorderTest {
             progressSource = FakeProjectProgressSource(),
             projectActions = testProjectActions(projectRepo, auth),
             labelOrderPreferences = labelOrderPrefs,
+            drawerFolds = folds,
         )
         backgroundScope.launch { vm.uiState.collect { } }
         runCurrent()
@@ -338,6 +341,46 @@ class DrawerViewModelReorderTest {
         rig.viewModel.toggleProjectCollapsed(1)
         runCurrent()
         assertEquals(listOf(1L, 10L, 2L), rig.rowIds)
+        rig.close()
+    }
+
+    @Test
+    fun `what was folded is still folded the next time the app starts`() = runTest {
+        val folds = DrawerFoldPrefsStore(InMemoryPreferencesDataStore())
+        val projects = listOf(project(1), project(10, parent = 1), project(2))
+        val first = rig(projects, folds = folds)
+        first.viewModel.toggleTagsExpanded()
+        first.viewModel.toggleListsExpanded()
+        first.viewModel.toggleListsExpanded()
+        first.viewModel.toggleProjectCollapsed(1)
+        first.viewModel.toggleCategoryCollapsed("work")
+        runCurrent()
+        assertEquals(false, first.state.tagsExpanded)
+        first.close()
+
+        val second = rig(projects, folds = folds)
+
+        assertEquals(false, second.state.tagsExpanded)
+        assertEquals(true, second.state.listsExpanded, "folded and opened again")
+        assertEquals(true, second.state.projectsExpanded, "never touched")
+        assertEquals(listOf(1L, 2L), second.rowIds)
+        assertEquals(setOf("work"), second.state.collapsedCategoryIds)
+        second.close()
+    }
+
+    @Test
+    fun `folded projects cleared with the account open again while the app runs`() = runTest {
+        val folds = DrawerFoldPrefsStore(InMemoryPreferencesDataStore())
+        val rig = rig(listOf(project(1), project(10, parent = 1)), folds = folds)
+        rig.viewModel.toggleProjectsExpanded()
+        rig.viewModel.toggleProjectCollapsed(1)
+        runCurrent()
+
+        folds.clearAccount()
+        runCurrent()
+
+        assertEquals(emptySet(), rig.state.collapsedProjectIds)
+        assertEquals(false, rig.state.projectsExpanded, "the section is this device's choice")
         rig.close()
     }
 
