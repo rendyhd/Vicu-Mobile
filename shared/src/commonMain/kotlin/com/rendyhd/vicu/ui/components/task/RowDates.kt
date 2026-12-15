@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,9 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
@@ -39,15 +35,14 @@ internal enum class RowDateKind { OVERDUE, TODAY, QUIET, BLOCK }
 internal data class RowDatePhrase(val text: String, val kind: RowDateKind)
 
 /**
- * The share of the width beside the checkbox that the date phrases may take in the trailing cluster
- * (design-system section 4, `rowDates.maxShare` in design-tokens-v1.json). Past it they step down to
- * the start of the meta line.
+ * Whether a row's date phrases step down to the start of its meta line (design-system section 4,
+ * vectors `rowDates` in design-tokens-v1.json): when the title takes more lines beside them
+ * ([titleLinesBeside]) than with the rest of the trailing cluster alone ([titleLinesAlone]). The
+ * lines are counted before the row density's limit. The desktop has the same rule
+ * (`src/shared/row-dates.ts` in vicu).
  */
-internal const val ROW_DATES_MAX_SHARE = 0.4f
-
-/** Whether date phrases [datesWidth] wide step down on a row whose width beside the checkbox is [rowWidth]. */
-internal fun datesStepDown(datesWidth: Int, rowWidth: Int): Boolean =
-    datesWidth > 0 && rowWidth > 0 && datesWidth > ROW_DATES_MAX_SHARE * rowWidth
+internal fun datesStepDown(titleLinesBeside: Int, titleLinesAlone: Int): Boolean =
+    titleLinesBeside > titleLinesAlone
 
 /**
  * A task's date phrases on a row, in order: the due phrase (or, where the view asks for it, the day
@@ -130,7 +125,7 @@ internal fun RowDatePhraseText(phrase: RowDatePhrase, modifier: Modifier = Modif
     )
 }
 
-/** The phrases side by side, as they lead the meta line once they step down. */
+/** The phrases side by side, in the trailing cluster or at the start of the meta line. */
 @Composable
 internal fun RowDatePhrases(phrases: List<RowDatePhrase>, modifier: Modifier = Modifier) {
     Row(
@@ -139,24 +134,5 @@ internal fun RowDatePhrases(phrases: List<RowDatePhrase>, modifier: Modifier = M
         horizontalArrangement = Arrangement.spacedBy(RowDateGap),
     ) {
         phrases.forEach { RowDatePhraseText(it) }
-    }
-}
-
-/** The width in pixels [phrases] take when drawn side by side, at the text size on screen. */
-@Composable
-internal fun rememberRowDatesWidth(phrases: List<RowDatePhrase>): Int {
-    val measurer = rememberTextMeasurer(cacheSize = 4)
-    val density = LocalDensity.current
-    val style = LocalTextStyle.current.merge(TextStyle(fontSize = RowDateFontSize))
-    return remember(phrases, measurer, density, style) {
-        if (phrases.isEmpty()) {
-            0
-        } else {
-            with(density) {
-                val padding = (RowDatePaddingH * 2).roundToPx()
-                phrases.sumOf { measurer.measure(it.text, style, maxLines = 1).size.width + padding } +
-                    (phrases.size - 1) * RowDateGap.roundToPx()
-            }
-        }
     }
 }

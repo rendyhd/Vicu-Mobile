@@ -5,17 +5,18 @@ import com.rendyhd.vicu.util.DateContext
 import com.rendyhd.vicu.util.DateDisplayFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
-import kotlinx.serialization.json.float
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** A row's date phrases (contract 16.4) and where they sit (design system 4, issue rendyhd/Vicu#98). */
+/** A row's date phrases (contract 16.4) and where they sit (design system 4, issues rendyhd/Vicu#98 and rendyhd/Vicu-Mobile#137). */
 class RowDatesTest {
     private val zone = TimeZone.of("Europe/Amsterdam")
     private val us = DateDisplayFormat("en-US", hour12 = true)
@@ -36,17 +37,20 @@ class RowDatesTest {
         )
 
     @Test
-    fun theShareIsTheDesignToken() {
-        val share = DesignTokensFixture.root.getValue("rowDates").jsonObject.getValue("maxShare").jsonPrimitive.float
-        assertEquals(share, ROW_DATES_MAX_SHARE)
-    }
-
-    @Test
-    fun datesStepDownPastTheirShare() {
-        assertFalse(datesStepDown(datesWidth = 400, rowWidth = 1000))
-        assertTrue(datesStepDown(datesWidth = 401, rowWidth = 1000))
-        assertFalse(datesStepDown(datesWidth = 0, rowWidth = 100), "no dates never step down")
-        assertFalse(datesStepDown(datesWidth = 50, rowWidth = 0), "an unmeasured row keeps them trailing")
+    fun datesStepDownWhenTheyCostTheTitleALine() {
+        val vectors = DesignTokensFixture.root.getValue("rowDates").jsonObject.getValue("vectors").jsonArray
+        assertTrue(vectors.size >= 5, "the fixture has the rowDates vectors")
+        for (vector in vectors) {
+            val item = vector.jsonObject
+            assertEquals(
+                item.getValue("below").jsonPrimitive.boolean,
+                datesStepDown(
+                    titleLinesBeside = item.getValue("titleLinesBeside").jsonPrimitive.int,
+                    titleLinesAlone = item.getValue("titleLinesAlone").jsonPrimitive.int,
+                ),
+                item.getValue("name").jsonPrimitive.content,
+            )
+        }
     }
 
     @Test
