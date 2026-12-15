@@ -95,8 +95,12 @@ class TaskDetailViewModelDuplicateTest {
         vm.loadTask(42)
         runCurrent()
 
-        vm.duplicateTask()
+        // The host's way of opening a task: it loads it into the editor (and, in the app, also tells the sheet which id it shows).
+        val opened = mutableListOf<Long>()
+        val open: (Long) -> Unit = { id -> opened += id; vm.loadTask(id) }
+        vm.duplicateTask(open)
         advanceUntilIdle()
+        assertEquals(listOf(100L), opened)
         assertEquals(100L, vm.uiState.value.task?.id)
 
         val message = rig.messages.messages.first()
@@ -108,6 +112,7 @@ class TaskDetailViewModelDuplicateTest {
 
         assertEquals(listOf(100L), rig.tasks.deleted)
         assertEquals(42L, vm.uiState.value.task?.id)
+        assertEquals(listOf(100L, 42L), opened)
         rig.close()
     }
 }

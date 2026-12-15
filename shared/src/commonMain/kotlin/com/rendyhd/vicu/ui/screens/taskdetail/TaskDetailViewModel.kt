@@ -1062,8 +1062,11 @@ class TaskDetailViewModel(
     /**
      * Duplicate in the editor's menu (semantics 15): the edits are saved first, then the copy is
      * made from the saved task and opened here, since a copy is usually made to be changed.
+     * The copy is opened through [openTask] (the host's own way of opening a task, as for a
+     * subtask), not by loading it here: the host shows the editor only for the task id it holds,
+     * so a task loaded behind its back made the editor disappear.
      */
-    fun duplicateTask() {
+    fun duplicateTask(openTask: (Long) -> Unit) {
         val duplicator = taskDuplicator ?: return
         val id = _uiState.value.task?.id ?: return
         saveIfChanged()
@@ -1074,11 +1077,11 @@ class TaskDetailViewModel(
             when (val result = duplicator.duplicate(source)) {
                 is NetworkResult.Success -> {
                     val copy = result.data
-                    loadTask(copy.copy.id)
+                    openTask(copy.copy.id)
                     appMessages.post(
                         UiText.Res(if (copy.complete) Res.string.editor_duplicated else Res.string.editor_duplicated_partial),
                         UiText.Res(Res.string.common_undo),
-                    ) { undoDuplicate(copy, source.id) }
+                    ) { undoDuplicate(copy, source.id, openTask) }
                 }
                 is NetworkResult.Error -> appMessages.post(UiText.Res(Res.string.editor_duplicate_failed, result.message))
                 is NetworkResult.Loading -> Unit
@@ -1090,9 +1093,9 @@ class TaskDetailViewModel(
      * Undo of [duplicateTask] (issue 97): the copy and its copied subtasks are deleted, and when
      * the editor still shows the copy it goes back to the original ([originalId]).
      */
-    private fun undoDuplicate(copy: Duplicated, originalId: Long) {
+    private fun undoDuplicate(copy: Duplicated, originalId: Long, openTask: (Long) -> Unit) {
         val duplicator = taskDuplicator ?: return
-        if (_uiState.value.task?.id == copy.copy.id) loadTask(originalId)
+        if (_uiState.value.task?.id == copy.copy.id) openTask(originalId)
         viewModelScope.launch { appMessages.postIfRefused(duplicator.remove(listOf(copy)), Res.string.refused_undo_duplicate) }
     }
 

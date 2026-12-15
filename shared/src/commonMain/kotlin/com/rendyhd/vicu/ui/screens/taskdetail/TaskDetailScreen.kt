@@ -626,7 +626,7 @@ fun TaskDetailScreen(
                     showRelationPicker = true
                 },
                 onDelete = viewModel::requestDeleteTask,
-                onDuplicate = viewModel::duplicateTask,
+                onDuplicate = { viewModel.duplicateTask(onOpenTask) },
                 // Make subtask of... (cross-app semantics 24.6): puts the task under another task.
                 onMakeSubtask = if (viewModel.canAttachSubtask) {
                     { showParentPicker = true }
