@@ -116,7 +116,8 @@ A place phrase works here too: "call mom when I get home" sets the location remi
   words on `AssistantCard`, adds the task through `TextTaskCreator` and closes 3 s after "Added to
   Inbox" (or the project). Over the lock screen it uses `showWhenLocked` and `turnScreenOn`, never
   dismisses the keyguard, shows only what was just said and where it went, offers Undo but not
-  Open, and needs a local model and the microphone; without them it asks for an unlock first. A
+  Open, and needs a local model and the microphone; without them it asks for an unlock first and
+  explains what is missing once unlocked (a speech model or microphone access while using the app). A
   rising tone and one buzz start it, a falling two-note tone and two buzzes say it was added, one
   low tone says nothing was heard (`AndroidAssistantCues`, through a Bluetooth headset when one is
   connected); the task is read back only through headphones and only when chosen. Unlocked, a

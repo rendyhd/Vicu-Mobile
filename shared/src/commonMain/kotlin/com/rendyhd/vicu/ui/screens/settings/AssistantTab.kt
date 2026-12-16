@@ -227,6 +227,23 @@ internal fun speechLanguages(): List<Pair<String, String>> =
         SPEECH_LANGUAGE_NAMES.map { (code, name) -> code to stringResource(name) }
 
 /**
+ * Index of the Hearing section header (`key = "speech_header"`) in [AssistantTab]'s list,
+ * matching the conditional items emitted before it so "Speech models" can scroll straight there.
+ */
+internal fun assistantHearingItemIndex(
+    hasProvider: Boolean,
+    separateAsk: Boolean,
+    dictationOn: Boolean,
+    talkOn: Boolean,
+): Int {
+    // intro, provider_header, thinking_intro, provider
+    if (!hasProvider) return 4
+    // + address, key, models_header, model_main, model_separate, model_read, model_actions,
+    //   test_result, features_header, dictation, notes, ask, talk (13 unconditional items)
+    return 17 + (if (separateAsk) 1 else 0) + (if (dictationOn) 1 else 0) + (if (talkOn) 1 else 0)
+}
+
+/**
  * Settings, Assistant: Thinking (the model provider the user brings and its model), the features with
  * where to find them, Hearing (local speech) and what is sent (`docs/ai-assistant-v1.md`). Everything
  * is off until a provider is set up and tested.
@@ -237,6 +254,8 @@ internal fun AssistantTab(
     viewModel: AssistantSettingsViewModel,
     listState: LazyListState,
     onOpenAsk: (talk: Boolean) -> Unit = {},
+    scrollToHearing: Boolean = false,
+    onHearingScrolled: () -> Unit = {},
     smartDictation: DictationMic = koinInject(),
     notes: NotesController = koinInject(),
 ) {
@@ -250,6 +269,18 @@ internal fun AssistantTab(
     var languagePicker by rememberSaveable { mutableStateOf(false) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     val languages = speechLanguages()
+    val hearingIndex = assistantHearingItemIndex(
+        hasProvider = preset != null,
+        separateAsk = separateAsk,
+        dictationOn = settings.dictationOn,
+        talkOn = settings.talkOn,
+    )
+    LaunchedEffect(scrollToHearing) {
+        if (scrollToHearing) {
+            listState.scrollToItem(hearingIndex)
+            onHearingScrolled()
+        }
+    }
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         item(key = "intro") {

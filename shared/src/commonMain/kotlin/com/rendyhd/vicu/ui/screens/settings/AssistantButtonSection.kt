@@ -44,6 +44,7 @@ import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.settings_assistant_button
 import com.rendyhd.vicu.resources.settings_assistant_button_add
 import com.rendyhd.vicu.resources.settings_assistant_button_add_description
+import com.rendyhd.vicu.resources.settings_assistant_button_allow_mic
 import com.rendyhd.vicu.resources.settings_assistant_button_app
 import com.rendyhd.vicu.resources.settings_assistant_button_app_none
 import com.rendyhd.vicu.resources.settings_assistant_button_change
@@ -53,8 +54,11 @@ import com.rendyhd.vicu.resources.settings_assistant_button_headset_other
 import com.rendyhd.vicu.resources.settings_assistant_button_headset_vicu
 import com.rendyhd.vicu.resources.settings_assistant_button_lock
 import com.rendyhd.vicu.resources.settings_assistant_button_lock_description
+import com.rendyhd.vicu.resources.settings_assistant_button_lock_mic_denied
 import com.rendyhd.vicu.resources.settings_assistant_button_lock_needs_mic
 import com.rendyhd.vicu.resources.settings_assistant_button_lock_needs_model
+import com.rendyhd.vicu.resources.settings_assistant_button_lock_no_local_speech
+import com.rendyhd.vicu.resources.settings_assistant_button_open_app_settings
 import com.rendyhd.vicu.resources.settings_assistant_button_open_hearing
 import com.rendyhd.vicu.resources.settings_assistant_button_pressed
 import com.rendyhd.vicu.resources.settings_assistant_button_read_back
@@ -79,9 +83,13 @@ data class AssistantButtonStatus(
     /** Package name of [headsetApp], so Settings can open its App info to clear defaults. */
     val headsetPackage: String? = null,
     val vicuAnswersHeadset: Boolean = false,
+    /** The native speech engine can run on this device. */
+    val localSpeechAvailable: Boolean = true,
     /** A local speech model is chosen and on the device: the only way to listen over the lock screen. */
     val localModel: Boolean = false,
     val micGranted: Boolean = false,
+    /** The microphone was refused (so Android settings is needed rather than the runtime prompt). */
+    val micDenied: Boolean = false,
 )
 
 /**
@@ -99,6 +107,12 @@ interface AssistantButtonPlatform {
 
     /** Opens App info for [packageName] so the user can clear its default for the headset button. */
     fun openAppInfo(packageName: String)
+
+    /** Asks the system for the microphone permission directly from Settings. */
+    fun requestMicrophone(onResult: (Boolean) -> Unit)
+
+    /** Opens Vicu's App info screen so the user can allow the microphone while using the app. */
+    fun openMicrophoneSettings()
 }
 
 /** Settings, Input, Assistant button. */
@@ -166,7 +180,9 @@ internal fun LazyListScope.assistantButtonSection(
 
             val lockNote = when {
                 status == null -> null
+                !current.localSpeechAvailable -> Res.string.settings_assistant_button_lock_no_local_speech
                 !current.localModel -> Res.string.settings_assistant_button_lock_needs_model
+                current.micDenied -> Res.string.settings_assistant_button_lock_mic_denied
                 !current.micGranted -> Res.string.settings_assistant_button_lock_needs_mic
                 else -> null
             }
@@ -177,10 +193,29 @@ internal fun LazyListScope.assistantButtonSection(
                 checked = prefs.overLockScreen,
                 onCheckedChange = viewModel::setAssistantOverLockScreen,
             )
-            if (lockNote == Res.string.settings_assistant_button_lock_needs_model) {
-                TextButton(onClick = onOpenHearing, modifier = Modifier.padding(start = 52.dp)) {
-                    Text(stringResource(Res.string.settings_assistant_button_open_hearing))
+            when (lockNote) {
+                Res.string.settings_assistant_button_lock_needs_model -> {
+                    TextButton(onClick = onOpenHearing, modifier = Modifier.padding(start = 52.dp)) {
+                        Text(stringResource(Res.string.settings_assistant_button_open_hearing))
+                    }
                 }
+                Res.string.settings_assistant_button_lock_needs_mic -> {
+                    TextButton(
+                        onClick = { platform.requestMicrophone { scope.launch { status = platform.status() } } },
+                        modifier = Modifier.padding(start = 52.dp),
+                    ) {
+                        Text(stringResource(Res.string.settings_assistant_button_allow_mic))
+                    }
+                }
+                Res.string.settings_assistant_button_lock_mic_denied -> {
+                    TextButton(
+                        onClick = platform::openMicrophoneSettings,
+                        modifier = Modifier.padding(start = 52.dp),
+                    ) {
+                        Text(stringResource(Res.string.settings_assistant_button_open_app_settings))
+                    }
+                }
+                else -> Unit
             }
             AssistantSwitch(
                 icon = Icons.Outlined.MusicNote,

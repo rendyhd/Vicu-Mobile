@@ -57,6 +57,9 @@ class SelectingSpeechInput(
         return LocalSpeechSession(host, recorder, scope, models.pathOf(spec), spec, stored.speechLanguage, hint(), endOfTurnMs)
     }
 
+    /** The native speech engine can run on this device. */
+    val localSpeechAvailable: Boolean get() = host.isAvailable
+
     /** A local model is chosen and on the device (read from the store, so a cold start sees the choice). */
     suspend fun hasLocalModel(): Boolean = localModel(settingsStore.settings.first()) != null
 

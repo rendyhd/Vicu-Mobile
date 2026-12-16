@@ -36,14 +36,17 @@ class AndroidAssistantButton(
             pkg != "android" && !pkg.endsWith(".intentresolver") &&
                 !headset.name.endsWith("ResolverActivity") && !headset.name.endsWith("ChooserActivity")
         }
+        val mic = speech.microphoneAccess()
         return AssistantButtonStatus(
             assistantApp = holder?.let { labelOf(it) },
             vicuIsAssistant = vicuIsAssistant,
             headsetApp = headsetPackage?.let { labelOf(it) },
             headsetPackage = headsetPackage,
             vicuAnswersHeadset = headsetPackage == app.packageName,
+            localSpeechAvailable = speech.localSpeechAvailable,
             localModel = speech.hasLocalModel(),
-            micGranted = speech.microphoneAccess() == MicrophoneAccess.GRANTED,
+            micGranted = mic == MicrophoneAccess.GRANTED,
+            micDenied = mic == MicrophoneAccess.DENIED,
         )
     }
 
@@ -80,6 +83,10 @@ class AndroidAssistantButton(
             openDefaultApps()
         }
     }
+
+    override fun requestMicrophone(onResult: (Boolean) -> Unit) = speech.requestPermission(onResult)
+
+    override fun openMicrophoneSettings() = speech.openSettings()
 
     /** The package of the assistant when another app holds the role, read where the system keeps it. */
     private fun assistantPackage(): String? {

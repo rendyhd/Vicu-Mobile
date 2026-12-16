@@ -76,6 +76,7 @@ class VoiceAddActivity : ComponentActivity() {
     }
 
     private val microphone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        platformSpeech.recordPermissionResult(granted)
         if (granted) lifecycleScope.launch { begin() } else openSystemSpeech()
     }
 

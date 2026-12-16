@@ -97,20 +97,51 @@ class AndroidSpeechEngineNative : SpeechEngineNative {
     }
 
     /** Off arm64 the build needs nothing extra; on arm64 the kernel lists `asimddp` and `asimdhp`. */
-    private fun processorFits(): Boolean {
-        // Null in JVM tests, where Android's classes are stubs.
-        if (Build.SUPPORTED_ABIS?.firstOrNull() != "arm64-v8a") return true
-        val features = try {
-            File("/proc/cpuinfo").useLines { lines -> lines.firstOrNull { it.startsWith("Features") } }
-        } catch (e: IOException) {
-            null
-        } ?: return false
-        val flags = features.substringAfter(':').trim().split(' ').toSet()
-        return "asimddp" in flags && "asimdhp" in flags
+    private fun processorFits(): Boolean = processorFits(
+        primaryAbi = Build.SUPPORTED_ABIS?.firstOrNull(),
+        readCpuFeatures = ::readProcCpuFeatures,
+        sdkInt = Build.VERSION.SDK_INT,
+    )
+
+    private fun readProcCpuFeatures(): String? = try {
+        File("/proc/cpuinfo").useLines { lines ->
+            lines.firstOrNull { line ->
+                val trimmed = line.trimStart()
+                trimmed.startsWith(FEATURES_PREFIX, ignoreCase = true) &&
+                    trimmed.length > FEATURES_PREFIX.length &&
+                    (trimmed[FEATURES_PREFIX.length] == ':' || trimmed[FEATURES_PREFIX.length].isWhitespace())
+            }
+        }
+    } catch (_: IOException) {
+        null
+    } catch (_: SecurityException) {
+        null
     }
 
-    private companion object {
+    internal companion object {
         const val TAG = "SpeechEngine"
         const val LIBRARY = "vicu_speech"
+        private const val FEATURES_PREFIX = "Features"
+        private val WHITESPACE = Regex("\\s+")
+
+        /**
+         * Checks whether an arm64 processor supports the ARMv8.2 dot-product and half-precision
+         * instructions `libvicu_speech.so` is compiled with. If `/proc/cpuinfo` is unreadable or
+         * redacted on a hardened system, Android 12+ arm64 devices fall back to trying to load the
+         * library instead of silently disabling local speech.
+         */
+        internal fun processorFits(
+            primaryAbi: String?,
+            readCpuFeatures: () -> String?,
+            sdkInt: Int,
+        ): Boolean {
+            // Null in JVM tests, where Android's classes are stubs.
+            if (primaryAbi != "arm64-v8a") return true
+            val features = readCpuFeatures() ?: return sdkInt >= Build.VERSION_CODES.S
+            val rawFlags = features.substringAfter(':', "").trim()
+            if (rawFlags.isEmpty()) return sdkInt >= Build.VERSION_CODES.S
+            val flags = rawFlags.split(WHITESPACE).toSet()
+            return "asimddp" in flags && "asimdhp" in flags
+        }
     }
 }

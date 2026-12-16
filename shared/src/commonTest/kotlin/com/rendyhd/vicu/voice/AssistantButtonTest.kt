@@ -88,6 +88,34 @@ class AssistantButtonTest {
     }
 
     @Test
+    fun unlockReasonExplainsWhatIsMissingWhenOverLockScreenIsOn() {
+        assertNull(AssistantButton.unlockReason(prefs, localSpeechAvailable = true, localModel = true, micGranted = true))
+        assertEquals(
+            AssistantUnlockReason.LOCAL_UNAVAILABLE,
+            AssistantButton.unlockReason(prefs, localSpeechAvailable = false, localModel = false, micGranted = false),
+        )
+        assertEquals(
+            AssistantUnlockReason.NEEDS_MODEL,
+            AssistantButton.unlockReason(prefs, localSpeechAvailable = true, localModel = false, micGranted = false),
+        )
+        assertEquals(
+            AssistantUnlockReason.NEEDS_MIC,
+            AssistantButton.unlockReason(prefs, localSpeechAvailable = true, localModel = true, micGranted = false),
+        )
+        val off = prefs.copy(overLockScreen = false)
+        assertNull(AssistantButton.unlockReason(off, localSpeechAvailable = false, localModel = false, micGranted = false))
+        assertNull(AssistantButton.unlockReason(off, localSpeechAvailable = true, localModel = false, micGranted = true))
+        assertNull(AssistantButton.unlockReason(off, localSpeechAvailable = true, localModel = true, micGranted = false))
+    }
+
+    @Test
+    fun unlockReasonTextsAreDistinctResources() {
+        val texts = AssistantUnlockReason.entries.map { AssistantTexts.unlockReason(it) }
+        assertEquals(AssistantUnlockReason.entries.size, texts.distinct().size)
+        texts.forEach { assertIs<UiText.Res>(it) }
+    }
+
+    @Test
     fun lockedAPressAlwaysAddsATaskEvenWhenSetToTalkToAsk() {
         val talk = prefs.copy(press = AssistantPress.TALK_TO_ASK)
         assertEquals(AssistantStart.LISTEN, AssistantButton.start(locked = true, talk, localModel = true, micGranted = true))

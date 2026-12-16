@@ -5579,6 +5579,12 @@
     <string name="assistant_read_back">Added: %1$s</string>
     <!-- Assistant button: read aloud through headphones after an add. %1$s is the task's title, %2$s its date, as "tomorrow 9:00". -->
     <string name="assistant_read_back_due">Added: %1$s, %2$s</string>
+    <!-- Assistant button: toast after unlocking when Over the lock screen is on, explaining no local speech model is installed. -->
+    <string name="assistant_unlock_needs_model">To add tasks over the lock screen, download a speech model in Settings, Assistant.</string>
+    <!-- Assistant button: toast after unlocking when Over the lock screen is on, explaining microphone access is needed. -->
+    <string name="assistant_unlock_needs_mic">To add tasks over the lock screen, allow the microphone while using the app.</string>
+    <!-- Assistant button: toast after unlocking when Over the lock screen is on, explaining on-device speech is unavailable on this device. -->
+    <string name="assistant_unlock_local_unavailable">Over the lock screen needs on-device speech, which is not available on this device.</string>
     <!-- Settings, Input: section for Vicu as the phone's digital assistant app (Android). -->
     <string name="settings_assistant_button">Assistant button</string>
     <!-- Settings, Input, Assistant button: the system role. Below it the name of the app that holds it. -->
@@ -5611,12 +5617,20 @@
     <string name="settings_assistant_button_lock">Over the lock screen</string>
     <!-- Settings, Input, Assistant button: under Over the lock screen. -->
     <string name="settings_assistant_button_lock_description">Add without unlocking. Nothing else shows.</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when on-device speech cannot run on this phone. -->
+    <string name="settings_assistant_button_lock_no_local_speech">Needs on-device speech, which is not available on this device. The phone asks for an unlock first.</string>
     <!-- Settings, Input, Assistant button: under Over the lock screen, when no speech model is on the phone. -->
     <string name="settings_assistant_button_lock_needs_model">Needs a speech model on the phone. Without one the phone asks for an unlock first.</string>
     <!-- Settings, Input, Assistant button: under Over the lock screen, when the microphone was not allowed yet. -->
-    <string name="settings_assistant_button_lock_needs_mic">Press it once while unlocked to allow the microphone. Until then the phone asks for an unlock first.</string>
+    <string name="settings_assistant_button_lock_needs_mic">Allow the microphone while using the app. Until then the phone asks for an unlock first.</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when the microphone was refused or revoked. -->
+    <string name="settings_assistant_button_lock_mic_denied">Allow the microphone while using the app in app settings. Until then the phone asks for an unlock first.</string>
     <!-- Settings, Input, Assistant button: opens Settings, Assistant, where speech models are downloaded. -->
     <string name="settings_assistant_button_open_hearing">Speech models</string>
+    <!-- Settings, Input, Assistant button: asks for the microphone permission directly from Settings. -->
+    <string name="settings_assistant_button_allow_mic">Allow microphone</string>
+    <!-- Settings, Input, Assistant button: opens Android's App info screen for Vicu to allow the microphone. -->
+    <string name="settings_assistant_button_open_app_settings">Open app settings</string>
     <!-- Settings, Input, Assistant button: switch for the tones at the start and the end. -->
     <string name="settings_assistant_button_tones">Tones</string>
     <!-- Settings, Input, Assistant button: switch for the buzz at the start and the end. -->

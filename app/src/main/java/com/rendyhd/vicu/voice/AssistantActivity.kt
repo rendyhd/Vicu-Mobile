@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.text.format.DateFormat
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -95,6 +96,12 @@ class AssistantActivity : ComponentActivity() {
         /** True while the lock screen's unlock prompt is up (in-memory only: its callback dies with the process). */
         var waitingForUnlock = false
 
+        /** Why the lock screen asked for an unlock, shown once unlocked while Over the lock screen is on. */
+        var unlockReason: AssistantUnlockReason? = null
+
+        /** True right after an unlock caused by missing microphone access: re-try the system prompt once. */
+        var recheckMicAfterUnlock = false
+
         /** The card was on screen: when it goes, the activity goes. */
         var shown = false
 
@@ -126,6 +133,7 @@ class AssistantActivity : ComponentActivity() {
         lifecycleScope.launch {
             held.prefs = behaviorPrefsStore.getPrefs().first().assistantButton
             held.waitingForResult = false
+            platformSpeech.recordPermissionResult(granted)
             if (granted) listen(locked = false) else openSystemSpeech()
         }
     }
@@ -223,12 +231,15 @@ class AssistantActivity : ComponentActivity() {
         val prefs = behaviorPrefsStore.getPrefs().first().assistantButton
         held.prefs = prefs
         val locked = keyguard.isKeyguardLocked
+        val localSpeechAvailable = speech.localSpeechAvailable
         val localModel = speech.hasLocalModel()
         val mic = speech.microphoneAccess()
+        val recheckMic = held.recheckMicAfterUnlock
+        held.recheckMicAfterUnlock = false
         when (AssistantButton.start(locked, prefs, localModel, mic == MicrophoneAccess.GRANTED)) {
             AssistantStart.LISTEN -> when {
                 locked || mic == MicrophoneAccess.GRANTED -> listen(locked)
-                mic == MicrophoneAccess.NOT_ASKED -> {
+                mic == MicrophoneAccess.NOT_ASKED || recheckMic -> {
                     platformSpeech.markAsked()
                     held.waitingForResult = true
                     microphone.launch(Manifest.permission.RECORD_AUDIO)
@@ -244,18 +255,23 @@ class AssistantActivity : ComponentActivity() {
                 )
                 finish()
             }
-            AssistantStart.UNLOCK_FIRST -> askForUnlock(prefs)
+            AssistantStart.UNLOCK_FIRST -> askForUnlock(
+                prefs = prefs,
+                reason = AssistantButton.unlockReason(prefs, localSpeechAvailable, localModel, mic == MicrophoneAccess.GRANTED),
+            )
         }
     }
 
     /**
      * Over the lock screen it cannot listen: the phone asks for the unlock (the person does it, never
      * the app) and the press starts again unlocked. With "Over the lock screen" on, the low tone says
-     * that it is not listening, for a press from a pocket.
+     * that it is not listening, for a press from a pocket, and once unlocked a toast explains what is
+     * missing so the PIN prompt does not look like a system block.
      */
-    private fun askForUnlock(prefs: AssistantButtonPrefs) {
+    private fun askForUnlock(prefs: AssistantButtonPrefs, reason: AssistantUnlockReason?) {
         if (held.waitingForUnlock) return
         held.waitingForUnlock = true
+        held.unlockReason = reason
         if (prefs.overLockScreen) AndroidAssistantCues(this, prefs, speechOutput).nothing()
         showOverLockScreen()
         keyguard.requestDismissKeyguard(
@@ -263,16 +279,28 @@ class AssistantActivity : ComponentActivity() {
             object : KeyguardManager.KeyguardDismissCallback() {
                 override fun onDismissSucceeded() {
                     held.waitingForUnlock = false
-                    lifecycleScope.launch { begin() }
+                    val pendingReason = held.unlockReason
+                    held.unlockReason = null
+                    held.recheckMicAfterUnlock = pendingReason == AssistantUnlockReason.NEEDS_MIC
+                    lifecycleScope.launch {
+                        pendingReason?.let {
+                            Toast.makeText(applicationContext, AssistantTexts.unlockReason(it).load(), Toast.LENGTH_LONG).show()
+                        }
+                        begin()
+                    }
                 }
 
                 override fun onDismissCancelled() {
                     held.waitingForUnlock = false
+                    held.unlockReason = null
+                    held.recheckMicAfterUnlock = false
                     finish()
                 }
 
                 override fun onDismissError() {
                     held.waitingForUnlock = false
+                    held.unlockReason = null
+                    held.recheckMicAfterUnlock = false
                     finish()
                 }
             },

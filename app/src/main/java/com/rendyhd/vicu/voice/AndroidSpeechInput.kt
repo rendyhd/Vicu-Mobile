@@ -39,7 +39,10 @@ class AndroidSpeechInput(internal val context: Context) : SpeechInput {
 
     override fun availability(): SpeechAvailability = when {
         !SpeechRecognizer.isRecognitionAvailable(context) -> SpeechAvailability.UNAVAILABLE
-        granted() -> SpeechAvailability.READY
+        granted() -> {
+            clearAskedIfSet()
+            SpeechAvailability.READY
+        }
         // Asked before and refused: Android would not show the prompt again (or only once more).
         prefs.getBoolean(KEY_ASKED, false) -> SpeechAvailability.DENIED
         else -> SpeechAvailability.NEEDS_PERMISSION
@@ -56,24 +59,39 @@ class AndroidSpeechInput(internal val context: Context) : SpeechInput {
         launch()
     }
 
-    /** A prompt shown by another screen ([VoiceAddActivity]) counts too: Android may not show it again. */
+    /** A prompt shown by another screen ([VoiceAddActivity], [AssistantActivity]) counts too. */
     fun markAsked() = prefs.edit { putBoolean(KEY_ASKED, true) }
+
+    /**
+     * Records the result of a microphone permission prompt. Clearing the asked flag on a grant
+     * ensures an expired one-time ("Only this time") grant can prompt again instead of being
+     * treated as permanently refused.
+     */
+    fun recordPermissionResult(granted: Boolean) = prefs.edit { putBoolean(KEY_ASKED, !granted) }
 
     /**
      * The microphone permission for the local recorder (`AndroidAudioRecorder`), which asks through
      * this same prompt and remembers the same "asked" mark.
      */
     fun microphoneAccess(): MicrophoneAccess = when {
-        granted() -> MicrophoneAccess.GRANTED
+        granted() -> {
+            clearAskedIfSet()
+            MicrophoneAccess.GRANTED
+        }
         prefs.getBoolean(KEY_ASKED, false) -> MicrophoneAccess.DENIED
         else -> MicrophoneAccess.NOT_ASKED
     }
 
     /** The answer to the prompt [attach]'s launcher showed. */
     fun onPermissionResult(granted: Boolean) {
+        recordPermissionResult(granted)
         val callback = pendingPermission ?: return
         pendingPermission = null
         callback(granted)
+    }
+
+    private fun clearAskedIfSet() {
+        if (prefs.getBoolean(KEY_ASKED, false)) prefs.edit { putBoolean(KEY_ASKED, false) }
     }
 
     override fun start(listener: SpeechListener) {

@@ -69,6 +69,7 @@ fun SettingsScreen(
     val projectCategories by viewModel.categories.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var scrollToHearing by rememberSaveable { mutableStateOf(false) }
     // The archived projects start closed each time Settings is opened (not a stored preference).
     var archivedProjectsExpanded by rememberSaveable { mutableStateOf(false) }
     var dialog by rememberSaveable(stateSaver = SettingsDialogSaver) { mutableStateOf<SettingsDialog?>(null) }
@@ -181,13 +182,18 @@ fun SettingsScreen(
                     state = state,
                     viewModel = viewModel,
                     listState = gesturesListState,
-                    onOpenHearing = { selectedTab = 4 },
+                    onOpenHearing = {
+                        scrollToHearing = true
+                        selectedTab = ASSISTANT_TAB
+                    },
                 )
-                4 -> AssistantTab(
+                ASSISTANT_TAB -> AssistantTab(
                     state = assistantState,
                     viewModel = assistantViewModel,
                     listState = assistantListState,
                     onOpenAsk = onOpenAsk,
+                    scrollToHearing = scrollToHearing,
+                    onHearingScrolled = { scrollToHearing = false },
                 )
                 ABOUT_TAB -> AboutTab(listState = aboutListState)
             }
@@ -205,5 +211,6 @@ fun SettingsScreen(
     )
 }
 
-/** The last tab, Settings, About (issue 123). */
+/** Settings, Assistant (tab 4) and Settings, About (issue 123, tab 5). */
+private const val ASSISTANT_TAB = 4
 private const val ABOUT_TAB = 5

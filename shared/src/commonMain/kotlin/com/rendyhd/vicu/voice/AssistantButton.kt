@@ -4,6 +4,9 @@ import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.assistant_read_back
 import com.rendyhd.vicu.resources.assistant_read_back_due
+import com.rendyhd.vicu.resources.assistant_unlock_local_unavailable
+import com.rendyhd.vicu.resources.assistant_unlock_needs_mic
+import com.rendyhd.vicu.resources.assistant_unlock_needs_model
 import com.rendyhd.vicu.resources.nav_inbox
 import com.rendyhd.vicu.resources.voice_could_not_listen
 import com.rendyhd.vicu.speech.SpeechRecording
@@ -54,6 +57,21 @@ enum class AssistantStart {
     UNLOCK_FIRST,
 }
 
+/**
+ * Why a press over the lock screen had to ask for an unlock first while [AssistantButtonPrefs.overLockScreen]
+ * is on. Shown after the unlock so the person knows what is missing rather than seeing a silent PIN prompt.
+ */
+enum class AssistantUnlockReason {
+    /** On-device speech cannot run on this device. */
+    LOCAL_UNAVAILABLE,
+
+    /** No local speech model is downloaded and selected. */
+    NEEDS_MODEL,
+
+    /** The microphone permission is not granted (or a one-time grant expired). */
+    NEEDS_MIC,
+}
+
 object AssistantButton {
     /**
      * Over the lock screen only a task can be added, and only with the local model and the
@@ -66,6 +84,23 @@ object AssistantButton {
         prefs.press == AssistantPress.TALK_TO_ASK -> AssistantStart.TALK_TO_ASK
         localModel -> AssistantStart.LISTEN
         else -> AssistantStart.SYSTEM_SPEECH
+    }
+
+    /**
+     * Explains why a locked press could not listen over the lock screen, or null when lock-screen
+     * use is turned off or every requirement is met.
+     */
+    fun unlockReason(
+        prefs: AssistantButtonPrefs,
+        localSpeechAvailable: Boolean,
+        localModel: Boolean,
+        micGranted: Boolean,
+    ): AssistantUnlockReason? = when {
+        !prefs.overLockScreen -> null
+        !localSpeechAvailable -> AssistantUnlockReason.LOCAL_UNAVAILABLE
+        !localModel -> AssistantUnlockReason.NEEDS_MODEL
+        !micGranted -> AssistantUnlockReason.NEEDS_MIC
+        else -> null
     }
 
     /** The card closes this long after "Added to Inbox". */
@@ -283,4 +318,11 @@ object AssistantTexts {
     /** "Added: Call the dentist, tomorrow 9:00", read aloud through headphones; [due] mid-sentence, null without a date. */
     fun readBack(title: String, due: String?): UiText =
         if (due == null) UiText.Res(Res.string.assistant_read_back, listOf(title)) else UiText.Res(Res.string.assistant_read_back_due, listOf(title, due))
+
+    /** Shown after unlocking when Over the lock screen was on but a prerequisite was missing. */
+    fun unlockReason(reason: AssistantUnlockReason): UiText = when (reason) {
+        AssistantUnlockReason.LOCAL_UNAVAILABLE -> UiText.Res(Res.string.assistant_unlock_local_unavailable)
+        AssistantUnlockReason.NEEDS_MODEL -> UiText.Res(Res.string.assistant_unlock_needs_model)
+        AssistantUnlockReason.NEEDS_MIC -> UiText.Res(Res.string.assistant_unlock_needs_mic)
+    }
 }
