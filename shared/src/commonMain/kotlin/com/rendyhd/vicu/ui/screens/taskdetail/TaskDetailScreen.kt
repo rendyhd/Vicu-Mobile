@@ -470,6 +470,10 @@ fun TaskDetailScreen(
         dismissed = true
         onDismiss()
     }
+    // Duplicate made its copy, or its Undo goes back to the original.
+    LaunchedEffect(state.switchToTaskId) {
+        state.switchToTaskId?.let { if (!dismissed) openSubtask(it) }
+    }
 
     var attachmentPendingDelete by remember { mutableStateOf<Attachment?>(null) }
     var viewingAttachmentId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -626,7 +630,10 @@ fun TaskDetailScreen(
                     showRelationPicker = true
                 },
                 onDelete = viewModel::requestDeleteTask,
-                onDuplicate = viewModel::duplicateTask,
+                onDuplicate = {
+                    descriptionEditorController.flush()
+                    viewModel.duplicateTask()
+                },
                 // Make subtask of... (cross-app semantics 24.6): puts the task under another task.
                 onMakeSubtask = if (viewModel.canAttachSubtask) {
                     { showParentPicker = true }

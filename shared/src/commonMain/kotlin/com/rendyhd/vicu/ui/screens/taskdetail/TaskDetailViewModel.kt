@@ -100,6 +100,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.rendyhd.vicu.resources.refused_undo_duplicate
 import com.rendyhd.vicu.resources.refused_delete_task
+import com.rendyhd.vicu.resources.selection_duplicated_one
 import com.rendyhd.vicu.resources.refused_undo_move
 import com.rendyhd.vicu.resources.network_order_not_saved
 import com.rendyhd.vicu.resources.attachment_download_failed
@@ -108,6 +109,8 @@ data class TaskDetailUiState(
     val requestedTaskId: Long = 0L,
     /** The temporary id the editor was opened with, after it moved to the server's id ([requestedTaskId]). */
     val followedFromTaskId: Long = 0L,
+    /** A task the open editor should go to (Duplicate and its Undo); the screen opens it, and [TaskDetailViewModel.loadTask] clears it. */
+    val switchToTaskId: Long? = null,
     val task: Task? = null,
     val originalTask: Task? = null,
     val isLoading: Boolean = true,
@@ -249,6 +252,9 @@ class TaskDetailViewModel(
     /** What the most recent save of a task is sending, while it is in flight. */
     private val inFlightPayload = mutableMapOf<Long, Task>()
 
+    /** Whether the host shows the editor. This view model keeps its task after the editor is closed. */
+    var editorOpen = false
+
     /** Set while the task is being deleted so no save runs against a task that is going away. */
     private var discardEdits = false
 
@@ -340,6 +346,7 @@ class TaskDetailViewModel(
             it.copy(
                 requestedTaskId = taskId,
                 followedFromTaskId = 0L,
+                switchToTaskId = null,
                 task = null,
                 originalTask = null,
                 isLoading = true,
@@ -1063,6 +1070,10 @@ class TaskDetailViewModel(
     /**
      * Duplicate in the editor's menu (semantics 15): the edits are saved first, then the copy is
      * made from the saved task and opened here, since a copy is usually made to be changed.
+     * The screen opens the copy ([TaskDetailUiState.switchToTaskId]), as it does a subtask: the host
+     * shows the editor only for the task id it holds, so a task loaded behind its back made the
+     * editor disappear. When the editor was closed or went to another task meanwhile, it stays
+     * that way and the message offers Open.
      */
     fun duplicateTask() {
         val duplicator = taskDuplicator ?: return
@@ -1075,10 +1086,16 @@ class TaskDetailViewModel(
             when (val result = duplicator.duplicate(source)) {
                 is NetworkResult.Success -> {
                     val copy = result.data
-                    loadTask(copy.copy.id)
+                    val shown = isShown(id)
+                    if (shown) _uiState.update { it.copy(switchToTaskId = copy.copy.id) }
                     appMessages.post(
-                        UiText.Res(if (copy.complete) Res.string.editor_duplicated else Res.string.editor_duplicated_partial),
+                        when {
+                            !copy.complete -> UiText.Res(Res.string.editor_duplicated_partial)
+                            shown -> UiText.Res(Res.string.editor_duplicated)
+                            else -> UiText.Res(Res.string.selection_duplicated_one, copy.copy.title)
+                        },
                         UiText.Res(Res.string.common_undo),
+                        openTaskId = copy.copy.id.takeUnless { shown },
                     ) { undoDuplicate(copy, source.id) }
                 }
                 is NetworkResult.Error -> appMessages.post(UiText.Res(Res.string.editor_duplicate_failed, result.message))
@@ -1093,8 +1110,22 @@ class TaskDetailViewModel(
      */
     private fun undoDuplicate(copy: Duplicated, originalId: Long) {
         val duplicator = taskDuplicator ?: return
-        if (_uiState.value.task?.id == copy.copy.id) loadTask(originalId)
-        viewModelScope.launch { appMessages.postIfRefused(duplicator.remove(listOf(copy)), Res.string.refused_undo_duplicate) }
+        viewModelScope.launch {
+            if (isShown(copy.copy.id)) {
+                // Edits of the copy must not be saved back while it is being deleted.
+                discardEdits = true
+                autosaveJob?.cancel()
+                _uiState.update { it.copy(switchToTaskId = originalId) }
+            }
+            appMessages.postIfRefused(duplicator.remove(listOf(copy)), Res.string.refused_undo_duplicate)
+        }
+    }
+
+    /** Whether the open editor shows [taskId], also when that temporary id has become a server id since. */
+    private suspend fun isShown(taskId: Long): Boolean {
+        val realId = if (taskId < 0L) tempIds?.realIdFor(taskId) else null
+        val shownId = _uiState.value.requestedTaskId
+        return editorOpen && (shownId == taskId || shownId == realId)
     }
 
     /**

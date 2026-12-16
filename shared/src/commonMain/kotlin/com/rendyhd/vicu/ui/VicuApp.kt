@@ -570,6 +570,8 @@ fun VicuApp(
         }
     }
 
+    LaunchedEffect(showTaskDetailSheet) { taskDetailViewModel.editorOpen = showTaskDetailSheet }
+
     // Handle notification deep link → open TaskDetailSheet
     val initialTaskIdValue = initialTaskId?.collectAsStateWithLifecycle()?.value
     LaunchedEffect(initialTaskIdValue, authState) {
