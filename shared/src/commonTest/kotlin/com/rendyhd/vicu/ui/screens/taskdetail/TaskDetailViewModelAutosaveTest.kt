@@ -123,6 +123,50 @@ class TaskDetailViewModelAutosaveTest {
         return rig to vm
     }
 
+    // --- deleting ---
+
+    @Test
+    fun `a delete that is answered late does not close the task opened meanwhile`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val (rig, vm) = opened {
+            it.tasks.put(task(43, "Call Sam"))
+            it.tasks.deleteGate = gate
+        }
+        vm.deleteTask()
+        runCurrent()
+        vm.loadTask(43)
+        runCurrent()
+
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals("Call Sam", vm.uiState.value.task?.title)
+        assertEquals(false, vm.uiState.value.isDeleted)
+        assertNull(vm.uiState.value.error)
+        rig.close()
+    }
+
+    @Test
+    fun `a delete refused after another task was opened is said app-wide`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val (rig, vm) = opened {
+            it.tasks.put(task(43, "Call Sam"))
+            it.tasks.deleteGate = gate
+            it.tasks.deleteResult = NetworkResult.Error("no")
+        }
+        vm.deleteTask()
+        runCurrent()
+        vm.loadTask(43)
+        runCurrent()
+
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals(1, rig.contents.size)
+        assertNull(vm.uiState.value.error, "the open task is not the one that was refused")
+        rig.close()
+    }
+
     // --- debounce ---
 
     @Test

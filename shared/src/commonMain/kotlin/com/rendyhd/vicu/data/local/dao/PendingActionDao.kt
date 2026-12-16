@@ -97,6 +97,13 @@ interface PendingActionDao {
     @Query("SELECT entityId FROM pending_actions WHERE entityType IN ('task', 'routine', 'assignee', 'relation') AND status IN ('pending', 'failed', 'processing')")
     suspend fun getTaskIdsWithPendingActions(): List<Long>
 
+    /**
+     * Ids of the tasks deleted here whose delete the server has not accepted yet. Their rows are gone
+     * and must stay gone: an answer to an earlier request (a save, a refresh) must not store them again.
+     */
+    @Query("SELECT entityId FROM pending_actions WHERE entityType = 'task' AND actionType = 'delete' AND status IN ('pending', 'failed', 'processing')")
+    suspend fun getTaskIdsWithPendingDelete(): List<Long>
+
     /** Ids of the labels with a change the server has not accepted yet; a refresh must not overwrite or delete them. */
     @Query("SELECT entityId FROM pending_actions WHERE entityType = 'label' AND status IN ('pending', 'failed', 'processing')")
     suspend fun getLabelIdsWithPendingActions(): List<Long>
@@ -160,6 +167,7 @@ interface PendingActionDao {
             }
             is QueueMergeOp.UpdateCreatePayload -> remapEntity(op.createActionId, action.entityId, op.newPayload, "pending")
             QueueMergeOp.DropAll -> deleteByEntity(action.entityType, action.entityId)
+            QueueMergeOp.KeepDelete -> Unit
             is QueueMergeOp.QueueBehindCreate -> {
                 val others = existing.filter { it.id != op.createActionId }
                 val mergedPayload = if (action.actionType == "update" || action.actionType == "toggle_done") {

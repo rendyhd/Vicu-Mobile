@@ -245,10 +245,15 @@ class FakeTaskRepository : TaskRepository {
         return positionRefreshResult
     }
 
+    /** Holds every task delete until a test completes it. */
+    var deleteGate: CompletableDeferred<Unit>? = null
+    var deleteResult: NetworkResult<Unit> = NetworkResult.Success(Unit)
+
     override suspend fun delete(taskId: Long, deleteSubtasks: Boolean): NetworkResult<Unit> {
         deleted += taskId
-        write(taskId, null)
-        return NetworkResult.Success(Unit)
+        deleteGate?.await()
+        if (deleteResult is NetworkResult.Success) write(taskId, null)
+        return deleteResult
     }
 
     override suspend fun toggleDone(task: Task): NetworkResult<Task> {

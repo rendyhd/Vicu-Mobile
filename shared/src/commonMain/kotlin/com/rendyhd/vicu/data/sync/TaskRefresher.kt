@@ -634,7 +634,10 @@ class TaskRefresher(
     /** Commits all staged task upserts and deletes in a single Room transaction. */
     private suspend fun flushWrites(acc: Accumulator) {
         if (acc.pendingUpserts.isEmpty() && acc.pendingDeletes.isEmpty()) return
-        val upserts = acc.pendingUpserts.values.toList()
+        // A task may have been deleted here after its row was staged.
+        val deletedHere = pendingActionDao.getTaskIdsWithPendingDelete().toSet()
+        val upserts = acc.pendingUpserts.values.filter { it.id !in deletedHere }
+        acc.alarmTasks.removeAll { it.id in deletedHere }
         val deletes = acc.pendingDeletes.toList()
         acc.pendingUpserts.clear()
         acc.pendingDeletes.clear()

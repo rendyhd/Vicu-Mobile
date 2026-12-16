@@ -695,7 +695,7 @@ class TaskRepositoryImpl(
             queue = {
                 queueTaskAction(task.id, "update", queuedUpdatePayload(task, NotesMerge.withBase(patch, base)))
                 // The reminders may have changed with this edit; the alarms follow the local row.
-                safeScheduleAlarm(task)
+                if (!goneWithDelete(task.id)) safeScheduleAlarm(task)
                 platformHooks.updateWidgets()
                 NetworkResult.Success(task)
             },
@@ -703,7 +703,7 @@ class TaskRepositoryImpl(
                 if (dropIfDeleted(task.id, e)) {
                     deletedElsewhere()
                 } else {
-                    previous?.let { taskDao.upsert(it) }
+                    previous?.let { taskDao.upsertUnlessDeleted(it, pendingActionDao) }
                     NetworkResult.Error(e.message ?: "Failed to update task")
                 }
             },
@@ -741,10 +741,10 @@ class TaskRepositoryImpl(
         }
         val responseDto = carrierWrite ?: sendWithNotesCheck(task.id, patch, notesBase)
         val responseEntity = with(taskMapper) { responseDto.toEntity() }
-        taskDao.upsert(responseEntity)
+        val stored = taskDao.upsertUnlessDeleted(responseEntity, pendingActionDao)
 
         val updated = with(taskMapper) { responseEntity.toDomain() }
-        safeScheduleAlarm(updated)
+        if (stored) safeScheduleAlarm(updated)
         platformHooks.updateWidgets()
         return NetworkResult.Success(updated)
     }
@@ -867,22 +867,28 @@ class TaskRepositoryImpl(
                 is LocalChange.Created -> deleteSingle(outcome.realId)
             }
         }
-        safeCancelAlarm(taskId)
+        // Not through the gate's "send it now": the delete is stored in the queue before the row goes,
+        // and the sync sends it. Nobody waits for the server (one that accepts the connection and never
+        // answers took 10 s per task, Vicu-Mobile#140), the delete survives the process being killed,
+        // and the queued action keeps a refresh from bringing the row back. A refused delete becomes a
+        // failed change; discarding it reads the task from the server again.
+        withContext(NonCancellable) {
+            queueTaskAction(taskId, "delete", "")
+            safeCancelAlarm(taskId)
+            taskDao.deleteById(taskId)
+            platformHooks.updateWidgets()
+        }
+        return NetworkResult.Success(Unit)
+    }
+
+    /**
+     * True when task [taskId] was deleted here and the delete is still on its way. A change to it that
+     * was running at that moment has written its row again: it is removed.
+     */
+    private suspend fun goneWithDelete(taskId: Long): Boolean {
+        if (taskId !in pendingActionDao.getTaskIdsWithPendingDelete()) return false
         taskDao.deleteById(taskId)
-        return writeGate.sendOrQueue(
-            taskId = taskId,
-            send = {
-                api.deleteTask(taskId)
-                platformHooks.updateWidgets()
-                NetworkResult.Success(Unit)
-            },
-            queue = {
-                queueTaskAction(taskId, "delete", "")
-                platformHooks.updateWidgets()
-                NetworkResult.Success(Unit)
-            },
-            refused = { e -> NetworkResult.Error(e.message ?: "Failed to delete task") },
-        )
+        return true
     }
 
     override suspend fun createSubtask(parentTaskId: Long, subtask: Task): NetworkResult<Task> {
@@ -1126,6 +1132,7 @@ class TaskRepositoryImpl(
                 queuedUpdatePayload(toggled, queuedDonePatch(patch, completedDue)),
             )
             if (toggled.done) safeCancelAlarm(subtask.id)
+            goneWithDelete(subtask.id)
             platformHooks.updateWidgets()
             NetworkResult.Success(toggled)
         }
@@ -1139,11 +1146,11 @@ class TaskRepositoryImpl(
                 }
                 val responseDto = api.updateTask(subtask.id, patch)
                 val responseEntity = with(taskMapper) { responseDto.toEntity() }
-                taskDao.upsert(responseEntity)
+                val stored = taskDao.upsertUnlessDeleted(responseEntity, pendingActionDao)
                 val result = with(taskMapper) { responseEntity.toDomain() }
                 if (targetDone) noteAdvanced(current, result)
                 updateParentDoneReferences(result, responseDto.done, parentTaskId)
-                if (result.done) safeCancelAlarm(subtask.id) else safeScheduleAlarm(result)
+                if (result.done || !stored) safeCancelAlarm(subtask.id) else safeScheduleAlarm(result)
                 platformHooks.updateWidgets()
                 NetworkResult.Success(result)
             },
@@ -1152,7 +1159,7 @@ class TaskRepositoryImpl(
                 if (dropIfDeleted(subtask.id, e)) {
                     deletedElsewhere()
                 } else {
-                    cached?.let { taskDao.upsert(it) }
+                    cached?.let { taskDao.upsertUnlessDeleted(it, pendingActionDao) }
                     updateParentDoneReferences(current, current.done, parentTaskId)
                     NetworkResult.Error(e.message ?: "Failed to update subtask")
                 }
@@ -1377,9 +1384,9 @@ class TaskRepositoryImpl(
         if (RepeatCompletion.decide(completedDue, server) == RepeatCompletion.Decision.SEND) return null
         Logger.d(TAG, "Task $taskId: this occurrence was completed elsewhere; the completion is not sent")
         val entity = with(taskMapper) { server.toEntity() }
-        taskDao.upsert(entity)
+        val stored = taskDao.upsertUnlessDeleted(entity, pendingActionDao)
         val result = with(taskMapper) { entity.toDomain() }
-        if (result.done) safeCancelAlarm(taskId) else safeScheduleAlarm(result)
+        if (result.done || !stored) safeCancelAlarm(taskId) else safeScheduleAlarm(result)
         platformHooks.updateWidgets()
         return result
     }
@@ -1460,6 +1467,7 @@ class TaskRepositoryImpl(
             if (toggled.done) {
                 safeCancelAlarm(task.id)
             }
+            goneWithDelete(task.id)
             platformHooks.updateWidgets()
             NetworkResult.Success(toggled)
         }
@@ -1476,11 +1484,11 @@ class TaskRepositoryImpl(
                 // Store what the server answered: the task as it is now, with its relations and
                 // attachments. A repeating task comes back still open with its next due date.
                 // Lists keep the row on screen themselves for a moment (CompletionHold).
-                taskDao.upsert(responseEntity)
+                val stored = taskDao.upsertUnlessDeleted(responseEntity, pendingActionDao)
                 val result = with(taskMapper) { responseEntity.toDomain() }
                 if (targetDone) noteAdvanced(current, result)
                 updateParentDoneReferences(toggled, responseDto.done)
-                if (result.done) {
+                if (result.done || !stored) {
                     safeCancelAlarm(task.id)
                 } else {
                     safeScheduleAlarm(result)

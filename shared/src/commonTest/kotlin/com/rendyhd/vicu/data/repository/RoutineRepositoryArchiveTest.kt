@@ -389,8 +389,9 @@ class RoutineRepositoryArchiveTest {
 
         assertIs<NetworkResult.Success<*>>(result)
         val deletes = rig.server.requests.filter { it.method == "DELETE" }.map { it.path }
-        assertEquals(listOf("/tasks/200", "/tasks/201", "/tasks/100"), deletes)
-        assertEquals(setOf(300L), rig.server.rows.keys, "another routine's part stays")
+        assertEquals(listOf("/tasks/200", "/tasks/201"), deletes, "the parts go at once")
+        assertEquals(listOf(100L), rig.pendingActionDao.getTaskIdsWithPendingDelete(), "the routine itself is queued")
+        assertEquals(setOf(100L, 300L), rig.server.rows.keys, "another routine's part stays")
         assertTrue(rig.archiveDao.all.isEmpty())
     }
 
@@ -415,7 +416,8 @@ class RoutineRepositoryArchiveTest {
         val result = rig.repository.deletePermanently("r1")
 
         assertIs<NetworkResult.Success<*>>(result)
-        assertEquals(listOf("DELETE /tasks/100"), rig.server.requests.map { it.toString() })
+        assertTrue(rig.server.requests.isEmpty())
+        assertEquals(listOf(100L), rig.pendingActionDao.getTaskIdsWithPendingDelete())
     }
 
     // --- Creating ---------------------------------------------------------------------------

@@ -30,6 +30,7 @@ import com.rendyhd.vicu.data.repository.RoutineCarrierWriter
 import com.rendyhd.vicu.data.repository.SubtaskPlacer
 import com.rendyhd.vicu.data.repository.TaskSendCheck
 import com.rendyhd.vicu.data.repository.TaskWriteGate
+import com.rendyhd.vicu.data.repository.upsertUnlessDeleted
 import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.data.local.entity.TaskEntity
 import com.rendyhd.vicu.data.sync.LabelRefresher
@@ -791,16 +792,20 @@ class SyncEngine(
                 }
                 val responseDto = carrierWrite ?: sendChecked(taskId, patch, queued.completedDue, notes.base)
                 val responseEntity = with(taskMapper) { responseDto.toEntity() }
-                taskDao.upsert(responseEntity)
+                val stored = taskDao.upsertUnlessDeleted(responseEntity, pendingActionDao)
                 val updated = with(taskMapper) { responseEntity.toDomain() }
-                if (updated.done) {
+                if (updated.done || !stored) {
                     safeAlarmHook("cancel alarm for task ${updated.id}") { platformHooks.cancelAlarm(updated.id) }
                 } else {
                     safeAlarmHook("schedule alarm for task ${updated.id}") { platformHooks.scheduleAlarm(updated) }
                 }
             }
             "delete" -> {
-                api.deleteTask(tempIdMap[action.entityId] ?: action.entityId)
+                val taskId = tempIdMap[action.entityId] ?: action.entityId
+                api.deleteTask(taskId)
+                // The row went when the delete was queued; a refresh that had read the task before
+                // that may have stored it again.
+                taskDao.deleteById(taskId)
             }
         }
     }

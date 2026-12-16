@@ -414,6 +414,10 @@ class FakePendingActionDao : PendingActionDao {
 
     private val active = setOf("pending", "failed", "processing")
 
+    override suspend fun getTaskIdsWithPendingDelete(): List<Long> = lock.withLock {
+        rows.values.filter { it.entityType == "task" && it.actionType == "delete" && it.status in active }.map { it.entityId }
+    }
+
     override suspend fun getLabelIdsWithPendingActions(): List<Long> = lock.withLock {
         rows.values.filter { it.entityType == "label" && it.status in active }.map { it.entityId }
     }

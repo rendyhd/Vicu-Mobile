@@ -58,6 +58,18 @@ class QueueMergeTest {
     }
 
     @Test
+    fun `an edit after a delete that is on its way is dropped`() {
+        for (status in listOf("pending", "processing")) {
+            val delete = action(9, "delete").copy(status = status)
+            assertEquals(QueueMergeOp.KeepDelete, resolveTaskQueueMerge(listOf(delete), "update", "{new}"))
+            assertEquals(QueueMergeOp.KeepDelete, resolveTaskQueueMerge(listOf(delete), "toggle_done", "{done}"))
+            assertEquals(QueueMergeOp.ReplaceForEntity, resolveTaskQueueMerge(listOf(delete), "delete", ""))
+        }
+        val refused = action(9, "delete").copy(status = "failed")
+        assertEquals(QueueMergeOp.ReplaceForEntity, resolveTaskQueueMerge(listOf(refused), "update", "{new}"))
+    }
+
+    @Test
     fun `merge patch payloads keep prior fields and newest explicit values`() {
         val merged = mergePatchPayloads(
             """{"description":"offline edit","done":true,"priority":3}""",

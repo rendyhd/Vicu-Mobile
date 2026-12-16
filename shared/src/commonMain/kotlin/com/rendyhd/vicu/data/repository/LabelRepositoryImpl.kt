@@ -206,7 +206,7 @@ class LabelRepositoryImpl(
         }
         try {
             val taskDto = api.getTask(taskId)
-            taskDao.upsert(with(taskMapper) { taskDto.toEntity() })
+            taskDao.upsertUnlessDeleted(with(taskMapper) { taskDto.toEntity() }, pendingActionDao)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

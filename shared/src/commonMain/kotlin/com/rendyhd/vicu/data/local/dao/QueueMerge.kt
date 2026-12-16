@@ -25,6 +25,9 @@ sealed class QueueMergeOp {
      * has succeeded.
      */
     data class QueueBehindCreate(val createActionId: Long) : QueueMergeOp()
+
+    /** A delete of the entity is on its way: an edit that comes after it (a save that was in flight) is dropped. */
+    object KeepDelete : QueueMergeOp()
 }
 
 /**
@@ -38,6 +41,9 @@ fun resolveTaskQueueMerge(
     actionType: String,
     payload: String,
 ): QueueMergeOp {
+    // A failed delete does not count: the server refused it, so the task is still there to be edited.
+    val deleting = existing.any { it.actionType == "delete" && it.status != "failed" }
+    if (deleting && actionType in setOf("update", "toggle_done")) return QueueMergeOp.KeepDelete
     val create = existing.firstOrNull { it.actionType == "create" }
         ?: return QueueMergeOp.ReplaceForEntity
     if (create.status == "processing" && actionType in setOf("update", "toggle_done", "delete")) {

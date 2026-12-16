@@ -99,6 +99,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.rendyhd.vicu.resources.refused_undo_duplicate
+import com.rendyhd.vicu.resources.refused_delete_task
 import com.rendyhd.vicu.resources.refused_undo_move
 import com.rendyhd.vicu.resources.network_order_not_saved
 import com.rendyhd.vicu.resources.attachment_download_failed
@@ -1542,9 +1543,17 @@ class TaskDetailViewModel(
         // or fail with "not found" once the screen closes).
         discardEdits = true
         autosaveJob?.cancel()
+        // This view model outlives the editor: an answer that comes once another task is open must
+        // not close that one.
+        val generation = loadGeneration
         viewModelScope.launch {
             _uiState.update { it.copy(showDeleteConfirmation = false) }
-            when (val result = taskRepository.delete(task.id, deleteSubtasks)) {
+            val result = taskRepository.delete(task.id, deleteSubtasks)
+            if (generation != loadGeneration) {
+                appMessages.postIfRefused(result, Res.string.refused_delete_task)
+                return@launch
+            }
+            when (result) {
                 is NetworkResult.Success -> _uiState.update { it.copy(isDeleted = true) }
                 is NetworkResult.Error -> {
                     discardEdits = false

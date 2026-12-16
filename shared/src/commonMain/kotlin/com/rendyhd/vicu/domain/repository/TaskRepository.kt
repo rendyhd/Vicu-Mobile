@@ -118,7 +118,11 @@ interface TaskRepository {
      * already cached is written; a project without a list view has nothing to read.
      */
     suspend fun refreshListPositions(projectId: Long): NetworkResult<Unit>
-    /** Deletes a task. Descendants are deleted by default so they cannot be silently promoted. */
+    /**
+     * Deletes a task. Descendants are deleted by default so they cannot be silently promoted. The
+     * delete is stored on the device and queued, and the sync sends it: this returns without waiting
+     * for the server, and a delete the server refuses shows as a failed change.
+     */
     suspend fun delete(taskId: Long, deleteSubtasks: Boolean = true): NetworkResult<Unit>
     suspend fun toggleDone(task: Task): NetworkResult<Task>
     /**

@@ -11,7 +11,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * The one place where a change to an existing task decides between "send it now" and "queue it".
- * Shared by the task and label repositories (edits, completions, deletes, labels on a task).
+ * Shared by the task and label repositories (edits, completions, labels on a task). A delete of a
+ * task is always queued and does not come through here (`TaskRepositoryImpl.deleteSingle`).
  *
  * The queue replays each action as it was written. If a newer change were sent straight to the
  * server while an older one for the same task still waits in the queue, the replay would later
@@ -25,7 +26,7 @@ import kotlinx.coroutines.withContext
  *  - a failure worth retrying (offline, timeout, 5xx, 429) queues the change; one the server
  *    refuses is handed back;
  *  - cancelled while waiting or in flight (the screen was left), the change is queued: whether it
- *    reached the server is unknown, and a merge patch, a completion, a delete or a label change
+ *    reached the server is unknown, and a merge patch, a completion or a label change
  *    can safely be sent twice.
  *
  * Writes to different tasks do not wait for each other. The sync engine's replay is the queue's

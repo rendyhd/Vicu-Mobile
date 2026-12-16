@@ -53,6 +53,8 @@ class StaleTempIdTest {
         assertTrue(rig.server.row(realId).done)
 
         rig.tasks.repository.delete(stale.id)
+        assertEquals(listOf(realId), rig.queued().map { it.entityId }, "queued under the real id")
+        assertTrue(rig.sync.engine.performSync())
         assertTrue(realId !in rig.server.rows)
         assertNull(rig.taskDao.entity(stale.id))
         rig.sync.close()
