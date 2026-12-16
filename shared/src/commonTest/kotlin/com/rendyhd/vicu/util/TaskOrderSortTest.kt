@@ -80,11 +80,11 @@ class TaskOrderSortTest {
     fun `only manual orders let rows be dragged`() {
         val dated = tasks[1]
         val undated = tasks[0]
-        assertTrue(isManuallyOrdered(undated, TaskOrder.DUE_DATE_FIRST))
-        assertFalse(isManuallyOrdered(dated, TaskOrder.DUE_DATE_FIRST))
-        assertTrue(isManuallyOrdered(dated, TaskOrder.MANUAL))
+        assertFalse(canTradePlaces(dated, undated, TaskOrder.DUE_DATE_FIRST))
+        assertTrue(canTradePlaces(dated, dated.copy(id = 99), TaskOrder.DUE_DATE_FIRST))
+        assertTrue(canTradePlaces(dated, undated, TaskOrder.MANUAL))
         for (order in listOf(TaskOrder.DUE_DATE_THEN_PRIORITY, TaskOrder.PRIORITY, TaskOrder.TITLE, TaskOrder.NEWEST, TaskOrder.OLDEST)) {
-            assertFalse(isManuallyOrdered(undated, order), "$order")
+            assertFalse(canTradePlaces(undated, undated.copy(id = 99), order), "$order")
             assertNull(moveTaskInList(sortProjectTasks(tasks, order), 1L, 3L, order), "$order")
             assertTrue(moveOptions(tasks, order).values.none { it.up || it.down }, "$order")
         }

@@ -3244,8 +3244,6 @@
     <string name="shared_sort_tasks">任务排序</string>
     <!-- Task order dialog: follow the default order. %1$s is the name of that order. -->
     <string name="shared_order_default">默认（%1$s）</string>
-    <!-- Task order dialog: note under the choices. -->
-    <string name="shared_order_note">选“手动”时，所有任务都能拖动；选“截止日期优先，其余按拖动顺序”时，只能拖动没有日期的任务。</string>
     <!-- Task order choice. -->
     <string name="shared_order_due_date_first">截止日期优先，其余按拖动顺序</string>
     <!-- Task order choice. -->

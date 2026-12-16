@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.util
 
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.domain.model.TaskOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -124,8 +125,29 @@ class ReorderPlanTest {
     }
 
     @Test
-    fun `a dated or missing task cannot be dropped`() {
-        assertNull(planDrop(listOf(task(1, 1.0, due = "2026-10-08T21:59:59Z")), taskId = 1))
+    fun `only the tasks with the same due date anchor a dated drop`() {
+        val due = "2026-10-08T21:59:59Z"
+        val earlier = task(9, 900.0, due = "2026-10-01T21:59:59Z")
+        val undated = task(8, 10.0)
+
+        val top = planDrop(listOf(earlier, task(2, 0.0, due), task(1, 400.0, due), undated), taskId = 2)!!
+        val end = planDrop(listOf(earlier, task(1, 400.0, due), task(2, 0.0, due), undated), taskId = 2)!!
+
+        assertEquals(listOf(PositionUpdate(2, 200.0)), top.updates)
+        assertEquals(listOf(PositionUpdate(2, 400.0 + step)), end.updates)
+    }
+
+    @Test
+    fun `renumbering tasks with the same due date leaves the others alone`() {
+        val due = "2026-10-08T21:59:59Z"
+        val plan = planDrop(listOf(task(9, 0.0, "2026-10-01T21:59:59Z"), task(2, 0.0, due), task(1, 0.0, due), task(8, 0.0)), taskId = 2)!!
+
+        assertEquals(listOf(PositionUpdate(1, 2 * step), PositionUpdate(2, step)), plan.updates)
+    }
+
+    @Test
+    fun `nothing is dropped in a sorted order - nor a task that is not listed`() {
+        assertNull(planDrop(listOf(task(1, 1.0), task(2, 2.0)), taskId = 1, order = TaskOrder.PRIORITY))
         assertNull(planDrop(listOf(task(1, 1.0)), taskId = 99))
     }
 

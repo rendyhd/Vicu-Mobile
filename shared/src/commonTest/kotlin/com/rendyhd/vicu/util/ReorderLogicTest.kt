@@ -29,7 +29,22 @@ class ReorderLogicTest {
     }
 
     @Test
-    fun `vetoes moving a dated task`() {
+    fun `moves a dated task among the ones with the same due date`() {
+        val due = "2026-06-12T21:59:59Z"
+        // The same instant, however it is written.
+        val list = listOf(t(1, dueDate = due), t(2, dueDate = "2026-06-12T23:59:59+02:00"), t(3, dueDate = due), t(4))
+        assertEquals(listOf(3L, 1L, 2L, 4L), moveTaskInList(list, fromId = 3, toId = 1)!!.map { it.id })
+    }
+
+    @Test
+    fun `vetoes moving past another time on the same day`() {
+        val list = listOf(t(1, dueDate = "2026-06-12T07:00:00Z"), t(2, dueDate = "2026-06-12T08:00:00Z"))
+        assertNull(moveTaskInList(list, fromId = 2, toId = 1))
+        assertNull(moveTaskInList(list, fromId = 1, toId = 2))
+    }
+
+    @Test
+    fun `vetoes moving a dated task among the undated ones`() {
         val list = listOf(t(1, dueDate = "2026-06-12T00:00:00Z"), t(2), t(3))
         assertNull(moveTaskInList(list, fromId = 1, toId = 3))
     }

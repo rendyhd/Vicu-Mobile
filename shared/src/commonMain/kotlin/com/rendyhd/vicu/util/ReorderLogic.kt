@@ -6,24 +6,22 @@ import com.rendyhd.vicu.domain.model.TaskOrder
 /** Vikunja position spacing used when appending to the end of a list view. */
 const val POSITION_STEP = 65_536.0
 
-private fun isDated(t: Task): Boolean = isDatedTask(t)
-
 /**
- * Whether [t] is placed by hand in a list sorted by [order]. In the default order the undated
- * tasks form the manually orderable block and dated rows are pinned by due-date sort; in the manual
- * order every task is; in the other orders none is (the sort decides every place).
+ * Whether [a] and [b] can trade places by hand in a list sorted by [order] (contract 12.4): any two
+ * in the manual order; in the default order two with the same due date, or two without one, since
+ * only the position tells those apart; in the other orders none (the sort decides every place).
+ * The rows a task can trade places with are next to each other in the sorted list.
  */
-fun isManuallyOrdered(t: Task, order: TaskOrder = TaskOrder.DEFAULT): Boolean = when (order) {
-    TaskOrder.DUE_DATE_FIRST -> !isDated(t)
+fun canTradePlaces(a: Task, b: Task, order: TaskOrder = TaskOrder.DEFAULT): Boolean = when (order) {
+    TaskOrder.DUE_DATE_FIRST -> haveSameDue(a, b)
     TaskOrder.MANUAL -> true
     else -> false
 }
 
 /**
  * Move [fromId] to the slot currently occupied by [toId]. Returns null (move vetoed)
- * when either id is missing or either task is not manually ordered in [order]: in the default
- * order sortProjectTasks pins dated tasks first by due date, so a cross-block move would just
- * snap back on the next emission.
+ * when either id is missing or the two cannot trade places in [order] ([canTradePlaces]): the sort
+ * would put the row straight back.
  */
 fun moveTaskInList(
     tasks: List<Task>,
@@ -34,15 +32,15 @@ fun moveTaskInList(
     val fromIdx = tasks.indexOfFirst { it.id == fromId }
     val toIdx = tasks.indexOfFirst { it.id == toId }
     if (fromIdx < 0 || toIdx < 0 || fromIdx == toIdx) return null
-    if (!isManuallyOrdered(tasks[fromIdx], order) || !isManuallyOrdered(tasks[toIdx], order)) return null
+    if (!canTradePlaces(tasks[fromIdx], tasks[toIdx], order)) return null
     return tasks.toMutableList().apply { add(toIdx, removeAt(fromIdx)) }
 }
 
 /**
  * The task whose slot [taskId] takes when it is moved [offset] places (-1 up, 1 down) in [tasks],
  * the list as displayed; the one-step move a screen reader makes in place of a drag. Null when
- * there is no such slot or the move is vetoed (see [moveTaskInList]: dated tasks are not moved,
- * and nothing is moved past them).
+ * there is no such slot or the move is vetoed (see [moveTaskInList]: in the default order nothing
+ * moves past a task with another due date).
  */
 fun neighbourForMove(
     tasks: List<Task>,
@@ -57,19 +55,21 @@ fun neighbourForMove(
 }
 
 /** Which one-step moves a task can make. */
-data class MoveOptions(val up: Boolean, val down: Boolean)
+data class MoveOptions(val up: Boolean, val down: Boolean) {
+    /** Whether there is a place to drag the task to: the rows it trades places with are next to it. */
+    val any: Boolean get() = up || down
+}
 
 /**
  * The one-step moves each task of [tasks] (as displayed) can make, by id, in one pass: the same
  * answer [neighbourForMove] gives task by task.
  */
 fun moveOptions(tasks: List<Task>, order: TaskOrder = TaskOrder.DEFAULT): Map<Long, MoveOptions> {
-    fun canSwap(a: Task, b: Task) = isManuallyOrdered(a, order) && isManuallyOrdered(b, order)
     val options = HashMap<Long, MoveOptions>(tasks.size * 2)
     tasks.forEachIndexed { index, task ->
         options[task.id] = MoveOptions(
-            up = index > 0 && canSwap(task, tasks[index - 1]),
-            down = index < tasks.lastIndex && canSwap(task, tasks[index + 1]),
+            up = index > 0 && canTradePlaces(task, tasks[index - 1], order),
+            down = index < tasks.lastIndex && canTradePlaces(task, tasks[index + 1], order),
         )
     }
     return options
@@ -114,15 +114,16 @@ data class DropPlan(val moved: PositionUpdate, val renumbered: List<PositionUpda
 
 /**
  * Where [taskId] belongs after a drag, given the list as it is now displayed ([tasks], the dragged
- * task already in its new place). Tasks that are not manually ordered in [order] are skipped (in
- * the default order the dated ones: they are listed by due date and their positions mean nothing).
- * Null when the task is not in the list or cannot be dragged. The plan itself is [planDropAmong].
+ * task already in its new place). Only the tasks it can trade places with in [order] count (in the
+ * default order the ones with the same due date): the others are placed by their date, so their
+ * positions say nothing about where it goes, and they keep them. Null when the task is not in the
+ * list or cannot be dragged. The plan itself is [planDropAmong].
  */
 fun planDrop(tasks: List<Task>, taskId: Long, order: TaskOrder = TaskOrder.DEFAULT): DropPlan? {
-    val index = tasks.indexOfFirst { it.id == taskId }
-    if (index < 0 || !isManuallyOrdered(tasks[index], order)) return null
+    val moved = tasks.firstOrNull { it.id == taskId } ?: return null
+    // Empty in a sorted order, where no task trades places even with itself.
     return planDropAmong(
-        tasks.filter { isManuallyOrdered(it, order) }.map { PositionedId(it.id, it.position) },
+        tasks.filter { canTradePlaces(moved, it, order) }.map { PositionedId(it.id, it.position) },
         taskId,
     )
 }

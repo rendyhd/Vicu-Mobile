@@ -3416,8 +3416,6 @@
     <string name="shared_sort_tasks">Сортировать задачи</string>
     <!-- Task order dialog: follow the default order. %1$s is the name of that order. -->
     <string name="shared_order_default">По умолчанию (%1$s)</string>
-    <!-- Task order dialog: note under the choices. -->
-    <string name="shared_order_note">Задачи можно перетаскивать в режиме «Вручную», а задачи без срока — в режиме «Срок, затем вручную».</string>
     <!-- Task order choice. -->
     <string name="shared_order_due_date_first">Срок, затем вручную</string>
     <!-- Task order choice. -->

@@ -23,11 +23,11 @@ import com.rendyhd.vicu.domain.model.TaskOrder
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.common_close
 import com.rendyhd.vicu.resources.shared_order_default
+import com.rendyhd.vicu.resources.shared_order_drag_note
 import com.rendyhd.vicu.resources.shared_order_due_date_first
 import com.rendyhd.vicu.resources.shared_order_due_date_priority
 import com.rendyhd.vicu.resources.shared_order_manual
 import com.rendyhd.vicu.resources.shared_order_newest
-import com.rendyhd.vicu.resources.shared_order_note
 import com.rendyhd.vicu.resources.shared_order_oldest
 import com.rendyhd.vicu.resources.shared_order_priority
 import com.rendyhd.vicu.resources.shared_order_title
@@ -68,7 +68,7 @@ fun TaskOrderDialog(
                 }
                 if (showNote) {
                     Text(
-                        text = stringResource(Res.string.shared_order_note),
+                        text = stringResource(Res.string.shared_order_drag_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp),

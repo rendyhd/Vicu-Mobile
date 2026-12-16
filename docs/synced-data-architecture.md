@@ -328,8 +328,8 @@ Desktop: the same pieces in `src/main` (`hidden-tasks.ts`, a generic document se
   Ties fall back to the position, then the task id, so both apps put equal rows in the same
   place. The tie-break is new: the custom-list sort keeps the incoming order for ties, and
   neither sort is in the contract yet, so the task order's rules are written into it.
-- Drag: every row in `manual`; undated rows in `due_date_first`; none in the others. Move up and
-  Move down follow the same rule.
+- Drag: every row in `manual`; rows with the same due date, and the undated ones, among themselves
+  in `due_date_first`; none in the others. Move up and Move down follow the same rule.
 - Widgets: a project or Inbox widget lists in its project's order, built in `TaskWidgetStates`
   so iOS follows too. Today, Upcoming, Anytime and custom lists are unchanged.
 - Vectors: a `taskOrder` block in `cross-app-semantics-v1.json` (each order, ties, inheritance,
@@ -439,7 +439,7 @@ is about **this device** (its look, sounds, notifications, gestures, widgets, wi
 | T2 | Where it applies | **Decided** | Project screens, sections, the Inbox, and project and Inbox widgets. Not Today, Upcoming, Anytime or custom lists (they have their own order) |
 | T3 | Sort rules | **Decided** | The custom-list rules both apps already share: titles lowercased, dates parsed, missing dates last; ties by position, then id |
 | T4 | Inheritance | **Decided** | Own choice, then the nearest parent's, then the global one |
-| T5 | Dragging | **Decided** | Every row in Manual, undated rows in the default, none in the sorted orders |
+| T5 | Dragging | **Decided** | Every row in Manual, none in the sorted orders. In the default, rows with the same due date among themselves and the undated ones among themselves (until 3.0.3 only the undated ones; Vicu-Mobile#143) |
 
 ### 13.4 Work and people
 

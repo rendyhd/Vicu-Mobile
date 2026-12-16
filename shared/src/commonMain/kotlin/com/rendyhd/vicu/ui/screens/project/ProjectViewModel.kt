@@ -498,7 +498,7 @@ class ProjectViewModel(
 
     /**
      * Live reorder while dragging: move [fromId] into the slot of [toId] within its group
-     * (unsectioned list or one section). Cross-group and dated-task moves are vetoed by
+     * (unsectioned list or one section). Moves across groups or past another due date are vetoed by
      * moveTaskInList. Returns true when a move was applied. Uses an explicit CAS loop so
      * the return value is tied to the attempt that actually landed (update {} may retry
      * its lambda, which would leave a side-channel flag stale).
@@ -523,7 +523,7 @@ class ProjectViewModel(
     /**
      * The screen reader's "Move up" / "Move down": the task takes the slot of the one [offset]
      * places away within its group and is stored as the drop of a drag to that slot is. Returns
-     * false when there is no such slot (an end of the group, a dated task).
+     * false when there is no such slot (an end of the group, a task with another due date).
      */
     fun moveTaskBy(taskId: Long, offset: Int): Boolean {
         val state = _uiState.value

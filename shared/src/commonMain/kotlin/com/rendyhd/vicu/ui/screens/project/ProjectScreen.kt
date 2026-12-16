@@ -114,7 +114,6 @@ import com.rendyhd.vicu.resources.work_project_menu
 import androidx.compose.material.icons.outlined.Check
 import com.rendyhd.vicu.ui.components.pro.proViewSwitchItem
 import com.rendyhd.vicu.util.pro.AvailabilityView
-import com.rendyhd.vicu.util.isManuallyOrdered
 import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.util.moveOptions
 import com.rendyhd.vicu.util.parseHexColor
@@ -317,14 +316,14 @@ fun ProjectScreen(
                         )
                     }
                 } else {
-                    // Unsectioned tasks (directly in parent project). Which rows can move a place
-                    // (for a screen reader, which cannot drag): one pass.
+                    // Unsectioned tasks (directly in parent project). Which rows can move a place,
+                    // by a drag or by a screen reader's action: one pass.
                     val unsectionedMoves = moveOptions(state.unsectionedTasks, state.taskOrder)
                     items(state.unsectionedTasks, key = { it.id }, contentType = { "task" }) { task ->
                         val displayTask = if (task.id in state.completedTaskIds) task.copy(done = true) else task
                         val canDrag = !selectionActive &&
                             task.id !in state.completedTaskIds &&
-                            isManuallyOrdered(task, state.taskOrder)
+                            unsectionedMoves[task.id]?.any == true
                         ReorderableTaskRow(
                             reorderableState = reorderableState,
                             task = task,
@@ -744,7 +743,7 @@ private fun LazyListScope.projectSectionItems(
                 val displayTask = if (task.id in completedTaskIds) task.copy(done = true) else task
                 val canDrag = !selectionActive &&
                     task.id !in completedTaskIds &&
-                    isManuallyOrdered(task, section.order)
+                    moves[task.id]?.any == true
                 ReorderableTaskRow(
                     reorderableState = reorderableState,
                     task = task,

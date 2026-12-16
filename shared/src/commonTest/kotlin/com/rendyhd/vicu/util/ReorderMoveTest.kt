@@ -36,8 +36,8 @@ class ReorderMoveTest {
     }
 
     @Test
-    fun `a dated task does not move - and nothing moves past it`() {
-        // Dated tasks are listed by due date: a move across them would snap back.
+    fun `a task with a due date of its own does not move - and nothing moves past it`() {
+        // The due date decides first: a move across it would snap back.
         val tasks = listOf(task(1, due = dated), task(2), task(3))
 
         assertNull(neighbourForMove(tasks, 1, 1), "the dated task itself")
@@ -59,6 +59,18 @@ class ReorderMoveTest {
         assertEquals(MoveOptions(up = false, down = true), options[2L])
         assertEquals(MoveOptions(up = true, down = true), options[3L])
         assertEquals(MoveOptions(up = true, down = false), options[4L])
+    }
+
+    @Test
+    fun `tasks with the same due date move among themselves`() {
+        val tasks = listOf(task(1, due = "2026-10-07T21:59:59Z"), task(2, due = dated), task(3, due = dated), task(4))
+
+        val options = moveOptions(tasks)
+
+        assertEquals(MoveOptions(up = false, down = false), options[1L])
+        assertEquals(MoveOptions(up = false, down = true), options[2L])
+        assertEquals(MoveOptions(up = true, down = false), options[3L])
+        assertEquals(listOf(false, true, true, false), tasks.map { options.getValue(it.id).any })
     }
 
     @Test

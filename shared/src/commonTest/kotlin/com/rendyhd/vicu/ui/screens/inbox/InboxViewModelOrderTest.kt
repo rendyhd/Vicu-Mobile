@@ -152,7 +152,24 @@ class InboxViewModelOrderTest {
     }
 
     @Test
-    fun `a dated task cannot be dragged - nor dropped onto`() = runTest {
+    fun `tasks due the same day are dragged into a new order - and the order is kept`() = runTest {
+        val due = "2026-10-08T21:59:59Z"
+        val rig = rig(task(1, 100.0, due), task(2, 200.0, due), task(3, 300.0, due), task(4, 10.0))
+        val vm = rig.viewModel()
+        runCurrent()
+
+        assertTrue(vm.onTaskMoved(fromId = 3, toId = 1))
+        vm.onTaskDropped(3)
+        runCurrent()
+
+        // Half of the first position of that day, not of the undated task's.
+        assertEquals(listOf(5L to listOf(PositionUpdate(3, 50.0))), rig.tasks.appliedPositions)
+        assertEquals(listOf(3L, 1L, 2L, 4L), vm.ids())
+        rig.scope.cancel()
+    }
+
+    @Test
+    fun `a dated task is not dragged among the undated ones - nor they past it`() = runTest {
         val rig = rig(task(1, 100.0, due = "2026-10-08T21:59:59Z"), task(2, 200.0), task(3, 300.0))
         val vm = rig.viewModel()
         runCurrent()

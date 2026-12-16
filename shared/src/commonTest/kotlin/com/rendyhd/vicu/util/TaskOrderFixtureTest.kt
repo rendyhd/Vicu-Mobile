@@ -41,7 +41,19 @@ class TaskOrderFixtureTest {
     private data class Resolve(val parents: Map<String, Long>, val vectors: List<ResolveVector>)
 
     @Serializable
-    private data class Block(val tasks: List<FixtureTask>, val sort: List<SortVector>, val resolve: Resolve, val drag: List<SortVector>)
+    private data class DragVector(val order: String, val groups: List<List<Long>>)
+
+    @Serializable
+    private data class DropVector(val name: String, val order: String, val move: Long, val over: Long, val expect: List<Long>?)
+
+    @Serializable
+    private data class Block(
+        val tasks: List<FixtureTask>,
+        val sort: List<SortVector>,
+        val resolve: Resolve,
+        val drag: List<DragVector>,
+        val drop: List<DropVector>,
+    )
 
     @Serializable
     private data class ReadVector(val name: String, val entries: JsonObject, val key: String, val expect: JsonElement)
@@ -74,10 +86,30 @@ class TaskOrderFixtureTest {
     }
 
     @Test
-    fun `only manual order drags every row and the default only the undated ones`() {
-        val tasks = block.tasks.map { it.task() }
+    fun `rows trade places with the ones the order cannot tell apart`() {
         for (v in block.drag) {
-            assertEquals(v.expect.sorted(), tasks.filter { isManuallyOrdered(it, orderOf(v.order)) }.map { it.id }.sorted(), v.order)
+            val order = orderOf(v.order)
+            val shown = sortProjectTasks(block.tasks.map { it.task() }, order)
+            val groupOf = v.groups.flatMap { group -> group.map { it to group } }.toMap()
+            for (task in shown) {
+                val partners = shown.filter { it.id != task.id && canTradePlaces(task, it, order) }.map { it.id }
+                assertEquals(groupOf[task.id].orEmpty() - task.id, partners, "${v.order}: ${task.id}")
+            }
+            val draggable = moveOptions(shown, order).filterValues { it.any }.keys
+            assertEquals(groupOf.keys, draggable, "${v.order}: the rows that can be dragged")
+        }
+    }
+
+    @Test
+    fun `a drop leaves the list in the order the desktop gives it`() {
+        for (v in block.drop) {
+            val order = orderOf(v.order)
+            val shown = sortProjectTasks(block.tasks.map { it.task() }, order)
+            val dropped = moveTaskInList(shown, v.move, v.over, order)?.let { moved ->
+                val positions = planDrop(moved, v.move, order)!!.updates.associate { it.id to it.position }
+                sortProjectTasks(moved.map { it.copy(position = positions[it.id] ?: it.position) }, order).map { it.id }
+            }
+            assertEquals(v.expect, dropped, v.name)
         }
     }
 

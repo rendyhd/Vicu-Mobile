@@ -35,6 +35,9 @@ private fun createdOf(t: Task): Instant? = DateUtils.parseIsoDate(t.created)
 /** True when [t] has a due date (section 12.2): what puts it among the dated rows. */
 internal fun isDatedTask(t: Task): Boolean = dueOf(t) != null
 
+/** True when the due date does not tell [a] and [b] apart: the same instant, or none on both. */
+internal fun haveSameDue(a: Task, b: Task): Boolean = dueOf(a) == dueOf(b)
+
 private val datedFirst: Comparator<Task> = compareBy { !isDatedTask(it) }
 
 /** Earlier first; two undated rows are equal here. */

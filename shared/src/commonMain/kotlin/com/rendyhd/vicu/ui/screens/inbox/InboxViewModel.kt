@@ -203,9 +203,9 @@ class InboxViewModel(
     }
 
     /**
-     * Live reorder while dragging: move [fromId] into the slot of [toId]. A dated task is not
-     * movable (it is listed by its date), and neither is a slot among them. Returns true when a
-     * move was applied; the explicit compare-and-set ties the answer to the attempt that landed.
+     * Live reorder while dragging: move [fromId] into the slot of [toId], where the order lets the
+     * two trade places (by default: the same due date, or none). Returns true when a move was
+     * applied; the explicit compare-and-set ties the answer to the attempt that landed.
      */
     fun onTaskMoved(fromId: Long, toId: Long): Boolean {
         while (true) {
@@ -218,7 +218,7 @@ class InboxViewModel(
     /**
      * The screen reader's "Move up" / "Move down": the task takes the slot of the one [offset]
      * places away and is stored as the drop of a drag to that slot is. Returns false when there is
-     * no such slot (an end of the list, a dated task).
+     * no such slot (an end of the list, a task with another due date).
      */
     fun moveTaskBy(taskId: Long, offset: Int): Boolean {
         val state = _uiState.value

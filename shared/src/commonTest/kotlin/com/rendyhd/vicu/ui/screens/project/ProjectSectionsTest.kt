@@ -229,10 +229,17 @@ class ProjectSectionsTest {
     }
 
     @Test
-    fun `moveTaskInSections returns null when a same-section move involves a dated task`() {
+    fun `moveTaskInSections returns null when a same-section move passes another due date`() {
         val dated = Task(id = 2, title = "t2", dueDate = "2026-05-10T00:00:00Z", position = 20.0)
         val tree = listOf(ProjectSection(p(10), listOf(t(1, 10.0), dated)))
         assertNull(moveTaskInSections(tree, fromId = 1, toId = 2))
+    }
+
+    @Test
+    fun `moveTaskInSections moves a task among the ones due then`() {
+        fun dated(id: Long) = Task(id = id, title = "t$id", dueDate = "2026-05-10T21:59:59Z")
+        val tree = listOf(ProjectSection(p(10), listOf(dated(1), dated(2), t(3, 10.0))))
+        assertEquals(listOf(2L, 1L, 3L), moveTaskInSections(tree, fromId = 1, toId = 2)!!.single().tasks.map { it.id })
     }
 
     @Test

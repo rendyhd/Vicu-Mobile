@@ -3449,7 +3449,7 @@
     <!-- Task order dialog: follow the default order. %1$s is the name of that order. -->
     <string name="shared_order_default">Default (%1$s)</string>
     <!-- Task order dialog: note under the choices. -->
-    <string name="shared_order_note">Tasks can be dragged in Manual, and undated ones in Due date, then manual.</string>
+    <string name="shared_order_drag_note">In Manual you can drag every task. In Due date, then manual you can drag tasks with the same due date, and tasks without one.</string>
     <!-- Task order choice. -->
     <string name="shared_order_due_date_first">Due date, then manual</string>
     <!-- Task order choice. -->
