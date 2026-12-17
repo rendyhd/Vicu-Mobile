@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,7 +26,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -68,6 +71,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -222,6 +226,9 @@ fun PlanMyDayScreen(
     }
 
     Scaffold(
+        // Without "imePadding", the keyboard would cover the "Add more" section and the buttons
+        // at the bottom of the screen.
+        modifier = Modifier.imePadding(),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.plan_day_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -582,7 +589,9 @@ private fun ChooseStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
     val today = state.today ?: return
     val name = sessionDayName(day, today)
     val suggestedIds = state.suggestedAdds.mapTo(HashSet()) { it.first.id }
+    val listState = rememberLazyListState()
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     ) {
@@ -625,20 +634,35 @@ private fun ChooseStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
             candidates("added", state.added, state, viewModel)
         }
 
-        addMore(state, viewModel, name)
+        addMore(state, viewModel, name, listState)
     }
 }
 
 /** Add more (contract 14.10): a list to pick, or tasks found by title, ten at a time. */
-private fun LazyListScope.addMore(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel, dayName: String) {
+private fun LazyListScope.addMore(
+    state: PlanMyDayUiState,
+    viewModel: PlanMyDayViewModel,
+    dayName: String,
+    listState: LazyListState,
+) {
     val finding = state.find.isNotBlank()
     item(key = "add-more-heading") { GroupHeading(stringResource(Res.string.plan_day_add_more)) }
     item(key = "add-more-find") {
+        // When the search field gets focus, scroll the "Add more" section to the top of the list.
+        // Without this, the keyboard would push only the field up and the results below it
+        // would be hidden.
+        var focused by remember { mutableStateOf(false) }
+        LaunchedEffect(focused) {
+            if (!focused) return@LaunchedEffect
+            // The heading is the item just above the field.
+            val fieldItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "add-more-find" }
+            if (fieldItem != null) listState.scrollToItem(fieldItem.index - 1)
+        }
         DrawerField(
             value = state.find,
             onValueChange = viewModel::setFind,
             placeholder = stringResource(Res.string.plan_day_find),
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = 4.dp).onFocusChanged { focused = it.isFocused },
             onClear = if (finding) ({ viewModel.setFind("") }) else null,
         )
     }
