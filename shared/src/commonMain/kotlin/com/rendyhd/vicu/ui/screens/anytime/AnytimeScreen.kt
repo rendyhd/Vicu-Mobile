@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui.screens.anytime
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.rendyhd.vicu.ui.screens.shared.rememberRowDrag
+import com.rendyhd.vicu.ui.screens.shared.GatheredTaskRow
 import com.rendyhd.vicu.ui.components.pro.proHiddenItem
 import com.rendyhd.vicu.ui.components.pro.proViewSwitchItem
 import com.rendyhd.vicu.util.pro.AvailabilityView
@@ -15,7 +18,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AllInclusive
@@ -54,7 +56,6 @@ import com.rendyhd.vicu.ui.components.shared.LocalFabAlignStart
 import com.rendyhd.vicu.ui.components.shared.ScreenFab
 import com.rendyhd.vicu.ui.components.shared.VicuTopAppBar
 import com.rendyhd.vicu.ui.components.shared.rememberVicuTopBarScroll
-import com.rendyhd.vicu.ui.components.task.SwipeableTaskItem
 import com.rendyhd.vicu.util.parseHexColor
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.anytime_empty
@@ -80,6 +81,7 @@ fun AnytimeScreen(
     // Rows kept on screen after completing them are let go when the screen is left.
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
+    val rowDrag = rememberRowDrag(listState, viewModel.rows)
     val topBarScroll = rememberVicuTopBarScroll()
 
     val selectionVm: SelectionViewModel = koinViewModel()
@@ -150,11 +152,11 @@ fun AnytimeScreen(
                         )
                     }
                 } else {
-                    items(
+                    itemsIndexed(
                         items = state.rows,
-                        key = { it.key },
-                        contentType = { if (it is AnytimeRow.Header) "header" else "task" },
-                    ) { row ->
+                        key = { _, it -> it.key },
+                        contentType = { _, it -> if (it is AnytimeRow.Header) "header" else "task" },
+                    ) { index, row ->
                         when (row) {
                             is AnytimeRow.Header -> {
                                 val projectColor = remember(row.project.hexColor) { parseHexColor(row.project.hexColor) }
@@ -172,9 +174,14 @@ fun AnytimeScreen(
                             }
                             is AnytimeRow.TaskRow -> {
                                 val task = row.task
-                                val displayTask = if (task.id in state.completedTaskIds) task.copy(done = true) else task
-                                SwipeableTaskItem(
-                                    task = displayTask,
+                                GatheredTaskRow(
+                                    drag = rowDrag,
+                                    rows = viewModel.rows,
+                                    order = state.order,
+                                    task = task,
+                                    above = (state.rows.getOrNull(index - 1) as? AnytimeRow.TaskRow)?.task,
+                                    below = (state.rows.getOrNull(index + 1) as? AnytimeRow.TaskRow)?.task,
+                                    held = task.id in state.completedTaskIds,
                                     onToggleDone = {
                                         if (task.id in state.completedTaskIds) {
                                             viewModel.undoComplete(task)
@@ -189,9 +196,9 @@ fun AnytimeScreen(
                                     onSubtaskClick = { child -> onTaskClick(child.id) },
                                     selectionActive = selectionActive,
                                     selected = task.id in selectedIds,
-                                    onLongClick = { selectionVm.toggle(task.id) },
-                                    modifier = Modifier.animateItem(),
+                                    onSelect = { selectionVm.toggle(task.id) },
                                     contentStartPadding = indentFor(row.depth),
+                                    key = row.key,
                                 )
                             }
                         }

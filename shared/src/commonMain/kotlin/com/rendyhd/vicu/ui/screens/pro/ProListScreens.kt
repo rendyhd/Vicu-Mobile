@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.screens.pro
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyListState
+import com.rendyhd.vicu.ui.screens.shared.rememberRowDrag
+import com.rendyhd.vicu.ui.screens.shared.GatheredTaskRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -130,10 +134,10 @@ internal fun ProScreenScaffold(
     error: String? = null,
     onErrorShown: () -> Unit = {},
     trailingActions: @Composable (androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
+    listState: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
     ScreenReady(true)
-    val listState = rememberLazyListState()
     val topBarScroll = rememberVicuTopBarScroll()
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(error) {
@@ -215,7 +219,9 @@ fun FlaggedScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val held by viewModel.completedIds.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
-    ProScreenScaffold(stringResource(Res.string.pro_flagged), onOpenDrawer, onNavigateToSearch, error, viewModel::clearError) {
+    val listState = rememberLazyListState()
+    val rowDrag = rememberRowDrag(listState, viewModel.rows)
+    ProScreenScaffold(stringResource(Res.string.pro_flagged), onOpenDrawer, onNavigateToSearch, error, viewModel::clearError, listState = listState) {
         if (!state.on) {
             item(key = "off") { ProOffNotice(onOpenSettings) }
         } else {
@@ -238,8 +244,20 @@ fun FlaggedScreen(
                         count = openCount(group.tasks, held),
                     )
                 }
-                items(group.tasks, key = { it.id }, contentType = { "task" }) { task ->
-                    ProTaskRow(task, held, viewModel, onTaskClick, Modifier.animateItem())
+                itemsIndexed(group.tasks, key = { _, it -> it.id }, contentType = { _, _ -> "task" }) { index, task ->
+                    GatheredTaskRow(
+                        drag = rowDrag,
+                        rows = viewModel.rows,
+                        order = state.order,
+                        task = task,
+                        above = group.tasks.getOrNull(index - 1),
+                        below = group.tasks.getOrNull(index + 1),
+                        held = task.id in held,
+                        onToggleDone = { if (task.id in held) viewModel.undoComplete(task) else viewModel.toggleDone(task) },
+                        onClick = { onTaskClick(task.id) },
+                        onSubtaskToggleDone = viewModel::toggleDone,
+                        onSubtaskClick = { child -> onTaskClick(child.id) },
+                    )
                 }
             }
             if (state.view == AvailabilityView.AVAILABLE) {

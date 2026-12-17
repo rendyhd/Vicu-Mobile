@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ai.ask
 
+import com.rendyhd.vicu.util.ProjectOrders
+import com.rendyhd.vicu.util.ListSort
+import com.rendyhd.vicu.util.GatheredOrder
 import com.rendyhd.vicu.ai.AiContract
 import com.rendyhd.vicu.ai.AiText
 import com.rendyhd.vicu.ai.dictation.ContextProject
@@ -307,6 +310,9 @@ class AskSnapshot(
         val view = (args["view"] as? JsonPrimitive)?.contentOrNull ?: return invalid("view is missing")
         val page = ((args["page"] as? JsonPrimitive)?.intOrNull ?: 1).coerceAtLeast(1)
         val open = inMode(tasks.filter { !it.done })
+        // As the screens list them: by date, then as the projects have them (semantics 12.7).
+        val orders = ProjectOrders.of(order, projects)
+        val byDate = GatheredOrder(ListSort.DUE_DATE, orders)
         val rows: List<Task> = when (view) {
             "inbox" -> {
                 val id = inboxId ?: return error("not_found", "No Inbox is chosen.")
@@ -314,10 +320,9 @@ class AskSnapshot(
             }
             "today" -> {
                 val split = TimeBlocks.splitToday(open.filter { it.projectId in activeProjectIds }, today, zone)
-                split.overdue.sortedBy { it.dueDate } + sortProjectTasks(split.today)
+                byDate.sorted(split.overdue) + byDate.sorted(split.today)
             }
-            "upcoming" -> open.filter { it.projectId in activeProjectIds && DueDates.isUpcoming(it.dueDate, today, zone) }
-                .sortedWith(compareBy({ Instant.parse(it.dueDate) }, { it.position }, { it.id }))
+            "upcoming" -> byDate.sorted(open.filter { it.projectId in activeProjectIds && DueDates.isUpcoming(it.dueDate, today, zone) })
             "anytime" -> projects.filter { !isArchived(it.id) && it.id != inboxId && it.id !in standaloneProjectIds }
                 .sortedWith(compareBy({ path(it.id).lowercase() }, { it.id }))
                 .flatMap { p ->
@@ -349,6 +354,7 @@ class AskSnapshot(
                         projectCategories = projectCategories,
                         inboxProjectId = inboxId,
                     ),
+                    orders = orders,
                 )
             }
             else -> return invalid("unknown view $view")

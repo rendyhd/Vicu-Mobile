@@ -1,5 +1,10 @@
 package com.rendyhd.vicu.ui.screens.today
 
+import com.rendyhd.vicu.util.ProjectOrders
+import com.rendyhd.vicu.util.ListSort
+import com.rendyhd.vicu.util.GatheredOrder
+import com.rendyhd.vicu.ui.screens.shared.editRows
+import com.rendyhd.vicu.ui.screens.shared.GatheredLists
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.inWorkMode
 import androidx.lifecycle.ViewModel
@@ -63,6 +68,8 @@ data class TodayUiState(
      * tasks and taken out of Overdue and Today, then done ones asked about once. Empty with Pro off.
      */
     val promisesDue: List<Task> = emptyList(),
+    /** How each group is sorted, and so which rows trade places: by due date, then as its project (contract 12.7). */
+    val order: GatheredOrder = GatheredOrder(ListSort.DUE_DATE),
 )
 
 class TodayViewModel(
@@ -80,6 +87,7 @@ class TodayViewModel(
     private val proWorld: ProWorldSource? = null,
     /** Work and Personal (contract 22); none in tests. */
     private val workMode: WorkModeSource? = null,
+    gathered: GatheredLists = GatheredLists(taskRepository),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TodayUiState())
@@ -87,6 +95,18 @@ class TodayViewModel(
 
     /** Rows completed on this screen, kept in place for a moment (see [CompletionHold]). */
     val completions = CompletionHold(viewModelScope, navigationTicker = navigationTicker, toast = completionToast)
+
+    /** Dragging a task among those of its project with the same due date; kept as the project's order. */
+    val rows = gathered.rows(
+        scope = viewModelScope,
+        state = _uiState,
+        orderOf = { it.order },
+        edit = { change ->
+            overdueGroups.editRows(change)?.let { copy(overdueGroups = it) }
+                ?: projectGroups.editRows(change)?.let { copy(projectGroups = it) }
+        },
+        onError = { failure -> _uiState.update { it.copy(error = failure.shown) } },
+    )
 
     private companion object {
         /** [CompletionHold] list scopes: a row keeps its place within its own section. */
@@ -128,20 +148,21 @@ class TodayViewModel(
             }
         }
         viewModelScope.launch {
-            combine(taskRepository.getUpcomingTasks().inWorkMode(workMode), projectRepository.getAll(), dayClock.day) { tasks, projects, day ->
-                nextUpcomingTask(tasks, projects, day.date, day.zone)
+            combine(taskRepository.getUpcomingTasks().inWorkMode(workMode), projectRepository.getAll(), dayClock.day, rows.settings) { tasks, projects, day, orders ->
+                nextUpcomingTask(tasks, projects, day.date, day.zone, orders)
             }.distinctUntilChanged().collect { next -> _uiState.update { it.copy(nextUpcoming = next) } }
         }
         viewModelScope.launch {
             authManager.inboxProjectId.collectLatest { inboxId ->
                 combine(
                     taskRepository.getTodayTasks().inWorkMode(workMode),
-                    projectRepository.getAll(),
+                    combine(projectRepository.getAll(), rows.settings) { projects, orders -> projects to orders },
                     completions.state,
                     // The sections follow the day: a task due today is overdue once it is tomorrow.
                     dayClock.day,
                     proWorld?.world ?: flowOf(ProWorld.OFF),
-                ) { tasks, projects, _, day, world ->
+                ) { tasks, (projects, orders), _, day, world ->
+                    val order = GatheredOrder(ListSort.DUE_DATE, ProjectOrders.of(orders, projects))
                     val split = TimeBlocks.splitToday(tasks, day.date, day.zone)
                     // With Pro off nothing is asked and the sections are as before (contract 21.1, O1).
                     val due = if (world.promisesOn) (split.overdue + split.today).filter(world::needsVerdict) else emptyList()
@@ -149,16 +170,19 @@ class TodayViewModel(
                     val promiseRows = completions.merge(due, PROMISES_SCOPE)
                     val shownIds = promiseRows.mapTo(HashSet()) { it.id }
                     TodaySections(
-                        overdue = buildTaskProjectGroups(completions.merge(split.overdue.filter { it.id !in asked }, OVERDUE_SCOPE), projects, inboxId),
-                        today = buildTaskProjectGroups(completions.merge(split.today.filter { it.id !in asked }, TODAY_SCOPE), projects, inboxId),
+                        overdue = buildTaskProjectGroups(completions.merge(split.overdue.filter { it.id !in asked }, OVERDUE_SCOPE), projects, inboxId, order),
+                        today = buildTaskProjectGroups(completions.merge(split.today.filter { it.id !in asked }, TODAY_SCOPE), projects, inboxId, order),
                         promises = promiseRows + world.completedElsewhere.filter { it.id !in shownIds },
+                        order = order,
                     )
                 }.collect { sections ->
+                    rows.shows((sections.overdue + sections.today).flatMap { it.tasks }, sections.order)
                     _uiState.update {
                         it.copy(
                             overdueGroups = sections.overdue,
                             projectGroups = sections.today,
                             promisesDue = sections.promises,
+                            order = sections.order,
                             isLoading = false,
                         )
                     }
@@ -175,6 +199,7 @@ class TodayViewModel(
             // A failed refresh is shown (an offline one only when the user asked for it) and
             // leaves the app stale, so the next screen tries again.
             _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(showSpinner) ?: it.error) }
+            if (showSpinner) rows.readAgain()
         }
     }
 
@@ -256,4 +281,5 @@ private class TodaySections(
     val overdue: List<TaskProjectGroup>,
     val today: List<TaskProjectGroup>,
     val promises: List<Task>,
+    val order: GatheredOrder,
 )

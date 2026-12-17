@@ -4,6 +4,7 @@ import com.rendyhd.vicu.domain.model.CustomListFilter
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.util.CustomListContext
 import com.rendyhd.vicu.util.CustomListFilterBuilder
+import com.rendyhd.vicu.util.ProjectOrders
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
@@ -31,5 +32,6 @@ suspend fun TaskRepository.customListTasks(
     activeProjectIds: Set<Long>,
     context: CustomListContext = CustomListContext.NONE,
     now: Instant? = null,
+    orders: ProjectOrders = ProjectOrders(),
 ): List<Task> =
-    CustomListFilterBuilder.visibleTasks(customListSource(filter).first(), filter, today, zone, activeProjectIds, context, now)
+    CustomListFilterBuilder.visibleTasks(customListSource(filter).first(), filter, today, zone, activeProjectIds, context, now, orders)

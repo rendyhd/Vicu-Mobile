@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.anytime
 
+import com.rendyhd.vicu.util.GatheredOrder
+import com.rendyhd.vicu.ui.screens.shared.taskRowKey
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.ui.components.section.showsGroupHeader
@@ -36,14 +38,15 @@ sealed interface AnytimeRow {
     }
 
     data class TaskRow(val task: Task, override val depth: Int) : AnytimeRow {
-        override val key: String get() = "task_${task.id}"
+        override val key: String get() = taskRowKey(task.id)
     }
 }
 
 /**
  * Groups [tasks] by the project tree. A project is a root when it has no parent or its parent is
  * not in [projects]; the rest hang below their parent however deep they are. Branches without any
- * task are left out, siblings are ordered by title, and a project is collapsed when its id is in
+ * task are left out, siblings are ordered by title, the tasks of a project are in [order] (the
+ * project's own, contract 12.7), and a project is collapsed when its id is in
  * [collapsedProjectIds]. Cyclic parent data neither loops nor drops tasks: the members of a cycle
  * are shown as roots.
  */
@@ -51,6 +54,7 @@ fun buildAnytimeGroups(
     projects: List<Project>,
     tasks: List<Task>,
     collapsedProjectIds: Set<Long>,
+    order: GatheredOrder = GatheredOrder(),
 ): List<AnytimeProjectGroup> {
     val tasksByProject = tasks.groupBy { it.projectId }
     val known = projects.mapTo(HashSet()) { it.id }
@@ -64,7 +68,7 @@ fun buildAnytimeGroups(
         val children = childrenByParent[project.id].orEmpty()
             .sortedBy { it.title.lowercase() }
             .mapNotNull { section(it) }
-        val own = tasksByProject[project.id].orEmpty()
+        val own = order.sorted(tasksByProject[project.id].orEmpty())
         if (own.isEmpty() && children.isEmpty()) return null
         return ProjectSection(
             project = project,
@@ -119,4 +123,13 @@ fun flattenAnytimeGroups(groups: List<AnytimeProjectGroup>, completedIds: Set<Lo
         )
     }
     return rows
+}
+
+/**
+ * The rows with the tasks put in the order [change] gives them, or null when it changes nothing. The
+ * places stay: a task only trades places with one of its own project, at the same depth.
+ */
+internal fun List<AnytimeRow>.editTasks(change: (List<Task>) -> List<Task>?): List<AnytimeRow>? {
+    val tasks = change(mapNotNull { (it as? AnytimeRow.TaskRow)?.task })?.iterator() ?: return null
+    return map { row -> if (row is AnytimeRow.TaskRow) row.copy(task = tasks.next()) else row }
 }

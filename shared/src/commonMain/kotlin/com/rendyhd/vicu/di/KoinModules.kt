@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.di
 
+import com.rendyhd.vicu.ui.screens.shared.GatheredLists
 import com.rendyhd.vicu.location.DeviceLocation
 import com.rendyhd.vicu.location.LocationReminderCoordinator
 import com.rendyhd.vicu.location.LocationReminderStore
@@ -273,6 +274,8 @@ val repositoryModule = module {
     }
     // A change redraws the widgets that show a project in its order (SyncedPreferences.set does).
     single { TaskOrderPreferences(synced = get<SyncedPreferences>()) }
+    // The lists that gather tasks from projects (contract 12.7): one, so positions are read once for all.
+    single { GatheredLists(tasks = get(), taskOrders = get(), time = get()) }
     single { LabelOrderPreferences(synced = get<SyncedPreferences>()) }
     single { RoutinePersonalPreferences(synced = get<SyncedPreferences>()) }
     single { ProjectCategoryPreferences(synced = get<SyncedPreferences>()) }

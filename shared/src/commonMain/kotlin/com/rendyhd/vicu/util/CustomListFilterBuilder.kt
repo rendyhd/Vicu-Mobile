@@ -283,8 +283,9 @@ object CustomListFilterBuilder {
     /**
      * The rows a custom list shows, from the full task set [tasks]: the list's conditions first,
      * then only tasks of projects that still exist ([activeProjectIds]), then nested subtasks
-     * hidden among the matches, then the configured sort. The list screen and the home screen
-     * widget both call this, so they always show the same tasks.
+     * hidden among the matches, then the configured sort. Tasks that tie on it follow the order of
+     * their projects ([orders], section 12.7). The list screen and the home screen widget both call
+     * this, so they always show the same tasks.
      */
     fun visibleTasks(
         tasks: List<Task>,
@@ -294,13 +295,11 @@ object CustomListFilterBuilder {
         activeProjectIds: Set<Long>,
         context: CustomListContext = CustomListContext.NONE,
         now: Instant? = null,
-    ): List<Task> = sortTasks(
+        orders: ProjectOrders = ProjectOrders(),
+    ): List<Task> = GatheredOrder(ListSort.of(filter), orders).sorted(
         applyClientSideFilters(tasks, filter, today, zone, context, now)
             .filter { it.projectId in activeProjectIds }
             .withoutNestedSubtasks(hideChildrenOfCompletedParents = false),
-        filter.sortBy,
-        filter.orderBy,
-        filter.thenBy,
     )
 
     // --- Server filter --------------------------------------------------------------------
@@ -461,8 +460,8 @@ object CustomListFilterBuilder {
      * sorts last whichever way the list is ordered, so tasks without a due date never lead a
      * descending list.
      */
-    private fun byDate(descending: Boolean, date: (Task) -> String): Comparator<Task> =
-        byInstant(descending) { DateUtils.parseIsoDate(date(it)) }
+    private fun byDate(descending: Boolean, instantOf: (String) -> Instant?, date: (Task) -> String): Comparator<Task> =
+        byInstant(descending) { instantOf(date(it)) }
 
     /** Orders by an instant; a task without one sorts last whichever way the list is ordered. */
     private fun byInstant(descending: Boolean, instant: (Task) -> Instant?): Comparator<Task> {
@@ -482,27 +481,38 @@ object CustomListFilterBuilder {
      * Tasks that tie keep their order, in both directions. For the date fields (due date,
      * created, updated, done at) tasks without the date come last in both directions.
      */
-    fun sortTasks(tasks: List<Task>, sortBy: String, orderBy: String, thenBy: List<ListSortKey> = emptyList()): List<Task> {
-        var comparator = comparatorFor(sortBy, orderBy) ?: byDate(descending = true) { it.updated }
-        for (key in thenBy) {
-            // A key this version does not know is skipped (section 3.6).
-            comparatorFor(key.sortBy, key.orderBy)?.let { comparator = comparator.then(it) }
+    fun sortTasks(tasks: List<Task>, sortBy: String, orderBy: String, thenBy: List<ListSortKey> = emptyList()): List<Task> =
+        comparatorOf(listOf(ListSortKey(sortBy, orderBy)) + thenBy, rememberedInstants())?.let { tasks.sortedWith(it) } ?: tasks
+
+    /**
+     * The comparison of sort [keys] in turn, or null without any. A first key this version does not
+     * know means the most recently updated first; a further one is skipped (section 3.6).
+     * [instantOf] reads a date, as [rememberedInstants] for a whole list.
+     */
+    internal fun comparatorOf(
+        keys: List<ListSortKey>,
+        instantOf: (String) -> Instant? = DateUtils::parseIsoDate,
+    ): Comparator<Task>? {
+        val first = keys.firstOrNull() ?: return null
+        var comparator = comparatorFor(first, instantOf) ?: byDate(descending = true, instantOf) { it.updated }
+        for (key in keys.drop(1)) {
+            comparatorFor(key, instantOf)?.let { comparator = comparator.then(it) }
         }
-        return tasks.sortedWith(comparator)
+        return comparator
     }
 
     /** The order of one sort key, or null for a key this version does not know. */
-    private fun comparatorFor(sortBy: String, orderBy: String): Comparator<Task>? {
-        val descending = orderBy.equals("desc", ignoreCase = true)
-        return when (sortBy) {
-            "due_date" -> byDate(descending) { it.dueDate }
-            "start_date" -> byDate(descending) { it.startDate }
-            "end_date" -> byDate(descending) { it.endDate }
-            "created" -> byDate(descending) { it.created }
-            "updated" -> byDate(descending) { it.updated }
+    private fun comparatorFor(key: ListSortKey, instantOf: (String) -> Instant?): Comparator<Task>? {
+        val descending = key.orderBy.equals("desc", ignoreCase = true)
+        return when (key.sortBy) {
+            "due_date" -> byDate(descending, instantOf) { it.dueDate }
+            "start_date" -> byDate(descending, instantOf) { it.startDate }
+            "end_date" -> byDate(descending, instantOf) { it.endDate }
+            "created" -> byDate(descending, instantOf) { it.created }
+            "updated" -> byDate(descending, instantOf) { it.updated }
             "priority" -> byKey(descending) { it.priority }
             "title" -> byKey(descending) { it.title.lowercase() }
-            "done_at" -> byDate(descending) { it.doneAt }
+            "done_at" -> byDate(descending, instantOf) { it.doneAt }
             "percent_done" -> byKey(descending) { it.percentDone }
             "done" -> byKey(descending) { it.done }
             "id" -> byKey(descending) { it.id }

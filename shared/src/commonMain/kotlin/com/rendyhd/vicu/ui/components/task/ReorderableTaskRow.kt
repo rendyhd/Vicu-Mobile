@@ -21,7 +21,7 @@ import sh.calvin.reorderable.ReorderableLazyListState
 
 /**
  * A task row that can be dragged to a new place in a lazy list, shared by every screen that lets
- * the user order tasks by hand (a project, the Inbox). A long press that moves the row drags it
+ * the user order tasks by hand (a project, the Inbox, the lists of `GatheredLists`). A long press that moves the row drags it
  * ([onDragStarted] / [onDragStopped]); the rows that [canDrag] is false for keep their plain
  * long-press ([onLongClick]). A screen reader cannot drag: [onMoveUp] and [onMoveDown] (null where
  * the move is not possible) are offered as its "Move up" and "Move down" actions instead.
@@ -47,10 +47,14 @@ fun LazyItemScope.ReorderableTaskRow(
     contentStartPadding: Dp = 0.dp,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
+    /** What the view around the row already says (see [RowView]). */
+    rowView: RowView? = null,
+    /** The row's key in the lazy list. */
+    key: Any = task.id,
 ) {
     val haptic = LocalHapticFeedback.current
     val clickGuard = remember { DragClickGuard() }
-    ReorderableItem(reorderableState, key = task.id) { isDragging ->
+    ReorderableItem(reorderableState, key = key) { isDragging ->
         val elevation by animateDpAsState(
             if (isDragging) 4.dp else 0.dp,
             label = "dragElevation", // i18n-ignore: animation name
@@ -80,6 +84,7 @@ fun LazyItemScope.ReorderableTaskRow(
                 contentStartPadding = contentStartPadding,
                 onMoveUp = onMoveUp,
                 onMoveDown = onMoveDown,
+                rowView = rowView,
                 modifier = if (canDrag) {
                     Modifier.longPressDraggableHandle(
                         onDragStarted = {

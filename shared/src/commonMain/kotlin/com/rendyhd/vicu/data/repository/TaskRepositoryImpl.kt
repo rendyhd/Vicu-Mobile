@@ -43,7 +43,7 @@ import com.rendyhd.vicu.util.PlannerTimeline
 import com.rendyhd.vicu.util.SqlLike
 import com.rendyhd.vicu.util.TimeBlocks
 import com.rendyhd.vicu.util.planDrop
-import com.rendyhd.vicu.util.withListedPositions
+import com.rendyhd.vicu.util.planDropInProject
 import com.rendyhd.vicu.util.withoutNestedSubtasks
 import com.rendyhd.vicu.util.withoutSubtasksOfOpenParents
 import com.rendyhd.vicu.worker.MissingResourceCheck
@@ -292,7 +292,7 @@ class TaskRepositoryImpl(
         order: TaskOrder,
     ): NetworkResult<Unit> = dropMutex.withLock {
         val listed = try {
-            positioner.withoutPositionsChanging { readListPositions(projectId) }
+            positioner.withoutPositionsChanging { readListRows(projectId) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -303,12 +303,15 @@ class TaskRepositoryImpl(
                 text = UiText.Res(if (failure.offline) Res.string.network_drop_offline else Res.string.network_drop_not_read),
             )
         }
-        val read = if (listed == null) displayed else withListedPositions(displayed, listed)
-        val plan = planDrop(read, taskId, order) ?: return@withLock orderNotSaved()
-        val before = read.associate { it.id to it.position }
+        val project = listed?.let { projectRows(it, displayed) } ?: displayed
+        val plan = (if (listed == null) planDrop(displayed, taskId, order) else planDropInProject(project, displayed, taskId, order))
+            ?: return@withLock orderNotSaved()
+        val before = project.associate { it.id to it.position }
+        // A task that already lies between its neighbours keeps its place: nothing to send.
+        val updates = plan.updates.filter { before[it.id] != it.position }
         // One transaction, so the list is drawn once: in the order the user just gave it.
-        taskDao.updatePositions(before + plan.updates.associate { it.id to it.position })
-        if (sendPositions(projectId, plan.updates)) return@withLock NetworkResult.Success(Unit)
+        taskDao.updatePositions(before + updates.associate { it.id to it.position })
+        if (sendPositions(projectId, updates)) return@withLock NetworkResult.Success(Unit)
         // Some of a renumbering may have arrived: what the server holds now is the order to show.
         if (refreshListPositions(projectId) is NetworkResult.Error) taskDao.updatePositions(before)
         orderNotSaved()
@@ -336,21 +339,34 @@ class TaskRepositoryImpl(
         return true
     }
 
-    /** Task id to position in [projectId]'s list view, or null when it has no list view. Throws when the read fails. */
-    private suspend fun readListPositions(projectId: Long): Map<Long, Double>? {
+    /**
+     * The whole list a drop is planned in: what the server [listed], with what this device knows of
+     * each task (a change still on its way counts), and the tasks of [displayed] that only exist here.
+     */
+    private suspend fun projectRows(listed: List<Task>, displayed: List<Task>): List<Task> {
+        val cached = taskDao.getByIds(listed.map { it.id }).associate { it.id to it.dueDate }
+        val shown = displayed.associate { it.id to it.dueDate }
+        return listed.map { it.copy(dueDate = shown[it.id] ?: cached[it.id] ?: it.dueDate) } + displayed.filter { it.id < 0L }
+    }
+
+    /**
+     * The open tasks of [projectId]'s list view with their positions and due dates, or null when it
+     * has no list view. Throws when the read fails.
+     */
+    private suspend fun readListRows(projectId: Long): List<Task>? {
         val viewId = positioner.listViewIdOrNull(projectId) ?: return null
         return api.getAllViewTasks(
             projectId,
             viewId,
             mapOf("filter" to "done = false", "sort_by" to "position", "order_by" to "asc"),
             expandSubtasks = false,
-        ).associate { it.id to it.position }
+        ).map { Task(id = it.id, title = it.title, projectId = projectId, dueDate = it.dueDate, position = it.position) }
     }
 
     override suspend fun refreshListPositions(projectId: Long): NetworkResult<Unit> {
         return try {
             positioner.withoutPositionsChanging {
-                val listed = readListPositions(projectId) ?: return@withoutPositionsChanging
+                val listed = readListRows(projectId)?.associate { it.id to it.position } ?: return@withoutPositionsChanging
                 listed.values.maxOrNull()?.let { positioner.noteObservedMax(projectId, it) }
                 val cached = taskDao.getByIds(listed.keys.toList()).associateBy { it.id }
                 val changed = listed.filter { (id, position) -> cached[id]?.let { it.position != position } == true }

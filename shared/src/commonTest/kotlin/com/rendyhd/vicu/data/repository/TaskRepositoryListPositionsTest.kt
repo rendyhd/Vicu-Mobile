@@ -100,7 +100,7 @@ class TaskRepositoryListPositionsTest {
     }
 
     private fun harness(server: Server, cached: List<Task> = emptyList()) = TaskRepositoryHarness(
-        taskDao = FakeTaskDao(cached.map { cachedTaskEntity(id = it.id, projectId = 7).copy(position = it.position) }),
+        taskDao = FakeTaskDao(cached.map { cachedTaskEntity(id = it.id, projectId = 7).copy(position = it.position, dueDate = it.dueDate) }),
     ) { request -> server.handle(this, request) }
 
     private fun TaskRepositoryHarness.putPositions() =
@@ -286,9 +286,9 @@ class TaskRepositoryListPositionsTest {
         val server = Server().apply { viewTasks = listOf(1L to 100.0, 3L to 300.0) }
         val h = harness(server, cached = rows(1, 2, 3))
 
-        h.repository.dropInListView(7, rows(1, 2, 3), taskId = 3, TaskOrder.DEFAULT)
+        h.repository.dropInListView(7, rows(2, 3, 1), taskId = 3, TaskOrder.DEFAULT)
 
-        assertEquals(listOf(3L to 100.0 + 65_536.0), h.putPositions(), "one step past 1, the row above that is really there")
+        assertEquals(listOf(3L to 50.0), h.putPositions(), "before 1, the only row that is really there")
     }
 
     @Test
@@ -299,6 +299,29 @@ class TaskRepositoryListPositionsTest {
         val result = h.repository.dropInListView(7, rows(2, 1), taskId = 2, TaskOrder.DEFAULT)
 
         assertIs<NetworkResult.Error>(result)
+        assertTrue(h.putPositions().isEmpty())
+    }
+
+    @Test
+    fun `a drop among some of the project's tasks is planned among all of them`() = runTest {
+        val server = Server().apply { viewTasks = listOf(1L to 100.0, 2L to 200.0, 3L to 300.0, 4L to 400.0) }
+        val h = harness(server, cached = rows(1, 2, 3, 4))
+
+        // Today shows 1 and 3; 1 is dragged below 3.
+        h.repository.dropInListView(7, rows(3, 1), taskId = 1, TaskOrder.DEFAULT)
+
+        assertEquals(listOf(1L to 350.0), h.putPositions(), "directly after 3, before the 4 that is not shown")
+        assertEquals(listOf(350.0, 200.0, 300.0, 400.0), (1L..4L).map { h.taskDao.entity(it)!!.position }, "the rest of the list is known now too")
+    }
+
+    @Test
+    fun `a drop that changes nothing in the project's list sends nothing`() = runTest {
+        val server = Server().apply { viewTasks = listOf(1L to 100.0, 2L to 200.0, 3L to 300.0) }
+        val h = harness(server, cached = rows(1, 2, 3))
+
+        val result = h.repository.dropInListView(7, rows(1, 3), taskId = 3, TaskOrder.DEFAULT)
+
+        assertIs<NetworkResult.Success<Unit>>(result)
         assertTrue(h.putPositions().isEmpty())
     }
 

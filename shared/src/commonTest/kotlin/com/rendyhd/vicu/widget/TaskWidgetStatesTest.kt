@@ -192,7 +192,8 @@ class TaskWidgetStatesTest {
         val state = states.prepare(day).build(config)
         assertEquals(25, state.totalCount)
         assertEquals((23L..42L).toList(), state.tasks.map { it.id })
-        assertTrue(states.prepare(day).build(config.copy(groupByProject = false)).tasks.isEmpty())
+        // Ungrouped too: the rows of an archived project do not use up the widget's room.
+        assertEquals((23L..42L).toList(), states.prepare(day).build(config.copy(groupByProject = false)).tasks.map { it.id })
     }
 
     @Test

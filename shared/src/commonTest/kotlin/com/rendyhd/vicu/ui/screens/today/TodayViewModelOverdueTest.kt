@@ -22,6 +22,7 @@ import com.rendyhd.vicu.util.CrossAppFixture.fixture
 import com.rendyhd.vicu.util.CrossAppFixture.local
 import com.rendyhd.vicu.util.DayClock
 import com.rendyhd.vicu.util.NetworkResult
+import com.rendyhd.vicu.util.PositionUpdate
 import com.rendyhd.vicu.util.SchedulerTimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -178,6 +179,36 @@ class TodayViewModelOverdueTest {
 
         assertEquals(listOf(31L, 32L), rig.vm.uiState.value.todayIds())
         assertEquals(listOf(33L), rig.vm.uiState.value.overdueIds())
+        rig.authScope.cancel()
+    }
+
+    @Test
+    fun `a task is dragged among those of its project and date - and gets that place in the project`() = runTest {
+        val zone = TimeZone.of("Europe/Amsterdam")
+        val rig = rig("2026-10-06T10:00:00", zone)
+        fun task(id: Long, due: String, project: Long = 10) =
+            Task(id = id, title = "T$id", projectId = project, dueDate = local(due, zone).toString(), position = id * 100.0)
+        val stored = listOf(
+            task(1, "2026-10-06T23:59:59"), task(2, "2026-10-06T23:59:59"), task(3, "2026-10-06T15:00:00"),
+            task(4, "2026-10-01T23:59:59"), task(5, "2026-10-06T23:59:59", project = 11),
+        )
+        stored.forEach(rig.tasks::put)
+        rig.tasks.listPositions = stored.associate { it.id to it.position }
+        rig.tasks.todayTasks.value = stored
+        runCurrent()
+        val shown = { rig.vm.uiState.value.projectGroups.flatMap { g -> g.tasks }.map { it.id } }
+        assertEquals(listOf(3L, 1L, 2L, 5L), shown())
+        assertEquals(listOf(10L), rig.tasks.positionRefreshes, "the projects with tasks a position tells apart")
+
+        assertEquals(false, rig.vm.rows.moved(2, 3), "due at another time")
+        assertEquals(false, rig.vm.rows.moved(2, 4), "overdue")
+        assertEquals(false, rig.vm.rows.moved(2, 5), "of another project")
+        assertEquals(true, rig.vm.rows.moved(2, 1))
+        rig.vm.rows.dropped(2)
+        runCurrent()
+
+        assertEquals(listOf(3L, 2L, 1L, 5L), shown())
+        assertEquals(listOf(10L to listOf(PositionUpdate(2, 50.0))), rig.tasks.appliedPositions)
         rig.authScope.cancel()
     }
 

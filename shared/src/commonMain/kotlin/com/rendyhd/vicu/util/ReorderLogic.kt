@@ -28,11 +28,19 @@ fun moveTaskInList(
     fromId: Long,
     toId: Long,
     order: TaskOrder = TaskOrder.DEFAULT,
+): List<Task>? = moveTaskInList(tasks, fromId, toId) { a, b -> canTradePlaces(a, b, order) }
+
+/** [moveTaskInList] for a list with its own rule for which rows trade places ([GatheredOrder.canTrade]). */
+fun moveTaskInList(
+    tasks: List<Task>,
+    fromId: Long,
+    toId: Long,
+    canTrade: (Task, Task) -> Boolean,
 ): List<Task>? {
     val fromIdx = tasks.indexOfFirst { it.id == fromId }
     val toIdx = tasks.indexOfFirst { it.id == toId }
     if (fromIdx < 0 || toIdx < 0 || fromIdx == toIdx) return null
-    if (!canTradePlaces(tasks[fromIdx], tasks[toIdx], order)) return null
+    if (!canTrade(tasks[fromIdx], tasks[toIdx])) return null
     return tasks.toMutableList().apply { add(toIdx, removeAt(fromIdx)) }
 }
 
@@ -47,11 +55,19 @@ fun neighbourForMove(
     taskId: Long,
     offset: Int,
     order: TaskOrder = TaskOrder.DEFAULT,
+): Long? = neighbourForMove(tasks, taskId, offset) { a, b -> canTradePlaces(a, b, order) }
+
+/** [neighbourForMove] for a list with its own rule for which rows trade places. */
+fun neighbourForMove(
+    tasks: List<Task>,
+    taskId: Long,
+    offset: Int,
+    canTrade: (Task, Task) -> Boolean,
 ): Long? {
     val index = tasks.indexOfFirst { it.id == taskId }
     if (index < 0) return null
     val target = tasks.getOrNull(index + offset) ?: return null
-    return target.id.takeIf { moveTaskInList(tasks, taskId, target.id, order) != null }
+    return target.id.takeIf { moveTaskInList(tasks, taskId, target.id, canTrade) != null }
 }
 
 /** Which one-step moves a task can make. */
@@ -64,12 +80,16 @@ data class MoveOptions(val up: Boolean, val down: Boolean) {
  * The one-step moves each task of [tasks] (as displayed) can make, by id, in one pass: the same
  * answer [neighbourForMove] gives task by task.
  */
-fun moveOptions(tasks: List<Task>, order: TaskOrder = TaskOrder.DEFAULT): Map<Long, MoveOptions> {
+fun moveOptions(tasks: List<Task>, order: TaskOrder = TaskOrder.DEFAULT): Map<Long, MoveOptions> =
+    moveOptions(tasks) { a, b -> canTradePlaces(a, b, order) }
+
+/** [moveOptions] for a list with its own rule for which rows trade places. */
+fun moveOptions(tasks: List<Task>, canTrade: (Task, Task) -> Boolean): Map<Long, MoveOptions> {
     val options = HashMap<Long, MoveOptions>(tasks.size * 2)
     tasks.forEachIndexed { index, task ->
         options[task.id] = MoveOptions(
-            up = index > 0 && canTradePlaces(task, tasks[index - 1], order),
-            down = index < tasks.lastIndex && canTradePlaces(task, tasks[index + 1], order),
+            up = index > 0 && canTrade(task, tasks[index - 1]),
+            down = index < tasks.lastIndex && canTrade(task, tasks[index + 1]),
         )
     }
     return options
@@ -82,17 +102,6 @@ fun <T> moveIdBy(ids: List<T>, id: T, offset: Int): List<T>? {
     if (index < 0 || target < 0 || target > ids.lastIndex || offset == 0) return null
     return ids.toMutableList().apply { add(target, removeAt(index)) }
 }
-
-/**
- * [tasks] with the positions a list view just [listed], for planning a drop. A task the server did
- * not list (completed, or moved away by another device) has no place in that list and is left out,
- * so no position is worked out from it. A task that only exists on this device stays, with the
- * position it has here: it is never sent.
- */
-fun withListedPositions(tasks: List<Task>, listed: Map<Long, Double>): List<Task> =
-    tasks.mapNotNull { task ->
-        if (task.id < 0L) task else listed[task.id]?.let { task.copy(position = it) }
-    }
 
 /** Neighbours closer than this have no room for another task between them. */
 const val MIN_POSITION_GAP = 1.0
@@ -126,6 +135,44 @@ fun planDrop(tasks: List<Task>, taskId: Long, order: TaskOrder = TaskOrder.DEFAU
         tasks.filter { canTradePlaces(moved, it, order) }.map { PositionedId(it.id, it.position) },
         taskId,
     )
+}
+
+/**
+ * Where [taskId] belongs in its project's own list after a drag in a list that may show only some of
+ * the project's tasks (contract 12.7, "The drop"). [project] is every open task of the project with
+ * its position, [displayed] the rows on screen the task can trade places with, the task already in
+ * its new place (no other rows: one the list keeps apart, such as a task of another day, says
+ * nothing about where it goes), and [order] which tasks of the project it can trade places with.
+ *
+ * The task passes no more tasks than it has to: directly before the row now below it when it comes
+ * from further down, directly after the row now above it when it comes from further up. When it
+ * already lies between the two its position stays (the update repeats it). Null when the task is not
+ * in the project's list or cannot be dragged. The position itself is [planDropAmong]'s.
+ */
+fun planDropInProject(
+    project: List<Task>,
+    displayed: List<Task>,
+    taskId: Long,
+    order: TaskOrder = TaskOrder.DEFAULT,
+): DropPlan? {
+    val moved = displayed.firstOrNull { it.id == taskId } ?: return null
+    val rows = project.filter { canTradePlaces(moved, it, order) }.sortedWith(taskComparator(TaskOrder.MANUAL))
+    val from = rows.indexOfFirst { it.id == taskId }
+    if (from < 0) return null
+    val others = rows.filter { it.id != taskId }
+    val placeOf = others.withIndex().associate { (index, task) -> task.id to index }
+    // Only rows the project's list has count: one completed meanwhile says nothing about a place.
+    val shown = displayed.filter { it.id == taskId || it.id in placeOf }
+    val at = shown.indexOfFirst { it.id == taskId }
+    val above = shown.getOrNull(at - 1)?.let { placeOf.getValue(it.id) }
+    val below = shown.getOrNull(at + 1)?.let { placeOf.getValue(it.id) }
+    val target = when {
+        above != null && from <= above -> above + 1
+        below != null && from > below -> below
+        else -> return DropPlan(PositionUpdate(taskId, rows[from].position), emptyList())
+    }
+    val placed = others.toMutableList().apply { add(target, rows[from]) }
+    return planDropAmong(placed.map { PositionedId(it.id, it.position) }, taskId)
 }
 
 /**

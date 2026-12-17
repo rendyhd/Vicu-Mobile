@@ -69,27 +69,41 @@ class ReorderPlanTest {
         assertEquals(400.0 + step, plan.moved.position, "the end of the undated rows, not the middle of 400 and 5")
     }
 
+    // --- in the project's own list, when the rows on screen are only some of it (contract 12.7) ---
+
+    private val project = listOf(task(1, 100.0), task(2, 200.0), task(3, 300.0), task(4, 400.0), task(5, 500.0))
+
+    private fun rows(vararg ids: Long) = ids.map { id -> task(id, 0.0) }
+
     @Test
-    fun `the positions a list view listed replace the stored ones`() {
-        val stored = listOf(task(1, 0.0), task(2, 0.0), task(3, 7.0))
-
-        val read = withListedPositions(stored, mapOf(1L to 100.0, 2L to 200.0, 3L to 300.0))
-
-        assertEquals(listOf(100.0, 200.0, 300.0), read.map { it.position })
+    fun `from further down it goes directly before the row below it`() {
+        assertEquals(listOf(PositionUpdate(5, 250.0)), planDropInProject(project, rows(1, 5, 3), taskId = 5)!!.updates)
     }
 
     @Test
-    fun `a task the list view did not list gives no position to plan from`() {
-        val read = withListedPositions(listOf(task(1, 0.0), task(2, 0.0), task(3, 0.0)), mapOf(1L to 100.0, 3L to 300.0))
-
-        assertEquals(listOf(1L to 100.0, 3L to 300.0), read.map { it.id to it.position })
+    fun `from further up it goes directly after the row above it`() {
+        assertEquals(listOf(PositionUpdate(1, 350.0)), planDropInProject(project, rows(3, 1, 5), taskId = 1)!!.updates)
     }
 
     @Test
-    fun `a task that only exists on this device keeps its place in the list`() {
-        val read = withListedPositions(listOf(task(-4, 12.0), task(1, 0.0)), mapOf(1L to 100.0))
+    fun `a task that already lies between the two keeps its position`() {
+        assertEquals(listOf(PositionUpdate(3, 300.0)), planDropInProject(project, rows(1, 3, 5), taskId = 3)!!.updates)
+    }
 
-        assertEquals(listOf(-4L to 12.0, 1L to 100.0), read.map { it.id to it.position })
+    @Test
+    fun `a row the project's list does not hold says nothing about the place`() {
+        // 9 was completed on another device after the list was drawn.
+        assertEquals(listOf(PositionUpdate(4, 50.0)), planDropInProject(project, rows(9, 4, 1), taskId = 4)!!.updates)
+        assertNull(planDropInProject(project, rows(1, 9), taskId = 9))
+    }
+
+    @Test
+    fun `without room every task of the project that counts is spread - also the ones not shown`() {
+        val tied = listOf(task(1, 0.0), task(2, 0.0), task(3, 0.0), task(4, 7.0, due = "2026-10-08T21:59:59Z"))
+
+        val plan = planDropInProject(tied, rows(3, 1), taskId = 3)!!
+
+        assertEquals(listOf(PositionUpdate(1, 2 * step), PositionUpdate(2, 3 * step), PositionUpdate(3, step)), plan.updates)
     }
 
     @Test

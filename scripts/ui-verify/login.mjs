@@ -13,7 +13,8 @@ import * as d from './droid.mjs'
 import { bottomBarVisible, denyPermissionPrompt, isPermissionDialog, launch, sc } from './nav.mjs'
 
 export const DEFAULT_SERVER = 'http://10.0.2.2:3456'
-export const DEFAULT_TOKEN_PATH = resolve(d.REPO, '..', 'vicu', 'scripts', 'ui-verify', '.local')
+// VICU_DESKTOP_DIR names another desktop checkout, as for SharedContractIdentityTest (a worktree has none beside it).
+export const DEFAULT_TOKEN_PATH = resolve(process.env.VICU_DESKTOP_DIR ?? resolve(d.REPO, '..', 'vicu'), 'scripts', 'ui-verify', '.local')
 
 const TOKEN_FILES = ['api-token.txt', 'api_token.txt', 'token.txt', 'token', 'api-token', 'vikunja-token.txt']
 const TOKEN_KEYS = ['token', 'apiToken', 'api_token', 'apiKey', 'VIKUNJA_TOKEN', 'VICU_TOKEN', 'API_TOKEN']

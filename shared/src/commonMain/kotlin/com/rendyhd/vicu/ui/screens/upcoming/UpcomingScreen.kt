@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui.screens.upcoming
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.rendyhd.vicu.ui.screens.shared.rememberRowDrag
+import com.rendyhd.vicu.ui.screens.shared.GatheredTaskRow
 import com.rendyhd.vicu.ui.components.shared.listScrollbar
 import com.rendyhd.vicu.ui.components.fab.FabDropTarget
 import com.rendyhd.vicu.ui.components.fab.fabDropTarget
@@ -16,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -65,7 +67,6 @@ import com.rendyhd.vicu.ui.components.shared.LocalToday
 import com.rendyhd.vicu.ui.components.shared.ScreenFab
 import com.rendyhd.vicu.ui.components.shared.VicuTopAppBar
 import com.rendyhd.vicu.ui.components.shared.rememberVicuTopBarScroll
-import com.rendyhd.vicu.ui.components.task.SwipeableTaskItem
 import com.rendyhd.vicu.ui.components.task.UpcomingRowView
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.common_retry
@@ -92,6 +93,7 @@ fun UpcomingScreen(
     // Rows kept on screen after completing them are let go when the screen is left.
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
+    val rowDrag = rememberRowDrag(listState, viewModel.rows)
     val topBarScroll = rememberVicuTopBarScroll()
 
     val selectionVm: SelectionViewModel = koinViewModel()
@@ -189,11 +191,15 @@ fun UpcomingScreen(
                                     ),
                                 )
                             }
-                            items(group.tasks, key = { it.id }, contentType = { "task" }) { task ->
-                                val displayTask =
-                                    if (task.id in state.completedTaskIds) task.copy(done = true) else task
-                                SwipeableTaskItem(
-                                    task = displayTask,
+                            itemsIndexed(group.tasks, key = { _, it -> it.id }, contentType = { _, _ -> "task" }) { index, task ->
+                                GatheredTaskRow(
+                                    drag = rowDrag,
+                                    rows = viewModel.rows,
+                                    order = state.order,
+                                    task = task,
+                                    above = group.tasks.getOrNull(index - 1),
+                                    below = group.tasks.getOrNull(index + 1),
+                                    held = task.id in state.completedTaskIds,
                                     onToggleDone = {
                                         if (task.id in state.completedTaskIds) {
                                             viewModel.undoComplete(task)
@@ -212,8 +218,7 @@ fun UpcomingScreen(
                                     onSubtaskClick = { child -> onTaskClick(child.id) },
                                     selectionActive = selectionActive,
                                     selected = task.id in selectedIds,
-                                    onLongClick = { selectionVm.toggle(task.id) },
-                                    modifier = Modifier.animateItem(),
+                                    onSelect = { selectionVm.toggle(task.id) },
                                     rowView = UpcomingRowView,
                                 )
                             }

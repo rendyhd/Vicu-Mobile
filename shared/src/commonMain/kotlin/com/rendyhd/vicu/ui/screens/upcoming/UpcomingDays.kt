@@ -1,5 +1,10 @@
 package com.rendyhd.vicu.ui.screens.upcoming
 
+import com.rendyhd.vicu.ui.screens.shared.editRows
+import com.rendyhd.vicu.util.ProjectOrders
+import com.rendyhd.vicu.util.ListSort
+import com.rendyhd.vicu.util.GatheredOrder
+import com.rendyhd.vicu.domain.model.TaskOrderSettings
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.ui.screens.shared.TaskProjectGroup
@@ -21,19 +26,32 @@ data class UpcomingDay(
     val groups: List<TaskProjectGroup> = emptyList(),
 )
 
+/** The order within a day of Upcoming: by due date, then as the projects have it. */
+fun upcomingOrder(settings: TaskOrderSettings, projects: List<Project>): GatheredOrder =
+    GatheredOrder(ListSort.DUE_DATE, ProjectOrders.of(settings, projects))
+
+/** The days with the first group whose rows [change] changes, or null when it changes none. */
+internal fun List<UpcomingDay>.editDays(change: (List<Task>) -> List<Task>?): List<UpcomingDay>? {
+    forEachIndexed { index, day ->
+        day.groups.editRows(change)?.let { groups -> return toMutableList().also { it[index] = day.copy(groups = groups) } }
+    }
+    return null
+}
+
 /**
  * Groups open tasks by the local day they are due, the way the desktop Upcoming view does.
  *
  * Only tasks due tomorrow or later (local) in a known project are kept, so the list follows
  * [today] even when the stored query has not caught up yet. Days come in date order and a day with
- * no task is not listed. Within a day tasks are ordered by due time, then by list position, then
- * by id so equal rows keep a stable order.
+ * no task is not listed. Within a day tasks are in [order]: by due time, then by project and that
+ * project's own order (contract 12.7).
  */
 fun buildUpcomingDays(
     tasks: List<Task>,
     projects: List<Project>,
     today: LocalDate,
     zone: TimeZone,
+    order: GatheredOrder = upcomingOrder(TaskOrderSettings(), projects),
 ): List<UpcomingDay> {
     val projectIds = projects.mapTo(HashSet()) { it.id }
     return tasks
@@ -42,15 +60,13 @@ fun buildUpcomingDays(
         .mapNotNull { task ->
             val due = DateUtils.parseIsoDate(task.dueDate) ?: return@mapNotNull null
             if (DueDates.bucket(due, today, zone) != DueDates.Bucket.UPCOMING) return@mapNotNull null
-            Triple(DueDates.localDateOf(due, zone), due, task)
+            DueDates.localDateOf(due, zone) to task
         }
-        .groupBy({ it.first }, { it.second to it.third })
+        .groupBy({ it.first }, { it.second })
         .entries
         .sortedBy { it.key }
         .map { (date, rows) ->
-            val ordered = rows
-                .sortedWith(compareBy({ it.first }, { it.second.position }, { it.second.id }))
-                .map { it.second }
+            val ordered = order.sorted(rows)
             UpcomingDay(date = date, tasks = ordered, groups = groupByProject(ordered, projects))
         }
 }

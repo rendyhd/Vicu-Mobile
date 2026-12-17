@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui.screens.upcoming
 
+import com.rendyhd.vicu.util.GatheredOrder
+import com.rendyhd.vicu.ui.screens.shared.GatheredLists
+import com.rendyhd.vicu.domain.model.TaskOrderSettings
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.inWorkMode
 import androidx.lifecycle.ViewModel
@@ -30,6 +33,8 @@ data class UpcomingUiState(
     val isRefreshing: Boolean = false,
     val error: UiText? = null,
     val completedTaskIds: Set<Long> = emptySet(),
+    /** How each day is sorted, and so which rows trade places (contract 12.7). */
+    val order: GatheredOrder = upcomingOrder(TaskOrderSettings(), emptyList()),
 )
 
 class UpcomingViewModel(
@@ -42,12 +47,22 @@ class UpcomingViewModel(
     completionToast: CompletionToast = NoCompletionToast,
     /** Work and Personal (contract 22); none in tests. */
     private val workMode: WorkModeSource? = null,
+    gathered: GatheredLists = GatheredLists(taskRepository),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(UpcomingUiState())
     val uiState: StateFlow<UpcomingUiState> = _uiState.asStateFlow()
     /** Rows completed on this screen, kept in place for a moment (see [CompletionHold]). */
     val completions = CompletionHold(viewModelScope, navigationTicker = navigationTicker, toast = completionToast)
+
+    /** Dragging a task among those of its project with the same due date; kept as the project's order. */
+    val rows = gathered.rows(
+        scope = viewModelScope,
+        state = _uiState,
+        orderOf = { it.order },
+        edit = { change -> days.editDays(change)?.let { copy(days = it) } },
+        onError = { failure -> _uiState.update { it.copy(error = failure.shown) } },
+    )
 
     init {
         viewModelScope.launch {
@@ -60,10 +75,13 @@ class UpcomingViewModel(
                 completions.state,
                 // The days follow the local day: tomorrow's heading moves up at midnight.
                 dayClock.day,
-            ) { tasks, projects, _, day ->
-                buildUpcomingDays(completions.merge(tasks), projects, day.date, day.zone)
-            }.collect { days ->
-                _uiState.update { it.copy(days = days, isLoading = false) }
+                rows.settings,
+            ) { tasks, projects, _, day, orders ->
+                val order = upcomingOrder(orders, projects)
+                buildUpcomingDays(completions.merge(tasks), projects, day.date, day.zone, order) to order
+            }.collect { (days, order) ->
+                rows.shows(days.flatMap { it.tasks }, order)
+                _uiState.update { it.copy(days = days, order = order, isLoading = false) }
             }
         }
         if (refresher.isStale()) refresh()
@@ -76,6 +94,7 @@ class UpcomingViewModel(
             // A failed refresh is shown (an offline one only when the user asked for it) and
             // leaves the app stale, so the next screen tries again.
             _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(showSpinner) ?: it.error) }
+            if (showSpinner) rows.readAgain()
         }
     }
 

@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui.screens.anytime
 
+import com.rendyhd.vicu.util.ProjectOrders
+import com.rendyhd.vicu.util.GatheredOrder
+import com.rendyhd.vicu.ui.screens.shared.GatheredLists
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.inWorkMode
 import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
@@ -49,6 +52,8 @@ data class AnytimeUiState(
     val proView: AvailabilityView? = null,
     /** Open tasks the view leaves out. */
     val proHidden: Int = 0,
+    /** How each project's tasks are sorted, and so which rows trade places: as the project (contract 12.7). */
+    val order: GatheredOrder = GatheredOrder(),
 )
 
 class AnytimeViewModel(
@@ -68,6 +73,7 @@ class AnytimeViewModel(
     private val standaloneProjects: StandaloneProjectsSource? = null,
     /** "Hide dated tasks in Anytime" (contract 11.3); none in tests. */
     private val anytimePreferences: AnytimePreferences? = null,
+    gathered: GatheredLists = GatheredLists(taskRepository),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AnytimeUiState())
@@ -75,6 +81,15 @@ class AnytimeViewModel(
 
     /** Rows completed on this screen, kept in place for a moment (see [CompletionHold]). */
     val completions = CompletionHold(viewModelScope, navigationTicker = navigationTicker, toast = completionToast)
+
+    /** Dragging a task as on its project's own screen; kept as the project's order. */
+    val rows = gathered.rows(
+        scope = viewModelScope,
+        state = _uiState,
+        orderOf = { it.order },
+        edit = { change -> rows.editTasks(change)?.let { copy(rows = it) } },
+        onError = { failure -> _uiState.update { it.copy(error = failure.shown) } },
+    )
 
     /** Projects the user collapsed, by id: a position in the list changes whenever the data does. */
     private val collapsedProjectIds = MutableStateFlow<Set<Long>>(emptySet())
@@ -96,22 +111,26 @@ class AnytimeViewModel(
                 }
                 combine(
                     anytimeTasks,
-                    projectRepository.getAll(),
+                    combine(projectRepository.getAll(), rows.settings) { projects, orders -> projects to orders },
                     completions.state,
                     collapsedProjectIds,
                     proWorld?.listState(ProListKeys.ANYTIME) ?: flowOf(ProListState.OFF),
-                ) { storedTasks, projects, _, collapsed, pro ->
+                ) { storedTasks, (projects, orders), _, collapsed, pro ->
+                    val order = GatheredOrder(projects = ProjectOrders.of(orders, projects))
                     // With Pro off the filter keeps every task (contract 21.1, O1).
                     val shown = pro.filter(storedTasks)
-                    Triple(buildAnytimeGroups(projects, completions.merge(shown.tasks), collapsed), pro.view, shown.hidden)
-                }.collect { (groups, view, hidden) ->
+                    AnytimeShown(buildAnytimeGroups(projects, completions.merge(shown.tasks), collapsed, order), order, pro.view, shown.hidden)
+                }.collect { shown ->
+                    val listed = flattenAnytimeGroups(shown.groups, completions.completedIds)
+                    rows.shows(listed.mapNotNull { (it as? AnytimeRow.TaskRow)?.task }, shown.order)
                     _uiState.update { current ->
                         current.copy(
-                            projectGroups = groups,
-                            rows = flattenAnytimeGroups(groups, completions.completedIds),
+                            projectGroups = shown.groups,
+                            rows = listed,
                             isLoading = false,
-                            proView = view,
-                            proHidden = hidden,
+                            proView = shown.view,
+                            proHidden = shown.hidden,
+                            order = shown.order,
                         )
                     }
                 }
@@ -132,6 +151,7 @@ class AnytimeViewModel(
             // A failed refresh is shown (an offline one only when the user asked for it) and
             // leaves the app stale, so the next screen tries again.
             _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(showSpinner) ?: it.error) }
+            if (showSpinner) rows.readAgain()
         }
     }
 
@@ -171,5 +191,12 @@ class AnytimeViewModel(
         proActions?.setListView(ProListKeys.ANYTIME, view.toListView())
     }
 }
+
+private class AnytimeShown(
+    val groups: List<AnytimeProjectGroup>,
+    val order: GatheredOrder,
+    val view: AvailabilityView?,
+    val hidden: Int,
+)
 
 private const val NO_PROJECT_ID = 0L

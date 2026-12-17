@@ -88,7 +88,9 @@ interface TaskRepository {
     suspend fun moveDescendantsToProject(taskId: Long, newProjectId: Long): NetworkResult<Int>
     /**
      * A drop of [taskId] in [projectId]'s list view, [displayed] being the list as it is now shown,
-     * the task already in its new place. The positions the drop is planned from are read from the
+     * the task already in its new place. A list that shows only some of the project's tasks gives
+     * the rows the task can trade places with; where that puts it among the others is
+     * [com.rendyhd.vicu.util.planDropInProject]'s rule (contract 12.7). The positions the drop is planned from are read from the
      * server first: the cached ones can be 0 only because nobody asked, and a position worked out
      * from those moves the task to the top of the server's list. A reorder cannot wait for later,
      * so when the read fails nothing is stored or sent, and the error says why. When a write fails

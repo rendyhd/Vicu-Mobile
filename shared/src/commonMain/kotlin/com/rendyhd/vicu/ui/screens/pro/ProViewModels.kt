@@ -1,5 +1,10 @@
 package com.rendyhd.vicu.ui.screens.pro
 
+import com.rendyhd.vicu.util.ProjectOrders
+import com.rendyhd.vicu.util.GatheredOrder
+import com.rendyhd.vicu.ui.screens.shared.editRows
+import com.rendyhd.vicu.ui.screens.shared.GatheredLists
+import com.rendyhd.vicu.domain.model.TaskOrderSettings
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -80,6 +85,10 @@ abstract class ProTaskListViewModel(
         }
     }
 
+    protected fun showError(message: String) {
+        _error.value = message
+    }
+
     fun clearError() {
         _error.value = null
     }
@@ -90,6 +99,8 @@ data class FlaggedUiState(
     val groups: List<TaskProjectGroup> = emptyList(),
     val view: AvailabilityView = AvailabilityView.AVAILABLE,
     val hidden: Int = 0,
+    /** How each group is sorted, and so which rows trade places: as its project (contract 12.7). */
+    val order: GatheredOrder = GatheredOrder(),
 )
 
 /** Flagged (contract 21.4): open flagged tasks by project, with Available / Remaining / All. */
@@ -99,19 +110,39 @@ class FlaggedViewModel(
     private val actions: ProActions,
     navigationTicker: NavigationTicker = NavigationTicker(),
     completionToast: CompletionToast = NoCompletionToast,
+    gathered: GatheredLists = GatheredLists(taskRepository),
 ) : ProTaskListViewModel(worldSource, taskRepository, navigationTicker, completionToast) {
 
-    private fun build(world: ProWorld): FlaggedUiState {
+    private fun build(world: ProWorld, orders: TaskOrderSettings): FlaggedUiState {
         if (!world.availabilityOn) return FlaggedUiState(on = false)
         val flagged = ProScreens.flagged(world.open, world.projects.mapTo(HashSet()) { it.id })
         val view = world.listView(ProListKeys.FLAGGED) ?: AvailabilityView.AVAILABLE
         val filtered = ProScreens.filter(flagged, view, world::availabilityOf)
         val shown = completions.merge(filtered.tasks)
-        return FlaggedUiState(true, buildTaskProjectGroups(shown, world.projects, inboxId = null), view, filtered.hidden)
+        val order = GatheredOrder(projects = ProjectOrders.of(orders, world.projects))
+        return FlaggedUiState(true, buildTaskProjectGroups(shown, world.projects, inboxId = null, order), view, filtered.hidden, order)
     }
 
-    val uiState: StateFlow<FlaggedUiState> = combine(worldSource.world, completions.state) { world, _ -> build(world) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, build(worldSource.world.value))
+    private val _uiState = MutableStateFlow(build(worldSource.world.value, TaskOrderSettings()))
+    val uiState: StateFlow<FlaggedUiState> = _uiState.asStateFlow()
+
+    /** Dragging a task as on its project's own screen; kept as the project's order. */
+    val rows = gathered.rows(
+        scope = viewModelScope,
+        state = _uiState,
+        orderOf = { it.order },
+        edit = { change -> groups.editRows(change)?.let { copy(groups = it) } },
+        onError = { showError(it.message) },
+    )
+
+    init {
+        viewModelScope.launch {
+            combine(worldSource.world, completions.state, rows.settings) { world, _, orders -> build(world, orders) }.collect { state ->
+                rows.shows(state.groups.flatMap { it.tasks }, state.order)
+                _uiState.value = state
+            }
+        }
+    }
 
     fun setView(view: AvailabilityView) = actions.setListView(ProListKeys.FLAGGED, view.toListView())
 }

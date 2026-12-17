@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.screens.today
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.rendyhd.vicu.ui.screens.shared.RowDrag
+import com.rendyhd.vicu.ui.screens.shared.rememberRowDrag
+import com.rendyhd.vicu.ui.screens.shared.GatheredTaskRow
 import com.rendyhd.vicu.ui.components.shared.listScrollbar
 import com.rendyhd.vicu.ui.components.shared.VicuSnackbarHost
 import com.rendyhd.vicu.voice.TaskDefaults
@@ -125,6 +129,7 @@ fun TodayScreen(
     // Rows kept on screen after completing them are let go when the screen is left.
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
+    val rowDrag = rememberRowDrag(listState, viewModel.rows)
     val topBarScroll = rememberVicuTopBarScroll()
 
     // Routines on Today (cross-app semantics 6.10): one row per routine, the ones due now up to the
@@ -371,6 +376,7 @@ fun TodayScreen(
                             level = SectionLevel.TWO,
                             state = state,
                             viewModel = viewModel,
+                            rowDrag = rowDrag,
                             selectionVm = selectionVm,
                             selectedIds = selectedIds,
                             onTaskClick = onTaskClick,
@@ -393,6 +399,7 @@ fun TodayScreen(
                         level = if (showSectionTitles) SectionLevel.TWO else SectionLevel.ONE,
                         state = state,
                         viewModel = viewModel,
+                        rowDrag = rowDrag,
                         selectionVm = selectionVm,
                         selectedIds = selectedIds,
                         onTaskClick = onTaskClick,
@@ -435,6 +442,7 @@ private fun LazyListScope.taskGroupItems(
     level: SectionLevel,
     state: TodayUiState,
     viewModel: TodayViewModel,
+    rowDrag: RowDrag,
     selectionVm: SelectionViewModel,
     selectedIds: Set<Long>,
     onTaskClick: (Long) -> Unit,
@@ -455,11 +463,15 @@ private fun LazyListScope.taskGroupItems(
                 ),
             )
         }
-        items(group.tasks, key = { it.id }, contentType = { "task" }) { task ->
-            val displayTask =
-                if (task.id in state.completedTaskIds) task.copy(done = true) else task
-            SwipeableTaskItem(
-                task = displayTask,
+        itemsIndexed(group.tasks, key = { _, it -> it.id }, contentType = { _, _ -> "task" }) { index, task ->
+            GatheredTaskRow(
+                drag = rowDrag,
+                rows = viewModel.rows,
+                order = state.order,
+                task = task,
+                above = group.tasks.getOrNull(index - 1),
+                below = group.tasks.getOrNull(index + 1),
+                held = task.id in state.completedTaskIds,
                 onToggleDone = {
                     if (task.id in state.completedTaskIds) {
                         viewModel.undoComplete(task)
@@ -478,8 +490,7 @@ private fun LazyListScope.taskGroupItems(
                 onSubtaskClick = { child -> onTaskClick(child.id) },
                 selectionActive = selectionActive,
                 selected = task.id in selectedIds,
-                onLongClick = { selectionVm.toggle(task.id) },
-                modifier = Modifier.animateItem(),
+                onSelect = { selectionVm.toggle(task.id) },
                 rowView = TodayRowView,
             )
         }

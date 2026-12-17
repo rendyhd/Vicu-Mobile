@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui.screens.customlist
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.rendyhd.vicu.ui.screens.shared.rememberRowDrag
+import com.rendyhd.vicu.ui.screens.shared.GatheredTaskRow
 import com.rendyhd.vicu.ui.components.pro.proHiddenItem
 import com.rendyhd.vicu.ui.components.pro.proViewSwitchItem
 import com.rendyhd.vicu.util.pro.AvailabilityView
@@ -22,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -62,7 +64,6 @@ import com.rendyhd.vicu.ui.components.shared.LocalFabAlignStart
 import com.rendyhd.vicu.ui.components.shared.ScreenFab
 import com.rendyhd.vicu.ui.components.shared.VicuTopAppBar
 import com.rendyhd.vicu.ui.components.shared.rememberVicuTopBarScroll
-import com.rendyhd.vicu.ui.components.task.SwipeableTaskItem
 import com.rendyhd.vicu.ui.components.task.RowView
 import com.rendyhd.vicu.ui.components.task.projectMetas
 import com.rendyhd.vicu.resources.Res
@@ -146,6 +147,7 @@ fun CustomListScreen(
     var showEditDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val rowDrag = rememberRowDrag(listState, viewModel.rows)
     val topBarScroll = rememberVicuTopBarScroll()
 
     val selectionVm: SelectionViewModel = koinViewModel()
@@ -243,10 +245,15 @@ fun CustomListScreen(
                         )
                     }
                 } else {
-                    items(state.tasks, key = { it.id }, contentType = { "task" }) { task ->
-                        val displayTask = if (task.id in state.completedTaskIds) task.copy(done = true) else task
-                        SwipeableTaskItem(
-                            task = displayTask,
+                    itemsIndexed(state.tasks, key = { _, it -> it.id }, contentType = { _, _ -> "task" }) { index, task ->
+                        GatheredTaskRow(
+                            drag = rowDrag,
+                            rows = viewModel.rows,
+                            order = state.order,
+                            task = task,
+                            above = state.tasks.getOrNull(index - 1),
+                            below = state.tasks.getOrNull(index + 1),
+                            held = task.id in state.completedTaskIds,
                             onToggleDone = {
                                 if (task.id in state.completedTaskIds) {
                                     viewModel.undoComplete(task)
@@ -261,8 +268,7 @@ fun CustomListScreen(
                             onSubtaskClick = { child -> onTaskClick(child.id) },
                             selectionActive = selectionActive,
                             selected = task.id in selectedIds,
-                            onLongClick = { selectionVm.toggle(task.id) },
-                            modifier = Modifier.animateItem(),
+                            onSelect = { selectionVm.toggle(task.id) },
                             rowView = rowView,
                         )
                     }

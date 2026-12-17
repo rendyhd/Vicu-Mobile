@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.screens.customlist
 
+import com.rendyhd.vicu.util.ProjectOrders
+import com.rendyhd.vicu.util.ListSort
+import com.rendyhd.vicu.util.GatheredOrder
+import com.rendyhd.vicu.ui.screens.shared.GatheredLists
 import com.rendyhd.vicu.location.LocationRepository
 import com.rendyhd.vicu.data.repository.ProActions
 import com.rendyhd.vicu.data.repository.ProjectCategoryPreferences
@@ -75,6 +79,8 @@ data class CustomListUiState(
     val proView: AvailabilityView? = null,
     /** Open tasks the view leaves out. */
     val proHidden: Int = 0,
+    /** How the list is sorted, and so which rows trade places (contract 12.7). */
+    val order: GatheredOrder = GatheredOrder(),
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -106,6 +112,7 @@ class CustomListViewModel(
     private val standaloneProjects: StandaloneProjectsSource? = null,
     /** Project categories, for `category_ids` (contract 3.2, 13); none in tests. */
     private val categoryPreferences: ProjectCategoryPreferences? = null,
+    gathered: GatheredLists = GatheredLists(taskRepository),
 ) : ViewModel() {
 
     private val listId: String = savedStateHandle["listId"]!!
@@ -115,6 +122,15 @@ class CustomListViewModel(
 
     /** Rows completed on this screen, kept in place for a moment (see [CompletionHold]). */
     val completions = CompletionHold(viewModelScope, navigationTicker = navigationTicker, toast = completionToast)
+
+    /** Dragging a task among those of its project the list's sort leaves together; kept as the project's order. */
+    val rows = gathered.rows(
+        scope = viewModelScope,
+        state = _uiState,
+        orderOf = { it.order },
+        edit = { change -> change(tasks)?.let { copy(tasks = it) } },
+        onError = { failure -> _uiState.update { it.copy(error = failure.shown) } },
+    )
 
     val projects: StateFlow<List<Project>> = projectRepository.getAll()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
@@ -151,7 +167,7 @@ class CustomListViewModel(
             customListRepository.lists.map { lists -> lists.find { it.id == listId } }
                 .flatMapLatest { customList ->
                     if (customList == null) {
-                        flowOf(CustomListShown(null, emptyList(), null, 0))
+                        flowOf(CustomListShown(null, emptyList(), GatheredOrder(), null, 0))
                     } else {
                         // Flat: the list's conditions apply to every task, and nested subtasks are
                         // hidden afterwards among the matches (a matching subtask shows even when
@@ -161,27 +177,35 @@ class CustomListViewModel(
                         // The windows follow the local day, so the list is re-evaluated at midnight and
                         // when the time zone changes.
                         combine(
-                            combine(source, projectRepository.getAll(), completions.state, dayClock.day, collabContext) { tasks, projects, _, day, context ->
+                            combine(
+                                source,
+                                combine(projectRepository.getAll(), rows.settings) { projects, orders -> projects to orders },
+                                completions.state,
+                                dayClock.day,
+                                collabContext,
+                            ) { tasks, (projects, orders), _, day, context ->
                                 val activeIds = projects.mapTo(mutableSetOf()) { it.id }
                                 val scopeProjects = projects.map { StandaloneProject(it.id, it.parentProjectId.takeIf { p -> p > 0L }, it.isArchived) }
                                 val listContext = readHere.contextFor(context, customList.filter.comments)
                                     .copy(weekStart = day.weekStart, projects = scopeProjects)
+                                val projectOrders = ProjectOrders.of(orders, projects)
                                 CustomListFilterBuilder.visibleTasks(
-                                    tasks, customList.filter, day.date, day.zone, activeIds, listContext, now = time.now(),
-                                )
+                                    tasks, customList.filter, day.date, day.zone, activeIds, listContext, now = time.now(), orders = projectOrders,
+                                ) to GatheredOrder(ListSort.of(customList.filter), projectOrders)
                             },
                             proWorld?.listState(ProListKeys.customList(listId)) ?: flowOf(ProListState.OFF),
                             workMode.stateOrOff(),
-                        ) { matching, pro, work ->
+                        ) { (matching, order), pro, work ->
                             // The mode applies after the list's own conditions, before Pro's view and the count (contract 22.4).
                             val visible = work.filter(matching)
                             // With Pro off the filter keeps every task (contract 21.1, O1).
                             val viewed = pro.filter(visible)
-                            CustomListShown(customList, completions.merge(viewed.tasks), pro.view, viewed.hidden)
+                            CustomListShown(customList, completions.merge(viewed.tasks), order, pro.view, viewed.hidden)
                         }
                     }
                 }
                 .collect { shown ->
+                    rows.shows(shown.tasks, shown.order)
                     _uiState.update {
                         it.copy(
                             customList = shown.customList,
@@ -189,6 +213,7 @@ class CustomListViewModel(
                             isLoading = false,
                             proView = shown.view,
                             proHidden = shown.hidden,
+                            order = shown.order,
                         )
                     }
                 }
@@ -246,6 +271,7 @@ class CustomListViewModel(
             }
             val result = refresher.refresh(manual = showSpinner, tasks = listTasks)
             _uiState.update { it.copy(isRefreshing = false, error = result.refreshErrorShown(showSpinner) ?: it.error) }
+            if (showSpinner) rows.readAgain()
         }
     }
 
@@ -315,6 +341,7 @@ class CustomListViewModel(
 private class CustomListShown(
     val customList: CustomList?,
     val tasks: List<Task>,
+    val order: GatheredOrder,
     val view: AvailabilityView?,
     val hidden: Int,
 )

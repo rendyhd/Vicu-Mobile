@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.widget
 
+import com.rendyhd.vicu.util.ProjectOrders
+import com.rendyhd.vicu.util.ListSort
+import com.rendyhd.vicu.util.GatheredOrder
 import com.rendyhd.vicu.data.repository.AnytimePreferences
 import com.rendyhd.vicu.data.repository.ProjectCategoryPreferences
 import com.rendyhd.vicu.data.repository.WorkModeSource
@@ -129,14 +132,19 @@ class TaskWidgetStates(
     ) {
         private val activeProjectIds: Set<Long> get() = projectNames.keys
 
+        private val projectOrders = ProjectOrders(orders, parentOf, projectNames)
+
         /** The order [projectId] uses: its own, a parent's, or the global one. */
-        fun orderOf(projectId: Long): TaskOrder = orders.orderFor(projectId, parentOf)
+        fun orderOf(projectId: Long): TaskOrder = projectOrders.orderOf(projectId)
+
+        /** [tasks] as the screen that gathers them lists them: by [sort], then as their projects (contract 12.7). */
+        private fun gathered(tasks: List<Task>, sort: ListSort): List<Task> = GatheredOrder(sort, projectOrders).sorted(tasks)
 
         suspend fun build(config: WidgetConfig): TaskWidgetState {
             val projectUnavailable = config.viewType == WidgetViewType.PROJECT &&
                 config.viewId.toLongOrNull() !in activeProjectIds
             val effectiveGroupByProject = config.groupByProject && config.viewType.supportsProjectGrouping
-            val rows = query(config, effectiveGroupByProject).filter {
+            val rows = query(config).filter {
                 it.projectId in activeProjectIds && inMode(it) && (!effectiveGroupByProject || !it.done)
             }
             val limit = if (config.viewType == WidgetViewType.ALL_TASKS) MAX_ALL_TASKS_WIDGET_TASKS else MAX_WIDGET_TASKS
@@ -187,37 +195,40 @@ class TaskWidgetStates(
          * Today widget's count, and the count on the app icon (`TodayBadge`).
          */
         suspend fun todayCount(): Int =
-            query(WidgetConfig(WidgetViewType.TODAY), groupByProject = false).count { it.projectId in activeProjectIds && inMode(it) }
+            query(WidgetConfig(WidgetViewType.TODAY)).count { it.projectId in activeProjectIds && inMode(it) }
 
         /** Whether the mode lists the row (contract 22.4); always in All. */
         private fun inMode(row: Task): Boolean =
             !work.filtering || work.passes(row)
 
-        private suspend fun query(config: WidgetConfig, groupByProject: Boolean): List<Task> {
+        private suspend fun query(config: WidgetConfig): List<Task> {
             // The same boundary as the Today and Upcoming screens: the start of the local tomorrow.
             val startOfTomorrow = DueDates.startOfTomorrow(day.date, day.zone).toString()
-            val upcomingLimit = if (groupByProject || work.filtering) NO_LIMIT else MAX_WIDGET_TASKS
-            val anytimeLimit = if (groupByProject || work.filtering || standaloneIds.isNotEmpty() || anytimeExcludeDated) {
-                NO_LIMIT
-            } else {
-                MAX_WIDGET_TASKS
-            }
+            // Every row is read and sorted before the widget takes its first ones: what SQL would cut
+            // off by date or change can be what the projects' orders put first.
             return when (config.viewType) {
                 // The same list as the Today screen, the exact rule included (contract section 2).
-                WidgetViewType.TODAY -> taskDao
-                    .getTodayTasksSync(DueDates.startOfDay(day.date, day.zone).toString(), startOfTomorrow)
-                    .filter { TimeBlocks.isOnToday(it.dueDate, it.startDate, it.endDate, day.date, day.zone) }
-                    .map { it.toWidgetTask() }
+                WidgetViewType.TODAY -> gathered(
+                    taskDao.getTodayTasksSync(DueDates.startOfDay(day.date, day.zone).toString(), startOfTomorrow)
+                        .filter { TimeBlocks.isOnToday(it.dueDate, it.startDate, it.endDate, day.date, day.zone) }
+                        .map { it.toWidgetTask() },
+                    ListSort.DUE_DATE,
+                )
                 WidgetViewType.INBOX -> inProjectOrder(
                     taskDao.getInboxTasksSync(inboxId, NO_LIMIT, includeDated = !behaviorPrefsStore.getPrefs().first().inboxExcludeDated),
                     inboxId,
                 )
-                WidgetViewType.UPCOMING -> taskDao.getUpcomingTasksSync(startOfTomorrow, upcomingLimit).map { it.toWidgetTask() }
-                WidgetViewType.ANYTIME -> taskDao
-                    .getAnytimeTasksSync(inboxId, anytimeLimit)
-                    .filterNot { it.projectId in standaloneIds }
-                    .let { rows -> if (anytimeExcludeDated) rows.filter { DateUtils.parseIsoDate(it.dueDate) == null } else rows }
-                    .map { it.toWidgetTask() }
+                WidgetViewType.UPCOMING -> gathered(
+                    taskDao.getUpcomingTasksSync(startOfTomorrow, NO_LIMIT).map { it.toWidgetTask() },
+                    ListSort.DUE_DATE,
+                )
+                WidgetViewType.ANYTIME -> gathered(
+                    taskDao.getAnytimeTasksSync(inboxId, NO_LIMIT)
+                        .filterNot { it.projectId in standaloneIds }
+                        .let { rows -> if (anytimeExcludeDated) rows.filter { DateUtils.parseIsoDate(it.dueDate) == null } else rows }
+                        .map { it.toWidgetTask() },
+                    ListSort.NONE,
+                )
                 WidgetViewType.ALL_TASKS -> taskDao
                     .getAllOpenTasksSync()
                     .filterNot { it.projectId in standaloneIds }
@@ -239,7 +250,7 @@ class TaskWidgetStates(
                             projectCategories = projectCategories,
                             inboxProjectId = inboxId.takeIf { it > 0L },
                         )
-                    taskRepository.customListTasks(customList.filter, day.date, day.zone, activeProjectIds, context, time.now())
+                    taskRepository.customListTasks(customList.filter, day.date, day.zone, activeProjectIds, context, time.now(), projectOrders)
                 }
             }
         }

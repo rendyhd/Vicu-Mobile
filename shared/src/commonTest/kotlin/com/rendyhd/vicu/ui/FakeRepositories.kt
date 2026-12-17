@@ -26,7 +26,7 @@ import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.util.DEFAULT_MAX_UPLOAD_BYTES
 import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.PositionUpdate
-import com.rendyhd.vicu.util.planDrop
+import com.rendyhd.vicu.util.planDropInProject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -222,8 +222,9 @@ class FakeTaskRepository : TaskRepository {
         order: TaskOrder,
     ): NetworkResult<Unit> {
         (positionRefreshResult as? NetworkResult.Error)?.let { return it }
-        val read = displayed.map { task -> listPositions[task.id]?.let { task.copy(position = it) } ?: task }
-        val plan = planDrop(read, taskId, order) ?: return NetworkResult.Error("not in the list")
+        val read = all.value.filter { !it.done && it.projectId == projectId }
+            .map { task -> listPositions[task.id]?.let { task.copy(position = it) } ?: task }
+        val plan = planDropInProject(read, displayed, taskId, order) ?: return NetworkResult.Error("not in the list")
         appliedPositions += projectId to plan.updates
         if (positionResult is NetworkResult.Success) {
             read.forEach { task -> rowFor(task.id).value?.let { write(task.id, it.copy(position = task.position)) } }

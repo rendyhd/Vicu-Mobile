@@ -331,7 +331,8 @@ Desktop: the same pieces in `src/main` (`hidden-tasks.ts`, a generic document se
 - Drag: every row in `manual`; rows with the same due date, and the undated ones, among themselves
   in `due_date_first`; none in the others. Move up and Move down follow the same rule.
 - Widgets: a project or Inbox widget lists in its project's order, built in `TaskWidgetStates`
-  so iOS follows too. Today, Upcoming, Anytime and custom lists are unchanged.
+  so iOS follows too. Today, Upcoming, Anytime, labels, Flagged and custom lists sort by their own
+  keys first and then follow the projects (contract 12.7, since the version after 3.0.4).
 - Vectors: a `taskOrder` block in `cross-app-semantics-v1.json` (each order, ties, inheritance,
   drag rules).
 - PR #34 keeps its screens and logic. It moves its storage to `SyncedPreferences`, its widget
@@ -436,7 +437,7 @@ is about **this device** (its look, sounds, notifications, gestures, widgets, wi
 | # | Decision | Status | Choice |
 |---|---|---|---|
 | T1 | Orders offered | **Decided** | PR #34's seven: due date then manual (default), due date then priority, manual, priority, title, newest, oldest |
-| T2 | Where it applies | **Decided** | Project screens, sections, the Inbox, and project and Inbox widgets. Not Today, Upcoming, Anytime or custom lists (they have their own order) |
+| T2 | Where it applies | **Decided** | Project screens, sections, the Inbox, and project and Inbox widgets. Today, Upcoming, Anytime, labels, Flagged and custom lists follow it where their own sort leaves a tie, and a drag there changes the project (until 3.0.4 they kept their own order; contract 12.7, Vicu-Mobile#143) |
 | T3 | Sort rules | **Decided** | The custom-list rules both apps already share: titles lowercased, dates parsed, missing dates last; ties by position, then id |
 | T4 | Inheritance | **Decided** | Own choice, then the nearest parent's, then the global one |
 | T5 | Dragging | **Decided** | Every row in Manual, none in the sorted orders. In the default, rows with the same due date among themselves and the undated ones among themselves (until 3.0.3 only the undated ones; Vicu-Mobile#143) |

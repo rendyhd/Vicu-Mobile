@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.ui.screens.tag
 
+import com.rendyhd.vicu.util.ProjectOrders
+import com.rendyhd.vicu.util.GatheredOrder
+import com.rendyhd.vicu.ui.screens.shared.editRows
+import com.rendyhd.vicu.ui.screens.shared.GatheredLists
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.data.repository.stateOrOff
 import com.rendyhd.vicu.ui.components.WorkHidden
@@ -51,6 +55,8 @@ data class TagUiState(
     val proHidden: Int = 0,
     /** Tasks the Work or Personal mode leaves out, with a way to show them until the screen is left (contract 22.4). */
     val workHidden: WorkHidden = WorkHidden.NONE,
+    /** How each group is sorted, and so which rows trade places: as its project (contract 12.7). */
+    val order: GatheredOrder = GatheredOrder(),
 )
 
 class TagViewModel(
@@ -66,6 +72,7 @@ class TagViewModel(
     private val proActions: ProActions? = null,
     /** Work and Personal (contract 22); none in tests. */
     private val workMode: WorkModeSource? = null,
+    gathered: GatheredLists = GatheredLists(taskRepository),
 ) : ViewModel() {
 
     private val labelId: Long = savedStateHandle["labelId"]!!
@@ -75,6 +82,15 @@ class TagViewModel(
 
     /** Rows completed on this screen, kept in place for a moment (see [CompletionHold]). */
     val completions = CompletionHold(viewModelScope, navigationTicker = navigationTicker, toast = completionToast)
+
+    /** Dragging a task as on its project's own screen; kept as the project's order. */
+    val rows = gathered.rows(
+        scope = viewModelScope,
+        state = _uiState,
+        orderOf = { it.order },
+        edit = { change -> groups.editRows(change)?.let { copy(groups = it) } },
+        onError = { failure -> _uiState.update { it.copy(error = failure.shown) } },
+    )
 
     /** The tasks of the other mode are shown for now; lasts until this screen is left. */
     private val showWorkHidden = MutableStateFlow(false)
@@ -94,11 +110,12 @@ class TagViewModel(
         viewModelScope.launch {
             combine(
                 taskRepository.getAllOpenTasksFlat(),
-                projectRepository.getAll(),
+                combine(projectRepository.getAll(), rows.settings) { projects, orders -> projects to orders },
                 completions.state,
                 proWorld?.listState(ProListKeys.tag(labelId)) ?: flowOf(ProListState.OFF),
                 combine(workMode.stateOrOff(), showWorkHidden) { work, showing -> work to showing },
-            ) { tasks, projects, _, pro, (work, showing) ->
+            ) { tasks, (projects, orders), _, pro, (work, showing) ->
+                val order = GatheredOrder(projects = ProjectOrders.of(orders, projects))
                 val activeIds = projects.mapTo(mutableSetOf()) { it.id }
                 // Filter first, then hide nested subtasks among the matches: a labeled subtask
                 // shows even when its parent does not carry the label (X-16).
@@ -111,10 +128,11 @@ class TagViewModel(
                 // With Pro off the filter keeps every task (contract 21.1, O1).
                 val viewed = pro.filter(filtered)
                 val shown = completions.merge(viewed.tasks)
-                TagLists(shown, buildTaskProjectGroups(shown, projects, inboxId = null), pro.view, viewed.hidden, WorkHidden(split.hidden, work.otherMode, showing))
+                TagLists(shown, buildTaskProjectGroups(shown, projects, inboxId = null, order), order, pro.view, viewed.hidden, WorkHidden(split.hidden, work.otherMode, showing))
             }.collect { lists ->
+                rows.shows(lists.groups.flatMap { it.tasks }, lists.order)
                 _uiState.update {
-                    it.copy(tasks = lists.shown, groups = lists.groups, isLoading = false, proView = lists.view, proHidden = lists.hidden, workHidden = lists.workHidden)
+                    it.copy(tasks = lists.shown, groups = lists.groups, order = lists.order, isLoading = false, proView = lists.view, proHidden = lists.hidden, workHidden = lists.workHidden)
                 }
             }
         }
@@ -134,6 +152,7 @@ class TagViewModel(
                     error = result.refreshErrorShown(showSpinner) ?: it.error,
                 )
             }
+            if (showSpinner) rows.readAgain()
         }
     }
 
@@ -177,6 +196,7 @@ class TagViewModel(
 private class TagLists(
     val shown: List<Task>,
     val groups: List<TaskProjectGroup>,
+    val order: GatheredOrder,
     val view: AvailabilityView?,
     val hidden: Int,
     val workHidden: WorkHidden = WorkHidden.NONE,
