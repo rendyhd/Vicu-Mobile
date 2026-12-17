@@ -243,6 +243,20 @@ class TaskParserDatesTest {
         assertEquals("2026-10-16T23:59:59", dueOf(short))
     }
 
+    @Test
+    fun `a time glued to a non-Latin word does not mark a short weekday as a date`() {
+        val r = parseAt("mon 9amвстреча")
+        assertNull(r.dueDate)
+        assertEquals("mon 9amвстреча", r.title)
+    }
+
+    @Test
+    fun `a past word glued to a non-Latin word does not hide the weekday`() {
+        val r = parseAt("Планlast friday")
+        assertEquals("2026-10-09T23:59:59", dueOf(r))
+        assertEquals("Планlast", r.title)
+    }
+
     // --- Splits, ranges, whole words and the past -----------------------------------------------
 
     private fun assertParses(cases: List<Triple<String, String, String?>>, config: ParserConfig = todoist) {

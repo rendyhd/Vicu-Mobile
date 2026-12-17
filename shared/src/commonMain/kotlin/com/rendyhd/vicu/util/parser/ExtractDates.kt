@@ -375,8 +375,8 @@ private fun findAtoms(
             if (!ofEvery && !shortNameCounts(working, remaining, start, end, names)) continue
         }
         // "last friday" and "friday last week" are in the past: the weekday is a word of the title.
-        if (prefix.isEmpty() && PAST_BEFORE_RE.containsMatchIn(working.substring(0, m.range.first))) continue
-        if (postfix.isEmpty() && PAST_WEEK_AFTER_RE.containsMatchIn(working.substring(m.range.last + 1))) continue
+        if (prefix.isEmpty() && pastWordBefore(working.substring(0, m.range.first))) continue
+        if (postfix.isEmpty() && pastWeekAfter(working.substring(m.range.last + 1))) continue
         val target = WEEKDAY_BY_PREFIX[name.take(3)] ?: continue
         // "friday next week" is "next friday", "friday this week" is "this friday".
         val modifier = prefix.ifEmpty { if (NEXT_WEEK_POSTFIX_RE.containsMatchIn(postfix)) "next" else "" }
@@ -490,7 +490,7 @@ private fun shortNameCounts(
 ): Boolean {
     val after = working.substring(end)
     if (SHORT_NAME_PREFIX_RE.containsMatchIn(working.substring(0, start))) return true
-    if (TIME_AFTER_RE.containsMatchIn(after) || WEEK_AFTER_RE.containsMatchIn(after)) return true
+    if (timeAfter(after) || WEEK_AFTER_RE.containsMatchIn(after)) return true
     if (timesOfDay.any { Regex("^\\s+(?:at\\s+)?${wordsOf(it)}$WE", IC).containsMatchIn(after) }) return true
     return NOTHING_AFTER_RE.matches(remaining.substring(end)) &&
         !NOT_LAST_WORD_AFTER_RE.containsMatchIn(remaining.substring(0, start))
@@ -589,8 +589,8 @@ private val TODAY_TOMORROW_RE = Regex("""${WB}(today|tomorrow)$WE""", IC)
 private val NEXT_PERIOD_RE = Regex("""${WB}next\s+(week|month)$WE""", IC)
 private val WEEKDAY_RE = Regex("""${WB}(?:(this|next)\s+)?($WEEKDAY_NAMES)(\s+(?:this|next)\s+week)?$WE""", IC)
 private val NEXT_WEEK_POSTFIX_RE = Regex("""^\s+next\s""", IC)
-private val PAST_BEFORE_RE = Regex("""\b(?:last|past)\s+$""", IC)
-private val PAST_WEEK_AFTER_RE = Regex("""^\s+(?:last|past)\s*week\b""", IC)
+private val PAST_BEFORE_RE = Regex("""(?:last|past)\s+$""", IC)
+private val PAST_WEEK_AFTER_RE = Regex("""^\s+(?:last|past)\s*week""", IC)
 private val MONTH_DAY_RE =
     Regex("""${WB}($MONTH_NAMES)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?$WE""", IC)
 private val DAY_MONTH_RE =
@@ -611,7 +611,25 @@ private val NOTHING_AFTER_RE = Regex("""[\s.,!?;)]*""")
 private val NOT_LAST_WORD_AFTER_RE =
     Regex("""(?:^|\s)(?:the|and|or|&|to|until|till|through|[-\u2013~\u301C])\s+$""", IC)
 private val TIME_AFTER_RE =
-    Regex("""^\s*(?:at\s+)?(?:\d{1,2}:\d{2}|\d{1,2}(?::\d{2})?\s*[ap]\.?m\b)""", IC)
+    Regex("""^\s*(?:at\s+)?(?:\d{1,2}:\d{2}|\d{1,2}(?::\d{2})?\s*[ap]\.?m)""", IC)
+
+private fun pastWordBefore(text: String): Boolean {
+    val match = PAST_BEFORE_RE.find(text) ?: return false
+    val before = text.getOrNull(match.range.first - 1)
+    return before == null || !isUnicodeWordChar(before)
+}
+
+private fun pastWeekAfter(text: String): Boolean {
+    val match = PAST_WEEK_AFTER_RE.find(text) ?: return false
+    val after = text.getOrNull(match.range.last + 1)
+    return after == null || !isUnicodeWordChar(after)
+}
+
+private fun timeAfter(text: String): Boolean {
+    val match = TIME_AFTER_RE.find(text) ?: return false
+    val after = text.getOrNull(match.range.last + 1)
+    return after == null || !isUnicodeWordChar(after)
+}
 
 private val GAP_DATE_THEN_TIME_RE = Regex("""[\s,]*""")
 private val WEEKDAY_GAP_RE = Regex("""[\s,]*""")

@@ -38,12 +38,15 @@ fun extractProject(
     }
 
     // Unquoted project: #word (prefix + letter, not digit)
-    val unquotedRe = Regex("""(?:^|(?<=\s))${escapedPrefix}([a-zA-Z][\w-]*)""")
+    val unquotedRe = Regex("""(?:^|(?<=\s))${escapedPrefix}(\S+)""")
     for (match in unquotedRe.findAll(input)) {
+        val token = match.groupValues[1]
+        val length = unicodeNameLength(token)
+        if (length == 0) continue
         val start = match.range.first
-        val end = match.range.last + 1
+        val end = start + prefix.length + length
         if (consumed.any { start < it.last + 1 && end > it.first }) continue
-        val project = match.groupValues[1]
+        val project = token.substring(0, length)
         consumed.add(start until end)
         tokens.add(
             ParsedToken(
@@ -51,7 +54,7 @@ fun extractProject(
                 start = start,
                 end = end,
                 value = project,
-                raw = match.value,
+                raw = input.substring(start, end),
             ),
         )
         return ProjectResult(project, tokens)

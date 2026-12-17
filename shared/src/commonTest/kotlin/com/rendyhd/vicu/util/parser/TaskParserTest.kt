@@ -68,6 +68,27 @@ class TaskParserTest {
         assertEquals("task", r.title)
     }
 
+    @Test
+    fun `extracts a Cyrillic label`() {
+        val r = TaskParser.parse("Купить хлеб @продукты", todoist)
+        assertEquals(listOf("продукты"), r.labels)
+        assertEquals("Купить хлеб", r.title)
+    }
+
+    @Test
+    fun `extracts a Cyrillic label at the start of the input with digits, underscores and hyphens`() {
+        val r = TaskParser.parse("@работа_2 важно-срочно @важно-срочно", todoist)
+        assertEquals(listOf("работа_2", "важно-срочно"), r.labels)
+        assertEquals("важно-срочно", r.title)
+    }
+
+    @Test
+    fun `extracts a Cyrillic label with the Vikunja prefix`() {
+        val r = TaskParser.parse("Купить хлеб *продукты", vikunja)
+        assertEquals(listOf("продукты"), r.labels)
+        assertEquals("Купить хлеб", r.title)
+    }
+
     // ─── Projects ─────────────────────────────────────────────
 
     @Test
@@ -103,6 +124,20 @@ class TaskParserTest {
         val r = TaskParser.parse("task #work #personal", todoist)
         assertEquals("work", r.project)
         assertEquals("task #personal", r.title)
+    }
+
+    @Test
+    fun `extracts a Cyrillic project`() {
+        val r = TaskParser.parse("Купить хлеб #продукты", todoist)
+        assertEquals("продукты", r.project)
+        assertEquals("Купить хлеб", r.title)
+    }
+
+    @Test
+    fun `extracts a Cyrillic project with the Vikunja prefix`() {
+        val r = TaskParser.parse("Купить хлеб +работа_2", vikunja)
+        assertEquals("работа_2", r.project)
+        assertEquals("Купить хлеб", r.title)
     }
 
     // ─── Priority ─────────────────────────────────────────────
