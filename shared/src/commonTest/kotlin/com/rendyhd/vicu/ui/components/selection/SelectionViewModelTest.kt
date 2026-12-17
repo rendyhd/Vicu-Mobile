@@ -22,6 +22,8 @@ import com.rendyhd.vicu.ui.screens.shared.CompletionHold
 import com.rendyhd.vicu.ui.screens.shared.CompletionToastCenter
 import com.rendyhd.vicu.util.AppMessage
 import com.rendyhd.vicu.util.AppMessages
+import com.rendyhd.vicu.util.Constants
+import com.rendyhd.vicu.util.DateUtils
 import com.rendyhd.vicu.util.DayClock
 import com.rendyhd.vicu.util.FixedTimeSource
 import com.rendyhd.vicu.util.NetworkResult
@@ -281,6 +283,23 @@ class SelectionViewModelTest {
         assertEquals(emptySet(), rig.vm.selectedIds.value)
         assertTrue(rig.received.isEmpty())
         assertEquals("2026-10-07T23:59:59Z", rig.tasks.current(1)!!.dueDate)
+    }
+
+    @Test
+    fun `clearing the date takes it off every selected task`() = runTest {
+        val rig = rig(1, 2, 3, 4)
+        listOf(1L to "2026-10-07T21:59:59Z", 2L to "2026-10-08T13:00:00Z", 4L to "2026-10-09T21:59:59Z")
+            .forEach { (id, due) -> rig.tasks.put(rig.tasks.current(id)!!.copy(dueDate = due)) }
+        rig.select(1, 2, 3) // a day, a day with a time, and no date
+        runCurrent()
+
+        rig.vm.bulkSchedule(Constants.NULL_DATE_STRING)
+        runCurrent()
+
+        listOf(1L, 2L, 3L).forEach { assertTrue(DateUtils.isNullDate(rig.tasks.current(it)!!.dueDate), "task $it has no date") }
+        assertEquals("2026-10-09T21:59:59Z", rig.tasks.current(4)!!.dueDate, "a task outside the selection keeps its date")
+        assertEquals(emptySet(), rig.vm.selectedIds.value)
+        assertTrue(rig.received.isEmpty())
     }
 
     @Test

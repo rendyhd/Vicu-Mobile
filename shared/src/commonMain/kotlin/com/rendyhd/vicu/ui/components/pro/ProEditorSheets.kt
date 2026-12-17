@@ -27,12 +27,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +49,7 @@ import com.rendyhd.vicu.data.repository.ProWorld
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.ui.components.picker.MonthCalendar
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
-import com.rendyhd.vicu.ui.components.shared.VicuDragHandle
+import com.rendyhd.vicu.ui.components.shared.VicuBottomSheet
 import com.rendyhd.vicu.util.PlannerTimeline
 import com.rendyhd.vicu.util.RelationKind
 import com.rendyhd.vicu.util.pro.People
@@ -106,12 +104,7 @@ import kotlinx.serialization.json.JsonPrimitive
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProSheet(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        dragHandle = { VicuDragHandle() },
-    ) {
+    VicuBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

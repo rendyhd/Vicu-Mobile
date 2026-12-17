@@ -19,6 +19,7 @@ import com.rendyhd.vicu.ui.components.picker.PriorityPickerDialog
 import com.rendyhd.vicu.ui.components.picker.ProjectPickerDialog
 import com.rendyhd.vicu.ui.components.picker.WhenSheet
 import com.rendyhd.vicu.ui.components.picker.SubtaskParentPicker
+import com.rendyhd.vicu.util.Constants
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.common_cancel
 import com.rendyhd.vicu.resources.common_close
@@ -117,8 +118,9 @@ fun SelectionPickers(
         SelectionAction.SCHEDULE -> WhenSheet(
             currentDate = null,
             onDateSelected = { confirm(); selectionVm.bulkSchedule(it) },
-            onClearDate = {},
+            onClearDate = { confirm(); selectionVm.bulkSchedule(Constants.NULL_DATE_STRING) },
             onDismiss = onDismiss,
+            allowClear = true,
         )
 
         SelectionAction.SET_PRIORITY -> PriorityPickerDialog(

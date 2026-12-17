@@ -16,6 +16,7 @@ import com.rendyhd.vicu.ui.screens.shared.CompletionHold
 import com.rendyhd.vicu.ui.screens.shared.CompletionToast
 import com.rendyhd.vicu.ui.screens.shared.NoCompletionToast
 import com.rendyhd.vicu.util.AppMessages
+import com.rendyhd.vicu.util.Constants
 import com.rendyhd.vicu.util.postIfRefused
 import com.rendyhd.vicu.util.DayClock
 import com.rendyhd.vicu.util.DueDates
@@ -236,6 +237,7 @@ class SelectionViewModel(
         }
     }
 
+    /** The same due date for every selected task; [Constants.NULL_DATE_STRING] clears them (issue 145). */
     fun bulkSchedule(dueDate: String) {
         val ids = _selectedIds.value
         if (ids.isEmpty()) return

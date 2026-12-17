@@ -40,7 +40,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -63,7 +62,7 @@ import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
 import com.rendyhd.vicu.ui.components.shared.LocalIs24Hour
-import com.rendyhd.vicu.ui.components.shared.VicuDragHandle
+import com.rendyhd.vicu.ui.components.shared.VicuBottomSheet
 import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.SystemTimeSource
 import com.rendyhd.vicu.util.WhenLogic
@@ -85,7 +84,8 @@ import com.rendyhd.vicu.i18n.text
  * date-only due date (local 23:59:59, see [DueDates]).
  *
  * [onDateSelected] gets the due date as the ISO instant the task stores; [onClearDate] is offered
- * only when [currentDate] holds a date.
+ * when [currentDate] holds a date, or with [allowClear]: a selection opens without a date (its tasks
+ * have different ones) and must still be able to clear them all, as on the desktop.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -94,6 +94,7 @@ fun WhenSheet(
     onDateSelected: (String) -> Unit,
     onClearDate: () -> Unit,
     onDismiss: () -> Unit,
+    allowClear: Boolean = false,
 ) {
     val clockDay = LocalClockDay.current
     val zone = clockDay.zone
@@ -132,11 +133,7 @@ fun WhenSheet(
 
     val typedReadsNothing = typed == null && text.isNotBlank() && text != WhenLogic.text(selected, today, fmt)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        dragHandle = { VicuDragHandle() },
-    ) {
+    VicuBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(modifier = Modifier.fillMaxWidth().imePadding().navigationBarsPadding()) {
             Column(
                 modifier = Modifier
@@ -259,7 +256,7 @@ fun WhenSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (initial.date != null) {
+                if (initial.date != null || allowClear) {
                     TextButton(onClick = { close(onClearDate) }) {
                         Text(stringResource(Res.string.picker_when_clear), color = MaterialTheme.colorScheme.error)
                     }

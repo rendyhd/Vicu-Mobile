@@ -14,17 +14,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,6 +32,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rendyhd.vicu.ui.components.shared.VicuBottomSheet
 import com.rendyhd.vicu.util.SavedFilterImport
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -155,10 +155,7 @@ internal fun SavedFilterSheetHost(viewModel: SavedFilterImportViewModel) {
     val question by viewModel.question.collectAsStateWithLifecycle()
     question?.let { UpdateQuestionDialog(it, viewModel) }
     val current = sheet ?: return
-    ModalBottomSheet(
-        onDismissRequest = viewModel::close,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
+    VicuBottomSheet(onDismissRequest = viewModel::close, dragHandle = { BottomSheetDefaults.DragHandle() }) {
         Column(modifier = Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Text(
                 stringResource(Res.string.settings_import_row),

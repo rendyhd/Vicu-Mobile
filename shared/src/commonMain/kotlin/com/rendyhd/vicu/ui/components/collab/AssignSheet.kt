@@ -15,10 +15,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TriStateCheckbox
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.model.User
 import com.rendyhd.vicu.domain.model.toCollabUser
-import com.rendyhd.vicu.ui.components.shared.VicuDragHandle
+import com.rendyhd.vicu.ui.components.shared.VicuBottomSheet
 import com.rendyhd.vicu.util.Collaboration
 import com.rendyhd.vicu.util.Permission
 import com.rendyhd.vicu.resources.Res
@@ -77,12 +75,7 @@ fun AssignSheet(
     LaunchedEffect(task.projectId) { permissions = collab.memberPermissions(task.projectId) }
     val assignedIds = task.assignees.map { it.id }.toSet()
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        dragHandle = { VicuDragHandle() },
-    ) {
+    VicuBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
             Text(
                 text = stringResource(Res.string.collab_assign),
@@ -178,12 +171,7 @@ fun BulkAssignSheet(
     var permissions by remember(projectIds) { mutableStateOf<List<Map<Long, Int?>>>(emptyList()) }
     LaunchedEffect(projectIds) { permissions = projectIds.map { collab.memberPermissions(it) } }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        dragHandle = { VicuDragHandle() },
-    ) {
+    VicuBottomSheet(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
             Text(
                 text = if (tasks.size == 1) stringResource(Res.string.collab_assign)

@@ -37,13 +37,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -102,7 +100,7 @@ import com.rendyhd.vicu.resources.plan_title
 import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
-import com.rendyhd.vicu.ui.components.shared.VicuDragHandle
+import com.rendyhd.vicu.ui.components.shared.VicuBottomSheet
 import com.rendyhd.vicu.ui.components.shared.VicuTopAppBar
 import com.rendyhd.vicu.ui.components.shared.snackbarColors
 import com.rendyhd.vicu.ui.navigation.ScreenReady
@@ -752,12 +750,7 @@ fun PlanScreen(
     }
 
     if (gearOpen) {
-        ModalBottomSheet(
-            onDismissRequest = { gearOpen = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            dragHandle = { VicuDragHandle() },
-        ) {
+        VicuBottomSheet(onDismissRequest = { gearOpen = false }) {
             Column(
                 modifier = Modifier
                     .navigationBarsPadding()
