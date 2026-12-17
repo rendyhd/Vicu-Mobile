@@ -648,11 +648,11 @@ private fun LazyListScope.addMore(
     val finding = state.find.isNotBlank()
     item(key = "add-more-heading") { GroupHeading(stringResource(Res.string.plan_day_add_more)) }
     item(key = "add-more-find") {
-        // When the search field gets focus, scroll the "Add more" section to the top of the list.
-        // Without this, the keyboard would push only the field up and the results below it
-        // would be hidden.
+        // Scroll the "Add more" section to the top of the list when the field gets focus or a
+        // search starts. Without this, the keyboard would push only the field up and the results
+        // below it would be hidden.
         var focused by remember { mutableStateOf(false) }
-        LaunchedEffect(focused) {
+        LaunchedEffect(focused, state.find.isNotBlank()) {
             if (!focused) return@LaunchedEffect
             // The heading is the item just above the field.
             val fieldItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "add-more-find" }
