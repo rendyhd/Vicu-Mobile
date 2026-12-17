@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.rendyhd.vicu.i18n.text
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.common_back
 import com.rendyhd.vicu.resources.common_cancel
@@ -60,22 +61,17 @@ import com.rendyhd.vicu.resources.common_save
 import com.rendyhd.vicu.resources.picker_repeat_anchor_completion
 import com.rendyhd.vicu.resources.picker_repeat_anchor_completion_sub
 import com.rendyhd.vicu.resources.picker_repeat_anchor_due
-import com.rendyhd.vicu.resources.picker_repeat_anchor_due_monthly
 import com.rendyhd.vicu.resources.picker_repeat_anchor_due_sub
-import com.rendyhd.vicu.resources.picker_repeat_anchor_not_monthly
 import com.rendyhd.vicu.resources.picker_repeat_chip_after_done
 import com.rendyhd.vicu.resources.picker_repeat_chip_times_left
 import com.rendyhd.vicu.resources.picker_repeat_chip_until
 import com.rendyhd.vicu.resources.picker_repeat_custom
-import com.rendyhd.vicu.resources.picker_repeat_custom_hint_basic
-import com.rendyhd.vicu.resources.picker_repeat_custom_hint_pro
 import com.rendyhd.vicu.resources.picker_repeat_custom_title
 import com.rendyhd.vicu.resources.picker_repeat_daily
 import com.rendyhd.vicu.resources.picker_repeat_decrease_interval
 import com.rendyhd.vicu.resources.picker_repeat_dont_repeat
 import com.rendyhd.vicu.resources.picker_repeat_every_days
 import com.rendyhd.vicu.resources.picker_repeat_every_heading
-import com.rendyhd.vicu.resources.picker_repeat_every_month_fixed
 import com.rendyhd.vicu.resources.picker_repeat_every_weeks
 import com.rendyhd.vicu.resources.picker_repeat_every_years
 import com.rendyhd.vicu.resources.picker_repeat_from_heading
@@ -94,12 +90,6 @@ import com.rendyhd.vicu.resources.picker_repeat_summary_completion_week
 import com.rendyhd.vicu.resources.picker_repeat_summary_completion_year
 import com.rendyhd.vicu.resources.picker_repeat_summary_every_day
 import com.rendyhd.vicu.resources.picker_repeat_summary_every_days
-import com.rendyhd.vicu.resources.picker_repeat_summary_every_month
-import com.rendyhd.vicu.resources.picker_repeat_summary_every_month_on
-import com.rendyhd.vicu.resources.picker_repeat_summary_every_week
-import com.rendyhd.vicu.resources.picker_repeat_summary_every_week_on
-import com.rendyhd.vicu.resources.picker_repeat_summary_every_weeks
-import com.rendyhd.vicu.resources.picker_repeat_summary_every_weeks_on
 import com.rendyhd.vicu.resources.picker_repeat_summary_every_year
 import com.rendyhd.vicu.resources.picker_repeat_summary_every_year_on
 import com.rendyhd.vicu.resources.picker_repeat_summary_every_years
@@ -107,11 +97,22 @@ import com.rendyhd.vicu.resources.picker_repeat_summary_from_completion
 import com.rendyhd.vicu.resources.picker_repeat_summary_from_due
 import com.rendyhd.vicu.resources.picker_repeat_title
 import com.rendyhd.vicu.resources.picker_repeat_unit_day
-import com.rendyhd.vicu.resources.picker_repeat_unit_month
 import com.rendyhd.vicu.resources.picker_repeat_unit_week
 import com.rendyhd.vicu.resources.picker_repeat_unit_year
 import com.rendyhd.vicu.resources.picker_repeat_weekly
 import com.rendyhd.vicu.resources.picker_repeat_yearly
+import com.rendyhd.vicu.resources.picker_repeat_anchor_not_set_days
+import com.rendyhd.vicu.resources.picker_repeat_custom_hint_days
+import com.rendyhd.vicu.resources.picker_repeat_custom_hint_days_ends
+import com.rendyhd.vicu.resources.picker_repeat_due_becomes
+import com.rendyhd.vicu.resources.picker_repeat_due_moves
+import com.rendyhd.vicu.resources.picker_repeat_every_months
+import com.rendyhd.vicu.resources.picker_repeat_every_weekday
+import com.rendyhd.vicu.resources.picker_repeat_hint_every_month
+import com.rendyhd.vicu.resources.picker_repeat_hint_weekdays
+import com.rendyhd.vicu.resources.picker_repeat_last_working_day
+import com.rendyhd.vicu.resources.picker_repeat_next
+import com.rendyhd.vicu.resources.picker_repeat_unit_months
 import com.rendyhd.vicu.resources.pro_repeat_after
 import com.rendyhd.vicu.resources.pro_repeat_badge
 import com.rendyhd.vicu.resources.pro_repeat_decrease_count
@@ -137,18 +138,22 @@ import com.rendyhd.vicu.util.RECURRENCE_DAY_SECONDS
 import com.rendyhd.vicu.util.RECURRENCE_MODE_MONTHLY
 import com.rendyhd.vicu.util.RECURRENCE_WEEK_SECONDS
 import com.rendyhd.vicu.util.RECURRENCE_YEAR_SECONDS
+import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.RecurrenceAnchor
+import com.rendyhd.vicu.util.RecurrenceChange
 import com.rendyhd.vicu.util.RecurrenceDraft
 import com.rendyhd.vicu.util.RecurrenceEndKind
 import com.rendyhd.vicu.util.RecurrencePreset
 import com.rendyhd.vicu.util.RecurrenceUnit
 import com.rendyhd.vicu.util.RecurrenceValue
+import com.rendyhd.vicu.util.WeekStart
 import com.rendyhd.vicu.util.detectPickerPreset
 import com.rendyhd.vicu.util.draftFromRecurrence
 import com.rendyhd.vicu.util.formatRecurrence
+import com.rendyhd.vicu.util.monthlyDay
 import com.rendyhd.vicu.util.ordinalDay
 import com.rendyhd.vicu.util.parseLocalDateOrNull
-import com.rendyhd.vicu.util.recurrenceForPreset
+import com.rendyhd.vicu.util.presetChange
 import com.rendyhd.vicu.util.recurrenceFromDraft
 import com.rendyhd.vicu.util.pro.RepeatRule
 import kotlinx.datetime.LocalDate
@@ -156,8 +161,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Compact chip/row label matching Desktop: e.g. `Weekly`, `Every 3 days · after done (4 left)`,
- * or `Monthly · until Dec 31`.
+ * Compact chip/row label matching Desktop: e.g. `Weekly`, `Last working day`,
+ * `Every 3 days · after done (4 left)` or `Monthly · until Dec 31`.
  */
 @Composable
 fun formatRecurrenceChipLabel(
@@ -170,6 +175,7 @@ fun formatRecurrenceChipLabel(
     val dateFormat = LocalDateFormat.current
 
     val base = when {
+        value.pattern != null -> patternLabel(value.pattern, dateFormat).text()
         value.repeatMode == RECURRENCE_MODE_MONTHLY -> stringResource(Res.string.picker_repeat_monthly)
         value.repeatAfter == RECURRENCE_DAY_SECONDS -> stringResource(Res.string.picker_repeat_daily)
         value.repeatAfter == RECURRENCE_WEEK_SECONDS -> stringResource(Res.string.picker_repeat_weekly)
@@ -200,28 +206,33 @@ fun formatRecurrenceChipLabel(
     return label
 }
 
+/**
+ * The repeat picker: the quick list, and behind Custom the days, the interval, where it counts from
+ * and (Pro) when it ends. [onSave] gets the repeat with its set days, and the due date when those
+ * move it (contract section 27).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecurrencePickerSheet(
-    repeatAfter: Long,
-    repeatMode: Int,
-    dueDate: LocalDate?,
+    current: RecurrenceValue,
+    /** The task's due date as it is stored, "" for none. */
+    dueDate: String,
     startInCustom: Boolean = false,
     proEnabled: Boolean = false,
     repeatRule: RepeatRule? = null,
-    onSave: (RecurrenceValue, RepeatRule?) -> Unit,
+    onSave: (RecurrenceChange, RepeatRule?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val clockDay = LocalClockDay.current
     val dateFormat = LocalDateFormat.current
-    val current = remember(repeatAfter, repeatMode) { RecurrenceValue(repeatAfter, repeatMode) }
+    val due = remember(dueDate, clockDay.zone) { DueDates.localDateOf(dueDate, clockDay.zone) }
     val activePreset = remember(current, repeatRule, proEnabled) {
         detectPickerPreset(current, repeatRule, proEnabled)
     }
 
     var inCustom by remember(startInCustom) { mutableStateOf(startInCustom) }
-    var draft by remember(current, repeatRule, clockDay.date) {
-        mutableStateOf(draftFromRecurrence(current, repeatRule, clockDay.date))
+    var draft by remember(current, repeatRule, clockDay.date, due) {
+        mutableStateOf(draftFromRecurrence(current, repeatRule, clockDay.date, due))
     }
     var showUntilCalendar by remember { mutableStateOf(false) }
 
@@ -238,22 +249,22 @@ fun RecurrencePickerSheet(
                 QuickRecurrenceContent(
                     current = current,
                     activePreset = activePreset,
-                    dueDate = dueDate,
+                    due = due,
                     today = clockDay.date,
                     dateFormat = dateFormat,
                     proEnabled = proEnabled,
                     repeatRule = repeatRule,
                     onPickPreset = { preset ->
-                        onSave(recurrenceForPreset(preset, fromCompletion = false), repeatRule)
+                        onSave(presetChange(preset, dueDate, current, clockDay.date, clockDay.zone), repeatRule)
                         onDismiss()
                     },
                     onOpenCustom = {
-                        draft = draftFromRecurrence(current, repeatRule, clockDay.date)
+                        draft = draftFromRecurrence(current, repeatRule, clockDay.date, due)
                         showUntilCalendar = false
                         inCustom = true
                     },
                     onClear = {
-                        onSave(RecurrenceValue.NONE, null)
+                        onSave(RecurrenceChange(RecurrenceValue.NONE), null)
                         onDismiss()
                     },
                 )
@@ -262,8 +273,9 @@ fun RecurrencePickerSheet(
                     draft = draft,
                     isRecurring = current.isRecurring,
                     startedInCustom = startInCustom,
-                    dueDate = dueDate,
+                    due = due,
                     today = clockDay.date,
+                    weekStart = clockDay.weekStart,
                     dateFormat = dateFormat,
                     proEnabled = proEnabled,
                     showUntilCalendar = showUntilCalendar,
@@ -273,12 +285,12 @@ fun RecurrencePickerSheet(
                         if (startInCustom) onDismiss() else inCustom = false
                     },
                     onSave = {
-                        val result = recurrenceFromDraft(draft, proEnabled, repeatRule)
-                        onSave(result.recurrence, result.rule)
+                        val result = recurrenceFromDraft(draft, proEnabled, repeatRule, dueDate, clockDay.date, clockDay.zone)
+                        onSave(result.change, result.rule)
                         onDismiss()
                     },
                     onRemove = {
-                        onSave(RecurrenceValue.NONE, null)
+                        onSave(RecurrenceChange(RecurrenceValue.NONE), null)
                         onDismiss()
                     },
                 )
@@ -291,7 +303,7 @@ fun RecurrencePickerSheet(
 private fun QuickRecurrenceContent(
     current: RecurrenceValue,
     activePreset: RecurrencePreset,
-    dueDate: LocalDate?,
+    due: LocalDate?,
     today: LocalDate,
     dateFormat: DateDisplayFormat,
     proEnabled: Boolean,
@@ -302,18 +314,18 @@ private fun QuickRecurrenceContent(
 ) {
     val scheme = MaterialTheme.colorScheme
     val dailyHint = stringResource(Res.string.picker_repeat_hint_daily)
-    val weeklyHint = if (dueDate != null) {
-        stringResource(Res.string.picker_repeat_hint_weekly_day, DateDisplay.formatWeekdayLong(dueDate, dateFormat))
+    val weeklyHint = if (due != null) {
+        stringResource(Res.string.picker_repeat_hint_weekly_day, DateDisplay.formatWeekdayLong(due, dateFormat))
     } else {
         stringResource(Res.string.picker_repeat_hint_weekly)
     }
-    val monthlyHint = if (dueDate != null) {
-        stringResource(Res.string.picker_repeat_hint_monthly_day, ordinalDay(dueDate.day, dateFormat.localeTag))
+    val monthlyHint = if (due != null) {
+        stringResource(Res.string.picker_repeat_hint_monthly_day, ordinalDay(monthlyDay(current, due), dateFormat.localeTag))
     } else {
         stringResource(Res.string.picker_repeat_hint_monthly)
     }
-    val yearlyHint = if (dueDate != null) {
-        DateDisplay.formatMonthDayNoYear(dueDate, dateFormat)
+    val yearlyHint = if (due != null) {
+        DateDisplay.formatMonthDayNoYear(due, dateFormat)
     } else {
         stringResource(Res.string.picker_repeat_hint_yearly)
     }
@@ -343,8 +355,8 @@ private fun QuickRecurrenceContent(
     }
 
     if (current.isRecurring) {
-        val currentDraft = remember(current, repeatRule, today) {
-            draftFromRecurrence(current, repeatRule, today)
+        val currentDraft = remember(current, repeatRule, today, due) {
+            draftFromRecurrence(current, repeatRule, today, due)
         }
         Surface(
             shape = RoundedCornerShape(14.dp),
@@ -354,7 +366,7 @@ private fun QuickRecurrenceContent(
                 .padding(horizontal = 4.dp, vertical = 6.dp),
         ) {
             Text(
-                text = draftSummaryText(currentDraft, dueDate, today, dateFormat, proEnabled),
+                text = draftSummaryText(currentDraft, due, today, dateFormat, proEnabled),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurface,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -366,8 +378,18 @@ private fun QuickRecurrenceContent(
 
     val presets = listOf(
         Triple(RecurrencePreset.DAILY, stringResource(Res.string.picker_repeat_daily), dailyHint),
+        Triple(
+            RecurrencePreset.WEEKDAYS,
+            stringResource(Res.string.picker_repeat_every_weekday),
+            stringResource(Res.string.picker_repeat_hint_weekdays),
+        ),
         Triple(RecurrencePreset.WEEKLY, stringResource(Res.string.picker_repeat_weekly), weeklyHint),
         Triple(RecurrencePreset.MONTHLY, stringResource(Res.string.picker_repeat_monthly), monthlyHint),
+        Triple(
+            RecurrencePreset.LAST_WORKING_DAY,
+            stringResource(Res.string.picker_repeat_last_working_day),
+            stringResource(Res.string.picker_repeat_hint_every_month),
+        ),
         Triple(RecurrencePreset.YEARLY, stringResource(Res.string.picker_repeat_yearly), yearlyHint),
     )
 
@@ -439,9 +461,9 @@ private fun QuickRecurrenceContent(
     val customSub = if (customSelected) {
         formatRecurrenceChipLabel(current, repeatRule, proEnabled)
     } else if (proEnabled) {
-        stringResource(Res.string.picker_repeat_custom_hint_pro)
+        stringResource(Res.string.picker_repeat_custom_hint_days_ends)
     } else {
-        stringResource(Res.string.picker_repeat_custom_hint_basic)
+        stringResource(Res.string.picker_repeat_custom_hint_days)
     }
 
     Surface(
@@ -499,8 +521,9 @@ private fun CustomRecurrenceContent(
     draft: RecurrenceDraft,
     isRecurring: Boolean,
     startedInCustom: Boolean,
-    dueDate: LocalDate?,
+    due: LocalDate?,
     today: LocalDate,
+    weekStart: WeekStart,
     dateFormat: DateDisplayFormat,
     proEnabled: Boolean,
     showUntilCalendar: Boolean,
@@ -511,7 +534,6 @@ private fun CustomRecurrenceContent(
     onRemove: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val isMonthly = draft.isMonthly
     val effInterval = draft.effectiveInterval
     val effAnchor = draft.effectiveAnchor
 
@@ -575,18 +597,24 @@ private fun CustomRecurrenceContent(
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
-                text = draftSummaryText(draft, dueDate, today, dateFormat, proEnabled),
+                text = draftSummaryText(draft, due, today, dateFormat, proEnabled),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = scheme.onSecondaryContainer,
             )
-            if (dueDate == null && effAnchor == RecurrenceAnchor.DUE) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stringResource(Res.string.picker_repeat_no_due_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.onSecondaryContainer.copy(alpha = 0.85f),
-                )
+            val next = draft.nextDays(due, today)
+            if (next.isNotEmpty()) {
+                SummaryNote(stringResource(Res.string.picker_repeat_next, next.joinToString(" · ") { dayText(it, draft, today, dateFormat) }))
+                if (next.first() != due) {
+                    SummaryNote(
+                        stringResource(
+                            if (due != null) Res.string.picker_repeat_due_moves else Res.string.picker_repeat_due_becomes,
+                            dayText(next.first(), draft, today, dateFormat),
+                        ),
+                    )
+                }
+            } else if (due == null && effAnchor == RecurrenceAnchor.DUE) {
+                SummaryNote(stringResource(Res.string.picker_repeat_no_due_hint))
             }
         }
     }
@@ -605,7 +633,7 @@ private fun CustomRecurrenceContent(
     val units = listOf(
         RecurrenceUnit.DAYS to pluralStringResource(Res.plurals.picker_repeat_unit_day, effInterval),
         RecurrenceUnit.WEEKS to pluralStringResource(Res.plurals.picker_repeat_unit_week, effInterval),
-        RecurrenceUnit.MONTHS to stringResource(Res.string.picker_repeat_unit_month),
+        RecurrenceUnit.MONTHS to pluralStringResource(Res.plurals.picker_repeat_unit_months, effInterval),
         RecurrenceUnit.YEARS to pluralStringResource(Res.plurals.picker_repeat_unit_year, effInterval),
     )
 
@@ -645,16 +673,14 @@ private fun CustomRecurrenceContent(
     val intervalLabel = when (draft.unit) {
         RecurrenceUnit.DAYS -> pluralStringResource(Res.plurals.picker_repeat_every_days, effInterval, effInterval)
         RecurrenceUnit.WEEKS -> pluralStringResource(Res.plurals.picker_repeat_every_weeks, effInterval, effInterval)
-        RecurrenceUnit.MONTHS -> stringResource(Res.string.picker_repeat_every_month_fixed)
+        RecurrenceUnit.MONTHS -> pluralStringResource(Res.plurals.picker_repeat_every_months, effInterval, effInterval)
         RecurrenceUnit.YEARS -> pluralStringResource(Res.plurals.picker_repeat_every_years, effInterval, effInterval)
     }
 
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = scheme.surfaceContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (isMonthly) 0.5f else 1f),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
@@ -671,19 +697,25 @@ private fun CustomRecurrenceContent(
             )
             StepperControl(
                 value = effInterval,
-                enabled = !isMonthly,
+                enabled = true,
                 canDecrease = effInterval > 1,
-                canIncrease = effInterval < 365,
+                canIncrease = effInterval < draft.maxInterval,
                 decreaseLabel = stringResource(Res.string.picker_repeat_decrease_interval),
                 increaseLabel = stringResource(Res.string.picker_repeat_increase_interval),
-                onChange = { next -> onDraftChange(draft.copy(interval = next.coerceIn(1, 365))) },
+                onChange = { next -> onDraftChange(draft.copy(interval = next.coerceIn(1, draft.maxInterval))) },
             )
         }
     }
 
     Spacer(modifier = Modifier.height(16.dp))
 
-    // 2. Repeat from — fixed 2-col cards; Completion disables in place on Month (zero jump!)
+    // 2. On — the days of a week or month repeat
+    if (draft.unit == RecurrenceUnit.WEEKS || draft.unit == RecurrenceUnit.MONTHS) {
+        RepeatDays(draft = draft, weekStart = weekStart, dateFormat = dateFormat, onDraftChange = onDraftChange)
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+
+    // 3. Repeat from — fixed 2-col cards; Completion disables in place with set days (zero jump!)
     Text(
         text = stringResource(Res.string.picker_repeat_from_heading),
         style = MaterialTheme.typography.labelSmall,
@@ -698,9 +730,7 @@ private fun CustomRecurrenceContent(
     ) {
         AnchorCard(
             title = stringResource(Res.string.picker_repeat_anchor_due),
-            subtitle = stringResource(
-                if (isMonthly) Res.string.picker_repeat_anchor_due_monthly else Res.string.picker_repeat_anchor_due_sub,
-            ),
+            subtitle = stringResource(Res.string.picker_repeat_anchor_due_sub),
             selected = effAnchor == RecurrenceAnchor.DUE,
             enabled = true,
             onClick = { onDraftChange(draft.copy(anchor = RecurrenceAnchor.DUE)) },
@@ -709,10 +739,10 @@ private fun CustomRecurrenceContent(
         AnchorCard(
             title = stringResource(Res.string.picker_repeat_anchor_completion),
             subtitle = stringResource(
-                if (isMonthly) Res.string.picker_repeat_anchor_not_monthly else Res.string.picker_repeat_anchor_completion_sub,
+                if (draft.completionAllowed) Res.string.picker_repeat_anchor_completion_sub else Res.string.picker_repeat_anchor_not_set_days,
             ),
             selected = effAnchor == RecurrenceAnchor.COMPLETION,
-            enabled = !isMonthly,
+            enabled = draft.completionAllowed,
             onClick = { onDraftChange(draft.copy(anchor = RecurrenceAnchor.COMPLETION)) },
             modifier = Modifier.weight(1f),
         )
@@ -763,7 +793,7 @@ private fun CustomRecurrenceContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // 3. Pro Ends
+        // 4. Pro Ends
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1016,15 +1046,29 @@ private fun StepperControl(
     }
 }
 
+/** A line under the summary's sentence: the next dates, where the due date goes. */
+@Composable
+private fun SummaryNote(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.padding(top = 3.dp),
+    )
+}
+
+/** "Thu, Dec 31"; the next dates are months apart at most, so only a yearly repeat names another year. */
+private fun dayText(day: LocalDate, draft: RecurrenceDraft, today: LocalDate, dateFormat: DateDisplayFormat): String =
+    DateDisplay.formatWeekdayDate(day, if (draft.unit == RecurrenceUnit.YEARS) today else day, dateFormat)
+
 @Composable
 private fun draftSummaryText(
     draft: RecurrenceDraft,
-    dueDate: LocalDate?,
+    due: LocalDate?,
     today: LocalDate,
     dateFormat: DateDisplayFormat,
     proEnabled: Boolean,
 ): String {
-    val isMonthly = draft.isMonthly
     val effInterval = draft.effectiveInterval
     val effAnchor = draft.effectiveAnchor
 
@@ -1036,33 +1080,18 @@ private fun draftSummaryText(
         }
         stringResource(Res.string.picker_repeat_summary_from_completion, interval)
     } else {
+        val pattern = draft.pattern
         val frequency = when {
-            isMonthly && dueDate != null -> stringResource(
-                Res.string.picker_repeat_summary_every_month_on,
-                ordinalDay(dueDate.day, dateFormat.localeTag),
-            )
-            isMonthly -> stringResource(Res.string.picker_repeat_summary_every_month)
+            pattern != null -> patternSentence(pattern, dateFormat).text()
             draft.unit == RecurrenceUnit.DAYS -> if (effInterval == 1) {
                 stringResource(Res.string.picker_repeat_summary_every_day)
             } else {
                 stringResource(Res.string.picker_repeat_summary_every_days, effInterval)
             }
-            draft.unit == RecurrenceUnit.WEEKS -> if (dueDate != null) {
-                val weekday = DateDisplay.formatWeekdayLong(dueDate, dateFormat)
-                if (effInterval == 1) {
-                    stringResource(Res.string.picker_repeat_summary_every_week_on, weekday)
-                } else {
-                    stringResource(Res.string.picker_repeat_summary_every_weeks_on, effInterval, weekday)
-                }
-            } else if (effInterval == 1) {
-                stringResource(Res.string.picker_repeat_summary_every_week)
-            } else {
-                stringResource(Res.string.picker_repeat_summary_every_weeks, effInterval)
-            }
-            else -> if (dueDate != null && effInterval == 1) {
+            else -> if (due != null && effInterval == 1) {
                 stringResource(
                     Res.string.picker_repeat_summary_every_year_on,
-                    DateDisplay.formatMonthDayNoYear(dueDate, dateFormat),
+                    DateDisplay.formatMonthDayNoYear(due, dateFormat),
                 )
             } else if (effInterval == 1) {
                 stringResource(Res.string.picker_repeat_summary_every_year)
@@ -1094,5 +1123,5 @@ private fun draftSummaryText(
         }
     }
 
-    return "$sentence."
+    return sentence
 }

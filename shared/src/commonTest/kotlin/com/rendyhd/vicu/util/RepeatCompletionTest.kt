@@ -91,4 +91,16 @@ class RepeatCompletionTest {
         assertEquals("", RepeatCompletion.completedDueFor(true, 0, 1, null))
         assertEquals("2026-11-13T22:59:59Z", RepeatCompletion.completedDueFor(true, 86_400, 0, "2026-11-13T22:59:59Z"))
     }
+
+    @Test
+    fun `the mark of an unanswered completion is kept apart and never sent`() {
+        val queued = RepeatCompletion.fromQueued(
+            RepeatCompletion.withUnanswered(RepeatCompletion.withCompletedDue(JsonObject(mapOf("done" to JsonPrimitive(true))), "")),
+        )
+        assertEquals(RepeatCompletion.Queued(JsonObject(mapOf("done" to JsonPrimitive(true))), "", unanswered = true), queued)
+
+        // Undone while it waited: no completion any more, and no key left to send.
+        val undone = RepeatCompletion.fromQueued(RepeatCompletion.withUnanswered(JsonObject(mapOf("done" to JsonPrimitive(false)))))
+        assertEquals(RepeatCompletion.Queued(JsonObject(mapOf("done" to JsonPrimitive(false))), null), undone)
+    }
 }

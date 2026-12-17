@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.data.repository
 
+import com.rendyhd.vicu.util.RepeatPatterns
+import com.rendyhd.vicu.util.RepeatPattern
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
 import com.rendyhd.vicu.auth.authHarness
 import com.rendyhd.vicu.auth.authTestJson
@@ -242,5 +244,36 @@ class SyncedPreferencesTest {
         assertNull(rig.carrier()?.entries?.get(SyncedPrefKeys.LABEL_ORDER_MANUAL))
         assertEquals(emptyList(), rig.writes())
         assertEquals(emptyList(), legacyStore.getOrder().first(), "legacy local order is still cleared")
+    }
+
+    @Test
+    fun `the repeat pattern of a task made offline waits here until the task has its id`() = runTest {
+        val rig = rig(inbox = 5)
+        val preferences = RepeatPatternPreferences(rig.prefs)
+
+        preferences.set(-3, RepeatPatterns.LAST_WORKING_DAY)
+        rig.prefs.sync()
+
+        assertEquals(mapOf(-3L to RepeatPatterns.LAST_WORKING_DAY), preferences.patterns.first(), "the screens read it")
+        assertNull(rig.carrier()?.entries?.get(RepeatPatterns.keyOf(-3)), "it never syncs under the temporary id")
+
+        rig.prefs.adoptPendingPattern(-3, 42)
+        rig.prefs.sync()
+
+        assertEquals(mapOf(42L to RepeatPatterns.LAST_WORKING_DAY), preferences.patterns.first())
+        assertEquals(RepeatPatterns.write(RepeatPatterns.LAST_WORKING_DAY), rig.carrier()?.entries?.get(RepeatPatterns.keyOf(42))?.value)
+    }
+
+    @Test
+    fun `a pattern Vikunja does by itself is not stored and a plain repeat resets an entry`() = runTest {
+        val rig = rig(inbox = 5)
+        val preferences = RepeatPatternPreferences(rig.prefs)
+
+        preferences.set(42, RepeatPattern.Weekly(1, listOf(1)))
+        assertEquals(emptyMap(), preferences.patterns.first())
+        preferences.set(42, RepeatPatterns.WEEKDAYS)
+        assertEquals(RepeatPatterns.WEEKDAYS, preferences.stored(42))
+        preferences.set(42, null)
+        assertNull(preferences.stored(42))
     }
 }

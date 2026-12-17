@@ -198,6 +198,10 @@ val repositoryModule = module {
             workMode = get(),
             subtaskPlacer = get(),
             standaloneProjects = get(),
+            repeatPatterns = get(),
+            repeatRules = get(),
+            completedRepeats = get(),
+            time = get(),
         )
     }
     single<ProjectRepository> {
@@ -281,6 +285,11 @@ val repositoryModule = module {
     single { ProjectCategoryPreferences(synced = get<SyncedPreferences>()) }
     single { ProjectIconPreferences(synced = get<SyncedPreferences>()) }
     single { SubtaskOrderPreferences(synced = get<SyncedPreferences>()) }
+    // The set days a task repeats on (section 27).
+    single { RepeatPatternPreferences(synced = get<SyncedPreferences>()) }
+    // Pro's repeat rules as a completion follows them, and what Undo of one puts back (21.13).
+    single { RepeatRuleStore(behaviorPrefs = get(), synced = get<SyncedPreferences>()) }
+    single { CompletedRepeats() }
     // The positions of a subtask list in its order view, the moves and reading the open task again (section 19).
     single<SubtaskPositions> { ApiSubtaskPositions(api = get(), refresher = get(), pendingActionDao = get()) }
     single {
@@ -402,7 +411,7 @@ val repositoryModule = module {
             files = get(),
         )
     }
-    single { TaskDuplicator(tasks = get(), labels = get(), collaboration = get()) }
+    single { TaskDuplicator(tasks = get(), labels = get(), collaboration = get(), repeatPatterns = get()) }
     single { SubtaskAttacher(tasks = get(), projects = get(), appMessages = get(), appScope = get()) }
     single {
         TaskTemplateStore(
@@ -415,6 +424,7 @@ val repositoryModule = module {
             time = get(),
             workMode = get(),
             subtaskPositions = get(),
+            repeatPatterns = get(),
         )
     }
     single {
@@ -460,6 +470,7 @@ val commonModule = module {
             proCapture = get(),
             proLedger = get(),
             workMode = get(),
+            repeatPatterns = get(),
         )
     }
     single { FabHint(store = get(), scope = get()) }
@@ -699,6 +710,10 @@ val commonModule = module {
             proLedger = get(),
             messages = get(),
             subtaskPlacer = get(),
+            repeatPatterns = get(),
+            repeatRules = get(),
+            completedRepeats = get(),
+            time = get(),
         )
     }
 }

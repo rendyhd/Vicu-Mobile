@@ -27,6 +27,13 @@ object RepeatCompletion {
      */
     const val COMPLETED_DUE_KEY = "vicu_completed_due"
 
+    /**
+     * Set beside it when an earlier send of the completion may have reached the server without an
+     * answer: if that occurrence turns out to be completed, it was this device, and Pro's repeat rule
+     * (section 21.13) still has to follow. Never sent either.
+     */
+    const val UNANSWERED_KEY = "vicu_completion_unanswered"
+
     /** A task the app holds as repeating: `repeat_after` above 0 or `repeat_mode` not 0. */
     fun repeats(repeatAfter: Long, repeatMode: Int): Boolean = repeatAfter > 0L || repeatMode != 0
 
@@ -91,12 +98,15 @@ object RepeatCompletion {
     fun withCompletedDue(patch: JsonObject, completedDue: String): JsonObject =
         JsonObject(patch + (COMPLETED_DUE_KEY to JsonPrimitive(completedDue)))
 
+    /** [patch] with the mark of a completion that may have reached the server. */
+    fun withUnanswered(patch: JsonObject): JsonObject = JsonObject(patch + (UNANSWERED_KEY to JsonPrimitive(true)))
+
     /**
      * A queued task change as stored: [patch] is what goes to the server (never the completed due
      * key), [completedDue] is non-null when the change completes a repeating task and has to be
-     * checked first.
+     * checked first; [unanswered]: that completion may have reached the server already.
      */
-    data class Queued(val patch: JsonObject, val completedDue: String?)
+    data class Queued(val patch: JsonObject, val completedDue: String?, val unanswered: Boolean = false)
 
     /**
      * Splits a stored task patch. The check applies only to a completion (`done: true`) that
@@ -105,8 +115,9 @@ object RepeatCompletion {
      * version, or a change that was not a completion) is sent as before.
      */
     fun fromQueued(stored: JsonObject): Queued {
-        val raw = stored[COMPLETED_DUE_KEY] ?: return Queued(stored, null)
-        val patch = JsonObject(stored - COMPLETED_DUE_KEY)
+        val unanswered = (stored[UNANSWERED_KEY] as? JsonPrimitive)?.booleanOrNull == true
+        val raw = stored[COMPLETED_DUE_KEY] ?: return Queued(JsonObject(stored - UNANSWERED_KEY), null)
+        val patch = JsonObject(stored - COMPLETED_DUE_KEY - UNANSWERED_KEY)
         val completes = (patch["done"] as? JsonPrimitive)?.booleanOrNull == true
         if (!completes || "due_date" in patch) return Queued(patch, null)
         val due = when (raw) {
@@ -114,7 +125,7 @@ object RepeatCompletion {
             is JsonPrimitive -> raw.content
             else -> ""
         }
-        return Queued(patch, due)
+        return Queued(patch, due, unanswered)
     }
 
     /** What else a skipped completion still sends: the fields edited together with it. */

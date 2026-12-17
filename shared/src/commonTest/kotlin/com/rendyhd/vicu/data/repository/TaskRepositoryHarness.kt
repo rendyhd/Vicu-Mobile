@@ -67,6 +67,12 @@ class TaskRepositoryHarness(
     val behaviorPrefsStore: BehaviorPrefsStore = BehaviorPrefsStore(InMemoryPreferencesDataStore()),
     /** The app-wide messages the repository posts to (merged notes). */
     val messages: AppMessages = AppMessages(),
+    /** The synced settings; a test puts a task's repeat pattern here. */
+    val synced: SyncedEntries = InMemorySyncedEntries(),
+    /** What Undo of a repeating completion reads; share it with a sync engine under test. */
+    val completedRepeats: CompletedRepeats = CompletedRepeats(),
+    /** The clock a repeat pattern counts by. */
+    time: TimeSource = SystemTimeSource,
     handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
 ) {
     val json: Json = authTestJson
@@ -125,6 +131,10 @@ class TaskRepositoryHarness(
         writeGate = writeGate,
         mappingDispatcher = mappingDispatcher,
         messages = messages,
+        repeatPatterns = RepeatPatternPreferences(synced),
+        repeatRules = RepeatRuleStore(behaviorPrefsStore, synced),
+        completedRepeats = completedRepeats,
+        time = time,
     )
 
     fun patches(): List<SentRequest> = sent.filter { it.method == "PATCH" }

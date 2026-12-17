@@ -4,6 +4,8 @@ import com.rendyhd.vicu.util.RECURRENCE_DAY_SECONDS
 import com.rendyhd.vicu.util.RECURRENCE_MODE_FROM_COMPLETION
 import com.rendyhd.vicu.util.RECURRENCE_MODE_MONTHLY
 import com.rendyhd.vicu.util.RecurrenceValue
+import com.rendyhd.vicu.util.RepeatPattern
+import com.rendyhd.vicu.util.RepeatPatterns
 import com.rendyhd.vicu.util.parser.ParsedRecurrence
 import com.rendyhd.vicu.util.parser.RecurrenceUnit
 import kotlin.test.Test
@@ -20,6 +22,19 @@ class TaskEntryRecurrenceTest {
                 parserEnabled = true,
                 parsedRecurrence = ParsedRecurrence(1, RecurrenceUnit.MONTH),
             ),
+        )
+    }
+
+    @Test
+    fun `set days in the text come along and one weekday stays a plain repeat`() {
+        fun read(recurrence: ParsedRecurrence) = resolveTaskEntryRecurrence(null, true, recurrence)
+        assertEquals(
+            RecurrenceValue.of(RepeatPatterns.LAST_WORKING_DAY),
+            read(ParsedRecurrence(1, RecurrenceUnit.MONTH, RepeatPatterns.LAST_WORKING_DAY)),
+        )
+        assertEquals(
+            RecurrenceValue(7 * RECURRENCE_DAY_SECONDS, 0),
+            read(ParsedRecurrence(1, RecurrenceUnit.WEEK, RepeatPattern.Weekly(1, listOf(1)))),
         )
     }
 

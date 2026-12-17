@@ -136,6 +136,7 @@ import com.rendyhd.vicu.ui.components.location.LocationDisclosureSheet
 import com.rendyhd.vicu.ui.components.task.DeleteTaskDialog
 import com.rendyhd.vicu.ui.components.task.PriorityMark
 import com.rendyhd.vicu.util.RecurrenceValue
+import com.rendyhd.vicu.util.RepeatPatterns
 import com.rendyhd.vicu.util.SystemTimeSource
 import com.rendyhd.vicu.util.WhenLogic
 import com.rendyhd.vicu.util.WhenQuickChoice
@@ -863,7 +864,7 @@ fun TaskDetailScreen(
                 }
                 val overdue = hasDueDate && DateUtils.isOverdue(task.dueDate, clockDay.date, clockDay.zone)
                 val priorityLabel = priorityName(task.priority)
-                val recurrence = RecurrenceValue(task.repeatAfter, task.repeatMode)
+                val recurrence = RecurrenceValue(task.repeatAfter, task.repeatMode, RepeatPatterns.of(state.repeatPattern, task))
                 val proWorld = LocalPro.current.world
                 val repeatRule = proWorld.repeatRuleOf(task.id)
                 val recurrenceLabel = formatRecurrenceChipLabel(recurrence, repeatRule, proWorld.availabilityOn)
@@ -1855,20 +1856,17 @@ fun TaskDetailScreen(
     }
 
     if (showRecurrencePicker) {
-        val zone = LocalClockDay.current.zone
-        val taskDueDate = state.task?.dueDate
-            ?.let { DateUtils.parseIsoDate(it) }
-            ?.let { DueDates.localDateOf(it, zone) }
         val activeTask = state.task
         val proAvailable = pro.world.availabilityOn && activeTask != null && activeTask.id > 0L
         RecurrencePickerSheet(
-            repeatAfter = activeTask?.repeatAfter ?: 0L,
-            repeatMode = activeTask?.repeatMode ?: 0,
-            dueDate = taskDueDate,
+            current = activeTask?.let {
+                RecurrenceValue(it.repeatAfter, it.repeatMode, RepeatPatterns.of(state.repeatPattern, it))
+            } ?: RecurrenceValue.NONE,
+            dueDate = activeTask?.dueDate.orEmpty(),
             proEnabled = proAvailable,
             repeatRule = if (proAvailable) pro.world.repeatRuleOf(activeTask.id) else null,
-            onSave = { value, rule ->
-                viewModel.setRecurrence(value)
+            onSave = { change, rule ->
+                viewModel.setRecurrence(change)
                 if (proAvailable) {
                     pro.actions?.setRepeatRule(activeTask.id, rule)
                 }

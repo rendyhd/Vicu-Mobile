@@ -1,5 +1,10 @@
 package com.rendyhd.vicu.worker
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
+import com.rendyhd.vicu.util.RepeatPatterns
+import com.rendyhd.vicu.util.DueDates
+import com.rendyhd.vicu.data.repository.InMemorySyncedEntries
 import com.rendyhd.vicu.auth.authTestJsonHeaders
 import com.rendyhd.vicu.data.local.entity.PendingActionEntity
 import com.rendyhd.vicu.data.repository.FakeTaskDao
@@ -154,6 +159,38 @@ class SyncEngineRepeatCompletionTest {
 
         assertEquals(0, h.count(HttpMethod.Get, "/tasks/42"))
         assertEquals(listOf("""{"done":true}"""), server.patches)
+        h.close()
+    }
+
+    @Test
+    fun `a queued completion on set days sends the next dates`() = runTest {
+        val zone = TimeZone.currentSystemDefault()
+        val now = DueDates.dateOnlyDue(LocalDate(2026, 12, 31), zone).toString()
+        val patches = mutableListOf<String>()
+        val expenses = cached.copy(dueDate = now, repeatAfter = 0, repeatMode = 1)
+        val h = SyncEngineHarness(
+            taskDao = FakeTaskDao(listOf(expenses)),
+            synced = InMemorySyncedEntries(mapOf(RepeatPatterns.keyOf(42) to RepeatPatterns.write(RepeatPatterns.LAST_WORKING_DAY))),
+        ) { request ->
+            when {
+                request.url.encodedPath != "/tasks/42" -> emptyPage()
+                else -> {
+                    if (request.method == HttpMethod.Patch) patches += (request.body as TextContent).text
+                    respond(
+                        """{"id":42,"title":"Expenses","project_id":7,"done":false,"repeat_after":0,"repeat_mode":1,"due_date":"$now"}""",
+                        HttpStatusCode.OK,
+                        authTestJsonHeaders,
+                    )
+                }
+            }
+        }
+        h.pendingActionDao.insert(completion(stored("done" to true, RepeatCompletion.COMPLETED_DUE_KEY to now)))
+
+        h.engine.performSync()
+
+        val next = DueDates.dateOnlyDue(LocalDate(2027, 1, 29), zone).toString()
+        assertEquals(listOf(JsonObject(mapOf("due_date" to JsonPrimitive(next)))), patches.map { Json.parseToJsonElement(it) })
+        assertTrue(h.pendingActionDao.snapshot().isEmpty())
         h.close()
     }
 }

@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.taskentry
 
+import com.rendyhd.vicu.data.repository.RepeatPatternPreferences
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.util.EntryChipLayout
@@ -40,7 +41,9 @@ import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.ImageTokens
 import com.rendyhd.vicu.util.WaitingUploadText
 import com.rendyhd.vicu.util.NetworkResult
+import com.rendyhd.vicu.util.RecurrenceChange
 import com.rendyhd.vicu.util.RecurrenceValue
+import com.rendyhd.vicu.util.RepeatPatterns
 import com.rendyhd.vicu.util.TaskTemplate
 import com.rendyhd.vicu.util.TaskTemplates
 import com.rendyhd.vicu.util.TextTaskCreator
@@ -177,6 +180,8 @@ class TaskEntryViewModel(
     private val proLedger: ProLedgerRepository? = null,
     /** Work and Personal (contract 22.6): a new task gets the work label in Work mode when it would not be work; none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** The set days a new task repeats on (contract section 27); none in tests. */
+    private val repeatPatterns: RepeatPatternPreferences? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TaskEntryUiState())
@@ -487,9 +492,21 @@ class TaskEntryViewModel(
         pin(TokenType.PRIORITY)
     }
 
-    fun setRecurrence(recurrence: RecurrenceValue) {
-        _uiState.update { it.copy(manualRecurrence = recurrence) }
+    fun setRecurrence(recurrence: RecurrenceValue) = setRecurrence(RecurrenceChange(recurrence))
+
+    /**
+     * The repeat picked with its control. Set days put the due date on the first of them. The day a
+     * typed "every weekday" gave stays, although its words are no longer read.
+     */
+    fun setRecurrence(change: RecurrenceChange) {
+        val state = _uiState.value
+        val parsed = state.parseResult
+        val fields = resolveEntryFields(state, dayClock.day.value.zone)
+        val fromPhrase = fields.dueSource == FieldSource.TEXT && parsed?.recurrence != null &&
+            parsed.tokens.none { it.type == TokenType.DATE }
+        _uiState.update { it.copy(manualRecurrence = change.value) }
         pin(TokenType.RECURRENCE)
+        (change.dueDate ?: fields.dueDate.takeIf { fromPhrase })?.let(::setDueDate)
     }
 
     fun setProjectId(projectId: Long) {
@@ -652,7 +669,7 @@ class TaskEntryViewModel(
                     projectIsManual = true,
                     selectedLabelIds = template.labels.toSet(),
                     reminders = template.reminders.map { r -> TaskReminder(relativePeriod = r.relativePeriod, relativeTo = r.relativeTo) },
-                    manualRecurrence = RecurrenceValue(template.repeatAfter, template.repeatMode),
+                    manualRecurrence = RecurrenceValue(template.repeatAfter, template.repeatMode, TaskTemplates.patternOf(template)),
                     placeTrigger = null,
                     pickedPlace = null,
                     subtasks = template.subtasks.map { s -> s.title },
@@ -685,6 +702,7 @@ class TaskEntryViewModel(
             projectId = state.projectId,
             repeatAfter = recurrence?.repeatAfter ?: 0,
             repeatMode = recurrence?.repeatMode ?: 0,
+            repeatPattern = recurrence?.pattern?.let(RepeatPatterns::write),
             reminders = if (due == null) emptyList() else TaskTemplates.relativeReminders(state.reminders),
             subtasks = TaskTemplates.withSubtaskTitles(template.subtasks, state.subtasks),
         )
@@ -860,6 +878,7 @@ class TaskEntryViewModel(
                 when (val result = taskRepository.create(taskToCreate)) {
                     is NetworkResult.Success -> {
                         val createdTask = result.data
+                        recurrence.pattern?.let { repeatPatterns?.set(createdTask.id, it) }
                         for (labelId in resolvedLabelIds) {
                             labelRepository.addToTask(createdTask.id, labelId)
                         }
@@ -1019,6 +1038,7 @@ class TaskEntryViewModel(
                 reminders = state.reminders,
                 repeatAfter = state.manualRecurrence?.repeatAfter,
                 repeatMode = state.manualRecurrence?.repeatMode,
+                repeatPattern = state.manualRecurrence?.pattern?.let(RepeatPatterns::write),
                 subtasks = state.subtasks,
                 promiseWords = state.promiseWords,
                 promiseDoneWhen = state.promiseDoneWhen,
@@ -1061,7 +1081,9 @@ class TaskEntryViewModel(
                 projectIsManual = draft.projectIsManual,
                 selectedLabelIds = draft.labelIds.toSet(),
                 reminders = draft.reminders,
-                manualRecurrence = draft.repeatAfter?.let { after -> RecurrenceValue(after, draft.repeatMode ?: 0) },
+                manualRecurrence = draft.repeatAfter?.let { after ->
+                    RecurrenceValue(after, draft.repeatMode ?: 0, RepeatPatterns.read(draft.repeatPattern))
+                },
                 subtasks = draft.subtasks,
                 promiseWords = draft.promiseWords,
                 promiseDoneWhen = draft.promiseDoneWhen,

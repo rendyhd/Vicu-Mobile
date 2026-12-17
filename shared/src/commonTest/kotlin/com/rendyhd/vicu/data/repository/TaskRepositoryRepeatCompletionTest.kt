@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.data.repository
 
+import kotlin.time.Instant
+import com.rendyhd.vicu.util.RepeatPatterns
+import com.rendyhd.vicu.util.MutableTimeSource
 import com.rendyhd.vicu.data.repository.TaskRepositoryHarness.Companion.jsonOk
 import com.rendyhd.vicu.data.repository.TaskRepositoryHarness.Companion.serviceUnavailable
 import com.rendyhd.vicu.util.NetworkResult
@@ -120,5 +123,73 @@ class TaskRepositoryRepeatCompletionTest {
         h.repository.setDone(42, false)
 
         assertEquals(listOf("PATCH /tasks/42"), h.sent.map { "${it.method} ${it.path}" })
+    }
+
+    // --- Set days (section 27.4) ---
+
+    private val lastWorkingDay = repeating.copy(dueDate = "2026-12-31T23:59:59Z", repeatAfter = 0, repeatMode = 1)
+    private val patterns = InMemorySyncedEntries(
+        mapOf(RepeatPatterns.keyOf(42) to RepeatPatterns.write(RepeatPatterns.LAST_WORKING_DAY)),
+    )
+    private val clock = MutableTimeSource(Instant.parse("2026-12-31T16:00:00Z"))
+
+    private fun monthly(dueDate: String, more: String = "") =
+        """{"id":42,"title":"Expenses","project_id":7,"done":false,"repeat_after":0,"repeat_mode":1,"due_date":"$dueDate"$more}"""
+
+    @Test
+    fun `a task on set days gets its next dates instead of the completion`() = runTest {
+        val h = TaskRepositoryHarness(taskDao = FakeTaskDao(listOf(lastWorkingDay)), synced = patterns, time = clock) { request ->
+            if (request.method == HttpMethod.Get) {
+                jsonOk(monthly("2026-12-31T23:59:59Z", ""","start_date":"2026-12-31T09:00:00Z""""))
+            } else {
+                jsonOk(monthly("2027-01-29T23:59:59Z"))
+            }
+        }
+
+        assertIs<NetworkResult.Success<*>>(h.repository.setDone(42, true))
+
+        assertEquals(
+            JsonObject(mapOf("due_date" to JsonPrimitive("2027-01-29T23:59:59Z"), "start_date" to JsonPrimitive("2027-01-29T09:00:00Z"))),
+            h.patches().single().bodyJson,
+        )
+        val stored = h.taskDao.entity(42)!!
+        assertFalse(stored.done)
+        assertEquals("2027-01-29T23:59:59Z", stored.dueDate)
+    }
+
+    @Test
+    fun `undo puts a task on set days back`() = runTest {
+        var due = "2026-12-31T23:59:59Z"
+        val h = TaskRepositoryHarness(taskDao = FakeTaskDao(listOf(lastWorkingDay)), synced = patterns, time = clock) { request ->
+            if (request.method == HttpMethod.Patch) due = if (due.startsWith("2026")) "2027-01-29T23:59:59Z" else "2026-12-31T23:59:59Z"
+            jsonOk(monthly(due))
+        }
+        h.repository.setDone(42, true)
+
+        h.repository.setDone(42, false)
+
+        assertEquals(JsonObject(mapOf("due_date" to JsonPrimitive("2026-12-31T23:59:59Z"))), h.patches().last().bodyJson)
+    }
+
+    @Test
+    fun `a repeat changed elsewhere leaves the pattern unused`() = runTest {
+        val h = TaskRepositoryHarness(taskDao = FakeTaskDao(listOf(lastWorkingDay)), synced = patterns, time = clock) {
+            jsonOk("""{"id":42,"title":"Expenses","project_id":7,"done":false,"repeat_after":604800,"due_date":"2026-12-31T23:59:59Z"}""")
+        }
+
+        h.repository.setDone(42, true)
+
+        assertEquals(JsonObject(mapOf("done" to JsonPrimitive(true))), h.patches().single().bodyJson)
+    }
+
+    @Test
+    fun `an occurrence on set days completed elsewhere is not completed again`() = runTest {
+        val h = TaskRepositoryHarness(taskDao = FakeTaskDao(listOf(lastWorkingDay)), synced = patterns, time = clock) { request ->
+            if (request.method == HttpMethod.Get) jsonOk(monthly("2027-01-29T23:59:59Z")) else error("Nothing may be sent")
+        }
+
+        h.repository.setDone(42, true)
+
+        assertEquals("2027-01-29T23:59:59Z", h.taskDao.entity(42)!!.dueDate)
     }
 }

@@ -25,6 +25,8 @@ import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.HiddenTasks
 import com.rendyhd.vicu.util.ProjectCategoryState
 import com.rendyhd.vicu.util.ReminderAlarms
+import com.rendyhd.vicu.util.RepeatPattern
+import com.rendyhd.vicu.util.RepeatPatterns
 import com.rendyhd.vicu.util.ReviewMetadata
 import com.rendyhd.vicu.util.ReviewState
 import com.rendyhd.vicu.util.StandaloneProject
@@ -85,6 +87,8 @@ class AskSnapshot(
     val anytimeExcludeDated: Boolean = false,
     /** Project categories, for custom list `category_ids` (contract 3.2, 13). */
     val projectCategories: ProjectCategoryState = ProjectCategoryState.EMPTY,
+    /** The set days of the tasks' repeats (contract section 27), by task id. */
+    val repeatPatterns: Map<Long, RepeatPattern> = emptyMap(),
 ) {
     val tasks: List<Task> = tasks.filterNot { HiddenTasks.isHidden(it.description) }
     val byId: Map<Long, Task> = this.tasks.associateBy { it.id }
@@ -398,6 +402,7 @@ class AskSnapshot(
 
     private fun repeatText(task: Task): String? {
         if (!isRecurring(task.repeatAfter, task.repeatMode)) return null
+        RepeatPatterns.of(repeatPatterns[task.id], task)?.let { return RepeatPatterns.text(it) }
         if (task.repeatMode == com.rendyhd.vicu.util.RECURRENCE_MODE_MONTHLY) return "every month"
         val seconds = task.repeatAfter
         val from = if (task.repeatMode == com.rendyhd.vicu.util.RECURRENCE_MODE_FROM_COMPLETION) " after completion" else ""

@@ -4,6 +4,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import com.rendyhd.vicu.util.RepeatPatterns
 import com.rendyhd.vicu.util.WorkScopeRules
 import com.rendyhd.vicu.util.StandaloneProjectsRules
 import com.rendyhd.vicu.util.pro.ProPrefs
@@ -121,6 +122,9 @@ object SyncedPrefKeys {
 
     /** Where a task's done subtasks show (section 19.2): `"end"`, `"hide"`, or no entry for in their place. */
     fun subtaskDoneOf(taskId: Long): String = "subtask_done.$taskId"
+
+    /** The set days a task repeats on (section 27), or null for a plain repeat. */
+    fun repeatPatternOf(taskId: Long): String = RepeatPatterns.keyOf(taskId)
 
     private const val TEMPLATE_PREFIX = "template."
 

@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.util
 
+import com.rendyhd.vicu.data.repository.RepeatPatternPreferences
 import com.rendyhd.vicu.data.repository.WorkModeSource
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.auth.AuthState
@@ -57,6 +58,8 @@ class TextTaskCreator(
     private val proLedger: ProLedgerRepository? = null,
     /** Work and Personal (contract 22.6): in Work mode the task gets the work label when it would not be work; none in tests. */
     private val workMode: WorkModeSource? = null,
+    /** The set days the words name ("every last working day", contract section 27); none in tests. */
+    private val repeatPatterns: RepeatPatternPreferences? = null,
 ) {
     sealed interface Result {
         /**
@@ -163,6 +166,7 @@ class TextTaskCreator(
         return when (val result = taskRepository.createQueued(task)) {
             is NetworkResult.Success -> {
                 val created = result.data
+                fields.recurrence.pattern?.let { repeatPatterns?.set(created.id, it) }
                 for (labelId in labelIds + listOfNotNull(personLabel, workLabel)) labelRepository.addToTask(created.id, labelId)
                 // Pro on: `Jan:` makes the task that person's promise, `~45m` gives its estimate.
                 proLedger?.recordCapture(created.id, pro.promiseOf(parsed, labelIds = labelIds), pro.estimateOf(parsed))

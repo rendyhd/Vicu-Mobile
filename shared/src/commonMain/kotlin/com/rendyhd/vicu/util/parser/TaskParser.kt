@@ -6,16 +6,21 @@ import com.rendyhd.vicu.location.PlaceMatch
 import com.rendyhd.vicu.location.PlacePhrases
 import com.rendyhd.vicu.location.SavedPlace
 import com.rendyhd.vicu.util.DueDates
+import com.rendyhd.vicu.util.RepeatPatterns
 import com.rendyhd.vicu.util.TimeBlocks
 import com.rendyhd.vicu.util.WeekStart
 import com.rendyhd.vicu.util.deviceLocaleTag
 import com.rendyhd.vicu.util.pro.Person
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+
+private const val TODAY = "today"
 
 object TaskParser {
 
@@ -158,11 +163,13 @@ object TaskParser {
 
         // 4. Recurrence
         var weekday: IntRange? = null
+        var phrase: PatternPhrase? = null
         if (TokenType.RECURRENCE !in suppress) {
             val extracted = extractRecurrence(rawInput, consumed)
             result.recurrence = extracted.recurrence
             result.tokens.addAll(extracted.tokens)
             weekday = extracted.weekday
+            phrase = extracted.phrase
         }
 
         val options = DateOptions(
@@ -231,6 +238,10 @@ object TaskParser {
                     result.claimWeekdayForRecurrence(rawInput, weekday)
                 }
             }
+            if (phrase != null) {
+                val other = extractDate(rawInput, consumed, options.copy(skipTimeOnly = true))
+                found = if (other.dueDate != null) other else patternDate(rawInput, phrase, consumed, options)
+            }
             if (found == null) found = extractDate(rawInput, consumed, options.copy(prefer = weekday))
             result.dueDate = found.dueDate
             result.dueDateHasTime = found.hasTime
@@ -287,6 +298,42 @@ object TaskParser {
         }
 
         return result.toParseResult()
+    }
+
+    /**
+     * The due date of a phrase that names set days: the pattern's first day, today included, at the
+     * time of day the text names. That time is read as if the phrase said "today" ("every weekday
+     * 9am"), and when it has passed today the next day counts. The date token is only the words of
+     * the time.
+     */
+    private fun patternDate(
+        input: String,
+        phrase: PatternPhrase,
+        consumed: MutableList<IntRange>,
+        options: DateOptions,
+    ): DateResult {
+        val today = options.reference.date
+        val range = phrase.range
+        val day = range.last + 1 - TODAY.length..range.last
+        val others = consumed.map { if (it == range) range.first until day.first else it }.toMutableList()
+        val read = extractDate(input.replaceRange(day, TODAY), others, options.copy(prefer = day))
+        val first = RepeatPatterns.firstDay(phrase.pattern, today)
+        val time = read.dueDate?.time
+        if (!read.hasTime || time == null) return DateResult(LocalDateTime(first, DueDates.DATE_ONLY_TIME), emptyList(), hasTime = false)
+        var due = LocalDateTime(first, time)
+        if (due <= options.reference) due = LocalDateTime(RepeatPatterns.firstDay(phrase.pattern, today.plus(1, DateTimeUnit.DAY)), time)
+
+        val tokens = mutableListOf<ParsedToken>()
+        for (token in read.tokens) {
+            for ((from, to) in listOf(token.start to minOf(token.end, range.first), maxOf(token.start, range.last + 1) to token.end)) {
+                val words = (from until to).dropWhile { input[it].isWhitespace() }.dropLastWhile { input[it].isWhitespace() }
+                if (words.isEmpty()) continue
+                val region = words.first()..words.last()
+                consumed.add(region)
+                tokens.add(ParsedToken(TokenType.DATE, region.first, region.last + 1, due, input.substring(region)))
+            }
+        }
+        return DateResult(due, tokens, hasTime = true)
     }
 
     /**

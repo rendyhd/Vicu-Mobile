@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 
 /**
  * The device's copy of the synced preferences (docs/cross-app-semantics-v1.md, section 11) and its
@@ -22,6 +25,8 @@ class SyncedPrefsStore(private val dataStore: DataStore<Preferences>) {
 
         /** The settings kept on the device before they synced were offered to the carrier (section 11.5). */
         val KEY_MOVED = booleanPreferencesKey("moved_v1")
+        /** The repeat patterns of tasks not on the server yet, by their synced key with a temporary id (section 27.6). */
+        val KEY_PENDING_PATTERNS = stringPreferencesKey("pending_patterns_v1")
         val json = Json { ignoreUnknownKeys = true }
     }
 
@@ -38,6 +43,21 @@ class SyncedPrefsStore(private val dataStore: DataStore<Preferences>) {
     suspend fun save(state: SyncedPrefsLocalState) {
         val encoded = json.encodeToString(SyncedPrefsLocalState.serializer(), state)
         dataStore.edit { if (it[KEY_STATE] != encoded) it[KEY_STATE] = encoded }
+    }
+
+    private fun decodePending(raw: String?): JsonObject =
+        raw?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: JsonObject(emptyMap())
+
+    /** Kept on this device only, never part of the document that syncs. */
+    val pendingPatterns: Flow<JsonObject> = dataStore.data.map { decodePending(it[KEY_PENDING_PATTERNS]) }
+
+    /** Sets every entry of [values]; null forgets one. */
+    suspend fun setPendingPatterns(values: Map<String, JsonElement?>) {
+        dataStore.edit { prefs ->
+            val next = LinkedHashMap<String, JsonElement>(decodePending(prefs[KEY_PENDING_PATTERNS]))
+            for ((key, value) in values) if (value == null || value is JsonNull) next.remove(key) else next[key] = value
+            if (next.isEmpty()) prefs.remove(KEY_PENDING_PATTERNS) else prefs[KEY_PENDING_PATTERNS] = JsonObject(next).toString()
+        }
     }
 
     suspend fun isMoved(): Boolean = dataStore.data.first()[KEY_MOVED] == true

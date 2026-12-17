@@ -7,12 +7,14 @@ import com.rendyhd.vicu.util.WeekStart
 import com.rendyhd.vicu.util.readRepoFile
 import com.rendyhd.vicu.util.CrossAppFixture
 import com.rendyhd.vicu.util.DueDates
+import com.rendyhd.vicu.util.RepeatPatterns
 import com.rendyhd.vicu.util.pro.Person
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -28,7 +30,7 @@ import kotlin.test.assertTrue
 object NlpCorpusFixture {
 
     @Serializable
-    data class Recurrence(val interval: Int, val unit: String)
+    data class Recurrence(val interval: Int, val unit: String, val pattern: JsonObject? = null)
 
     @Serializable
     data class Place(val id: String, val name: String)
@@ -138,7 +140,7 @@ class NlpCorpusTest {
         if (result.priority != case.priority) problems += "priority ${result.priority}, expected ${case.priority}"
         if (result.labels != case.labels) problems += "labels ${result.labels}, expected ${case.labels}"
         if (result.project != case.project) problems += "project ${result.project}, expected ${case.project}"
-        val recurrence = result.recurrence?.let { NlpCorpusFixture.Recurrence(it.interval, it.unit.name.lowercase()) }
+        val recurrence = result.recurrence?.let { NlpCorpusFixture.Recurrence(it.interval, it.unit.name.lowercase(), it.pattern?.let(RepeatPatterns::write)) }
         if (recurrence != case.recurrence) problems += "recurrence $recurrence, expected ${case.recurrence}"
         val place = result.place?.let { NlpCorpusFixture.PlaceRead(it.place.id, it.trigger.name.lowercase()) }
         if (place != case.place) problems += "place $place, expected ${case.place}"
@@ -167,7 +169,7 @@ class NlpCorpusTest {
     @Test
     fun `the corpus is the contract version this parser implements`() {
         assertEquals(1, NlpCorpusFixture.corpus.contractVersion)
-        assertEquals(269, NlpCorpusFixture.corpus.cases.size, "the corpus changed size")
+        assertEquals(301, NlpCorpusFixture.corpus.cases.size, "the corpus changed size")
     }
 
     @Test

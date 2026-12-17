@@ -27,6 +27,7 @@ import com.rendyhd.vicu.data.repository.AnytimePreferences
 import com.rendyhd.vicu.data.repository.ProjectCategoryPreferences
 import com.rendyhd.vicu.data.repository.TaskOrderPreferences
 import com.rendyhd.vicu.data.repository.WorkModeSource
+import com.rendyhd.vicu.data.repository.RepeatPatternPreferences
 import com.rendyhd.vicu.data.repository.StandaloneProjectsSource
 import com.rendyhd.vicu.data.repository.stateOrOff
 import com.rendyhd.vicu.domain.model.Task
@@ -69,6 +70,8 @@ class RepositoryAskBackend(
     private val anytimePreferences: AnytimePreferences? = null,
     /** Project categories, for custom list `category_ids` (contract 3.2); none in tests. */
     private val categoryPreferences: ProjectCategoryPreferences? = null,
+    /** The set days of a repeat (contract section 27); none in tests. */
+    private val repeatPatterns: RepeatPatternPreferences? = null,
 ) : AskBackend {
     override suspend fun snapshot(): AskSnapshot {
         dayClock.refresh()
@@ -94,6 +97,7 @@ class RepositoryAskBackend(
             standaloneProjectIds = standaloneProjects?.currentIds().orEmpty(),
             anytimeExcludeDated = anytimePreferences?.current() ?: false,
             projectCategories = categoryPreferences?.state?.first() ?: ProjectCategoryState.EMPTY,
+            repeatPatterns = repeatPatterns?.patterns?.first().orEmpty(),
         )
     }
 
@@ -202,6 +206,7 @@ val aiModule = module {
             standaloneProjects = get(),
             anytimePreferences = get(),
             categoryPreferences = get(),
+            repeatPatterns = get(),
         )
     }
 }

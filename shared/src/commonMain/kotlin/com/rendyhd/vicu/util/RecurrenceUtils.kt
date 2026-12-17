@@ -1,7 +1,10 @@
 package com.rendyhd.vicu.util
 
 import com.rendyhd.vicu.util.pro.RepeatRule
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.serialization.json.JsonObject
 
 const val RECURRENCE_MODE_FROM_DUE_DATE = 0
@@ -17,6 +20,8 @@ private val LOCAL_DATE_PATTERN = Regex("""^\d{4}-\d{2}-\d{2}$""")
 data class RecurrenceValue(
     val repeatAfter: Long,
     val repeatMode: Int,
+    /** The set days beside the repeat (contract section 27), or null when the plain repeat says it all. */
+    val pattern: RepeatPattern? = null,
 ) {
     val isRecurring: Boolean
         get() = repeatAfter > 0 || repeatMode == RECURRENCE_MODE_MONTHLY
@@ -29,17 +34,31 @@ data class RecurrenceValue(
             repeatAfter = 0,
             repeatMode = RECURRENCE_MODE_FROM_DUE_DATE,
         )
+
+        /** [pattern] as it is saved: its plain repeat, and the pattern itself when that does not say it all. */
+        fun of(pattern: RepeatPattern): RecurrenceValue = RepeatPatterns.repeatOf(pattern).let {
+            RecurrenceValue(it.repeatAfter, it.repeatMode, RepeatPatterns.stored(pattern))
+        }
     }
 }
 
+/** What the repeat picker hands back: the repeat, and the due date when the set days move it. */
+data class RecurrenceChange(val value: RecurrenceValue, val dueDate: String? = null)
+
+/** The rows of the quick list, in its order (contract 27.6), with none before and the Custom screen after them. */
 enum class RecurrencePreset {
     NONE,
     DAILY,
+    WEEKDAYS,
     WEEKLY,
     MONTHLY,
+    LAST_WORKING_DAY,
     YEARLY,
     CUSTOM,
 }
+
+/** The three ways a month repeat names its day. */
+enum class RecurrenceMonthKind { DATE, WEEKDAY, WORKING }
 
 enum class RecurrenceCustomUnit(val seconds: Long) {
     DAYS(RECURRENCE_DAY_SECONDS),
@@ -66,11 +85,21 @@ enum class RecurrenceEndKind {
 }
 
 data class RecurrenceDraft(
-    /** 1..365; preserved even while [unit] is [RecurrenceUnit.MONTHS] so switching back restores it. */
+    /** At least 1; [effectiveInterval] holds it to what the unit can have. */
     val interval: Int = 1,
     val unit: RecurrenceUnit = RecurrenceUnit.WEEKS,
-    /** Preserved even while [unit] is [RecurrenceUnit.MONTHS] so switching back restores it. */
+    /** Kept while the set days rule "completion" out ([effectiveAnchor]), so switching back restores it. */
     val anchor: RecurrenceAnchor = RecurrenceAnchor.DUE,
+    /** The weekdays of a week repeat, 0 Sunday to 6 Saturday; never empty. */
+    val days: List<Int> = listOf(1),
+    val monthKind: RecurrenceMonthKind = RecurrenceMonthKind.DATE,
+    /** 1 to 31, or -1 for the last day. */
+    val monthDate: Int = 1,
+    /** 1 to 4, or -1 for the last one. */
+    val monthWeek: Int = 1,
+    val monthWeekday: Int = 1,
+    /** 1 the first working day, -1 the last. */
+    val monthWorking: Int = -1,
     val ends: RecurrenceEndKind = RecurrenceEndKind.NEVER,
     /** Local `YYYY-MM-DD` for [RecurrenceEndKind.UNTIL]. */
     val until: LocalDate,
@@ -78,15 +107,58 @@ data class RecurrenceDraft(
     val count: Int = 5,
     val catchUp: Boolean = false,
 ) {
-    val isMonthly: Boolean get() = unit == RecurrenceUnit.MONTHS
-    val effectiveInterval: Int get() = if (isMonthly) 1 else interval.coerceIn(1, 365)
-    val effectiveAnchor: RecurrenceAnchor get() = if (isMonthly) RecurrenceAnchor.DUE else anchor
+    private val severalDays: Boolean get() = unit == RecurrenceUnit.WEEKS && days.size > 1
+
+    /** The longest interval: a pattern holds up to 99, a plain repeat up to 365. */
+    val maxInterval: Int get() = if (unit == RecurrenceUnit.MONTHS || severalDays) RepeatPatterns.MAX_EVERY else 365
+    val effectiveInterval: Int get() = interval.coerceIn(1, maxInterval)
+
+    /** Repeating from the completion has no set days: not for months, nor for more than one weekday (27.6). */
+    val completionAllowed: Boolean get() = unit != RecurrenceUnit.MONTHS && !severalDays
+    val effectiveAnchor: RecurrenceAnchor get() = if (completionAllowed) anchor else RecurrenceAnchor.DUE
+
+    /** The set days of a week or month draft, or null (days, years, from the completion). */
+    val pattern: RepeatPattern?
+        get() {
+            if (effectiveAnchor == RecurrenceAnchor.COMPLETION) return null
+            val every = effectiveInterval
+            return when (unit) {
+                RecurrenceUnit.WEEKS -> RepeatPattern.Weekly(every, days.sorted())
+                RecurrenceUnit.MONTHS -> when (monthKind) {
+                    RecurrenceMonthKind.DATE -> RepeatPattern.MonthlyDate(every, monthDate)
+                    RecurrenceMonthKind.WEEKDAY -> RepeatPattern.MonthlyWeekday(every, monthWeek, monthWeekday)
+                    RecurrenceMonthKind.WORKING -> RepeatPattern.MonthlyWorking(every, monthWorking)
+                }
+                else -> null
+            }
+        }
+
+    /** A weekday tapped in the week's row: picked or not, but never none at all. */
+    fun toggleDay(day: Int): RecurrenceDraft {
+        val next = if (day in days) days - day else days + day
+        return if (next.isEmpty()) this else copy(days = next)
+    }
+
+    /**
+     * The first three days the draft comes to, its first day included; none from the completion, nor
+     * for a repeat by days or years without a due date to count from.
+     */
+    fun nextDays(due: LocalDate?, today: LocalDate): List<LocalDate> {
+        pattern?.let { return RepeatPatterns.days(it, due ?: today, 3) }
+        if (due == null || effectiveAnchor == RecurrenceAnchor.COMPLETION) return emptyList()
+        val step = effectiveInterval * if (unit == RecurrenceUnit.YEARS) 365 else 1
+        return List(3) { due.plus(it * step, DateTimeUnit.DAY) }
+    }
 }
 
 data class RecurrenceDraftResult(
     val recurrence: RecurrenceValue,
     val rule: RepeatRule?,
-)
+    /** The due date on the first of the set days, when the task's own is not one of them. */
+    val dueDate: String? = null,
+) {
+    val change: RecurrenceChange get() = RecurrenceChange(recurrence, dueDate)
+}
 
 fun isRecurring(repeatAfter: Long, repeatMode: Int): Boolean =
     RecurrenceValue(repeatAfter, repeatMode).isRecurring
@@ -118,7 +190,56 @@ fun detectPickerPreset(
     if (!value.isRecurring) return RecurrencePreset.NONE
     if (value.fromCompletion) return RecurrencePreset.CUSTOM
     if (proOn && hasActiveProRepeatRule(rule)) return RecurrencePreset.CUSTOM
-    return detectRecurrencePreset(value)
+    return when (val pattern = value.pattern) {
+        null -> detectRecurrencePreset(value)
+        RepeatPatterns.WEEKDAYS -> RecurrencePreset.WEEKDAYS
+        RepeatPatterns.LAST_WORKING_DAY -> RecurrencePreset.LAST_WORKING_DAY
+        else -> if (monthlyOnDate(pattern) != null) RecurrencePreset.MONTHLY else RecurrencePreset.CUSTOM
+    }
+}
+
+/** Every month on the 29th, 30th or 31st: the Monthly row, with a pattern for the shorter months. */
+private fun monthlyOnDate(pattern: RepeatPattern?): RepeatPattern.MonthlyDate? =
+    (pattern as? RepeatPattern.MonthlyDate)?.takeIf { it.every == 1 && it.date > 0 }
+
+/** The day of the month the Monthly row stands for: the pattern's while February holds the task on the 28th. */
+fun monthlyDay(current: RecurrenceValue, due: LocalDate): Int = monthlyOnDate(current.pattern)?.date ?: due.day
+
+/**
+ * The change a row of the quick list makes for a task due at [dueDate] ("" for none) that repeats
+ * as [current].
+ */
+fun presetChange(
+    preset: RecurrencePreset,
+    dueDate: String,
+    current: RecurrenceValue,
+    today: LocalDate,
+    zone: TimeZone,
+): RecurrenceChange = when (preset) {
+    RecurrencePreset.WEEKDAYS -> patternChange(RepeatPatterns.WEEKDAYS, dueDate, today, zone)
+    RecurrencePreset.LAST_WORKING_DAY -> patternChange(RepeatPatterns.LAST_WORKING_DAY, dueDate, today, zone)
+    RecurrencePreset.MONTHLY -> {
+        val due = DueDates.localDateOf(dueDate, zone)
+        val kept = monthlyOnDate(current.pattern)
+        when {
+            // "Monthly" on the 31st stays on the 31st while February holds the task on the 28th.
+            kept != null -> RecurrenceChange(RecurrenceValue.of(kept))
+            due != null -> patternChange(RepeatPattern.MonthlyDate(1, due.day), dueDate, today, zone)
+            else -> RecurrenceChange(recurrenceForPreset(preset))
+        }
+    }
+    else -> RecurrenceChange(recurrenceForPreset(preset))
+}
+
+/** Picking [pattern]: its plain repeat, and the due date on its first day when it is not on one (27.3). */
+private fun patternChange(pattern: RepeatPattern, dueDate: String, today: LocalDate, zone: TimeZone): RecurrenceChange =
+    RecurrenceChange(RecurrenceValue.of(pattern), movedDueFor(pattern, dueDate, today, zone))
+
+private fun movedDueFor(pattern: RepeatPattern, dueDate: String, today: LocalDate, zone: TimeZone): String? {
+    val at = DateUtils.parseIsoDate(dueDate) ?: return DueDates.dateOnlyDue(RepeatPatterns.firstDay(pattern, today), zone).toString()
+    val due = DueDates.localDateOf(at, zone)
+    val first = RepeatPatterns.firstDay(pattern, due)
+    return if (first == due) null else RepeatPatterns.onLocalDay(at, first, zone).toString()
 }
 
 fun recurrenceForPreset(
@@ -127,8 +248,10 @@ fun recurrenceForPreset(
 ): RecurrenceValue = when (preset) {
     RecurrencePreset.NONE -> RecurrenceValue.NONE
     RecurrencePreset.DAILY -> fixedRecurrence(RECURRENCE_DAY_SECONDS, fromCompletion)
+    RecurrencePreset.WEEKDAYS -> RecurrenceValue.of(RepeatPatterns.WEEKDAYS)
     RecurrencePreset.WEEKLY -> fixedRecurrence(RECURRENCE_WEEK_SECONDS, fromCompletion)
     RecurrencePreset.MONTHLY -> RecurrenceValue(0, RECURRENCE_MODE_MONTHLY)
+    RecurrencePreset.LAST_WORKING_DAY -> RecurrenceValue.of(RepeatPatterns.LAST_WORKING_DAY)
     RecurrencePreset.YEARLY -> fixedRecurrence(RECURRENCE_YEAR_SECONDS, fromCompletion)
     RecurrencePreset.CUSTOM -> error("A custom recurrence requires an interval and unit")
 }
@@ -161,101 +284,77 @@ private fun daysInMonth(year: Int, month: Int): Int = when (month) {
 fun parseLocalDateOrNull(value: String?): LocalDate? =
     value?.takeIf { LOCAL_DATE_PATTERN.matches(it) }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
+/** The draft of the Custom screen. The set days start on the due day, or today without one. */
 fun draftFromRecurrence(
     value: RecurrenceValue,
     rule: RepeatRule? = null,
     today: LocalDate,
+    due: LocalDate? = null,
 ): RecurrenceDraft {
-    val ends = when {
-        rule?.until != null -> RecurrenceEndKind.UNTIL
-        rule?.count != null -> RecurrenceEndKind.COUNT
-        else -> RecurrenceEndKind.NEVER
+    val day = due ?: today
+    val weekday = RepeatPatterns.weekdayOf(day)
+    val draft = RecurrenceDraft(
+        anchor = if (value.fromCompletion) RecurrenceAnchor.COMPLETION else RecurrenceAnchor.DUE,
+        days = listOf(weekday),
+        monthDate = day.day,
+        monthWeek = if (day.day > 28) -1 else (day.day + 6) / 7,
+        monthWeekday = weekday,
+        ends = when {
+            rule?.until != null -> RecurrenceEndKind.UNTIL
+            rule?.count != null -> RecurrenceEndKind.COUNT
+            else -> RecurrenceEndKind.NEVER
+        },
+        until = parseLocalDateOrNull(rule?.until) ?: defaultUntilDate(today),
+        count = (rule?.count ?: 5).coerceIn(1, 999),
+        catchUp = rule?.catchUp == true,
+    )
+    val months = draft.copy(unit = RecurrenceUnit.MONTHS, interval = value.pattern?.every ?: 1)
+    when (val pattern = value.pattern) {
+        null -> Unit
+        is RepeatPattern.Weekly -> return draft.copy(interval = pattern.every, days = pattern.days)
+        is RepeatPattern.MonthlyDate -> return months.copy(monthDate = pattern.date)
+        is RepeatPattern.MonthlyWeekday ->
+            return months.copy(monthKind = RecurrenceMonthKind.WEEKDAY, monthWeek = pattern.week, monthWeekday = pattern.weekday)
+        is RepeatPattern.MonthlyWorking -> return months.copy(monthKind = RecurrenceMonthKind.WORKING, monthWorking = pattern.day)
     }
-    val until = parseLocalDateOrNull(rule?.until) ?: defaultUntilDate(today)
-    val count = (rule?.count ?: 5).coerceIn(1, 999)
-    val catchUp = rule?.catchUp == true
-
-    if (value.repeatMode == RECURRENCE_MODE_MONTHLY) {
-        return RecurrenceDraft(
-            interval = 1,
-            unit = RecurrenceUnit.MONTHS,
-            anchor = RecurrenceAnchor.DUE,
-            ends = ends,
-            until = until,
-            count = count,
-            catchUp = catchUp,
-        )
-    }
-    if (value.repeatAfter <= 0L) {
-        return RecurrenceDraft(
-            interval = 1,
-            unit = RecurrenceUnit.WEEKS,
-            anchor = RecurrenceAnchor.DUE,
-            ends = ends,
-            until = until,
-            count = count,
-            catchUp = catchUp,
-        )
-    }
-
-    val anchor = if (value.fromCompletion) RecurrenceAnchor.COMPLETION else RecurrenceAnchor.DUE
+    if (value.repeatMode == RECURRENCE_MODE_MONTHLY) return months
+    val seconds = value.repeatAfter
+    fun units(size: Long) = ((seconds + size / 2) / size).toInt().coerceIn(1, 365)
     return when {
-        value.repeatAfter >= RECURRENCE_YEAR_SECONDS && value.repeatAfter % RECURRENCE_YEAR_SECONDS == 0L ->
-            RecurrenceDraft(
-                interval = (value.repeatAfter / RECURRENCE_YEAR_SECONDS).toInt().coerceIn(1, 365),
-                unit = RecurrenceUnit.YEARS,
-                anchor = anchor,
-                ends = ends,
-                until = until,
-                count = count,
-                catchUp = catchUp,
-            )
-        value.repeatAfter >= RECURRENCE_WEEK_SECONDS && value.repeatAfter % RECURRENCE_WEEK_SECONDS == 0L ->
-            RecurrenceDraft(
-                interval = (value.repeatAfter / RECURRENCE_WEEK_SECONDS).toInt().coerceIn(1, 365),
-                unit = RecurrenceUnit.WEEKS,
-                anchor = anchor,
-                ends = ends,
-                until = until,
-                count = count,
-                catchUp = catchUp,
-            )
-        else ->
-            RecurrenceDraft(
-                interval = ((value.repeatAfter + RECURRENCE_DAY_SECONDS / 2) / RECURRENCE_DAY_SECONDS)
-                    .toInt()
-                    .coerceIn(1, 365),
-                unit = RecurrenceUnit.DAYS,
-                anchor = anchor,
-                ends = ends,
-                until = until,
-                count = count,
-                catchUp = catchUp,
-            )
+        seconds <= 0L -> draft
+        seconds % RECURRENCE_YEAR_SECONDS == 0L -> draft.copy(unit = RecurrenceUnit.YEARS, interval = units(RECURRENCE_YEAR_SECONDS))
+        seconds % RECURRENCE_WEEK_SECONDS == 0L -> draft.copy(unit = RecurrenceUnit.WEEKS, interval = units(RECURRENCE_WEEK_SECONDS))
+        else -> draft.copy(unit = RecurrenceUnit.DAYS, interval = units(RECURRENCE_DAY_SECONDS))
     }
 }
 
+/** What saving [draft] does to a task due at [dueDate] ("" for none). */
 fun recurrenceFromDraft(
     draft: RecurrenceDraft,
     proOn: Boolean,
     existingRule: RepeatRule? = null,
+    dueDate: String = "",
+    today: LocalDate,
+    zone: TimeZone,
 ): RecurrenceDraftResult {
-    val recurrence = if (draft.isMonthly) {
-        RecurrenceValue(0L, RECURRENCE_MODE_MONTHLY)
+    val pattern = draft.pattern
+    val change = if (pattern != null) {
+        patternChange(pattern, dueDate, today, zone)
     } else {
         val unitSeconds = when (draft.unit) {
-            RecurrenceUnit.DAYS -> RECURRENCE_DAY_SECONDS
-            RecurrenceUnit.WEEKS -> RECURRENCE_WEEK_SECONDS
             RecurrenceUnit.YEARS -> RECURRENCE_YEAR_SECONDS
-            RecurrenceUnit.MONTHS -> 0L
+            RecurrenceUnit.WEEKS -> RECURRENCE_WEEK_SECONDS
+            else -> RECURRENCE_DAY_SECONDS
         }
-        fixedRecurrence(
-            seconds = draft.effectiveInterval.toLong() * unitSeconds,
-            fromCompletion = draft.effectiveAnchor == RecurrenceAnchor.COMPLETION,
+        RecurrenceChange(
+            fixedRecurrence(
+                seconds = draft.effectiveInterval * unitSeconds,
+                fromCompletion = draft.effectiveAnchor == RecurrenceAnchor.COMPLETION,
+            ),
         )
     }
 
-    if (!proOn) return RecurrenceDraftResult(recurrence, existingRule)
+    if (!proOn) return RecurrenceDraftResult(change.value, existingRule, change.dueDate)
 
     val until = if (draft.ends == RecurrenceEndKind.UNTIL) draft.until.toString() else null
     val count = if (draft.ends == RecurrenceEndKind.COUNT) draft.count.coerceIn(1, 999) else null
@@ -266,7 +365,7 @@ fun recurrenceFromDraft(
     } else {
         null
     }
-    return RecurrenceDraftResult(recurrence, rule)
+    return RecurrenceDraftResult(change.value, rule, change.dueDate)
 }
 
 fun ordinalDay(day: Int, localeTag: String): String {

@@ -1,16 +1,23 @@
 package com.rendyhd.vicu.util.parser
 
+import com.rendyhd.vicu.util.RepeatPattern
+import com.rendyhd.vicu.util.RepeatPatterns
+
 /**
  * [weekday] is the region of the weekday word of "every monday". The recurrence token covers only
  * "every" while the weekday is still available as the due date: the caller either leaves it to the
  * date extractor (no other date in the input) or claims it for the recurrence (another date is
- * present).
+ * present). [phrase] is set when the phrase names set days; then all of it is consumed.
  */
 data class RecurrenceResult(
     val recurrence: ParsedRecurrence?,
     val tokens: List<ParsedToken>,
     val weekday: IntRange? = null,
+    val phrase: PatternPhrase? = null,
 )
+
+/** A phrase that names set days ("every last working day") and its region; the caller finds the due date. */
+data class PatternPhrase(val pattern: RepeatPattern, val range: IntRange)
 
 private val SHORTHAND = mapOf(
     "daily" to ParsedRecurrence(1, RecurrenceUnit.DAY),
@@ -33,8 +40,84 @@ private val UNIT_MAP = mapOf(
     "years" to RecurrenceUnit.YEAR,
 )
 
+// --- Set days (section 5.2 and section 27), the desktop's PATTERN_PHRASES ---
+
+private const val EVERY = """(?:^|(?<=\s))every\s+"""
+private const val END = """(?=\s|$)"""
+private const val OF_MONTH = """\s+of\s+(?:the|each|every)\s+month"""
+
+/** `of the month` may follow; any other `of` ("every first monday of advent") makes it no repeat. */
+private const val MAYBE_OF_MONTH = """(?:$OF_MONTH)?(?!\s+of\s)"""
+private const val ORDINAL = "first|1st|second|2nd|third|3rd|fourth|4th|last"
+private const val WORKING_DAY = """working\s+day|workday|weekday|business\s+day"""
+private const val DAY_LIST =
+    """(?:$WEEKDAY_NAMES)(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)(?:$WEEKDAY_NAMES))*"""
+
+private val WEEKS = mapOf(
+    "first" to 1, "1st" to 1, "second" to 2, "2nd" to 2, "third" to 3, "3rd" to 3, "fourth" to 4, "4th" to 4, "last" to -1,
+)
+private val WEEKDAY_PREFIXES = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
+private val WEEKDAY_RE = Regex("""\b(?:$WEEKDAY_NAMES)\b""", RegexOption.IGNORE_CASE)
+private val WORKING_DAY_RE = Regex(WORKING_DAY, RegexOption.IGNORE_CASE)
+
+private fun weekdayOfWord(word: String): Int = WEEKDAY_PREFIXES.indexOf(word.take(3).lowercase())
+private fun weekdaysIn(list: String): List<Int> = WEEKDAY_RE.findAll(list).map { weekdayOfWord(it.value) }.distinct().sorted().toList()
+
+/** "first monday", "last working day", or null ("second working day" is nothing). */
+private fun nthDay(ordinal: String, day: String, every: Int): RepeatPattern? {
+    val week = WEEKS.getValue(ordinal.lowercase())
+    if (!WORKING_DAY_RE.matches(day)) return RepeatPattern.MonthlyWeekday(every, week, weekdayOfWord(day))
+    return if (week == 1 || week == -1) RepeatPattern.MonthlyWorking(every, week) else null
+}
+
+private fun MatchResult.every(): Int = groupValues[1].ifEmpty { "1" }.toInt()
+
+private class PhraseRule(pattern: String, val read: (MatchResult) -> RepeatPattern?) {
+    val regex = Regex(pattern, RegexOption.IGNORE_CASE)
+}
+
+private val PATTERN_PHRASES = listOf(
+    PhraseRule("""$EVERY(?:(\d{1,2})\s+)?weeks?\s+on\s+(weekdays|$DAY_LIST)$END""") { m ->
+        val days = m.groupValues[2]
+        RepeatPattern.Weekly(m.every(), if (days.equals("weekdays", ignoreCase = true)) RepeatPatterns.WEEKDAYS.days else weekdaysIn(days))
+    },
+    PhraseRule(
+        """$EVERY(?:(\d{1,2})\s+)?months?\s+on\s+the\s+(?:(last\s+day)|($ORDINAL)\s+($WEEKDAY_NAMES|$WORKING_DAY)|(\d{1,2})(?:st|nd|rd|th)?)$END""",
+    ) { m ->
+        val (_, lastDay, ordinal, day, date) = m.destructured
+        when {
+            ordinal.isNotEmpty() -> nthDay(ordinal, day, m.every())
+            else -> RepeatPattern.MonthlyDate(m.every(), if (lastDay.isNotEmpty()) -1 else date.toInt())
+        }
+    },
+    PhraseRule("""$EVERY(?:weekday|workday|working\s+day)$END""") { RepeatPatterns.WEEKDAYS },
+    PhraseRule("""$EVERY($DAY_LIST)$END""") { m ->
+        weekdaysIn(m.groupValues[1]).takeIf { it.size > 1 }?.let { RepeatPattern.Weekly(1, it) }
+    },
+    PhraseRule("""$EVERY($ORDINAL)\s+($WEEKDAY_NAMES|$WORKING_DAY)$MAYBE_OF_MONTH$END""") { m ->
+        nthDay(m.groupValues[1], m.groupValues[2], 1)
+    },
+    PhraseRule("""$EVERY(?:(last\s+day)|(\d{1,2})(?:st|nd|rd|th))$OF_MONTH$END""") { m ->
+        RepeatPattern.MonthlyDate(1, if (m.groupValues[1].isNotEmpty()) -1 else m.groupValues[2].toInt())
+    },
+)
+
+private fun findPatternPhrase(input: String, consumed: List<IntRange>): PatternPhrase? {
+    for (rule in PATTERN_PHRASES) {
+        for (match in rule.regex.findAll(input)) {
+            if (consumed.any { match.range.first <= it.last && match.range.last >= it.first }) continue
+            // Read back from its stored form, which refuses "every 0 weeks" and "the 32nd".
+            val pattern = rule.read(match)?.let { RepeatPatterns.read(RepeatPatterns.write(it)) } ?: continue
+            return PatternPhrase(pattern, match.range)
+        }
+    }
+    return null
+}
+
 /**
  * Extract recurrence from [input] (docs/cross-app-semantics-v1.md section 5.2). Patterns:
+ * - set days: "every weekday", "every mon and thu", "every last working day", "every 2 months on the
+ *   15th" (section 27); all of the phrase is consumed and returned as [RecurrenceResult.phrase];
  * - "every N unit", "every unit";
  * - "every <weekday>" (full or short name): weekly; the weekday is returned as [RecurrenceResult.weekday]
  *   so the caller can use it as the due date;
@@ -47,6 +130,27 @@ fun extractRecurrence(
     consumed: MutableList<IntRange>,
 ): RecurrenceResult {
     val tokens = mutableListOf<ParsedToken>()
+
+    // The set days first: "every month on the 15th" is more than "every month".
+    findPatternPhrase(input, consumed)?.let { phrase ->
+        val pattern = phrase.pattern
+        val recurrence = ParsedRecurrence(
+            interval = pattern.every,
+            unit = if (pattern is RepeatPattern.Weekly) RecurrenceUnit.WEEK else RecurrenceUnit.MONTH,
+            pattern = RepeatPatterns.stored(pattern),
+        )
+        consumed.add(phrase.range)
+        tokens.add(
+            ParsedToken(
+                type = TokenType.RECURRENCE,
+                start = phrase.range.first,
+                end = phrase.range.last + 1,
+                value = recurrence,
+                raw = input.substring(phrase.range),
+            ),
+        )
+        return RecurrenceResult(recurrence, tokens, phrase = phrase)
+    }
 
     // "every N unit" or "every unit"
     val everyRe = Regex(

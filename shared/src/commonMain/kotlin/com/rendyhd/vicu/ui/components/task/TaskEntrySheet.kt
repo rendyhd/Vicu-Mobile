@@ -160,6 +160,7 @@ import com.rendyhd.vicu.permission.NotificationPermissionCoordinator
 import com.rendyhd.vicu.ui.components.picker.WhenChoicesDialog
 import com.rendyhd.vicu.ui.components.picker.CustomTimeDialog
 import com.rendyhd.vicu.ui.components.picker.RecurrencePickerSheet
+import com.rendyhd.vicu.ui.components.picker.patternLabel
 import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.ui.components.picker.ReminderPickerDialog
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
@@ -557,7 +558,8 @@ fun TaskEntrySheet(
     val projectTitle = state.allProjects.find { it.id == fields.projectId }?.title ?: stringResource(Res.string.entry_chip_project)
     val projectWords = entryProjectChipLabel(fields, projectTitle, state.title, parseResult).text()
     val repeatWords = if (fields.recurrence.isRecurring) {
-        DateUtils.formatRecurrence(fields.recurrence.repeatAfter, fields.recurrence.repeatMode)
+        fields.recurrence.pattern?.let { patternLabel(it, dateFormat).text() }
+            ?: DateUtils.formatRecurrence(fields.recurrence.repeatAfter, fields.recurrence.repeatMode)
     } else {
         null
     }
@@ -632,6 +634,7 @@ fun TaskEntrySheet(
             )
             EntryTray.REPEAT -> RepeatTrayContent(
                 current = fields.recurrence,
+                dueDate = fields.dueDate,
                 onPick = viewModel::setRecurrence,
                 onOther = { showRecurrencePicker = true },
             )
@@ -1057,14 +1060,12 @@ fun TaskEntrySheet(
     }
 
     if (showRecurrencePicker) {
-        val entryDueDate = DateUtils.parseIsoDate(fields.dueDate)?.let { DueDates.localDateOf(it, day.zone) }
         RecurrencePickerSheet(
-            repeatAfter = fields.recurrence.repeatAfter,
-            repeatMode = fields.recurrence.repeatMode,
-            dueDate = entryDueDate,
+            current = fields.recurrence,
+            dueDate = fields.dueDate,
             startInCustom = true,
             proEnabled = false,
-            onSave = { value, _ -> viewModel.setRecurrence(value) },
+            onSave = { change, _ -> viewModel.setRecurrence(change) },
             onDismiss = { showRecurrencePicker = false },
         )
     }

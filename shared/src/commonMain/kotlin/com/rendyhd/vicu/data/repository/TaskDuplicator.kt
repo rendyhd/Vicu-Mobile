@@ -24,6 +24,8 @@ class TaskDuplicator(
     private val tasks: TaskRepository,
     private val labels: LabelRepository,
     private val collaboration: CollaborationRepository,
+    /** The set days of a repeat (section 27), which the copy keeps; none in tests. */
+    private val repeatPatterns: RepeatPatternPreferences? = null,
 ) {
     suspend fun duplicate(task: Task): NetworkResult<Duplicated> {
         val shared = collaboration.state.first().access(task.projectId).shared
@@ -77,6 +79,7 @@ class TaskDuplicator(
         made: MutableList<Long>,
     ): Boolean {
         var complete = true
+        repeatPatterns?.of(original)?.let { repeatPatterns.set(copy.id, it) }
         for (label in original.labels) {
             complete = labels.addToTask(copy.id, label.id).ok("label ${label.id}") && complete
         }

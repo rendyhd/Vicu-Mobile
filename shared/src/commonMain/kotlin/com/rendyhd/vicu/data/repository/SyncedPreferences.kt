@@ -21,6 +21,7 @@ import com.rendyhd.vicu.domain.model.SyncedPrefsDocument
 import com.rendyhd.vicu.domain.model.SyncedPrefsLocalState
 import com.rendyhd.vicu.domain.repository.PlatformRepositoryHooks
 import com.rendyhd.vicu.util.AppMessages
+import com.rendyhd.vicu.util.RepeatPatterns
 import com.rendyhd.vicu.util.SyncedPrefsEnvelope
 import com.rendyhd.vicu.util.SystemTimeSource
 import com.rendyhd.vicu.util.TimeSource
@@ -28,6 +29,7 @@ import com.rendyhd.vicu.util.randomUuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -103,7 +105,10 @@ class SyncedPreferences(
 
     /** The value of each key the user (on any device) chose; a key without an entry is at its default. */
     override val entries: Flow<Map<String, JsonElement?>> =
-        store.state.map { state -> state?.document?.entries?.mapValues { it.value.value }.orEmpty() }.distinctUntilChanged()
+        combine(store.state, store.pendingPatterns) { state, pending ->
+            // The pattern of a task that is not on the server yet reads like any other (section 27.6).
+            state?.document?.entries?.mapValues { it.value.value }.orEmpty() + pending
+        }.distinctUntilChanged()
 
     /** A choice the carrier may not have yet: counted as unsynced work at sign-out. */
     val hasUnsyncedChanges: Flow<Boolean> = store.hasUnsyncedChanges
@@ -139,6 +144,22 @@ class SyncedPreferences(
 
     /** Sets every key of [values] in one change, so a sync never sends half of it. Keys already at their value are left alone. */
     override suspend fun setAll(values: Map<String, JsonElement?>) {
+        val (pending, synced) = values.entries.partition { isPendingPattern(it.key) }
+        if (pending.isNotEmpty()) store.setPendingPatterns(pending.associate { it.key to it.value })
+        if (synced.isNotEmpty()) setSynced(synced.associate { it.key to it.value })
+    }
+
+    /** The repeat pattern of a task that only has a temporary id: it waits on this device. */
+    private fun isPendingPattern(key: String): Boolean = (RepeatPatterns.taskIdOf(key) ?: 0L) < 0L
+
+    /** A task made offline reached the server: its pattern becomes a synced entry under the real id. */
+    suspend fun adoptPendingPattern(tempId: Long, realId: Long) {
+        val waiting = RepeatPatterns.keyOf(tempId)
+        val pattern = store.pendingPatterns.first()[waiting] ?: return
+        setAll(mapOf(RepeatPatterns.keyOf(realId) to pattern, waiting to null))
+    }
+
+    private suspend fun setSynced(values: Map<String, JsonElement?>) {
         val changed = engine.mutate {
             val state = loadState()
             var document = state.document

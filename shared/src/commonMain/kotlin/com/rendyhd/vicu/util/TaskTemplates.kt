@@ -45,6 +45,8 @@ data class TaskTemplate(
     val due: TemplateDue? = null,
     @SerialName("repeat_after") val repeatAfter: Long = 0,
     @SerialName("repeat_mode") val repeatMode: Int = 0,
+    /** The set days beside the repeat, as a `repeat_pattern` entry holds them (section 27). */
+    @SerialName("repeat_pattern") val repeatPattern: JsonElement? = null,
     val reminders: List<TemplateReminder> = emptyList(),
     val subtasks: List<TaskTemplate> = emptyList(),
     @SerialName("created_ms") val createdMs: Long = 0,
@@ -55,7 +57,12 @@ data class TaskTemplate(
 )
 
 /** A task with its subtasks, as far as this device knows them. */
-class TemplateSource(val task: Task, val subtasks: List<TemplateSource> = emptyList())
+class TemplateSource(
+    val task: Task,
+    val subtasks: List<TemplateSource> = emptyList(),
+    /** The task's repeat pattern, when it applies. */
+    val pattern: RepeatPattern? = null,
+)
 
 object TaskTemplates {
     /** Section 18.1: the carrier is one description. */
@@ -69,6 +76,7 @@ object TaskTemplates {
 
     private val KNOWN_FIELDS = setOf(
         "title", "project_id", "notes", "labels", "priority", "due", "repeat_after", "repeat_mode",
+        "repeat_pattern",
         "reminders", "subtasks", "created_ms",
     )
 
@@ -112,6 +120,7 @@ object TaskTemplates {
             due = due,
             repeatAfter = task.repeatAfter,
             repeatMode = task.repeatMode,
+            repeatPattern = source.pattern?.let(RepeatPatterns::write),
             reminders = if (due == null) emptyList() else relativeReminders(task.reminders),
             subtasks = source.subtasks.map { node(it, today, zone) },
         )
@@ -136,7 +145,19 @@ object TaskTemplates {
     private fun withoutImages(notes: String): String =
         notes.replace(IMAGE_TAG, "").replace(IMAGE_TOKEN, "").trim()
 
-    /** The due date a task made today gets, or the empty date. */
+    /** The template's repeat pattern, when it goes with the template's repeat. */
+    fun patternOf(template: TaskTemplate): RepeatPattern? =
+        RepeatPatterns.read(template.repeatPattern)?.takeIf { RepeatPatterns.applies(it, template.repeatAfter, template.repeatMode) }
+
+    /** The due date a task made today gets, or the empty date; with set days, on the first of them from that day. */
+    fun taskDueOf(template: TaskTemplate, today: LocalDate, zone: TimeZone): String {
+        val due = dueDateOf(template.due, today, zone)
+        val pattern = patternOf(template) ?: return due
+        val at = DateUtils.parseIsoDate(due) ?: return due
+        return RepeatPatterns.onLocalDay(at, RepeatPatterns.firstDay(pattern, DueDates.localDateOf(at, zone)), zone).toString()
+    }
+
+    /** The template's due date counted from today, or the empty date. */
     fun dueDateOf(due: TemplateDue?, today: LocalDate, zone: TimeZone): String {
         if (due == null) return ""
         val date = today.plus(due.days.coerceAtLeast(0), DateTimeUnit.DAY)
@@ -150,7 +171,7 @@ object TaskTemplates {
         id = 0,
         title = template.title,
         description = template.notes,
-        dueDate = dueDateOf(template.due, today, zone),
+        dueDate = taskDueOf(template, today, zone),
         priority = template.priority,
         projectId = projectId,
         repeatAfter = template.repeatAfter,

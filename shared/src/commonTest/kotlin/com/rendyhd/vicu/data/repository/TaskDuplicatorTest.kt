@@ -12,6 +12,7 @@ import com.rendyhd.vicu.ui.FakeTaskRepository
 import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.Permission
 import com.rendyhd.vicu.util.RelationKind
+import com.rendyhd.vicu.util.RepeatPatterns
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -76,6 +77,18 @@ class TaskDuplicatorTest {
         assertEquals(0.0, sent.position)
         assertEquals(listOf(100L to 11L), labels.addedToTask)
         assertTrue(result.data.complete)
+    }
+
+    @Test
+    fun theCopyKeepsTheSetDaysThatCount() = runTest {
+        val patterns = RepeatPatternPreferences(InMemorySyncedEntries())
+        patterns.set(1, RepeatPatterns.WEEKDAYS)
+        val duplicator = TaskDuplicator(tasks, labels, FakeCollaborationRepository(), patterns)
+        duplicator.duplicate(original)
+        assertEquals(RepeatPatterns.WEEKDAYS, patterns.stored(100))
+        // The repeat was changed elsewhere: the old days are not handed on.
+        duplicator.duplicate(original.copy(repeatAfter = 172_800))
+        assertEquals(null, patterns.stored(101))
     }
 
     @Test

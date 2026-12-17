@@ -1,6 +1,8 @@
 package com.rendyhd.vicu.util.pro
 
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.util.RepeatPattern
+import com.rendyhd.vicu.util.RepeatPatterns
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
@@ -42,7 +44,8 @@ class CompletionPlan(
  */
 object RepeatRules {
     private val DONE = JsonObject(mapOf("done" to JsonPrimitive(true)))
-    private val REPEAT_OFF = JsonObject(mapOf("repeat_after" to JsonPrimitive(0), "repeat_mode" to JsonPrimitive(0)))
+    /** What turns the repeat off at its end, before the completion. */
+    val REPEAT_OFF = JsonObject(mapOf("repeat_after" to JsonPrimitive(0), "repeat_mode" to JsonPrimitive(0)))
 
     /** Whether Vikunja repeats the task: an interval, or monthly (mode 1). */
     fun repeats(task: Task): Boolean = task.repeatMode == 1 || task.repeatAfter > 0
@@ -65,11 +68,15 @@ object RepeatRules {
     }
 
     /**
-     * Vikunja's next due date after a completion at [now]: mode 0 adds the interval, 1 a month, 2
-     * counts from now.
+     * The next due date after a completion at [now]. Vikunja's mode 0 adds the interval, 1 a month, 2
+     * counts from now; a repeat pattern that applies (section 27) steps to its next day.
      */
-    fun nextDue(task: Task, now: Instant, zone: TimeZone): Instant? =
-        nextDue(instantOf(task.dueDate), task.repeatAfter, task.repeatMode, now, zone)
+    fun nextDue(task: Task, now: Instant, zone: TimeZone, pattern: RepeatPattern? = null): Instant? {
+        val due = instantOf(task.dueDate)
+        val applying = RepeatPatterns.of(pattern, task)
+        if (due != null && applying != null) return RepeatPatterns.nextDue(applying, due, now, zone)
+        return nextDue(due, task.repeatAfter, task.repeatMode, now, zone)
+    }
 
     /**
      * What completing a repeating task with a rule sends. The end is reached when this occurrence is
@@ -77,9 +84,9 @@ object RepeatRules {
      * the completion, and the rule is removed. Otherwise the completion, the count lowered by one, and
      * catching up when the rule says so (not for mode 2, which already counts from the completion).
      */
-    fun completionPlan(task: Task, rule: RepeatRule?, now: Instant, zone: TimeZone): CompletionPlan {
+    fun completionPlan(task: Task, rule: RepeatRule?, now: Instant, zone: TimeZone, pattern: RepeatPattern? = null): CompletionPlan {
         if (rule == null || !repeats(task)) return CompletionPlan(listOf(DONE), RuleChange.Unchanged, false)
-        val next = nextDue(task, now, zone)
+        val next = nextDue(task, now, zone, pattern)
         val until = rule.until
         val ends = rule.count == 1 ||
             (until != null && next != null && next.toLocalDateTime(zone).date.toString() > until)
@@ -93,18 +100,25 @@ object RepeatRules {
      * Catching up, after the server moved the task: while its due day is before [today], move it by
      * the interval (mode 0) or a month (mode 1) again; the start and end move by the same amount.
      * Null when nothing moves. Stops at the rule's [until]: the patch is then null and the task stays
-     * as it is. Values are UTC instants.
+     * as it is. Values are UTC instants. With a repeat pattern each step is the pattern's, and the other
+     * dates keep their wall-clock time.
      */
-    fun catchUpPatch(task: Task, today: LocalDate, until: String?, zone: TimeZone): JsonObject? {
+    fun catchUpPatch(task: Task, today: LocalDate, until: String?, zone: TimeZone, pattern: RepeatPattern? = null): JsonObject? {
         val due = instantOf(task.dueDate)
         if (due == null || !repeats(task) || task.repeatMode == 2) return null
+        val applying = RepeatPatterns.of(pattern, task)
         var moved: Instant = due
         var guard = 0
         while (moved.toLocalDateTime(zone).date < today && guard++ < 1000) {
-            moved = nextDue(moved, task.repeatAfter, task.repeatMode, moved, zone) ?: return null
+            moved = if (applying != null) {
+                RepeatPatterns.nextDue(applying, moved, moved, zone)
+            } else {
+                nextDue(moved, task.repeatAfter, task.repeatMode, moved, zone) ?: return null
+            }
         }
         if (moved == due) return null
         if (until != null && moved.toLocalDateTime(zone).date.toString() > until) return null
+        if (applying != null) return RepeatPatterns.movedDates(task, due, moved, zone)
         val delta = moved - due
         val patch = LinkedHashMap<String, JsonElement>()
         patch["due_date"] = JsonPrimitive(moved.toString())

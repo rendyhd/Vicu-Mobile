@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.util.parser
 
 import com.rendyhd.vicu.location.PlaceMatch
+import com.rendyhd.vicu.util.RepeatPattern
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
@@ -30,6 +31,8 @@ data class ParsedToken(
 data class ParsedRecurrence(
     val interval: Int,
     val unit: RecurrenceUnit,
+    /** The set days a phrase names ("every last working day"), when Vikunja cannot repeat that by itself (section 27). */
+    val pattern: RepeatPattern? = null,
 )
 
 /**

@@ -28,7 +28,10 @@ import com.rendyhd.vicu.data.repository.ListPositioner
 import com.rendyhd.vicu.data.repository.ProLedgerRepository
 import com.rendyhd.vicu.data.repository.RoutineCarrierWriter
 import com.rendyhd.vicu.data.repository.SubtaskPlacer
-import com.rendyhd.vicu.data.repository.TaskSendCheck
+import com.rendyhd.vicu.data.repository.CompletedRepeats
+import com.rendyhd.vicu.data.repository.CompletionSender
+import com.rendyhd.vicu.data.repository.RepeatPatternPreferences
+import com.rendyhd.vicu.data.repository.RepeatRuleStore
 import com.rendyhd.vicu.data.repository.TaskWriteGate
 import com.rendyhd.vicu.data.repository.upsertUnlessDeleted
 import com.rendyhd.vicu.util.AppMessages
@@ -53,6 +56,8 @@ import com.rendyhd.vicu.util.Logger
 import com.rendyhd.vicu.util.RelationKind
 import com.rendyhd.vicu.util.NotesMerge
 import com.rendyhd.vicu.util.RepeatCompletion
+import com.rendyhd.vicu.util.SystemTimeSource
+import com.rendyhd.vicu.util.TimeSource
 import com.rendyhd.vicu.util.RoutineEnvelope
 import com.rendyhd.vicu.util.HiddenTasks
 import io.ktor.client.plugins.ResponseException
@@ -124,7 +129,15 @@ class SyncEngine(
     private val messages: AppMessages? = null,
     /** Moves a subtask created offline to the end of its parent's list once it is linked (section 19.1). */
     private val subtaskPlacer: SubtaskPlacer? = null,
+    /** The set days a task repeats on (section 27): a replayed completion sends the next dates. */
+    repeatPatterns: RepeatPatternPreferences? = null,
+    /** Pro's repeat rules (section 21.13), which a replayed completion follows. */
+    repeatRules: RepeatRuleStore? = null,
+    /** The repeating tasks completed lately, for Undo; shared with the repository. */
+    completedRepeats: CompletedRepeats = CompletedRepeats(),
+    time: TimeSource = SystemTimeSource,
 ) {
+    private val completionSender = CompletionSender(api, taskMapper, repeatRules, repeatPatterns, completedRepeats, time)
     private val missing = MissingResourceCheck(api)
     private val carrierWriter = RoutineCarrierWriter(api, json)
 
@@ -736,9 +749,11 @@ class SyncEngine(
                         done = true,
                         doneAt = task.doneAt.ifBlank { DateUtils.nowIso() },
                     )
-                    val doneDto = api.updateTask(
+                    val doneDto = sendChecked(
                         responseEntity.id,
                         MergePatches.taskDone(done = true),
+                        completedDue = null,
+                        notesBase = null,
                     )
                     finalEntity = with(taskMapper) { doneDto.toEntity() }
                     taskDao.upsert(finalEntity)
@@ -790,7 +805,13 @@ class SyncEngine(
                 } else {
                     null
                 }
-                val responseDto = carrierWrite ?: sendChecked(taskId, patch, queued.completedDue, notes.base)
+                val attempt = CompletionSender.Attempt(queued.unanswered)
+                val responseDto = carrierWrite ?: try {
+                    sendChecked(taskId, patch, queued.completedDue, notes.base, attempt)
+                } finally {
+                    // The completion may have arrived without an answer: the next run has to know.
+                    if (attempt.unanswered && !queued.unanswered) withContext(NonCancellable) { rememberUnanswered(action) }
+                }
                 val responseEntity = with(taskMapper) { responseDto.toEntity() }
                 val stored = taskDao.upsertUnlessDeleted(responseEntity, pendingActionDao)
                 val updated = with(taskMapper) { responseEntity.toDomain() }
@@ -815,18 +836,49 @@ class SyncEngine(
      * notes edit with its base (description format, "Notes changed in two places") read the task
      * first, once for both: a completion of an occurrence completed elsewhere is taken out, notes
      * that need nothing sent are taken out, notes changed on both sides are merged and the app says
-     * so. When nothing is left, the server's task is returned to be stored. A read that fails because
-     * the server cannot be reached throws, so the action waits.
+     * so. A completion of a task that repeats on set days sends its next dates (section 27.4) and
+     * Pro's repeat rule is followed (section 21.13), both in [CompletionSender]. When nothing is left,
+     * the server's task is returned to be stored. A read that fails because the server cannot be
+     * reached throws, so the action waits.
      */
-    private suspend fun sendChecked(taskId: Long, patch: JsonObject, completedDue: String?, notesBase: String?): TaskDto {
-        val plan = TaskSendCheck.plan(api, taskId, patch, completedDue, notesBase)
-        if (plan.completionSkipped) {
+    private suspend fun sendChecked(
+        taskId: Long,
+        patch: JsonObject,
+        completedDue: String?,
+        notesBase: String?,
+        attempt: CompletionSender.Attempt = CompletionSender.Attempt(),
+    ): TaskDto {
+        val sent = completionSender.send(taskId, patch, completedDue, notesBase, attempt)
+        if (sent.skipped) {
             Logger.d(TAG, "Task $taskId: this occurrence was completed elsewhere; the queued completion is not sent")
         }
-        val server = plan.server
-        val response = if (plan.sendsNothing && server != null) server else api.updateTask(taskId, plan.patch)
-        if (plan.notesMerged) messages?.post(NotesMerge.MERGED_MESSAGE)
-        return response
+        sent.unsent?.let { queueCatchUp(taskId, it) }
+        if (sent.notesMerged) messages?.post(NotesMerge.MERGED_MESSAGE)
+        return sent.task
+    }
+
+    /** Keeps with the queued completion that it may have reached the server (`RepeatCompletion.UNANSWERED_KEY`). */
+    private suspend fun rememberUnanswered(action: PendingActionEntity) {
+        val payload = json.decodeFromString(JsonObject.serializer(), normalizeQueuedPatchPayload("task", action.payload))
+        pendingActionDao.updatePayload(action.id, RepeatCompletion.withUnanswered(payload).toString())
+    }
+
+    /**
+     * The completion went out and the move to a day that is not past did not: that waits by itself.
+     * Inserted beside the completion, never merged with it, or the completion would be sent again.
+     */
+    private suspend fun queueCatchUp(taskId: Long, patch: JsonObject) {
+        val now = DateUtils.nowIso()
+        pendingActionDao.insert(
+            PendingActionEntity(
+                entityType = "task",
+                entityId = taskId,
+                actionType = "update",
+                payload = patch.toString(),
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
     }
 
     /**
@@ -851,6 +903,8 @@ class SyncEngine(
         if (writeGate != null) writeGate.withTaskLock(tempId) { swap() } else swap()
         // The ledger's keys and task ids of the offline-created task follow it (section 21.7).
         if (tempId != created.id) proLedger?.remapTask(tempId, created.id)
+        // So does the repeat pattern picked for it, which waited on this device (section 27.6).
+        if (tempId != created.id) syncedPreferences?.adoptPendingPattern(tempId, created.id)
     }
 
     /**

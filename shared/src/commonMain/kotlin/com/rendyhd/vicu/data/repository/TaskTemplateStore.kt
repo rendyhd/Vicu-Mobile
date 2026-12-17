@@ -42,6 +42,8 @@ class TaskTemplateStore(
     private val workMode: WorkModeSource? = null,
     /** The order the editor shows subtasks in (section 19.1), read once when a template is saved; none in tests. */
     private val subtaskPositions: SubtaskPositions? = null,
+    /** The set days of a repeat (section 27); none in tests. */
+    private val repeatPatterns: RepeatPatternPreferences? = null,
 ) {
     /** The account's templates, oldest first. */
     val templates: Flow<List<TaskTemplate>> = synced.entries
@@ -97,6 +99,7 @@ class TaskTemplateStore(
     private suspend fun followUp(template: TaskTemplate, task: Task, known: Set<Long>, workLabel: Long?): Boolean {
         val day = dayClock.day.value
         var complete = true
+        TaskTemplates.patternOf(template)?.let { repeatPatterns?.set(task.id, it) }
         for (label in template.labels) {
             if (label !in known) continue
             if (labels.addToTask(task.id, label) is NetworkResult.Error) complete = false
@@ -115,12 +118,13 @@ class TaskTemplateStore(
     /** [task] with its subtasks as cached, in the parent's order; a relation cycle stops there. */
     private suspend fun sourceOf(task: Task, visited: MutableSet<Long>): TemplateSource {
         val listed = task.relatedTasks[RelationKind.SUBTASK].orEmpty()
-        if (listed.isEmpty()) return TemplateSource(task)
+        val pattern = repeatPatterns?.of(task)
+        if (listed.isEmpty()) return TemplateSource(task, pattern = pattern)
         val cached = tasks.getByIds(listed.mapTo(mutableSetOf()) { it.id }).associateBy { it.id }
         val children = orderedOnce(task, listed)
             .filter { visited.add(it.id) }
             .map { sourceOf(cached[it.id] ?: it, visited) }
-        return TemplateSource(task, children)
+        return TemplateSource(task, children, pattern)
     }
 
     /**

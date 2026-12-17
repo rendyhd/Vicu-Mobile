@@ -44,7 +44,9 @@ import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
 import com.rendyhd.vicu.util.DateContext
+import com.rendyhd.vicu.ui.components.picker.patternLabel
 import com.rendyhd.vicu.util.DateDisplay
+import com.rendyhd.vicu.util.RepeatPatterns
 import com.rendyhd.vicu.util.DateDisplayFormat
 import com.rendyhd.vicu.util.parser.ParseResult
 import com.rendyhd.vicu.util.parser.ParsedRecurrence
@@ -126,7 +128,7 @@ internal fun parseChipItems(result: ParseResult, today: LocalDate, dateFormat: D
         chips.add(ParseChipItem(TokenType.PROJECT, UiText.Raw(result.project)))
     }
     if (result.recurrence != null) {
-        chips.add(ParseChipItem(TokenType.RECURRENCE, recurrenceChipText(result.recurrence)))
+        chips.add(ParseChipItem(TokenType.RECURRENCE, recurrenceChipText(result.recurrence, dateFormat)))
     }
     // Pro's phrases (cross-app semantics 5.5).
     result.person?.let { person ->
@@ -188,7 +190,8 @@ internal fun parseChipItems(result: ParseResult, today: LocalDate, dateFormat: D
     return chips
 }
 
-private fun recurrenceChipText(r: ParsedRecurrence): UiText {
+private fun recurrenceChipText(r: ParsedRecurrence, dateFormat: DateDisplayFormat): UiText {
+    r.pattern?.let(RepeatPatterns::stored)?.let { return patternLabel(it, dateFormat) }
     val plural = when (r.unit) {
         RecurrenceUnit.DAY -> Res.plurals.entry_chip_every_day
         RecurrenceUnit.WEEK -> Res.plurals.entry_chip_every_week

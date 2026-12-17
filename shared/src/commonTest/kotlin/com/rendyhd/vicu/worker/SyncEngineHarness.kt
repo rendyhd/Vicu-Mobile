@@ -7,10 +7,16 @@ import com.rendyhd.vicu.auth.RecordingAuthHooks
 import com.rendyhd.vicu.auth.authTestJson
 import com.rendyhd.vicu.auth.authTestJsonHeaders
 import com.rendyhd.vicu.data.local.FakeCollaborationDao
+import com.rendyhd.vicu.data.local.BehaviorPrefsStore
 import com.rendyhd.vicu.data.local.SyncCursorStore
 import com.rendyhd.vicu.data.local.TempIdGenerator
 import com.rendyhd.vicu.data.repository.TaskWriteGate
 import com.rendyhd.vicu.data.repository.InMemoryPreferencesDataStore
+import com.rendyhd.vicu.data.repository.InMemorySyncedEntries
+import com.rendyhd.vicu.data.repository.CompletedRepeats
+import com.rendyhd.vicu.data.repository.RepeatPatternPreferences
+import com.rendyhd.vicu.data.repository.RepeatRuleStore
+import com.rendyhd.vicu.data.repository.SyncedEntries
 import com.rendyhd.vicu.data.sync.LabelRefresher
 import com.rendyhd.vicu.data.sync.ProjectRefresher
 import com.rendyhd.vicu.data.sync.TaskRefresher
@@ -34,6 +40,8 @@ import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.repository.CustomListRepository
 import com.rendyhd.vicu.domain.repository.RoutineRepository
 import com.rendyhd.vicu.util.AppMessages
+import com.rendyhd.vicu.util.SystemTimeSource
+import com.rendyhd.vicu.util.TimeSource
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -160,6 +168,14 @@ class SyncEngineHarness(
     productionPipeline: Boolean = false,
     /** The app-wide messages the engine posts to (merged notes). */
     val messages: AppMessages = AppMessages(),
+    /** The synced settings; a test puts a task's repeat pattern here. */
+    val synced: SyncedEntries = InMemorySyncedEntries(),
+    /** The device settings; a test turns Pro on here. */
+    val behaviorPrefsStore: BehaviorPrefsStore = BehaviorPrefsStore(InMemoryPreferencesDataStore()),
+    /** What Undo of a repeating completion reads; share it with a repository under test. */
+    val completedRepeats: CompletedRepeats = CompletedRepeats(),
+    /** The clock repeats count by. */
+    private val time: TimeSource = SystemTimeSource,
     handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
 ) {
     private val requestLock = Mutex()
@@ -242,6 +258,10 @@ class SyncEngineHarness(
         writeGate = writeGate,
         collabSync = CollaborationSync(api, collaborationDao, pendingActionDao, storage),
         messages = messages,
+        repeatPatterns = RepeatPatternPreferences(synced),
+        repeatRules = RepeatRuleStore(behaviorPrefsStore, synced),
+        completedRepeats = completedRepeats,
+        time = time,
     )
 
     val engine: SyncEngine = newEngine()

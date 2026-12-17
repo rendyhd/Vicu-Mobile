@@ -5,6 +5,8 @@ import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.util.DueDates
+import com.rendyhd.vicu.util.RecurrenceValue
+import com.rendyhd.vicu.util.RepeatPatterns
 import com.rendyhd.vicu.util.TimeBlocks
 import com.rendyhd.vicu.util.parser.ParseResult
 import com.rendyhd.vicu.util.parser.TokenType
@@ -18,6 +20,8 @@ internal data class TaskEditShortcutResult(
     val labelNames: List<String>,
     val proPromise: JsonObject? = null,
     val proEstimate: Int? = null,
+    /** The repeat the text names, with its set days (contract section 27); null when it names none. */
+    val repeat: RecurrenceValue? = null,
 )
 
 /**
@@ -66,15 +70,12 @@ internal fun applyTaskEditShortcuts(
         }
     }
 
-    if (TokenType.RECURRENCE !in manuallyEditedTypes) {
-        parseResult.recurrence?.let { recurrence ->
-            val vikunjaRecurrence = recurrenceToVikunja(recurrence)
-            updated = updated.copy(
-                repeatAfter = vikunjaRecurrence.repeatAfter,
-                repeatMode = vikunjaRecurrence.repeatMode,
-            )
+    val repeat = parseResult.recurrence?.takeIf { TokenType.RECURRENCE !in manuallyEditedTypes }?.let { recurrence ->
+        recurrenceToVikunja(recurrence).let {
+            RecurrenceValue(it.repeatAfter, it.repeatMode, recurrence.pattern?.let(RepeatPatterns::stored))
         }
     }
+    if (repeat != null) updated = updated.copy(repeatAfter = repeat.repeatAfter, repeatMode = repeat.repeatMode)
 
     if (TokenType.START !in manuallyEditedTypes) {
         // A block holds the start already (decision 17): a start date never goes over one.
@@ -122,5 +123,6 @@ internal fun applyTaskEditShortcuts(
         labelNames = combinedLabels,
         proPromise = proPromise,
         proEstimate = proEstimate,
+        repeat = repeat,
     )
 }

@@ -64,6 +64,10 @@ Contract section 13; design-system section 5 for the header.
   which everyone on a shared project reads (section 19.1). The older `subtask_order.<taskId>` (ids in
   order, version 1) is still read until the next move, which writes it `null`; nothing writes it
   otherwise.
+- **The set days of a repeat** (`repeat_pattern.<taskId>`, contract section 27,
+  `RepeatPatternPreferences`; the repeat picker and quick add) are a synced preference of the
+  account, beside the repeat Vikunja itself stores on the task. `null` is none. A task made offline
+  keeps its days in the local copy of the preferences until it has its id on the server.
 - **Project categories** are synced preferences of the account: `category.<id>` (name and order)
   and `category.project.<projectId>` (the category a top-level project is in), written by
   `ProjectActions` through `ProjectCategoryPreferences` (several keys as one change,

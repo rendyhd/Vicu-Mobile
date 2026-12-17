@@ -37,6 +37,8 @@ import com.rendyhd.vicu.util.Logger
 import com.rendyhd.vicu.util.RelationKind
 import com.rendyhd.vicu.util.NotesMerge
 import com.rendyhd.vicu.util.RepeatCompletion
+import com.rendyhd.vicu.util.SystemTimeSource
+import com.rendyhd.vicu.util.TimeSource
 import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.util.RoutineEnvelope
 import com.rendyhd.vicu.util.PlannerTimeline
@@ -65,6 +67,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import com.rendyhd.vicu.util.pro.RepeatRules
 import kotlin.time.Instant
 import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.resources.Res
@@ -107,7 +111,16 @@ class TaskRepositoryImpl(
     private val subtaskPlacer: SubtaskPlacer? = null,
     /** Standalone lists (contract 25): narrows the Logbook's server listing; none in tests. */
     private val standaloneProjects: StandaloneProjectsSource? = null,
+    /** The set days a task repeats on (contract 27): its completion sends the next dates. */
+    repeatPatterns: RepeatPatternPreferences? = null,
+    /** Pro's repeat rules (contract 21.13), which a completion follows; none in most tests. */
+    private val repeatRules: RepeatRuleStore? = null,
+    /** The repeating tasks completed lately, for Undo; shared with the sync engine. */
+    private val completedRepeats: CompletedRepeats = CompletedRepeats(),
+    time: TimeSource = SystemTimeSource,
 ) : TaskRepository {
+
+    private val completionSender = CompletionSender(api, taskMapper, repeatRules, repeatPatterns, completedRepeats, time)
 
     private val carrierWriter = RoutineCarrierWriter(api, json)
 
@@ -131,9 +144,6 @@ class TaskRepositoryImpl(
 
         /** Completed tasks fetched per Logbook page. */
         const val LOGBOOK_PAGE_SIZE = 50
-
-        /** How many repeating completions are remembered for Undo; an Undo comes seconds later. */
-        private const val MAX_REMEMBERED_ADVANCES = 32
 
         /** Shown when a change is refused because the task was deleted on the server. */
         private const val TASK_DELETED_ELSEWHERE = "This task was deleted on another device"
@@ -166,42 +176,16 @@ class TaskRepositoryImpl(
     private val missing = MissingResourceCheck(api)
 
     /**
-     * A repeating task as it was before its completion, and as the server returned it (still
-     * open, with its dates moved on). Undo of that completion has to move the dates back: the
-     * task is open already, so reopening it would change nothing.
-     */
-    private class AdvancedTask(val before: Task, val after: Task)
-
-    private val advancedMutex = Mutex()
-    private val advanced = LinkedHashMap<Long, AdvancedTask>()
-
-    /**
-     * Remembers the completion of a repeating task: the server answered a completion with a task
-     * that is still open and whose dates or reminders moved on.
-     */
-    private suspend fun noteAdvanced(before: Task, after: Task) {
-        if (before.done || after.done) return
-        val moved = before.dueDate != after.dueDate || before.startDate != after.startDate ||
-            before.endDate != after.endDate || before.reminders != after.reminders
-        if (!moved) return
-        advancedMutex.withLock {
-            advanced.remove(before.id)
-            advanced[before.id] = AdvancedTask(before, after)
-            while (advanced.size > MAX_REMEMBERED_ADVANCES) advanced.remove(advanced.keys.first())
-        }
-    }
-
-    /**
-     * Undo of a repeating task's completion: puts the dates and reminders back with a merge patch.
-     * Null when this is not such a task, or when it was edited since (then its dates are the
-     * user's, not the completion's).
+     * Undo of a repeating task's completion that moved it on: puts the dates and reminders back with
+     * a merge patch, and Pro's rule to what it was. The task is open already, so reopening it would
+     * change nothing. Null when this is not such a task, or when it was edited since (then its dates
+     * are the user's, not the completion's).
      */
     private suspend fun undoAdvance(current: Task): NetworkResult<Task>? {
-        val entry = advancedMutex.withLock { advanced.remove(current.id) } ?: return null
-        val unchanged = current.dueDate == entry.after.dueDate && current.startDate == entry.after.startDate &&
-            current.endDate == entry.after.endDate && current.reminders == entry.after.reminders
-        if (!unchanged) return null
-        return update(
+        val entry = completedRepeats.of(current.id)?.takeUnless { it.ended } ?: return null
+        completedRepeats.forget(current.id)
+        if (!CompletedRepeats.sameDates(current, entry.after)) return null
+        val result = update(
             current.copy(
                 dueDate = entry.before.dueDate,
                 startDate = entry.before.startDate,
@@ -209,6 +193,43 @@ class TaskRepositoryImpl(
                 reminders = entry.before.reminders,
             ),
         )
+        if (result is NetworkResult.Success) entry.rule?.let { repeatRules?.restore(current.id, it) }
+        return result
+    }
+
+    /**
+     * The completion that ended the repeat of [current], when it is being reopened: its repeat comes
+     * back with it. Null when it was given another repeat since.
+     */
+    private suspend fun endedRepeat(current: Task, targetDone: Boolean): CompletedRepeats.Entry? =
+        if (targetDone) {
+            null
+        } else {
+            completedRepeats.of(current.id)?.takeIf {
+                it.ended && (!RepeatRules.repeats(current) || (current.repeatAfter == it.before.repeatAfter && current.repeatMode == it.before.repeatMode))
+            }
+        }
+
+    /** The patch of a done state; reopening a task whose repeat had [ended] turns the repeat on again in the same request. */
+    private fun donePatch(done: Boolean, ended: CompletedRepeats.Entry?): JsonObject {
+        val patch = MergePatches.taskDone(done)
+        if (ended == null) return patch
+        return JsonObject(
+            patch + mapOf(
+                "repeat_after" to JsonPrimitive(ended.before.repeatAfter),
+                "repeat_mode" to JsonPrimitive(ended.before.repeatMode),
+            ),
+        )
+    }
+
+    private fun TaskEntity.withRepeatOf(ended: CompletedRepeats.Entry?): TaskEntity =
+        if (ended == null) this else copy(repeatAfter = ended.before.repeatAfter, repeatMode = ended.before.repeatMode)
+
+    /** The task whose repeat had [ended] is open again (or queued to be): its rule and set days come back too. */
+    private suspend fun restoreEnded(taskId: Long, ended: CompletedRepeats.Entry?) {
+        if (ended == null) return
+        completedRepeats.forget(taskId)
+        ended.rule?.let { repeatRules?.restore(taskId, it) }
     }
 
     /**
@@ -1115,8 +1136,10 @@ class TaskRepositoryImpl(
 
         updateParentDoneReferences(current, toggled.done, parentTaskId)
 
-        val patch = MergePatches.taskDone(toggled.done)
+        val ended = endedRepeat(current, targetDone)
+        val patch = donePatch(toggled.done, ended)
         val completedDue = completedDueOf(current.copy(id = subtask.id), targetDone)
+        val attempt = CompletionSender.Attempt()
         if (subtask.id < 0L) {
             val outcome = changeLocalTask(subtask.id) {
                 // Read again under the lock: a row the sync has just replaced must not come back.
@@ -1139,14 +1162,15 @@ class TaskRepositoryImpl(
             }
         }
         cached?.let {
-            taskDao.upsert(it.copy(done = toggled.done, doneAt = DateUtils.normalizeToUtc(toggled.doneAt)))
+            taskDao.upsert(it.copy(done = toggled.done, doneAt = DateUtils.normalizeToUtc(toggled.doneAt)).withRepeatOf(ended))
         }
         val queue: suspend () -> NetworkResult<Task> = {
             queueTaskAction(
                 subtask.id,
                 "toggle_done",
-                queuedUpdatePayload(toggled, queuedDonePatch(patch, completedDue)),
+                queuedUpdatePayload(toggled, queuedDonePatch(patch, completedDue, attempt)),
             )
+            restoreEnded(subtask.id, ended)
             if (toggled.done) safeCancelAlarm(subtask.id)
             goneWithDelete(subtask.id)
             platformHooks.updateWidgets()
@@ -1156,15 +1180,17 @@ class TaskRepositoryImpl(
         return writeGate.sendOrQueue(
             taskId = subtask.id,
             send = {
-                skippedCompletion(subtask.id, completedDue)?.let { server ->
-                    updateParentDoneReferences(server, server.done, parentTaskId)
-                    return@sendOrQueue NetworkResult.Success(server)
+                val responseDto = when (val answer = sendDone(current.copy(id = subtask.id), patch, completedDue, attempt)) {
+                    is DoneAnswer.Sent -> answer.task
+                    is DoneAnswer.Skipped -> {
+                        updateParentDoneReferences(answer.task, answer.task.done, parentTaskId)
+                        return@sendOrQueue NetworkResult.Success(answer.task)
+                    }
                 }
-                val responseDto = api.updateTask(subtask.id, patch)
                 val responseEntity = with(taskMapper) { responseDto.toEntity() }
                 val stored = taskDao.upsertUnlessDeleted(responseEntity, pendingActionDao)
                 val result = with(taskMapper) { responseEntity.toDomain() }
-                if (targetDone) noteAdvanced(current, result)
+                restoreEnded(subtask.id, ended)
                 updateParentDoneReferences(result, responseDto.done, parentTaskId)
                 if (result.done || !stored) safeCancelAlarm(subtask.id) else safeScheduleAlarm(result)
                 platformHooks.updateWidgets()
@@ -1384,27 +1410,46 @@ class TaskRepositoryImpl(
         if (current.id <= 0L) null
         else RepeatCompletion.completedDueFor(targetDone, current.repeatAfter, current.repeatMode, current.dueDate)
 
-    /** [patch] as queued: a completion of a repeating task keeps its completed due for the replay. */
-    private fun queuedDonePatch(patch: JsonObject, completedDue: String?): JsonObject =
-        if (completedDue == null) patch else RepeatCompletion.withCompletedDue(patch, completedDue)
+    /** [patch] as queued: a completion of a repeating task keeps its completed due, and what [attempt] knows, for the replay. */
+    private fun queuedDonePatch(patch: JsonObject, completedDue: String?, attempt: CompletionSender.Attempt): JsonObject {
+        if (completedDue == null) return patch
+        val queued = RepeatCompletion.withCompletedDue(patch, completedDue)
+        return if (attempt.unanswered) RepeatCompletion.withUnanswered(queued) else queued
+    }
 
     /**
-     * Before the completion of a repeating task is sent, reads the task and decides (cross-app
-     * semantics 7.5). Null when the completion is to be sent. On a skip another device has completed
-     * this occurrence already: nothing is sent, the server's task is stored and returned, and it is
-     * not an error. Throws when the read fails, so the caller queues (offline) or refuses (404).
+     * Sends [patch], the done state of a task. Before the completion of a repeating task the task is
+     * read and decided on (cross-app semantics 7.5): on a skip another device has completed this
+     * occurrence already, nothing is sent, the server's task is stored and returned, and it is not an
+     * error. A repeat pattern sends the next dates instead (27.4) and Pro's repeat rule is followed
+     * (21.13); [CompletionSender] does both. [before] is the task as it was, for Undo. Throws when the
+     * read fails, so the caller queues (offline) or refuses (404).
      */
-    private suspend fun skippedCompletion(taskId: Long, completedDue: String?): Task? {
-        if (completedDue == null) return null
-        val server = api.getTask(taskId)
-        if (RepeatCompletion.decide(completedDue, server) == RepeatCompletion.Decision.SEND) return null
+    private suspend fun sendDone(
+        before: Task,
+        patch: JsonObject,
+        completedDue: String?,
+        attempt: CompletionSender.Attempt,
+    ): DoneAnswer {
+        val taskId = before.id
+        val sent = completionSender.send(taskId, patch, completedDue, notesBase = null, attempt = attempt, before = before)
+        sent.unsent?.let { queueTaskAction(taskId, "update", it.toString()) }
+        if (!sent.skipped) return DoneAnswer.Sent(sent.task)
         Logger.d(TAG, "Task $taskId: this occurrence was completed elsewhere; the completion is not sent")
-        val entity = with(taskMapper) { server.toEntity() }
+        val entity = with(taskMapper) { sent.task.toEntity() }
         val stored = taskDao.upsertUnlessDeleted(entity, pendingActionDao)
         val result = with(taskMapper) { entity.toDomain() }
         if (result.done || !stored) safeCancelAlarm(taskId) else safeScheduleAlarm(result)
         platformHooks.updateWidgets()
-        return result
+        return DoneAnswer.Skipped(result)
+    }
+
+    private sealed interface DoneAnswer {
+        /** The server's answer to the completion. */
+        class Sent(val task: TaskDto) : DoneAnswer
+
+        /** This occurrence was completed elsewhere: the task as the server holds it, already stored. */
+        class Skipped(val task: Task) : DoneAnswer
     }
 
     override suspend fun toggleDone(task: Task): NetworkResult<Task> {
@@ -1448,8 +1493,10 @@ class TaskRepositoryImpl(
         if (playSound && toggled.done) {
             platformHooks.playCompletionSound()
         }
-        val patch = MergePatches.taskDone(toggled.done)
+        val ended = endedRepeat(current, targetDone)
+        val patch = donePatch(toggled.done, ended)
         val completedDue = completedDueOf(current.copy(id = task.id), targetDone)
+        val attempt = CompletionSender.Attempt()
         if (task.id < 0L) {
             val outcome = changeLocalTask(task.id) {
                 // Read again under the lock: a row the sync has just replaced must not come back.
@@ -1473,12 +1520,13 @@ class TaskRepositoryImpl(
             }
         }
         val queue: suspend () -> NetworkResult<Task> = {
-            taskDao.upsert(optimisticDoneEntity(cachedEntity, toggled))
+            taskDao.upsert(optimisticDoneEntity(cachedEntity, toggled).withRepeatOf(ended))
             queueTaskAction(
                 task.id,
                 "toggle_done",
-                queuedUpdatePayload(toggled, queuedDonePatch(patch, completedDue)),
+                queuedUpdatePayload(toggled, queuedDonePatch(patch, completedDue, attempt)),
             )
+            restoreEnded(task.id, ended)
             updateParentDoneReferences(toggled, toggled.done)
             if (toggled.done) {
                 safeCancelAlarm(task.id)
@@ -1491,18 +1539,20 @@ class TaskRepositoryImpl(
         return writeGate.sendOrQueue(
             taskId = task.id,
             send = {
-                skippedCompletion(task.id, completedDue)?.let { server ->
-                    updateParentDoneReferences(server, server.done)
-                    return@sendOrQueue NetworkResult.Success(server)
+                val responseDto = when (val answer = sendDone(current.copy(id = task.id), patch, completedDue, attempt)) {
+                    is DoneAnswer.Sent -> answer.task
+                    is DoneAnswer.Skipped -> {
+                        updateParentDoneReferences(answer.task, answer.task.done)
+                        return@sendOrQueue NetworkResult.Success(answer.task)
+                    }
                 }
-                val responseDto = api.updateTask(task.id, patch)
                 val responseEntity = with(taskMapper) { responseDto.toEntity() }
                 // Store what the server answered: the task as it is now, with its relations and
                 // attachments. A repeating task comes back still open with its next due date.
                 // Lists keep the row on screen themselves for a moment (CompletionHold).
                 val stored = taskDao.upsertUnlessDeleted(responseEntity, pendingActionDao)
                 val result = with(taskMapper) { responseEntity.toDomain() }
-                if (targetDone) noteAdvanced(current, result)
+                restoreEnded(task.id, ended)
                 updateParentDoneReferences(toggled, responseDto.done)
                 if (result.done || !stored) {
                     safeCancelAlarm(task.id)

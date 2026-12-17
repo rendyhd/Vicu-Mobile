@@ -30,6 +30,8 @@ import com.rendyhd.vicu.resources.picker_priority_medium
 import com.rendyhd.vicu.resources.picker_priority_urgent
 import com.rendyhd.vicu.resources.picker_repeat_daily
 import com.rendyhd.vicu.resources.picker_repeat_monthly
+import com.rendyhd.vicu.resources.picker_repeat_last_working_day
+import com.rendyhd.vicu.resources.picker_repeat_weekdays
 import com.rendyhd.vicu.resources.picker_repeat_weekly
 import com.rendyhd.vicu.resources.picker_repeat_yearly
 import com.rendyhd.vicu.resources.picker_when_choice_description
@@ -113,9 +115,10 @@ import com.rendyhd.vicu.util.ReminderFormat
 import com.rendyhd.vicu.util.TaskTemplate
 import com.rendyhd.vicu.util.WhenLogic
 import com.rendyhd.vicu.util.WhenValue
-import com.rendyhd.vicu.util.detectRecurrencePreset
+import com.rendyhd.vicu.util.RecurrenceChange
+import com.rendyhd.vicu.util.detectPickerPreset
 import com.rendyhd.vicu.util.parseHexArgb
-import com.rendyhd.vicu.util.recurrenceForPreset
+import com.rendyhd.vicu.util.presetChange
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import com.rendyhd.vicu.resources.Res
@@ -536,20 +539,23 @@ internal fun ProjectTrayContent(projects: List<Project>, inboxProjectId: Long, s
     }
 }
 
-/** Repeat: none, daily, weekly, monthly, yearly; "Other…" opens the full repeat picker. */
+/** Repeat: none and the rows of the picker's quick list; "Other…" opens the Custom screen. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun RepeatTrayContent(current: RecurrenceValue, onPick: (RecurrenceValue) -> Unit, onOther: () -> Unit) {
-    val preset = detectRecurrencePreset(current)
+internal fun RepeatTrayContent(current: RecurrenceValue, dueDate: String, onPick: (RecurrenceChange) -> Unit, onOther: () -> Unit) {
+    val day = LocalClockDay.current
+    val preset = detectPickerPreset(current)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
             RecurrencePreset.NONE to Res.string.common_none,
             RecurrencePreset.DAILY to Res.string.picker_repeat_daily,
+            RecurrencePreset.WEEKDAYS to Res.string.picker_repeat_weekdays,
             RecurrencePreset.WEEKLY to Res.string.picker_repeat_weekly,
             RecurrencePreset.MONTHLY to Res.string.picker_repeat_monthly,
+            RecurrencePreset.LAST_WORKING_DAY to Res.string.picker_repeat_last_working_day,
             RecurrencePreset.YEARLY to Res.string.picker_repeat_yearly,
         ).forEach { (option, label) ->
-            PresetChip(label = stringResource(label), selected = preset == option, onClick = { onPick(recurrenceForPreset(option)) })
+            PresetChip(label = stringResource(label), selected = preset == option, onClick = { onPick(presetChange(option, dueDate, current, day.date, day.zone)) })
         }
         PresetChip(label = stringResource(Res.string.entry_tray_other_repeat), selected = preset == RecurrencePreset.CUSTOM, onClick = onOther)
     }

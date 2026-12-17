@@ -15,6 +15,7 @@ import com.rendyhd.vicu.location.LocationReminder
 import com.rendyhd.vicu.location.SyncedLocation
 import com.rendyhd.vicu.location.testLocations
 import com.rendyhd.vicu.data.repository.InMemorySyncedEntries
+import com.rendyhd.vicu.data.repository.RepeatPatternPreferences
 import com.rendyhd.vicu.location.LocationTrigger
 import com.rendyhd.vicu.domain.model.Label
 import com.rendyhd.vicu.domain.model.Project
@@ -54,6 +55,7 @@ class TextTaskCreatorTest {
     private val format = DateDisplayFormat.system(is24Hour = true)
     private val synced = InMemorySyncedEntries()
     private val locations = testLocations(synced)
+    private val patterns = RepeatPatternPreferences(synced)
     private val locationAccess = MutableStateFlow(LocationAccess.ALWAYS)
     private val permission = object : LocationPermissionPlatform {
         override val access: StateFlow<LocationAccess> = locationAccess
@@ -90,6 +92,7 @@ class TextTaskCreatorTest {
             time = time,
             locations = locations,
             locationPermission = permission,
+            repeatPatterns = patterns,
         )
     }
 
@@ -109,6 +112,17 @@ class TextTaskCreatorTest {
         )
         assertEquals("Added “Call mom”, tomorrow, 15:00", result.confirmation)
         assertEquals("Task added", result.notice, "the app's snackbar does not repeat the title or the date")
+    }
+
+    @Test
+    fun `set days are stored for the task and it is due on the first of them`() = runTest {
+        creator().create("Submit expenses every last working day", format)
+
+        val task = created()
+        assertEquals("Submit expenses", task.title)
+        assertEquals(LocalDate(2026, 10, 30), Instant.parse(task.dueDate).toLocalDateTime(zone).date)
+        assertEquals(1, task.repeatMode)
+        assertEquals(RepeatPatterns.LAST_WORKING_DAY, patterns.of(task.copy(id = -1)))
     }
 
     @Test

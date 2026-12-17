@@ -2129,10 +2129,6 @@
     <string name="picker_repeat_custom">自定义…</string>
     <!-- Title of the custom repeat builder view. -->
     <string name="picker_repeat_custom_title">自定义重复</string>
-    <!-- Subtitle on the Custom row when Pro repeat rules are available. -->
-    <string name="picker_repeat_custom_hint_pro">间隔、从完成日算起、结束条件、跳过已错过的日期</string>
-    <!-- Subtitle on the Custom row when Pro is off. -->
-    <string name="picker_repeat_custom_hint_basic">间隔、从完成日算起</string>
     <!-- Destructive action to stop repeating. -->
     <string name="picker_repeat_dont_repeat">不重复</string>
     <!-- Destructive action at the bottom of the custom repeat builder. -->
@@ -2147,8 +2143,10 @@
     <plurals name="picker_repeat_unit_week">
         <item quantity="other">周</item>
     </plurals>
-    <!-- Unit choice of a custom repeat (month). -->
-    <string name="picker_repeat_unit_month">月</string>
+    <!-- Unit choice of a custom repeat (month/months). -->
+    <plurals name="picker_repeat_unit_months">
+        <item quantity="other">月</item>
+    </plurals>
     <!-- Unit choice of a custom repeat (year/years). -->
     <plurals name="picker_repeat_unit_year">
         <item quantity="other">年</item>
@@ -2161,8 +2159,10 @@
     <plurals name="picker_repeat_every_weeks">
         <item quantity="other">每 %1$d 周</item>
     </plurals>
-    <!-- Label beside the disabled interval stepper for monthly repeat. -->
-    <string name="picker_repeat_every_month_fixed">每月（固定间隔）</string>
+    <!-- Label beside the interval stepper for months. %1$d is the interval. -->
+    <plurals name="picker_repeat_every_months">
+        <item quantity="other">每 %1$d 个月</item>
+    </plurals>
     <!-- Label beside the interval stepper for years. %1$d is the interval. -->
     <plurals name="picker_repeat_every_years">
         <item quantity="other">每 %1$d 年</item>
@@ -2177,14 +2177,10 @@
     <string name="picker_repeat_anchor_due">截止日期</string>
     <!-- Subtitle for the Due date anchor option. -->
     <string name="picker_repeat_anchor_due_sub">按日期重复</string>
-    <!-- Subtitle for the Due date anchor option when monthly is chosen. -->
-    <string name="picker_repeat_anchor_due_monthly">每月同一天</string>
     <!-- Anchor option: repeat relative to completion date. -->
     <string name="picker_repeat_anchor_completion">完成日</string>
     <!-- Subtitle for the Completion anchor option. -->
     <string name="picker_repeat_anchor_completion_sub">完成后再计算</string>
-    <!-- Subtitle for the disabled Completion option when monthly is chosen. -->
-    <string name="picker_repeat_anchor_not_monthly">按月重复时不可用</string>
     <!-- Note shown in the summary banner when no due date is set on the task. -->
     <string name="picker_repeat_no_due_hint">先给任务加一个截止日期，重复才会开始计算。</string>
     <!-- Preset hint for Daily. -->
@@ -2203,18 +2199,10 @@
     <string name="picker_repeat_summary_every_day">每天</string>
     <!-- Summary frequency: every N days. -->
     <string name="picker_repeat_summary_every_days">每 %1$d 天</string>
-    <!-- Summary frequency: every week. -->
-    <string name="picker_repeat_summary_every_week">每周</string>
-    <!-- Summary frequency: every N weeks. -->
-    <string name="picker_repeat_summary_every_weeks">每 %1$d 周</string>
     <!-- Summary frequency: every week on a weekday. %1$s is the weekday name. -->
     <string name="picker_repeat_summary_every_week_on">每个%1$s</string>
     <!-- Summary frequency: every N weeks on a weekday. %1$d is count, %2$s is weekday. -->
     <string name="picker_repeat_summary_every_weeks_on">每 %1$d 周的%2$s</string>
-    <!-- Summary frequency: every month on a day. %1$s is the ordinal day. -->
-    <string name="picker_repeat_summary_every_month_on">每月 %1$s 日</string>
-    <!-- Summary frequency: every month without a due date. -->
-    <string name="picker_repeat_summary_every_month">每月同一天</string>
     <!-- Summary frequency: every year on a date. %1$s is the short month and day. -->
     <string name="picker_repeat_summary_every_year_on">每年%1$s</string>
     <!-- Summary frequency: every year without a due date. -->
@@ -2243,6 +2231,98 @@
     <string name="picker_repeat_chip_times_left">%1$s（还剩 %2$d 次）</string>
     <!-- Compact label suffix for Pro date end. -->
     <string name="picker_repeat_chip_until">%1$s · 至 %2$s</string>
+    <!-- Repeat choice: Monday to Friday. -->
+    <string name="picker_repeat_every_weekday">每个工作日</string>
+    <!-- Preset hint for Every weekday. -->
+    <string name="picker_repeat_hint_weekdays">周一至周五</string>
+    <!-- Short name of a repeat from Monday to Friday, on a chip; also the shortcut that picks those five days. -->
+    <string name="picker_repeat_weekdays">工作日</string>
+    <!-- Repeat choice and short name: the first day of the month from Monday to Friday. -->
+    <string name="picker_repeat_first_working_day">第一个工作日</string>
+    <!-- Repeat choice and short name: the last day of the month from Monday to Friday. -->
+    <string name="picker_repeat_last_working_day">最后一个工作日</string>
+    <!-- Preset hint for Last working day. -->
+    <string name="picker_repeat_hint_every_month">每月</string>
+    <!-- Subtitle on the Custom row when Pro repeat rules are available. -->
+    <string name="picker_repeat_custom_hint_days_ends">日期、间隔、从完成日算起、结束条件</string>
+    <!-- Subtitle on the Custom row when Pro is off. -->
+    <string name="picker_repeat_custom_hint_days">日期、间隔、从完成日算起</string>
+    <!-- Section heading above the days of a weekly or monthly repeat ("Repeat every month on ..."). -->
+    <string name="picker_repeat_on_heading">重复日</string>
+    <!-- Monthly repeat: choose the day by its date (the 15th). -->
+    <string name="picker_repeat_kind_date">日期</string>
+    <!-- Monthly repeat: choose the day by its weekday (the first Monday). -->
+    <string name="picker_repeat_kind_weekday">星期几</string>
+    <!-- Monthly repeat: the first or the last working day. -->
+    <string name="picker_repeat_kind_working">工作日</string>
+    <!-- Date choice of a monthly repeat: the last day of the month, whatever its date. -->
+    <string name="picker_repeat_last_day">最后一天</string>
+    <!-- Note under the dates 29, 30 and 31 of a monthly repeat. -->
+    <string name="picker_repeat_shorter_month">天数较少的月份按最后一天计算。</string>
+    <!-- Which weekday of the month: the first one. -->
+    <string name="picker_repeat_first">第一个</string>
+    <!-- Which weekday of the month: the second one. -->
+    <string name="picker_repeat_second">第二个</string>
+    <!-- Which weekday of the month: the third one. -->
+    <string name="picker_repeat_third">第三个</string>
+    <!-- Which weekday of the month: the fourth one. -->
+    <string name="picker_repeat_fourth">第四个</string>
+    <!-- Which weekday of the month: the last one. -->
+    <string name="picker_repeat_last">最后一个</string>
+    <!-- Note under the working day choices of a monthly repeat. -->
+    <string name="picker_repeat_working_day_note">周一至周五，不会跳过法定节假日。</string>
+    <!-- Subtitle for the disabled Completion option when the repeat has set days. -->
+    <string name="picker_repeat_anchor_not_set_days">选定日期时不可用</string>
+    <!-- The next dates of the repeat under its summary. %1$s is a list like "Thu, Dec 31 · Fri, Jan 29". -->
+    <string name="picker_repeat_next">接下来：%1$s</string>
+    <!-- Note when the due date is not one of the repeat's days. %1$s is a date like "Mon, Jan 4". -->
+    <string name="picker_repeat_due_moves">截止日期将移到 %1$s。</string>
+    <!-- Note when the task has no due date yet. %1$s is a date like "Mon, Jan 4". -->
+    <string name="picker_repeat_due_becomes">截止日期将设为 %1$s。</string>
+    <!-- Part of "every 2 weeks on weekdays". -->
+    <string name="picker_repeat_on_weekdays">工作日</string>
+    <!-- Weekdays in a sentence: "Monday and Thursday", "Mon, Wed and Fri". %1$s holds all but the last. -->
+    <string name="picker_repeat_and_days">%1$s和%2$s</string>
+    <!-- Part of "every month on the first Monday". %1$s is the weekday. -->
+    <string name="picker_repeat_on_first">第一个%1$s</string>
+    <!-- Part of "every month on the second Monday". %1$s is the weekday. -->
+    <string name="picker_repeat_on_second">第二个%1$s</string>
+    <!-- Part of "every month on the third Monday". %1$s is the weekday. -->
+    <string name="picker_repeat_on_third">第三个%1$s</string>
+    <!-- Part of "every month on the fourth Monday". %1$s is the weekday. -->
+    <string name="picker_repeat_on_fourth">第四个%1$s</string>
+    <!-- Part of "every month on the last Monday". %1$s is the weekday. -->
+    <string name="picker_repeat_on_last">最后一个%1$s</string>
+    <!-- Part of "every month on the first working day". -->
+    <string name="picker_repeat_on_first_working">第一个工作日</string>
+    <!-- Part of "every month on the last working day". -->
+    <string name="picker_repeat_on_last_working">最后一个工作日</string>
+    <!-- Part of "every month on the last day". -->
+    <string name="picker_repeat_on_last_day">最后一天</string>
+    <!-- Part of "every month on the 15th". %1$s is the ordinal day. -->
+    <string name="picker_repeat_on_date">%1$s 日</string>
+    <!-- Summary frequency: Monday to Friday. -->
+    <string name="picker_repeat_summary_every_weekday">每个工作日</string>
+    <!-- Summary frequency: every month on a day. %1$s is the day with its article, "the last working day". -->
+    <string name="picker_repeat_summary_every_month_the">每月%1$s</string>
+    <!-- Summary frequency: every N months on a day. %1$d is the count, %2$s the day with its article. -->
+    <string name="picker_repeat_summary_every_months_the">每 %1$d 个月的%2$s</string>
+    <!-- Short name of a repeat on a chip. %1$d is the count, %2$s the weekdays. -->
+    <string name="picker_repeat_chip_every_weeks_on">每 %1$d 周的%2$s</string>
+    <!-- Short name of a repeat on a chip. %1$d is the count, %2$s the day with its article. -->
+    <string name="picker_repeat_chip_every_months_the">每 %1$d 个月的%2$s</string>
+    <!-- Short name of a monthly repeat on a chip. %1$s is the weekday. -->
+    <string name="picker_repeat_chip_first">第一个%1$s</string>
+    <!-- Short name of a monthly repeat on a chip. %1$s is the weekday. -->
+    <string name="picker_repeat_chip_second">第二个%1$s</string>
+    <!-- Short name of a monthly repeat on a chip. %1$s is the weekday. -->
+    <string name="picker_repeat_chip_third">第三个%1$s</string>
+    <!-- Short name of a monthly repeat on a chip. %1$s is the weekday. -->
+    <string name="picker_repeat_chip_fourth">第四个%1$s</string>
+    <!-- Short name of a monthly repeat on a chip. %1$s is the weekday. -->
+    <string name="picker_repeat_chip_last">最后一个%1$s</string>
+    <!-- Short name of a repeat on the last day of every month. -->
+    <string name="picker_repeat_chip_last_day">每月最后一天</string>
     <!-- Pro badge label on the Ends section. -->
     <string name="pro_repeat_badge">PRO</string>
     <!-- Pro repeat section heading: when the repeat stops. -->

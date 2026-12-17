@@ -146,6 +146,21 @@ class TaskTemplatesFixtureTest {
     }
 
     @Test
+    fun setDaysComeAlongAndTheTaskIsDueOnOneOfThem() {
+        val zone = TimeZone.of("Europe/Amsterdam")
+        val pattern = RepeatPatterns.LAST_WORKING_DAY
+        val source = Task(id = 1, title = "Submit expenses", dueDate = DueDates.dateOnlyDue(LocalDate(2026, 11, 30), zone).toString(), repeatMode = 1)
+        val template = TaskTemplates.capture(TemplateSource(source, pattern = pattern), LocalDate(2026, 11, 30), zone)
+        val read = assertNotNull(TaskTemplates.read("t", TaskTemplates.encode(template)))
+        assertEquals(pattern, TaskTemplates.patternOf(read))
+        // Due "today" when it was saved: today again, moved to the last working day of the month.
+        val task = TaskTemplates.taskOf(read, 5, LocalDate(2026, 12, 16), zone)
+        assertEquals(DueDates.dateOnlyDue(LocalDate(2026, 12, 31), zone).toString(), task.dueDate)
+        // A pattern that does not go with the repeat counts for nothing.
+        assertNull(TaskTemplates.patternOf(read.copy(repeatAfter = 86_400, repeatMode = 0)))
+    }
+
+    @Test
     fun anEditKeepsUnknownFieldsAndDropsWhatItCleared() {
         val raw = buildJsonObject {
             put("title", "A")

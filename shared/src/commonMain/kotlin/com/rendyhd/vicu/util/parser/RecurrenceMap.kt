@@ -5,6 +5,7 @@ import com.rendyhd.vicu.util.RECURRENCE_MODE_FROM_DUE_DATE
 import com.rendyhd.vicu.util.RECURRENCE_MODE_MONTHLY
 import com.rendyhd.vicu.util.RECURRENCE_WEEK_SECONDS
 import com.rendyhd.vicu.util.RECURRENCE_YEAR_SECONDS
+import com.rendyhd.vicu.util.RepeatPatterns
 
 data class VikunjaRecurrence(
     val repeatAfter: Long,
@@ -12,6 +13,8 @@ data class VikunjaRecurrence(
 )
 
 fun recurrenceToVikunja(r: ParsedRecurrence): VikunjaRecurrence {
+    // The plain repeat that stands beside the pattern (section 27.2).
+    r.pattern?.let { pattern -> RepeatPatterns.repeatOf(pattern).let { return VikunjaRecurrence(it.repeatAfter, it.repeatMode) } }
     return when (r.unit) {
         RecurrenceUnit.DAY -> VikunjaRecurrence(
             r.interval.toLong() * RECURRENCE_DAY_SECONDS,

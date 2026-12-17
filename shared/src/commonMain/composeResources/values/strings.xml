@@ -2300,10 +2300,6 @@
     <string name="picker_repeat_custom">Custom…</string>
     <!-- Title of the custom repeat builder view. -->
     <string name="picker_repeat_custom_title">Custom repeat</string>
-    <!-- Subtitle on the Custom row when Pro repeat rules are available. -->
-    <string name="picker_repeat_custom_hint_pro">Interval, from completion, ends, catch up</string>
-    <!-- Subtitle on the Custom row when Pro is off. -->
-    <string name="picker_repeat_custom_hint_basic">Interval &amp; from completion</string>
     <!-- Destructive action to stop repeating. -->
     <string name="picker_repeat_dont_repeat">Don't repeat</string>
     <!-- Destructive action at the bottom of the custom repeat builder. -->
@@ -2320,8 +2316,11 @@
         <item quantity="one">Week</item>
         <item quantity="other">Weeks</item>
     </plurals>
-    <!-- Unit choice of a custom repeat (month). -->
-    <string name="picker_repeat_unit_month">Month</string>
+    <!-- Unit choice of a custom repeat (month/months). -->
+    <plurals name="picker_repeat_unit_months">
+        <item quantity="one">Month</item>
+        <item quantity="other">Months</item>
+    </plurals>
     <!-- Unit choice of a custom repeat (year/years). -->
     <plurals name="picker_repeat_unit_year">
         <item quantity="one">Year</item>
@@ -2337,8 +2336,11 @@
         <item quantity="one">Every %1$d week</item>
         <item quantity="other">Every %1$d weeks</item>
     </plurals>
-    <!-- Label beside the disabled interval stepper for monthly repeat. -->
-    <string name="picker_repeat_every_month_fixed">Every 1 month (fixed)</string>
+    <!-- Label beside the interval stepper for months. %1$d is the interval. -->
+    <plurals name="picker_repeat_every_months">
+        <item quantity="one">Every %1$d month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
     <!-- Label beside the interval stepper for years. %1$d is the interval. -->
     <plurals name="picker_repeat_every_years">
         <item quantity="one">Every %1$d year</item>
@@ -2354,14 +2356,10 @@
     <string name="picker_repeat_anchor_due">Due date</string>
     <!-- Subtitle for the Due date anchor option. -->
     <string name="picker_repeat_anchor_due_sub">Fixed schedule</string>
-    <!-- Subtitle for the Due date anchor option when monthly is chosen. -->
-    <string name="picker_repeat_anchor_due_monthly">Same calendar day</string>
     <!-- Anchor option: repeat relative to completion date. -->
     <string name="picker_repeat_anchor_completion">Completion</string>
     <!-- Subtitle for the Completion anchor option. -->
     <string name="picker_repeat_anchor_completion_sub">After you finish</string>
-    <!-- Subtitle for the disabled Completion option when monthly is chosen. -->
-    <string name="picker_repeat_anchor_not_monthly">Not for monthly</string>
     <!-- Note shown in the summary banner when no due date is set on the task. -->
     <string name="picker_repeat_no_due_hint">Add a due date on the task to start the schedule.</string>
     <!-- Preset hint for Daily. -->
@@ -2380,18 +2378,10 @@
     <string name="picker_repeat_summary_every_day">every day</string>
     <!-- Summary frequency: every N days. -->
     <string name="picker_repeat_summary_every_days">every %1$d days</string>
-    <!-- Summary frequency: every week. -->
-    <string name="picker_repeat_summary_every_week">every week</string>
-    <!-- Summary frequency: every N weeks. -->
-    <string name="picker_repeat_summary_every_weeks">every %1$d weeks</string>
     <!-- Summary frequency: every week on a weekday. %1$s is the weekday name. -->
     <string name="picker_repeat_summary_every_week_on">every week on %1$s</string>
     <!-- Summary frequency: every N weeks on a weekday. %1$d is count, %2$s is weekday. -->
     <string name="picker_repeat_summary_every_weeks_on">every %1$d weeks on %2$s</string>
-    <!-- Summary frequency: every month on a day. %1$s is the ordinal day. -->
-    <string name="picker_repeat_summary_every_month_on">every month on the %1$s</string>
-    <!-- Summary frequency: every month without a due date. -->
-    <string name="picker_repeat_summary_every_month">every month on the same date</string>
     <!-- Summary frequency: every year on a date. %1$s is the short month and day. -->
     <string name="picker_repeat_summary_every_year_on">every year on %1$s</string>
     <!-- Summary frequency: every year without a due date. -->
@@ -2423,6 +2413,98 @@
     <string name="picker_repeat_chip_times_left">%1$s (%2$d left)</string>
     <!-- Compact label suffix for Pro date end. -->
     <string name="picker_repeat_chip_until">%1$s · until %2$s</string>
+    <!-- Repeat choice: Monday to Friday. -->
+    <string name="picker_repeat_every_weekday">Every weekday</string>
+    <!-- Preset hint for Every weekday. -->
+    <string name="picker_repeat_hint_weekdays">Monday to Friday</string>
+    <!-- Short name of a repeat from Monday to Friday, on a chip; also the shortcut that picks those five days. -->
+    <string name="picker_repeat_weekdays">Weekdays</string>
+    <!-- Repeat choice and short name: the first day of the month from Monday to Friday. -->
+    <string name="picker_repeat_first_working_day">First working day</string>
+    <!-- Repeat choice and short name: the last day of the month from Monday to Friday. -->
+    <string name="picker_repeat_last_working_day">Last working day</string>
+    <!-- Preset hint for Last working day. -->
+    <string name="picker_repeat_hint_every_month">Every month</string>
+    <!-- Subtitle on the Custom row when Pro repeat rules are available. -->
+    <string name="picker_repeat_custom_hint_days_ends">Days, interval, from completion, ends</string>
+    <!-- Subtitle on the Custom row when Pro is off. -->
+    <string name="picker_repeat_custom_hint_days">Days, interval, from completion</string>
+    <!-- Section heading above the days of a weekly or monthly repeat ("Repeat every month on ..."). -->
+    <string name="picker_repeat_on_heading">ON</string>
+    <!-- Monthly repeat: choose the day by its date (the 15th). -->
+    <string name="picker_repeat_kind_date">Date</string>
+    <!-- Monthly repeat: choose the day by its weekday (the first Monday). -->
+    <string name="picker_repeat_kind_weekday">Day of week</string>
+    <!-- Monthly repeat: the first or the last working day. -->
+    <string name="picker_repeat_kind_working">Working day</string>
+    <!-- Date choice of a monthly repeat: the last day of the month, whatever its date. -->
+    <string name="picker_repeat_last_day">Last day</string>
+    <!-- Note under the dates 29, 30 and 31 of a monthly repeat. -->
+    <string name="picker_repeat_shorter_month">A shorter month uses its last day.</string>
+    <!-- Which weekday of the month: the first one. -->
+    <string name="picker_repeat_first">First</string>
+    <!-- Which weekday of the month: the second one. -->
+    <string name="picker_repeat_second">Second</string>
+    <!-- Which weekday of the month: the third one. -->
+    <string name="picker_repeat_third">Third</string>
+    <!-- Which weekday of the month: the fourth one. -->
+    <string name="picker_repeat_fourth">Fourth</string>
+    <!-- Which weekday of the month: the last one. -->
+    <string name="picker_repeat_last">Last</string>
+    <!-- Note under the working day choices of a monthly repeat. -->
+    <string name="picker_repeat_working_day_note">Monday to Friday. Public holidays are not skipped.</string>
+    <!-- Subtitle for the disabled Completion option when the repeat has set days. -->
+    <string name="picker_repeat_anchor_not_set_days">Not with set days</string>
+    <!-- The next dates of the repeat under its summary. %1$s is a list like "Thu, Dec 31 · Fri, Jan 29". -->
+    <string name="picker_repeat_next">Next: %1$s</string>
+    <!-- Note when the due date is not one of the repeat's days. %1$s is a date like "Mon, Jan 4". -->
+    <string name="picker_repeat_due_moves">The due date moves to %1$s.</string>
+    <!-- Note when the task has no due date yet. %1$s is a date like "Mon, Jan 4". -->
+    <string name="picker_repeat_due_becomes">The due date becomes %1$s.</string>
+    <!-- Part of "every 2 weeks on weekdays". -->
+    <string name="picker_repeat_on_weekdays">weekdays</string>
+    <!-- Weekdays in a sentence: "Monday and Thursday", "Mon, Wed and Fri". %1$s holds all but the last. -->
+    <string name="picker_repeat_and_days">%1$s and %2$s</string>
+    <!-- Part of "every month on the first Monday". %1$s is the weekday. -->
+    <string name="picker_repeat_on_first">the first %1$s</string>
+    <!-- Part of "every month on the second Monday". %1$s is the weekday. -->
+    <string name="picker_repeat_on_second">the second %1$s</string>
+    <!-- Part of "every month on the third Monday". %1$s is the weekday. -->
+    <string name="picker_repeat_on_third">the third %1$s</string>
+    <!-- Part of "every month on the fourth Monday". %1$s is the weekday. -->
+    <string name="picker_repeat_on_fourth">the fourth %1$s</string>
+    <!-- Part of "every month on the last Monday". %1$s is the weekday. -->
+    <string name="picker_repeat_on_last">the last %1$s</string>
+    <!-- Part of "every month on the first working day". -->
+    <string name="picker_repeat_on_first_working">the first working day</string>
+    <!-- Part of "every month on the last working day". -->
+    <string name="picker_repeat_on_last_working">the last working day</string>
+    <!-- Part of "every month on the last day". -->
+    <string name="picker_repeat_on_last_day">the last day</string>
+    <!-- Part of "every month on the 15th". %1$s is the ordinal day. -->
+    <string name="picker_repeat_on_date">the %1$s</string>
+    <!-- Summary frequency: Monday to Friday. -->
+    <string name="picker_repeat_summary_every_weekday">every weekday</string>
+    <!-- Summary frequency: every month on a day. %1$s is the day with its article, "the last working day". -->
+    <string name="picker_repeat_summary_every_month_the">every month on %1$s</string>
+    <!-- Summary frequency: every N months on a day. %1$d is the count, %2$s the day with its article. -->
+    <string name="picker_repeat_summary_every_months_the">every %1$d months on %2$s</string>
+    <!-- Short name of a repeat on a chip. %1$d is the count, %2$s the weekdays. -->
+    <string name="picker_repeat_chip_every_weeks_on">Every %1$d weeks on %2$s</string>
+    <!-- Short name of a repeat on a chip. %1$d is the count, %2$s the day with its article. -->
+    <string name="picker_repeat_chip_every_months_the">Every %1$d months on %2$s</string>
+    <!-- Short name of a monthly repeat on a chip. %1$s is the weekday. -->
+    <string name="picker_repeat_chip_first">First %1$s</string>
+    <!-- Short name of a monthly repeat on a chip. %1$s is the weekday. -->
+    <string name="picker_repeat_chip_second">Second %1$s</string>
+    <!-- Short name of a monthly repeat on a chip. %1$s is the weekday. -->
+    <string name="picker_repeat_chip_third">Third %1$s</string>
+    <!-- Short name of a monthly repeat on a chip. %1$s is the weekday. -->
+    <string name="picker_repeat_chip_fourth">Fourth %1$s</string>
+    <!-- Short name of a monthly repeat on a chip. %1$s is the weekday. -->
+    <string name="picker_repeat_chip_last">Last %1$s</string>
+    <!-- Short name of a repeat on the last day of every month. -->
+    <string name="picker_repeat_chip_last_day">Last day of the month</string>
     <!-- Pro badge label on the Ends section. -->
     <string name="pro_repeat_badge">PRO</string>
     <!-- Pro repeat section heading: when the repeat stops. -->

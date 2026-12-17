@@ -38,6 +38,7 @@ import com.rendyhd.vicu.data.repository.TaskTemplateStore
 import com.rendyhd.vicu.data.repository.ProCapture
 import com.rendyhd.vicu.data.repository.ProCaptureSource
 import com.rendyhd.vicu.data.repository.ProLedgerRepository
+import com.rendyhd.vicu.data.repository.RepeatPatternPreferences
 import com.rendyhd.vicu.domain.model.Attachment
 import com.rendyhd.vicu.domain.model.UploadingFile
 import com.rendyhd.vicu.domain.model.WaitingUpload
@@ -72,6 +73,9 @@ import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.unfinishedDescendants
 import com.rendyhd.vicu.util.RecurrenceValue
 import com.rendyhd.vicu.util.WhenQuickChoice
+import com.rendyhd.vicu.util.RecurrenceChange
+import com.rendyhd.vicu.util.RepeatPattern
+import com.rendyhd.vicu.util.RepeatPatterns
 import com.rendyhd.vicu.util.postIfRefused
 import com.rendyhd.vicu.util.parser.ParseResult
 import com.rendyhd.vicu.util.parser.ParserConfig
@@ -89,6 +93,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -113,6 +119,8 @@ data class TaskDetailUiState(
     val switchToTaskId: Long? = null,
     val task: Task? = null,
     val originalTask: Task? = null,
+    /** The set days stored for the task (contract section 27); they count only beside the repeat they go with ([RepeatPatterns.of]). */
+    val repeatPattern: RepeatPattern? = null,
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     val error: UiText? = null,
@@ -190,6 +198,8 @@ class TaskDetailViewModel(
     private val subtaskPlacer: SubtaskPlacer? = null,
     /** Where a captured promise and estimate are kept (contract 21.7); none in tests. */
     private val proLedger: ProLedgerRepository? = null,
+    /** The set days a repeat falls on (contract section 27); none in tests. */
+    private val repeatPatterns: RepeatPatternPreferences? = null,
 ) : ViewModel() {
 
     companion object {
@@ -349,6 +359,7 @@ class TaskDetailViewModel(
                 switchToTaskId = null,
                 task = null,
                 originalTask = null,
+                repeatPattern = null,
                 isLoading = true,
                 isDeleted = false,
                 error = null,
@@ -395,6 +406,14 @@ class TaskDetailViewModel(
 
     /** Follows the stored task [taskId]: its edits from elsewhere, and the server's id once an offline create goes through. */
     private fun collectTask(taskId: Long) {
+        repeatPatterns?.let { store ->
+            loadJobs += viewModelScope.launch {
+                store.patterns.map { it[taskId] }.distinctUntilChanged().collect { pattern ->
+                    // A collector of the id the task had offline must not blank the days of the real one.
+                    _uiState.update { if (it.requestedTaskId == taskId) it.copy(repeatPattern = pattern) else it }
+                }
+            }
+        }
         loadJobs += viewModelScope.launch {
             taskRepository.getById(taskId).collect { task ->
                 if (task != null) {
@@ -645,17 +664,28 @@ class TaskDetailViewModel(
         _uiState.update { it.copy(manuallyEditedTypes = it.manuallyEditedTypes + type) }
     }
 
-    /** Persists a picker choice on dismiss and prevents title NLP from overriding it. */
-    fun setRecurrence(recurrence: RecurrenceValue) {
+    /**
+     * Persists a picker choice on dismiss and prevents title NLP from overriding it. Set days move
+     * the due date to the first of them; the days themselves are stored at once, beside the task.
+     */
+    fun setRecurrence(change: RecurrenceChange) {
+        val taskId = _uiState.value.task?.id ?: return
+        val recurrence = change.value
         _uiState.update {
             it.copy(
                 task = it.task?.copy(
                     repeatAfter = recurrence.repeatAfter,
                     repeatMode = recurrence.repeatMode,
+                    dueDate = change.dueDate ?: it.task.dueDate,
                 ),
-                manuallyEditedTypes = it.manuallyEditedTypes + TokenType.RECURRENCE,
+                repeatPattern = recurrence.pattern,
+                manuallyEditedTypes = it.manuallyEditedTypes + setOfNotNull(
+                    TokenType.RECURRENCE,
+                    TokenType.DATE.takeIf { change.dueDate != null },
+                ),
             )
         }
+        viewModelScope.launch { repeatPatterns?.set(taskId, recurrence.pattern) }
         scheduleAutosave()
     }
 
@@ -1630,6 +1660,8 @@ class TaskDetailViewModel(
         val notesBase: String?,
         val proPromise: JsonObject? = null,
         val proEstimate: Int? = null,
+        /** The repeat the title named, whose set days are stored once the save went through. */
+        val repeat: RecurrenceValue? = null,
     )
 
     private class ShortcutOutcome(val result: TaskEditShortcutResult, val hasTokens: Boolean)
@@ -1688,6 +1720,7 @@ class TaskDetailViewModel(
         var labelNames = shortcuts.result.labelNames
         var proPromise = shortcuts.result.proPromise
         var proEstimate = shortcuts.result.proEstimate
+        var repeat = shortcuts.result.repeat
         var keptTitleMessage: UiText? = null
         if (shortcuts.hasTokens && !final) {
             // The title is probably still being typed: a half-typed "#proj" or "@lab" must not
@@ -1697,6 +1730,7 @@ class TaskDetailViewModel(
             labelNames = emptyList()
             proPromise = null
             proEstimate = null
+            repeat = null
         } else if (task.title.isBlank()) {
             // Empty, or nothing but shortcuts: the server rejects an empty title. Keep the
             // previous one and drop whatever the shortcut words would have set.
@@ -1704,6 +1738,7 @@ class TaskDetailViewModel(
             labelNames = emptyList()
             proPromise = null
             proEstimate = null
+            repeat = null
             if (final) {
                 keptTitleMessage = if (edited.title.isBlank()) {
                     UiText.Res(Res.string.editor_title_kept_blank)
@@ -1722,7 +1757,9 @@ class TaskDetailViewModel(
             task.labels.any { it.title.equals(labelName, ignoreCase = true) }
         }
         val hasProLedger = proPromise != null || proEstimate != null
-        if (task == original && parsedLabelNames.isEmpty() && !hasProLedger) return null
+        // "every weekday" typed on a task that repeats daily changes only the set days.
+        val newDays = repeat != null && repeat.pattern != RepeatPatterns.of(state.repeatPattern, original)
+        if (task == original && parsedLabelNames.isEmpty() && !hasProLedger && !newDays) return null
 
         // Re-append preserved link HTML before saving. task.description already
         // contains the rich-text HTML body + [[image:N]] tokens; link metadata
@@ -1730,7 +1767,7 @@ class TaskDetailViewModel(
         val toSave = task.copy(description = storedDescription(task.description))
         // The same content is already on its way (a stop save right after an autosave, or
         // leaving the screen while one runs): do not send it twice.
-        if ((savesInFlight[toSave.id] ?: 0) > 0 && inFlightPayload[toSave.id] == toSave && parsedLabelNames.isEmpty() && !hasProLedger) {
+        if ((savesInFlight[toSave.id] ?: 0) > 0 && inFlightPayload[toSave.id] == toSave && parsedLabelNames.isEmpty() && !hasProLedger && !newDays) {
             return null
         }
         Logger.d(TAG, "saveIfChanged(final=$final): task has changes, saving...")
@@ -1745,6 +1782,7 @@ class TaskDetailViewModel(
             notesBase = notesBase,
             proPromise = proPromise,
             proEstimate = proEstimate,
+            repeat = repeat,
         )
     }
 
@@ -1832,6 +1870,7 @@ class TaskDetailViewModel(
                         }
                     }
                 }
+                request.repeat?.let { repeatPatterns?.set(displayed.id, it.pattern) }
                 if (request.proPromise != null || request.proEstimate != null) {
                     proLedger?.recordCapture(displayed.id, request.proPromise, request.proEstimate)
                 }

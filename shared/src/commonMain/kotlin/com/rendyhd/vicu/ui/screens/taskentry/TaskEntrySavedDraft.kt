@@ -3,6 +3,7 @@ package com.rendyhd.vicu.ui.screens.taskentry
 import com.rendyhd.vicu.domain.model.TaskReminder
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 /**
  * What quick add holds that the user wrote or picked, small enough for the instance state that
@@ -27,6 +28,8 @@ internal data class TaskEntrySavedDraft(
     val reminders: List<TaskReminder> = emptyList(),
     val repeatAfter: Long? = null,
     val repeatMode: Int? = null,
+    /** The set days beside the repeat, as they are stored (contract section 27). */
+    val repeatPattern: JsonObject? = null,
     val subtasks: List<String> = emptyList(),
     val promiseWords: String = "",
     val promiseDoneWhen: String = "",

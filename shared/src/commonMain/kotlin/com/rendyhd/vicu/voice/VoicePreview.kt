@@ -8,6 +8,7 @@ import com.rendyhd.vicu.ui.screens.taskentry.TaskEntryUiState
 import com.rendyhd.vicu.ui.screens.taskentry.entryLabelsWords
 import com.rendyhd.vicu.ui.screens.taskentry.entryPlaceChipLabel
 import com.rendyhd.vicu.ui.screens.taskentry.entryPriorityName
+import com.rendyhd.vicu.ui.components.picker.patternLabel
 import com.rendyhd.vicu.ui.screens.taskentry.resolveEntryFields
 import com.rendyhd.vicu.util.ClockDay
 import com.rendyhd.vicu.util.DateContext
@@ -86,7 +87,9 @@ fun voicePreview(
             entryPriorityName(fields.priority)?.let { add(VoicePill(TokenType.PRIORITY, it)) }
         }
         if (fields.recurrenceSource == FieldSource.TEXT) {
-            add(VoicePill(TokenType.RECURRENCE, UiText.Raw(DateUtils.formatRecurrence(fields.recurrence.repeatAfter, fields.recurrence.repeatMode))))
+            val words = fields.recurrence.pattern?.let { patternLabel(it, format) }
+                ?: UiText.Raw(DateUtils.formatRecurrence(fields.recurrence.repeatAfter, fields.recurrence.repeatMode))
+            add(VoicePill(TokenType.RECURRENCE, words))
         }
         // "When I get home" for a saved place: the location reminder the task gets.
         parsed?.place?.let { add(VoicePill(TokenType.PLACE, entryPlaceChipLabel(it))) }

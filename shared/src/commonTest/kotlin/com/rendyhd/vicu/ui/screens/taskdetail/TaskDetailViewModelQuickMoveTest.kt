@@ -11,6 +11,8 @@ import com.rendyhd.vicu.auth.RecordingAuthHooks
 import com.rendyhd.vicu.data.local.BehaviorPrefsStore
 import com.rendyhd.vicu.data.local.NlpPrefsStore
 import com.rendyhd.vicu.data.repository.InMemoryPreferencesDataStore
+import com.rendyhd.vicu.data.repository.InMemorySyncedEntries
+import com.rendyhd.vicu.data.repository.RepeatPatternPreferences
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.ui.FakeAttachmentRepository
@@ -21,6 +23,9 @@ import com.rendyhd.vicu.util.AppMessages
 import com.rendyhd.vicu.util.DayClock
 import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.FakePlatformFiles
+import com.rendyhd.vicu.util.RecurrenceChange
+import com.rendyhd.vicu.util.RecurrenceValue
+import com.rendyhd.vicu.util.RepeatPatterns
 import com.rendyhd.vicu.util.WhenQuickChoice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +48,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /** The editor's quick moves: the due date moves with its time kept, and Undo puts it back. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -65,6 +71,7 @@ class TaskDetailViewModelQuickMoveTest {
     private class Rig {
         val tasks = FakeTaskRepository()
         val messages = AppMessages()
+        val patterns = RepeatPatternPreferences(InMemorySyncedEntries())
         private val scope = CoroutineScope(SupervisorJob())
         private val auth = AuthManager(
             platformAuthHooks = RecordingAuthHooks(),
@@ -88,6 +95,7 @@ class TaskDetailViewModelQuickMoveTest {
             platformFiles = FakePlatformFiles(),
             appMessages = messages,
             dayClock = dayClock,
+            repeatPatterns = patterns,
         )
     }
 
@@ -112,6 +120,50 @@ class TaskDetailViewModelQuickMoveTest {
 
         vm.saveIfChanged()
         advanceUntilIdle()
+        rig.close()
+    }
+
+    @Test
+    fun `a picked repeat with set days moves the due date and is stored a plain one resets it`() = runTest {
+        val rig = Rig()
+        val zone = rig.dayClock.day.value.zone
+        rig.tasks.put(Task(id = 42, title = "Submit expenses", projectId = 1, dueDate = DueDates.dateOnlyDue(tuesday, zone).toString()))
+        val vm = rig.viewModel()
+        vm.loadTask(42)
+        runCurrent()
+
+        val friday = DueDates.dateOnlyDue(LocalDate(2026, 10, 30), zone).toString()
+        vm.setRecurrence(RecurrenceChange(RecurrenceValue.of(RepeatPatterns.LAST_WORKING_DAY), friday))
+        vm.saveIfChanged()
+        advanceUntilIdle()
+        assertEquals(friday, rig.tasks.current(42)?.dueDate)
+        assertEquals(1, rig.tasks.current(42)?.repeatMode)
+        assertEquals(RepeatPatterns.LAST_WORKING_DAY, vm.uiState.value.repeatPattern)
+        assertEquals(RepeatPatterns.LAST_WORKING_DAY, rig.patterns.stored(42))
+
+        vm.setRecurrence(RecurrenceChange(RecurrenceValue(86_400, 0)))
+        vm.saveIfChanged()
+        advanceUntilIdle()
+        assertEquals(86_400, rig.tasks.current(42)?.repeatAfter)
+        assertNull(rig.patterns.stored(42))
+        rig.close()
+    }
+
+    @Test
+    fun `set days typed in the title are stored also beside the repeat the task already has`() = runTest {
+        val rig = Rig()
+        rig.tasks.put(Task(id = 42, title = "Stand-up", projectId = 1, repeatAfter = 86_400))
+        val vm = rig.viewModel()
+        vm.loadTask(42)
+        runCurrent()
+
+        vm.updateTitle("Stand-up every weekday")
+        runCurrent()
+        vm.saveIfChanged()
+        advanceUntilIdle()
+        assertEquals("Stand-up", rig.tasks.current(42)?.title)
+        assertEquals(86_400, rig.tasks.current(42)?.repeatAfter)
+        assertEquals(RepeatPatterns.WEEKDAYS, rig.patterns.stored(42))
         rig.close()
     }
 

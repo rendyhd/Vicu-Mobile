@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.ui.screens.taskentry
 
 import com.rendyhd.vicu.util.RecurrenceValue
+import com.rendyhd.vicu.util.RepeatPatterns
 import com.rendyhd.vicu.util.parser.ParsedRecurrence
 import com.rendyhd.vicu.util.parser.recurrenceToVikunja
 
@@ -14,5 +15,5 @@ internal fun resolveTaskEntryRecurrence(
     if (!parserEnabled || parsedRecurrence == null) return RecurrenceValue.NONE
 
     val parsed = recurrenceToVikunja(parsedRecurrence)
-    return RecurrenceValue(parsed.repeatAfter, parsed.repeatMode)
+    return RecurrenceValue(parsed.repeatAfter, parsed.repeatMode, parsedRecurrence.pattern?.let(RepeatPatterns::stored))
 }
