@@ -3441,6 +3441,8 @@
     <string name="shared_sort_tasks">任务排序</string>
     <!-- Task order dialog: follow the default order. %1$s is the name of that order. -->
     <string name="shared_order_default">默认（%1$s）</string>
+    <!-- Task order dialog: note under the choices. -->
+    <string name="shared_order_drag_note">选“手动”时，所有任务都能拖动。选“截止日期优先，其余按拖动顺序”时，截止日期相同的任务以及没有截止日期的任务都可以拖动。</string>
     <!-- Task order choice. -->
     <string name="shared_order_due_date_first">截止日期优先，其余按拖动顺序</string>
     <!-- Task order choice. -->
@@ -5481,6 +5483,12 @@
     <string name="assistant_read_back">已添加：%1$s</string>
     <!-- Assistant button: read aloud through headphones after an add. %1$s is the task's title, %2$s its date, as "tomorrow 9:00". -->
     <string name="assistant_read_back_due">已添加：%1$s，%2$s</string>
+    <!-- Assistant button: toast after unlocking when Over the lock screen is on, explaining no local speech model is installed. -->
+    <string name="assistant_unlock_needs_model">要在锁屏时添加任务，请在“设置 &gt; AI 助手”中下载语音识别模型。</string>
+    <!-- Assistant button: toast after unlocking when Over the lock screen is on, explaining microphone access is needed. -->
+    <string name="assistant_unlock_needs_mic">要在锁屏时添加任务，请允许 Vicu 在使用应用期间使用麦克风。</string>
+    <!-- Assistant button: toast after unlocking when Over the lock screen is on, explaining on-device speech is unavailable on this device. -->
+    <string name="assistant_unlock_local_unavailable">锁屏时添加任务需要本地语音识别，但此设备不支持。</string>
     <!-- Settings, Input: section for Vicu as the phone's digital assistant app (Android). -->
     <string name="settings_assistant_button">系统语音助手集成</string>
     <!-- Settings, Input, Assistant button: the system role. Below it the name of the app that holds it. -->
@@ -5513,12 +5521,20 @@
     <string name="settings_assistant_button_lock">锁屏时也可用</string>
     <!-- Settings, Input, Assistant button: under Over the lock screen. -->
     <string name="settings_assistant_button_lock_description">无需解锁即可添加任务。</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when on-device speech cannot run on this phone. -->
+    <string name="settings_assistant_button_lock_no_local_speech">需要本地语音识别，但此设备不支持。手机需要先解锁。</string>
     <!-- Settings, Input, Assistant button: under Over the lock screen, when no speech model is on the phone. -->
-    <string name="settings_assistant_button_lock_needs_model">需要手机上有语音识别模型。没有模型时，会先要求解锁手机。</string>
+    <string name="settings_assistant_button_lock_needs_model">需要手机上有语音识别模型。没有指定模型时，需要先解锁手机。</string>
     <!-- Settings, Input, Assistant button: under Over the lock screen, when the microphone was not allowed yet. -->
-    <string name="settings_assistant_button_lock_needs_mic">请在解锁状态下按一次以允许使用麦克风。在此之前，手机会先要求解锁。</string>
+    <string name="settings_assistant_button_lock_needs_mic">请允许 Vicu 在使用应用期间使用麦克风，否则手机需要先解锁。</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when the microphone was refused or revoked. -->
+    <string name="settings_assistant_button_lock_mic_denied">请在应用设置中允许 Vicu 在使用应用期间使用麦克风，否则手机需要先解锁。</string>
     <!-- Settings, Input, Assistant button: opens Settings, Assistant, where speech models are downloaded. -->
     <string name="settings_assistant_button_open_hearing">语音识别模型</string>
+    <!-- Settings, Input, Assistant button: asks for the microphone permission directly from Settings. -->
+    <string name="settings_assistant_button_allow_mic">允许使用麦克风</string>
+    <!-- Settings, Input, Assistant button: opens Android's App info screen for Vicu to allow the microphone. -->
+    <string name="settings_assistant_button_open_app_settings">打开应用设置</string>
     <!-- Settings, Input, Assistant button: switch for the tones at the start and the end. -->
     <string name="settings_assistant_button_tones">提示音</string>
     <!-- Settings, Input, Assistant button: switch for the buzz at the start and the end. -->
