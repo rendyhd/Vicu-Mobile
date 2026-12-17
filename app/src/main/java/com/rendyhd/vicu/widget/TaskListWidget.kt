@@ -99,15 +99,6 @@ class TaskListWidget : GlanceAppWidget() {
 private fun WidgetLook.overdueColor(): ColorProvider =
     role(light = VicuLightColorScheme.error, dark = VicuDarkColorScheme.error)
 
-/** The vector drawable of a priority mark (docs/design-system-v1.md), or null when none is shown. */
-private fun priorityMarkDrawable(priority: Int): Int? = when (priority) {
-    1 -> R.drawable.ic_priority_bars_1
-    2 -> R.drawable.ic_priority_bars_2
-    3 -> R.drawable.ic_priority_bars_3
-    4, 5 -> R.drawable.ic_priority_urgent
-    else -> null
-}
-
 private fun priorityMarkDescription(context: Context, priority: Int): String? = when (priority) {
     1 -> context.getString(R.string.widget_priority_low)
     2 -> context.getString(R.string.widget_priority_medium)
@@ -117,10 +108,30 @@ private fun priorityMarkDescription(context: Context, priority: Int): String? = 
     else -> null
 }
 
-private fun WidgetLook.priorityColor(priority: Int): ColorProvider = role(
-    light = VicuLightColors.priority(priority) ?: VicuLightColors.priorityLow,
-    dark = VicuDarkColors.priority(priority) ?: VicuDarkColors.priorityLow,
-)
+/**
+ * The priority dot (docs/design-system-v1.md, section 3): the same as in the app, 8 dp with a 1 dp
+ * edge inside it. A Glance image takes one tint, so the edge is a dot under the fill.
+ */
+@Composable
+private fun PriorityDot(priority: Int) {
+    val light = VicuLightColors.priorityDot(priority) ?: return
+    val dark = VicuDarkColors.priorityDot(priority) ?: return
+    val look = LocalWidgetLook.current
+    Box(modifier = GlanceModifier.size(10.dp), contentAlignment = Alignment.Center) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_priority_dot),
+            contentDescription = priorityMarkDescription(LocalContext.current, priority),
+            modifier = GlanceModifier.size(8.dp),
+            colorFilter = ColorFilter.tint(look.role(light = light.rim, dark = dark.rim)),
+        )
+        Image(
+            provider = ImageProvider(R.drawable.ic_priority_dot),
+            contentDescription = null,
+            modifier = GlanceModifier.size(6.dp),
+            colorFilter = ColorFilter.tint(look.role(light = light.fill, dark = dark.fill)),
+        )
+    }
+}
 
 /** The widget's background: its colour at its opacity ([WidgetAppearance]). */
 @Composable
@@ -443,14 +454,6 @@ private fun WidgetTaskRow(task: WidgetTaskItem) {
                 )
             }
         }
-        // Priority mark: the same shapes as the app (bars for low to high, a square for urgent), tinted by the priority role.
-        priorityMarkDrawable(task.priority)?.let { drawable ->
-            Image(
-                provider = ImageProvider(drawable),
-                contentDescription = priorityMarkDescription(LocalContext.current, task.priority),
-                modifier = GlanceModifier.size(14.dp),
-                colorFilter = ColorFilter.tint(look.priorityColor(task.priority)),
-            )
-        }
+        PriorityDot(task.priority)
     }
 }

@@ -17,7 +17,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.StringResource
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -25,7 +24,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.data.local.SwipeAction
 import com.rendyhd.vicu.domain.repository.QuickDue
-import com.rendyhd.vicu.ui.theme.VicuColors
 
 /** The smallest touch target Android accessibility guidance allows for something that is tapped. */
 internal val MIN_TOUCH_TARGET: Dp = 48.dp
@@ -121,6 +119,3 @@ internal fun priorityDescription(priority: Int): StringResource? = when (priorit
     5 -> Res.string.task_priority_description_do_now
     else -> null
 }
-
-/** The colour of a priority mark: the priority role of the theme (4 and 5 are urgent), or null for none. */
-internal fun priorityMarkColor(priority: Int, colors: VicuColors): Color? = colors.priority(priority)

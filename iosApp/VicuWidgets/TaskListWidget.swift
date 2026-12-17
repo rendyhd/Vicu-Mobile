@@ -280,8 +280,9 @@ struct TaskRowView: View {
                         // A small widget has no room for the date next to the title.
                         if family == .systemMedium, !row.dueLabel.isEmpty { dueLabel.fixedSize() }
                     }
-                    if row.priority > 0 {
-                        PriorityMark(priority: row.priority, color: colors.priority(row.priority))
+                    // Beside the date the dot keeps its place on every row; without one the title may have it.
+                    if row.priority > 0 || family == .systemMedium {
+                        PriorityMark(priority: row.priority, colors: colors)
                     }
                 }
             }

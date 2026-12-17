@@ -101,6 +101,8 @@ data class WidgetPalette(
     val done: String,
     /** Priority 1 to 5; low, medium, high, urgent, do now. */
     val priorities: List<String>,
+    /** The edge of each priority dot, in the order of [priorities]. */
+    val priorityRims: List<String> = emptyList(),
 )
 
 /** The routine widget: today's occurrences and tomorrow's. */
@@ -248,7 +250,8 @@ object WidgetSnapshots {
         outline = hex(scheme.outline),
         overdue = hex(scheme.error),
         done = hex(colors.done.color),
-        priorities = (1..5).map { hex(colors.priority(it) ?: colors.priorityLow) },
+        priorities = (1..5).map { hex((colors.priorityDot(it) ?: colors.priorityDotLow).fill) },
+        priorityRims = (1..5).map { hex((colors.priorityDot(it) ?: colors.priorityDotLow).rim) },
     )
 
     private fun hex(color: Color): String = "#" + (color.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0').uppercase()

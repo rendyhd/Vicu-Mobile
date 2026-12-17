@@ -65,6 +65,13 @@ class AndroidContrastTest {
                 else -> error("unknown custom colour part: $ref")
             }
         }
+        ref.startsWith("role.priority.rim.") -> when (ref.removePrefix("role.priority.rim.")) {
+            "low" -> colors.priorityDotLow
+            "medium" -> colors.priorityDotMedium
+            "high" -> colors.priorityDotHigh
+            "urgent" -> colors.priorityDotUrgent
+            else -> error("unknown priority dot: $ref")
+        }.rim
         ref.startsWith("role.priority.") -> when (ref.removePrefix("role.priority.")) {
             "low" -> colors.priorityLow
             "medium" -> colors.priorityMedium

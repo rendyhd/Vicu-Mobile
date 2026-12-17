@@ -178,6 +178,16 @@ class DesignTokensTest {
             assertEquals(hex(roles.getValue("priority.medium").jsonObject, theme), colors.priorityMedium, "$theme medium")
             assertEquals(hex(roles.getValue("priority.high").jsonObject, theme), colors.priorityHigh, "$theme high")
             assertEquals(hex(roles.getValue("priority.urgent").jsonObject, theme), colors.priorityUrgent, "$theme urgent")
+            val dots = mapOf(
+                "low" to colors.priorityDotLow,
+                "medium" to colors.priorityDotMedium,
+                "high" to colors.priorityDotHigh,
+                "urgent" to colors.priorityDotUrgent,
+            )
+            for ((name, dot) in dots) {
+                assertEquals(hex(roles.getValue("priority.dot.$name").jsonObject, theme), dot.fill, "$theme $name dot")
+                assertEquals(hex(roles.getValue("priority.rim.$name").jsonObject, theme), dot.rim, "$theme $name rim")
+            }
         }
         // Level to role follows priority.levels: 0 shows nothing, 4 and 5 are urgent.
         val levels = DesignTokensFixture.root.getValue("priority").jsonObject.getValue("levels").jsonObject
@@ -191,6 +201,9 @@ class DesignTokensTest {
                 else -> error("unknown priority role: $role")
             }
             assertEquals(expected, VicuLightColors.priority(level.toInt()), "level $level")
+            val dot = VicuLightColors.priorityDot(level.toInt())
+            assertEquals(hex(roles.getValue(entry.jsonObject.getValue("fill").jsonPrimitive.content).jsonObject, "light"), dot?.fill, "level $level")
+            assertEquals(hex(roles.getValue(entry.jsonObject.getValue("rim").jsonPrimitive.content).jsonObject, "light"), dot?.rim, "level $level")
         }
         assertEquals(null, VicuLightColors.priority(0))
     }

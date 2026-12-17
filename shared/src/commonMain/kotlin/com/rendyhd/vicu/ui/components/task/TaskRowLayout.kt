@@ -5,149 +5,215 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MeasurePolicy
-import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
-/** The space between the date phrases and the rest of the meta line once they step down. */
-private val META_GAP = 8.dp
+/** The least space between the title's last line and the trailing cluster (`rowDates.gap` in design-tokens-v1.json). */
+internal val RowClusterGap = 6.dp
+
+/** Between the pieces of the trailing cluster. */
+private val ClusterSpacing = 6.dp
+
+/** Between the title and the flag of a flagged task. */
+private val FlagGap = 6.dp
+
+/** Between the title and the notes line. */
+private val NotesTop = 2.dp
 
 private const val CHECKBOX = 0
 private const val TITLE = 1
-private const val META = 2
-private const val LEAD = 3
-private const val DATES = 4
-private const val TAIL = 5
+private const val FLAG = 2
+private const val NOTES = 3
+private const val META = 4
+private const val CLUSTER = 5
+private const val MARK = 6
 
 /**
- * A task row: the checkbox, the body (the [title] block and under it the [meta] line) and the
- * trailing cluster ([lead], the [dates], [tail]).
+ * Where the lines of a row's title ended up. The title's `Text` reports to [onLayout] while it is
+ * measured, and [TaskRowLayout] reads the answer in the same pass, so a row is right in its first frame.
+ */
+@Stable
+internal class RowTitleLines {
+    private var result: TextLayoutResult? = null
+
+    val onLayout: (TextLayoutResult) -> Unit = { result = it }
+
+    /** The lines the title takes, one more than [maxLines] when it is cut off there. */
+    fun count(maxLines: Int): Int {
+        val layout = result ?: return maxLines + 1
+        return if (layout.hasVisualOverflow) maxLines + 1 else layout.lineCount
+    }
+
+    /** How far the last line reaches from the side the title starts at. */
+    fun lastEnd(direction: LayoutDirection): Int {
+        val layout = result ?: return 0
+        val last = layout.lineCount - 1
+        val end = if (direction == LayoutDirection.Ltr) layout.getLineRight(last) else layout.size.width - layout.getLineLeft(last)
+        return ceil(end).toInt()
+    }
+
+    /**
+     * The middle of the text of the last line, from the top of the title. The space above the first
+     * line and under the last one is trimmed, so a line's own top and bottom are not around its text:
+     * the height above the baseline is read from the first line and the one under it from the last.
+     */
+    fun lastMiddle(titleHeight: Int): Int {
+        val layout = result ?: return titleHeight / 2
+        val last = layout.lineCount - 1
+        val baseline = layout.getLineBaseline(last)
+        val above = layout.getLineBaseline(0) - layout.getLineTop(0)
+        val under = layout.getLineBottom(last) - baseline
+        return (baseline + (under - above) / 2).roundToInt()
+    }
+}
+
+/**
+ * A task row: the checkbox; the body with the [title], the [notes] line and the [meta] line; the
+ * trailing [cluster]; and the priority [mark] in its own slot ([markRoom]), which is kept free on
+ * every row so that a priority never moves a date.
  *
- * [datesBelow] says where the date phrases go (design system 4, [datesGoBelow]): beside the title,
- * or at the start of the meta line, which then shows even when [meta] is empty. Their text starts
- * where the title starts, so the room for the overdue tint ([RowDatePaddingH]) hangs out to the left.
+ * The cluster is right aligned on the title's last line, or on the line under the title when it does
+ * not fit there ([clusterPlace], design system 4). [titleMaxLines] is the row density's limit and
+ * [shortCluster] says the cluster holds no more than a day or a time. The [title] must hand its text
+ * layout to [titleLines].
  *
- * A top-level row is laid out from the top with [trailingMinHeight] keeping the trailing cluster
- * level with the title's first line; a subtask row is [centered].
+ * A top-level row is laid out from the top, a subtask row is [centered].
  */
 @Composable
 internal fun TaskRowLayout(
-    datesBelow: Boolean,
+    titleLines: RowTitleLines,
+    titleMaxLines: Int,
+    shortCluster: Boolean,
     modifier: Modifier = Modifier,
     centered: Boolean = false,
-    /** Between the checkbox, the body and the trailing cluster. */
+    /** Between the checkbox and the body. */
     spacing: Dp = 0.dp,
-    /** Between the pieces of the trailing cluster. */
-    trailingGap: Dp = 6.dp,
-    trailingMinHeight: Dp = 0.dp,
+    /** Above the title. */
+    titleTop: Dp = 0.dp,
     /** Above the meta line. */
     metaTop: Dp = 2.dp,
     /** Under the body. */
     bottomPadding: Dp = 0.dp,
-    checkbox: @Composable () -> Unit,
+    /** What the mark takes at the end of the row: its slot and the space before it. */
+    markRoom: Dp = PriorityMarkRoom,
+    checkbox: @Composable () -> Unit = {},
     title: @Composable () -> Unit,
-    meta: @Composable () -> Unit,
-    lead: @Composable RowScope.() -> Unit,
-    dates: @Composable () -> Unit,
-    tail: @Composable RowScope.() -> Unit,
+    flag: @Composable () -> Unit = {},
+    notes: @Composable () -> Unit = {},
+    meta: @Composable () -> Unit = {},
+    cluster: @Composable RowScope.() -> Unit,
+    mark: @Composable () -> Unit = {},
 ) {
-    val policy = remember(datesBelow, centered, spacing, trailingGap, trailingMinHeight, metaTop, bottomPadding) {
+    val policy = remember(titleLines, titleMaxLines, shortCluster, centered, spacing, titleTop, metaTop, bottomPadding, markRoom) {
         MeasurePolicy { measurables, constraints ->
             val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val gap = RowClusterGap.roundToPx()
             val check = measurables[CHECKBOX].measure(loose)
-            val leadPart = measurables[LEAD].measure(loose)
-            val datesPart = measurables[DATES].measure(loose)
-            val tailPart = measurables[TAIL].measure(loose)
-            val gap = trailingGap.roundToPx()
-            val space = spacing.roundToPx()
+            val markPart = measurables[MARK].measure(loose)
+            val flagPart = measurables[FLAG].measure(loose)
+            val flagRoom = if (flagPart.width > 0) flagPart.width + FlagGap.roundToPx() else 0
+            val bodyX = check.width + spacing.roundToPx()
+            val ends = bodyX + markRoom.roundToPx()
 
-            // The trailing cluster's width with the space before it, with or without the dates.
-            fun trailing(withDates: Boolean): Int {
-                var total = 0
-                var parts = 0
-                if (leadPart.width > 0) { total += leadPart.width; parts++ }
-                if (withDates && datesPart.width > 0) { total += datesPart.width; parts++ }
-                if (tailPart.width > 0) { total += tailPart.width; parts++ }
-                return if (parts == 0) 0 else total + gap * (parts - 1) + space
-            }
-            val bounded = constraints.hasBoundedWidth
-            fun bodyWidth(withDates: Boolean): Int =
-                (constraints.maxWidth - check.width - space - trailing(withDates)).coerceAtLeast(0)
-
-            val below = datesBelow && datesPart.width > 0
-            val hang = RowDatePaddingH.roundToPx()
-
-            val trailingWidth = trailing(withDates = !below)
-            val titlePart = measurables[TITLE].measure(
-                if (bounded) loose.copy(minWidth = bodyWidth(!below), maxWidth = bodyWidth(!below)) else loose,
-            )
-            val datesRoom = if (below) datesPart.width - hang + META_GAP.roundToPx() else 0
-            val metaPart = measurables[META].measure(
-                loose.copy(maxWidth = (titlePart.width - datesRoom).coerceAtLeast(0)),
-            )
-            val lineHeight = maxOf(metaPart.height, if (below) datesPart.height else 0)
-            val lineTop = if (lineHeight > 0) metaTop.roundToPx() else 0
-            val bodyHeight = titlePart.height + lineTop + lineHeight + bottomPadding.roundToPx()
-            val trailingHeight = maxOf(
-                trailingMinHeight.roundToPx(),
-                leadPart.height,
-                tailPart.height,
-                if (below) 0 else datesPart.height,
-            )
-            val width = if (bounded) {
-                constraints.maxWidth
+            // The lines of the body: the title, the notes and the meta line all end before the mark.
+            val titleSlot = measurables[TITLE]
+            val line = if (constraints.hasBoundedWidth) {
+                (constraints.maxWidth - ends).coerceAtLeast(0)
             } else {
-                (check.width + space + titlePart.width + trailingWidth).coerceAtLeast(constraints.minWidth)
+                titleSlot.maxIntrinsicWidth(Constraints.Infinity) + flagRoom + gap +
+                    measurables[CLUSTER].maxIntrinsicWidth(Constraints.Infinity)
             }
-            val height = maxOf(check.height, bodyHeight, trailingHeight)
-                .coerceIn(constraints.minHeight, constraints.maxHeight)
+            val clusterPart = measurables[CLUSTER].measure(loose.copy(maxWidth = line))
+            val clusterRoom = if (clusterPart.width > 0) clusterPart.width + gap else 0
+
+            fun placeFor(lines: Int, last: Int) =
+                clusterPlace(titleMaxLines, lines, last + flagRoom, line, clusterPart.width, gap, shortCluster)
+            fun measureTitle(room: Int) = titleSlot.measure(loose.copy(maxWidth = (line - flagRoom - room).coerceAtLeast(0)))
+            val place: ClusterPlace
+            val titlePart = if (titleMaxLines == 1) {
+                // One line: whether the cluster cuts it off is settled before the title is measured.
+                val full = if (clusterPart.width > 0) titleSlot.maxIntrinsicWidth(Constraints.Infinity) else 0
+                place = placeFor(1, full)
+                measureTitle(if (place == ClusterPlace.TITLE) clusterRoom else 0)
+            } else {
+                measureTitle(0).also { place = placeFor(titleLines.count(titleMaxLines), titleLines.lastEnd(layoutDirection)) }
+            }
+            val lastEnd = if (titleMaxLines == 1) titlePart.width else titleLines.lastEnd(layoutDirection)
+
+            // Under the title the cluster takes its room from the notes line, else from the meta line.
+            val under = place == ClusterPlace.NEXT
+            fun underTitle(room: Boolean) = loose.copy(maxWidth = (line - if (room) clusterRoom else 0).coerceAtLeast(0))
+            val notesPart = measurables[NOTES].measure(underTitle(under))
+            val hasNotes = notesPart.width > 0
+            val metaPart = measurables[META].measure(underTitle(under && !hasNotes))
+
+            // From the top of the body down. The cluster's height counts in the line it stands on.
+            val titleY = titleTop.roundToPx()
+            val titleMiddle = titleY + titleLines.lastMiddle(titlePart.height)
+            var bottom = titleY + titlePart.height
+            var clusterMiddle = titleMiddle
+            val notesHeight = if (hasNotes) maxOf(notesPart.height, if (under) clusterPart.height else 0) else 0
+            val notesY = bottom + if (hasNotes) NotesTop.roundToPx() else 0
+            if (hasNotes) bottom = notesY + notesHeight
+            if (under && hasNotes) clusterMiddle = notesY + notesHeight / 2
+            val metaHeight = maxOf(metaPart.height, if (under && !hasNotes) clusterPart.height else 0)
+            val metaY = bottom + if (metaPart.height > 0) metaTop.roundToPx() else 0
+            if (metaHeight > 0) bottom = metaY + metaHeight
+            if (under && !hasNotes) clusterMiddle = metaY + metaHeight / 2
+
+            val clusterY = clusterMiddle - clusterPart.height / 2
+            val over = if (clusterPart.width > 0) minOf(0, clusterY) else 0
+            val contentHeight = maxOf(bottom + bottomPadding.roundToPx(), if (clusterPart.width > 0) clusterY + clusterPart.height else 0) - over
+            val width = if (constraints.hasBoundedWidth) constraints.maxWidth else (ends + line).coerceAtLeast(constraints.minWidth)
+            val height = maxOf(check.height, contentHeight).coerceIn(constraints.minHeight, constraints.maxHeight)
 
             layout(width, height) {
-                fun top(partHeight: Int) = if (centered) (height - partHeight) / 2 else 0
-                check.placeRelative(0, top(check.height))
-                val bodyX = check.width + space
-                val bodyY = top(bodyHeight)
-                titlePart.placeRelative(bodyX, bodyY)
-                val lineY = bodyY + titlePart.height + lineTop
-                if (below) datesPart.placeRelative(bodyX - hang, lineY + (lineHeight - datesPart.height) / 2)
-                metaPart.placeRelative(bodyX + datesRoom, lineY + (lineHeight - metaPart.height) / 2)
-
-                var x = width - trailingWidth + if (trailingWidth > 0) space else 0
-                val trailingY = top(trailingHeight)
-                fun placeTrailing(part: Placeable) {
-                    if (part.width == 0) return
-                    part.placeRelative(x, trailingY + (trailingHeight - part.height) / 2)
-                    x += part.width + gap
+                val top = (if (centered) (height - contentHeight) / 2 else 0) - over
+                check.placeRelative(0, if (centered) (height - check.height) / 2 else 0)
+                titlePart.placeRelative(bodyX, top + titleY)
+                if (flagPart.width > 0) {
+                    flagPart.placeRelative(bodyX + lastEnd + FlagGap.roundToPx(), top + titleMiddle - flagPart.height / 2)
                 }
-                placeTrailing(leadPart)
-                if (!below) placeTrailing(datesPart)
-                placeTrailing(tailPart)
+                if (hasNotes) notesPart.placeRelative(bodyX, top + notesY + (notesHeight - notesPart.height) / 2)
+                metaPart.placeRelative(bodyX, top + metaY + (metaHeight - metaPart.height) / 2)
+                clusterPart.placeRelative(bodyX + line - clusterPart.width, top + clusterY)
+                markPart.placeRelative(width - markPart.width, top + clusterMiddle - markPart.height / 2)
             }
         }
     }
     Layout(
         content = {
             Box { checkbox() }
-            Box(propagateMinConstraints = true) { title() }
+            Box { title() }
+            Box { flag() }
+            Box { notes() }
             Box { meta() }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(trailingGap),
-                content = lead,
+                horizontalArrangement = Arrangement.spacedBy(ClusterSpacing),
+                content = cluster,
             )
-            Box { dates() }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(trailingGap),
-                content = tail,
-            )
+            Box { mark() }
         },
         modifier = modifier,
         measurePolicy = policy,
     )
 }
+
+/**
+ * The lines of one row's title. Another [title] gets another holder, which has the row measured again
+ * even when the new title is as large as the old one.
+ */
+@Composable
+internal fun rememberRowTitleLines(title: String): RowTitleLines = remember(title) { RowTitleLines() }

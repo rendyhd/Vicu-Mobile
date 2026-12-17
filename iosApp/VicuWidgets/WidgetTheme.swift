@@ -24,6 +24,7 @@ struct WidgetColors {
     let overdue: Color
     let done: Color
     let priorities: [Color]
+    let priorityRims: [Color]
 
     init(_ palette: WidgetPalette?) {
         guard let palette else {
@@ -35,7 +36,8 @@ struct WidgetColors {
             outline = Color(.tertiaryLabel)
             overdue = .red
             done = .green
-            priorities = [.blue, .orange, .orange, .red, .red]
+            priorities = [.yellow, .orange, .orange, .red, .red]
+            priorityRims = priorities
             return
         }
         background = Color(hex: palette.background)
@@ -47,10 +49,15 @@ struct WidgetColors {
         overdue = Color(hex: palette.overdue)
         done = Color(hex: palette.done)
         priorities = palette.priorities.map(Color.init(hex:))
+        priorityRims = palette.priorityRims?.map(Color.init(hex:)) ?? priorities
     }
 
     func priority(_ value: Int) -> Color {
         priorities.indices.contains(value - 1) ? priorities[value - 1] : onSurfaceVariant
+    }
+
+    func priorityRim(_ value: Int) -> Color {
+        priorityRims.indices.contains(value - 1) ? priorityRims[value - 1] : priority(value)
     }
 }
 
@@ -69,32 +76,26 @@ struct WidgetPalettes {
     }
 }
 
-/// The priority mark of the design system (section 3): one to three bars for low to high, a
-/// filled square with "!" for urgent and do now; nothing for no priority.
+/// The priority mark of the design system (section 3): a dot of one size in the colour of the level,
+/// with its edge drawn inside it. No priority leaves its place empty, so a date beside it never moves.
 struct PriorityMark: View {
     let priority: Int
-    let color: Color
+    let colors: WidgetColors
 
     var body: some View {
-        Group {
-            if priority >= 4 {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 2.5).fill(color)
-                    Text("!").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
-                }
-                .frame(width: 12, height: 12)
-            } else {
-                HStack(alignment: .bottom, spacing: 1.5) {
-                    ForEach(1...3, id: \.self) { bar in
-                        RoundedRectangle(cornerRadius: 1)
-                            .fill(color.opacity(bar <= priority ? 1 : 0.25))
-                            .frame(width: 3, height: CGFloat(2 + bar * 3))
-                    }
-                }
-                .frame(width: 12, height: 12, alignment: .bottom)
-            }
+        if priority > 0 {
+            Circle()
+                .fill(colors.priority(priority))
+                .overlay(Circle().strokeBorder(colors.priorityRim(priority), lineWidth: 1))
+                .frame(width: 8, height: 8)
+                .frame(width: 10)
+                .accessibilityElement()
+                .accessibilityLabel(Self.names[min(priority, 4) - 1])
+        } else {
+            Color.clear
+                .frame(width: 10, height: 8)
+                .accessibilityHidden(true)
         }
-        .accessibilityLabel(Self.names[min(priority, 4) - 1])
     }
 
     static let names = ["Low priority", "Medium priority", "High priority", "Urgent priority"]

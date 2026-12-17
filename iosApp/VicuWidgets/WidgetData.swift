@@ -12,8 +12,10 @@ struct WidgetPalette: Codable {
     let outline: String
     let overdue: String
     let done: String
-    /// Priority 1 to 5.
+    /// The fill of the dot of priority 1 to 5.
     let priorities: [String]
+    /// The edge of each dot. Missing in a catalog written by an app from before the dots.
+    let priorityRims: [String]?
 }
 
 struct WidgetCatalogEntry: Codable, Hashable {

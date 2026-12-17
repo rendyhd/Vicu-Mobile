@@ -59,6 +59,7 @@ class WidgetSnapshotsTest {
     fun palettesAreHexColours() {
         val (light, dark) = WidgetSnapshots.palettes()
         assertEquals(5, light.priorities.size)
+        assertEquals(5, light.priorityRims.size)
         assertTrue(Regex("#[0-9A-F]{6}").matches(light.primary))
         assertTrue(light.background != dark.background)
     }

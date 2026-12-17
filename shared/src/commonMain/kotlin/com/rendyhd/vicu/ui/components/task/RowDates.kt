@@ -44,14 +44,32 @@ internal enum class RowDateForm(val token: String) {
 @Immutable
 internal data class RowDatePhrase(val text: String, val kind: RowDateKind, val form: RowDateForm)
 
+/** Where a row's trailing cluster stands, always right aligned; [token] is its name in design-tokens-v1.json. */
+internal enum class ClusterPlace(val token: String) {
+    /** At the right end of the title's last line. */
+    TITLE("title"),
+
+    /** At the right end of the line under the title: the notes, the meta line or a line of its own. */
+    NEXT("next"),
+}
+
+/** Whether phrases of these forms say no more than a day or a time, which a title of one line is cut off for. */
+internal fun isShortCluster(forms: List<RowDateForm>): Boolean =
+    forms.none { it == RowDateForm.DAY_AND_TIME || it == RowDateForm.BLOCK }
+
 /**
- * Whether a row's date phrases sit at the start of its meta line instead of beside the title
- * (design-system section 4, vectors `rowDates` in design-tokens-v1.json): when one of them says a
- * day and a time, or is a time block. The title and the widths play no part, so a date of one form
- * is always in the same place. The desktop has the same rule (`src/shared/row-dates.ts` in vicu).
+ * Where a row's trailing cluster stands (design-system section 4, vectors `rowDates` in
+ * design-tokens-v1.json; the desktop has the same rule, `src/shared/row-dates.ts` in vicu). The title
+ * takes [lines] lines at the full width [line], without the row density's limit [maxLines], and its
+ * last line is [last] wide; the cluster is [cluster] wide, 0 for none, with at least [gap] before it.
  */
-internal fun datesGoBelow(forms: List<RowDateForm>): Boolean =
-    forms.any { it == RowDateForm.DAY_AND_TIME || it == RowDateForm.BLOCK }
+internal fun clusterPlace(maxLines: Int, lines: Int, last: Int, line: Int, cluster: Int, gap: Int, short: Boolean): ClusterPlace = when {
+    cluster <= 0 -> ClusterPlace.TITLE
+    lines <= maxLines && last + gap + cluster <= line -> ClusterPlace.TITLE
+    // A row of one title line stays one line: the title is cut off before a day or a time.
+    maxLines == 1 && short -> ClusterPlace.TITLE
+    else -> ClusterPlace.NEXT
+}
 
 /**
  * The form of the phrase [DateDisplay.format] makes for [context] (`rowDates.forms`): [days] is the
@@ -139,7 +157,7 @@ private val RowDateFontSize = 11.sp
 private val RowDateLineHeight = 16.sp
 
 /** The room for the overdue tint on both sides of a phrase's text. */
-internal val RowDatePaddingH = 4.dp
+private val RowDatePaddingH = 4.dp
 private val RowDateGap = 6.dp
 
 /** One date phrase: overdue is the error role on an 8% tint of itself, due today the dueToday colour, a block primary. */
@@ -165,7 +183,7 @@ internal fun RowDatePhraseText(phrase: RowDatePhrase, modifier: Modifier = Modif
     )
 }
 
-/** The phrases side by side, in the trailing cluster or at the start of the meta line. */
+/** The phrases side by side, at the end of the trailing cluster. */
 @Composable
 internal fun RowDatePhrases(phrases: List<RowDatePhrase>, modifier: Modifier = Modifier) {
     Row(

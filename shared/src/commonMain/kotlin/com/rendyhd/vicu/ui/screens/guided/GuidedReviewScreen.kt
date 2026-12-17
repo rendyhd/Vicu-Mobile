@@ -55,7 +55,9 @@ import com.rendyhd.vicu.ui.components.assistant.dashedOutline
 import com.rendyhd.vicu.ui.components.picker.WhenSheet
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
-import com.rendyhd.vicu.ui.components.task.datesGoBelow
+import com.rendyhd.vicu.ui.components.task.TaskRowLayout
+import com.rendyhd.vicu.ui.components.task.isShortCluster
+import com.rendyhd.vicu.ui.components.task.rememberRowTitleLines
 import com.rendyhd.vicu.ui.components.task.rowDateForm
 import com.rendyhd.vicu.ui.navigation.ScreenReady
 import com.rendyhd.vicu.util.DateContext
@@ -267,14 +269,26 @@ private fun ReviewPage(
                             if (state.nextSuggested) {
                                 Icon(Icons.Outlined.AutoAwesome, contentDescription = stringResource(Res.string.guided_suggested), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp).padding(end = 4.dp))
                             }
-                            // A day with a time sits under the title, a day beside it, as on a task row (design system 4).
+                            // The date stands where a task row has it (design system 4).
                             val day = LocalClockDay.current
-                            val dueBelow = datesGoBelow(listOfNotNull(rowDateForm(DateContext.ROW, next.dueDate, day.date, day.zone)))
-                            Column(Modifier.weight(1f)) {
-                                Text(next.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                if (dueBelow) DueText(next)
-                            }
-                            if (!dueBelow) DueText(next, Modifier.padding(start = 8.dp))
+                            val titleLines = rememberRowTitleLines(next.title)
+                            TaskRowLayout(
+                                titleLines = titleLines,
+                                titleMaxLines = 2,
+                                shortCluster = isShortCluster(listOfNotNull(rowDateForm(DateContext.ROW, next.dueDate, day.date, day.zone))),
+                                modifier = Modifier.weight(1f),
+                                markRoom = 0.dp,
+                                title = {
+                                    Text(
+                                        next.title,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        onTextLayout = titleLines.onLayout,
+                                    )
+                                },
+                                cluster = { DueText(next) },
+                            )
                         }
                         Column(Modifier.padding(top = 8.dp)) {
                             WhenChoices(

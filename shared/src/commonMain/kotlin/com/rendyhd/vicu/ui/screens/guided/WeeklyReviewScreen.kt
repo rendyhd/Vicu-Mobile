@@ -46,7 +46,9 @@ import com.rendyhd.vicu.ai.dictation.DictationMic
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
-import com.rendyhd.vicu.ui.components.task.datesGoBelow
+import com.rendyhd.vicu.ui.components.task.TaskRowLayout
+import com.rendyhd.vicu.ui.components.task.isShortCluster
+import com.rendyhd.vicu.ui.components.task.rememberRowTitleLines
 import com.rendyhd.vicu.ui.components.task.rowDateForm
 import com.rendyhd.vicu.ui.navigation.ScreenReady
 import com.rendyhd.vicu.util.DateContext
@@ -243,20 +245,19 @@ private fun LookRow(task: Task, done: Boolean, onClick: () -> Unit) {
     val format = LocalDateFormat.current
     val at = if (done) task.doneAt else task.dueDate
     val date = DateDisplay.formatDue(DateContext.ROW, at, day.date, day.zone, format)
-    // A day with a time sits under the title, a day beside it, as on a task row (design system 4).
-    val below = datesGoBelow(listOfNotNull(rowDateForm(DateContext.ROW, at, day.date, day.zone)))
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 56.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(task.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (below && date.isNotBlank()) {
-                Text(date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        if (!below && date.isNotBlank()) {
-            Text(date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
-        }
-    }
+    // The date stands where a task row has it (design system 4).
+    val titleLines = rememberRowTitleLines(task.title)
+    TaskRowLayout(
+        titleLines = titleLines,
+        titleMaxLines = 1,
+        shortCluster = isShortCluster(listOfNotNull(rowDateForm(DateContext.ROW, at, day.date, day.zone))),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 56.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        markRoom = 0.dp,
+        title = {
+            Text(task.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = titleLines.onLayout)
+        },
+        cluster = {
+            if (date.isNotBlank()) Text(date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        },
+    )
 }

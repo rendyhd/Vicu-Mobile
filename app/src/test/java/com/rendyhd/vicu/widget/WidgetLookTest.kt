@@ -83,8 +83,8 @@ class WidgetLookTest {
                 mark("+ button", scheme.primary)
                 for (priority in 1..5) {
                     val colors = look.roleColors(
-                        light = VicuLightColors.priority(priority) ?: VicuLightColors.priorityLow,
-                        dark = VicuDarkColors.priority(priority) ?: VicuDarkColors.priorityLow,
+                        light = (VicuLightColors.priorityDot(priority) ?: VicuLightColors.priorityDotLow).rim,
+                        dark = (VicuDarkColors.priorityDot(priority) ?: VicuDarkColors.priorityDotLow).rim,
                     )
                     mark("priority $priority", colors.of(night))
                 }

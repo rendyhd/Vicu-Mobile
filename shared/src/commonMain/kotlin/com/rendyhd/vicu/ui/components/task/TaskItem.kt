@@ -234,10 +234,11 @@ fun TaskItem(
         val expandable = subtaskCount > 0 && displayMode == SubtaskDisplayMode.EXPANDABLE
         val metaTarget = expandable || (commentCount > 0 && !selectionActive)
         val flagged = proRow?.flagged == true
+        val titleLines = rememberRowTitleLines(task.title)
         TaskRowLayout(
-            // A day with a time and a time block go to the meta line, a day or a time stays beside
-            // the title (design system 4).
-            datesBelow = datesGoBelow(datePhrases.map { it.form }),
+            titleLines = titleLines,
+            titleMaxLines = density.titleLines,
+            shortCluster = isShortCluster(datePhrases.map { it.form }),
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(
@@ -256,9 +257,8 @@ fun TaskItem(
                 )
                 // The checkbox brings its own 48 dp of height and 13 dp of space either side of
                 // its circle, so the row's padding is only what is left of the old 16 dp.
-                .padding(start = 4.dp, end = 16.dp),
-            // The trailing cluster is level with the title's first line.
-            trailingMinHeight = MIN_TOUCH_TARGET,
+                .padding(start = 4.dp, end = PriorityDotEdge),
+            titleTop = 12.dp,
             bottomPadding = if (metaTarget) 0.dp else 12.dp,
             checkbox = {
                 if (selectionActive) {
@@ -280,41 +280,31 @@ fun TaskItem(
                 }
             },
             title = {
-                Column(modifier = Modifier.padding(top = 12.dp)) {
-                    val title: @Composable (Modifier) -> Unit = { titleModifier ->
-                        Text(
-                            text = task.title,
-                            modifier = titleModifier,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = when {
-                                task.done -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                                // A task that is not available yet reads quieter (design system 9).
-                                proRow?.reason != null && !proRow.theirs -> MaterialTheme.colorScheme.onSurfaceVariant
-                                else -> MaterialTheme.colorScheme.onSurface
-                            },
-                            textDecoration = if (task.done) TextDecoration.LineThrough else TextDecoration.None,
-                            maxLines = density.titleLines,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (flagged) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            title(Modifier.weight(1f, fill = false))
-                            FlagMark(modifier = Modifier.padding(start = 6.dp))
-                        }
-                    } else {
-                        title(Modifier)
-                    }
-                    if (notesLine.isNotEmpty()) {
-                        Text(
-                            text = notesLine,
-                            modifier = Modifier.padding(top = 2.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = density.notesLines,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = when {
+                        task.done -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                        // A task that is not available yet reads quieter (design system 9).
+                        proRow?.reason != null && !proRow.theirs -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
+                    textDecoration = if (task.done) TextDecoration.LineThrough else TextDecoration.None,
+                    maxLines = density.titleLines,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = titleLines.onLayout,
+                )
+            },
+            flag = { if (flagged) FlagMark() },
+            notes = {
+                if (notesLine.isNotEmpty()) {
+                    Text(
+                        text = notesLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = density.notesLines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             },
             meta = {
@@ -472,8 +462,9 @@ fun TaskItem(
                     }
                 }
             },
-            // The trailing cluster: the assignees, the due phrase, the reminder bell, the priority mark last.
-            lead = {
+            // The trailing cluster: the assignees, the links, the reminder bell and the dates last, so
+            // that nothing moves a date (design system 4). The priority has its own place after it.
+            cluster = {
                 if (assignees.isNotEmpty()) {
                     val assignedLabel = assignedText(assignees, collab.state.me)
                     AvatarStack(
@@ -484,9 +475,6 @@ fun TaskItem(
                     )
                 }
                 TaskLinkIcons(description = task.description)
-            },
-            dates = { RowDatePhrases(datePhrases) },
-            tail = {
                 if (task.reminders.isNotEmpty()) {
                     Icon(
                         imageVector = Icons.Outlined.Notifications,
@@ -495,8 +483,9 @@ fun TaskItem(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                PriorityMark(priority = task.priority)
+                if (datePhrases.isNotEmpty()) RowDatePhrases(datePhrases)
             },
+            mark = { PriorityMark(priority = task.priority) },
         )
         AnimatedVisibility(
             visible = displayMode == SubtaskDisplayMode.EXPANDABLE && subtasksExpanded,
@@ -551,6 +540,9 @@ fun TaskItem(
     }
 }
 
+/** How far the title of a subtask under its parent wraps. */
+private const val SUBTASK_TITLE_LINES = 2
+
 @Composable
 private fun InlineSubtaskTree(
     subtasks: List<Task>,
@@ -571,16 +563,18 @@ private fun InlineSubtaskTree(
                 completedOn = null,
                 context = DateContext.ROW,
             )
+            val titleLines = rememberRowTitleLines(child.title)
             TaskRowLayout(
-                datesBelow = datesGoBelow(datePhrases.map { it.form }),
+                titleLines = titleLines,
+                titleMaxLines = SUBTASK_TITLE_LINES,
+                shortCluster = isShortCluster(datePhrases.map { it.form }),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClickLabel = stringResource(Res.string.common_open), onClick = { onClick(child) })
                     // The 48 dp checkbox brings 14 dp of space either side of its 20 dp circle.
-                    .padding(start = (14 + depth.coerceAtMost(4) * 20).dp, end = 16.dp),
+                    .padding(start = (14 + depth.coerceAtMost(4) * 20).dp, end = PriorityDotEdge),
                 centered = true,
                 spacing = 10.dp,
-                trailingGap = 10.dp,
                 metaTop = 0.dp,
                 checkbox = {
                     AnimatedCheckbox(
@@ -600,8 +594,9 @@ private fun InlineSubtaskTree(
                             MaterialTheme.colorScheme.onSurface
                         },
                         textDecoration = if (child.done) TextDecoration.LineThrough else null,
-                        maxLines = 2,
+                        maxLines = SUBTASK_TITLE_LINES,
                         overflow = TextOverflow.Ellipsis,
+                        onTextLayout = titleLines.onLayout,
                     )
                 },
                 meta = {
@@ -615,10 +610,7 @@ private fun InlineSubtaskTree(
                         )
                     }
                 },
-                lead = {},
-                dates = { RowDatePhrases(datePhrases) },
-                tail = {
-                    PriorityMark(priority = child.priority)
+                cluster = {
                     if (total > 0) {
                         Row(
                             modifier = Modifier
@@ -642,7 +634,9 @@ private fun InlineSubtaskTree(
                             )
                         }
                     }
+                    if (datePhrases.isNotEmpty()) RowDatePhrases(datePhrases)
                 },
+                mark = { PriorityMark(priority = child.priority) },
             )
             AnimatedVisibility(visible = expanded) {
                 InlineSubtaskTree(

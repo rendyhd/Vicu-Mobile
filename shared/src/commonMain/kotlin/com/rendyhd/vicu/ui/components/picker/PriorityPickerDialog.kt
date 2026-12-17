@@ -12,30 +12,30 @@ import com.rendyhd.vicu.resources.picker_priority_urgent
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
-import com.rendyhd.vicu.ui.theme.LocalVicuColors
+import com.rendyhd.vicu.ui.components.task.PriorityDotSlot
+import com.rendyhd.vicu.ui.components.task.PriorityMark
 
-private data class PriorityOption(val value: Int, val label: StringResource, val color: Color?)
+private data class PriorityOption(val value: Int, val label: StringResource)
 
 @Composable
 fun PriorityPickerDialog(
@@ -43,13 +43,12 @@ fun PriorityPickerDialog(
     onPick: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = LocalVicuColors.current
     val options = listOf(
-        PriorityOption(0, Res.string.common_none, null),
-        PriorityOption(1, Res.string.picker_priority_low, colors.priorityLow),
-        PriorityOption(2, Res.string.picker_priority_medium, colors.priorityMedium),
-        PriorityOption(3, Res.string.picker_priority_high, colors.priorityHigh),
-        PriorityOption(4, Res.string.picker_priority_urgent, colors.priorityUrgent),
+        PriorityOption(0, Res.string.common_none),
+        PriorityOption(1, Res.string.picker_priority_low),
+        PriorityOption(2, Res.string.picker_priority_medium),
+        PriorityOption(3, Res.string.picker_priority_high),
+        PriorityOption(4, Res.string.picker_priority_urgent),
     )
 
     AlertDialog(
@@ -70,11 +69,8 @@ fun PriorityPickerDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = option.color ?: MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                            modifier = Modifier.size(10.dp),
-                        ) {}
+                        // The name stands beside the dot, so the dot itself is not read out.
+                        Box(Modifier.size(PriorityDotSlot).clearAndSetSemantics {}) { PriorityMark(option.value) }
 
                         Text(
                             text = stringResource(option.label),

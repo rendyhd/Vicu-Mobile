@@ -74,22 +74,18 @@ class TaskRowSemanticsTest {
     @Test
     fun `every priority that is marked is also described`() {
         for (priority in 0..7) {
-            assertEquals(priorityMarkKind(priority) == null, priorityDescription(priority) == null, "priority $priority")
+            assertEquals(VicuLightColors.priorityDot(priority) == null, priorityDescription(priority) == null, "priority $priority")
         }
         assertEquals(Res.string.task_priority_description_urgent, priorityDescription(4))
         assertEquals(Res.string.task_priority_description_do_now, priorityDescription(5))
     }
 
     @Test
-    fun `priority colours are the roles - distinct between levels in both themes`() {
+    fun `priority dots are distinct between levels in both themes`() {
         for ((name, colors) in listOf("light" to VicuLightColors, "dark" to VicuDarkColors)) {
-            val colours = (1..4).map { priorityMarkColor(it, colors) }
-            assertEquals(4, colours.toSet().size, name)
-            assertEquals(colors.priorityLow, priorityMarkColor(1, colors), name)
-            assertEquals(colors.priorityUrgent, priorityMarkColor(4, colors), name)
-            assertEquals(colors.priorityUrgent, priorityMarkColor(5, colors), name)
+            assertEquals(4, (1..4).map { colors.priorityDot(it)?.fill }.toSet().size, name)
+            assertEquals(colors.priorityDotUrgent, colors.priorityDot(5), name)
         }
-        assertNull(priorityMarkColor(0, VicuLightColors))
     }
 
     @Test

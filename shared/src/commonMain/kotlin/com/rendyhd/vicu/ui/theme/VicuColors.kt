@@ -27,6 +27,10 @@ class VicuColorRole(
     )
 }
 
+/** The colours of a priority dot (`priority.dot.*` and `priority.rim.*`): its [fill] and the edge drawn inside it. Never text. */
+@Immutable
+data class VicuPriorityDot(val fill: Color, val rim: Color)
+
 /** Smart list identity colours. They only ever colour list icons, never text. */
 @Immutable
 class VicuIdentityColors(
@@ -50,6 +54,10 @@ class VicuColors(
     val priorityMedium: Color,
     val priorityHigh: Color,
     val priorityUrgent: Color,
+    val priorityDotLow: VicuPriorityDot,
+    val priorityDotMedium: VicuPriorityDot,
+    val priorityDotHigh: VicuPriorityDot,
+    val priorityDotUrgent: VicuPriorityDot,
     val identity: VicuIdentityColors,
 ) {
     /**
@@ -66,15 +74,28 @@ class VicuColors(
         priorityMedium = priorityMedium,
         priorityHigh = priorityHigh,
         priorityUrgent = priorityUrgent,
+        priorityDotLow = priorityDotLow,
+        priorityDotMedium = priorityDotMedium,
+        priorityDotHigh = priorityDotHigh,
+        priorityDotUrgent = priorityDotUrgent,
         identity = identity,
     )
 
-    /** The colour of a Vikunja priority: 1 low, 2 medium, 3 high, 4 and 5 urgent; 0 has none. */
+    /** The colour of a Vikunja priority's name as text: 1 low, 2 medium, 3 high, 4 and 5 urgent; 0 has none. */
     fun priority(level: Int): Color? = when (level) {
         1 -> priorityLow
         2 -> priorityMedium
         3 -> priorityHigh
         4, 5 -> priorityUrgent
+        else -> null
+    }
+
+    /** The dot of a Vikunja priority (design system 3): yellow, light orange, dark orange, red; 0 has none. */
+    fun priorityDot(level: Int): VicuPriorityDot? = when (level) {
+        1 -> priorityDotLow
+        2 -> priorityDotMedium
+        3 -> priorityDotHigh
+        4, 5 -> priorityDotUrgent
         else -> null
     }
 }
@@ -104,10 +125,14 @@ val VicuLightColors = VicuColors(
         container = Color(0xFFFFDDB4),
         onContainer = Color(0xFF291800),
     ),
-    priorityLow = Color(0xFF0066CC),
-    priorityMedium = Color(0xFF8A5F00),
-    priorityHigh = Color(0xFFA74A09),
+    priorityLow = Color(0xFF8A5F00),
+    priorityMedium = Color(0xFFA74A09),
+    priorityHigh = Color(0xFFBF3000),
     priorityUrgent = Color(0xFFD70015),
+    priorityDotLow = VicuPriorityDot(fill = Color(0xFFFFCC00), rim = Color(0xFF9A7400)),
+    priorityDotMedium = VicuPriorityDot(fill = Color(0xFFFF9F1C), rim = Color(0xFFB05E00)),
+    priorityDotHigh = VicuPriorityDot(fill = Color(0xFFDE560B), rim = Color(0xFFA83E05)),
+    priorityDotUrgent = VicuPriorityDot(fill = Color(0xFFC8001A), rim = Color(0xFF8F0012)),
     identity = VicuIdentityColors(
         inbox = Color(0xFF0A84FF),
         today = Color(0xFFE8A400),
@@ -145,10 +170,14 @@ val VicuDarkColors = VicuColors(
         container = Color(0xFF633F00),
         onContainer = Color(0xFFFFDDB4),
     ),
-    priorityLow = Color(0xFF6AACFF),
-    priorityMedium = Color(0xFFFFD60A),
-    priorityHigh = Color(0xFFFF9F0A),
+    priorityLow = Color(0xFFFFD60A),
+    priorityMedium = Color(0xFFFF9F0A),
+    priorityHigh = Color(0xFFFF8A4F),
     priorityUrgent = Color(0xFFFF7B73),
+    priorityDotLow = VicuPriorityDot(fill = Color(0xFFFFD60A), rim = Color(0xFFFFD60A)),
+    priorityDotMedium = VicuPriorityDot(fill = Color(0xFFFFA733), rim = Color(0xFFFFA733)),
+    priorityDotHigh = VicuPriorityDot(fill = Color(0xFFF0681C), rim = Color(0xFFF0681C)),
+    priorityDotUrgent = VicuPriorityDot(fill = Color(0xFFEB3A43), rim = Color(0xFFEB3A43)),
     identity = VicuIdentityColors(
         inbox = Color(0xFF0A84FF),
         today = Color(0xFFE8A400),

@@ -239,7 +239,7 @@ fun FlagMark(modifier: Modifier = Modifier, size: Dp = 14.dp) {
     Icon(
         imageVector = Icons.Filled.Flag,
         contentDescription = stringResource(Res.string.pro_flagged),
-        tint = LocalVicuColors.current.priorityHigh,
+        tint = LocalVicuColors.current.priorityMedium,
         modifier = modifier.size(size),
     )
 }

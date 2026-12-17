@@ -45,16 +45,32 @@ class RowDatesTest {
     private val fixture = DesignTokensFixture.root.getValue("rowDates").jsonObject
 
     @Test
-    fun whatTheDatesSayDecidesWhereTheySit() {
+    fun theClusterStandsOnTheLastTitleLineOrTheNextOne() {
         val vectors = fixture.getValue("vectors").jsonArray
-        assertTrue(vectors.size >= 8, "the fixture has the rowDates vectors")
+        val gap = fixture.getValue("gap").jsonPrimitive.int
+        assertTrue(vectors.size >= 20, "the fixture has the rowDates vectors")
         for (vector in vectors) {
             val item = vector.jsonObject
+            fun number(name: String) = item.getValue(name).jsonPrimitive.int
             val forms = item.getValue("phrases").jsonArray.map { phrase ->
                 RowDateForm.entries.single { it.token == phrase.jsonPrimitive.content }
             }
-            assertEquals(item.getValue("below").jsonPrimitive.boolean, datesGoBelow(forms), item.getValue("name").jsonPrimitive.content)
+            val place = clusterPlace(
+                maxLines = number("maxLines"),
+                lines = number("lines"),
+                last = number("last"),
+                line = number("line"),
+                cluster = number("cluster"),
+                gap = gap,
+                short = isShortCluster(forms),
+            )
+            assertEquals(item.getValue("place").jsonPrimitive.content, place.token, item.getValue("name").jsonPrimitive.content)
         }
+    }
+
+    @Test
+    fun theSpaceBeforeTheClusterIsTheFixtures() {
+        assertEquals(fixture.getValue("gap").jsonPrimitive.int, RowClusterGap.value.toInt())
     }
 
     @Test
