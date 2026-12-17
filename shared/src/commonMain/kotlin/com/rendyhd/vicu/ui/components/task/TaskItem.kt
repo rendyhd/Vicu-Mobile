@@ -234,15 +234,10 @@ fun TaskItem(
         val expandable = subtaskCount > 0 && displayMode == SubtaskDisplayMode.EXPANDABLE
         val metaTarget = expandable || (commentCount > 0 && !selectionActive)
         val flagged = proRow?.flagged == true
-        // The row puts the date phrases beside the title, or at the start of the meta line when they
-        // would cost the title a line (design system 4).
-        val titleLines = rememberTitleLines(
-            title = task.title,
-            style = MaterialTheme.typography.bodyLarge,
-            reserved = if (flagged) FLAG_ROOM else 0.dp,
-        )
         TaskRowLayout(
-            titleLines = titleLines,
+            // A day with a time and a time block go to the meta line, a day or a time stays beside
+            // the title (design system 4).
+            datesBelow = datesGoBelow(datePhrases.map { it.form }),
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(
@@ -576,9 +571,8 @@ private fun InlineSubtaskTree(
                 completedOn = null,
                 context = DateContext.ROW,
             )
-            val titleLines = rememberTitleLines(title = child.title, style = MaterialTheme.typography.bodyMedium)
             TaskRowLayout(
-                titleLines = titleLines,
+                datesBelow = datesGoBelow(datePhrases.map { it.form }),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClickLabel = stringResource(Res.string.common_open), onClick = { onClick(child) })
@@ -662,9 +656,6 @@ private fun InlineSubtaskTree(
         }
     }
 }
-
-/** What the flag of a flagged task takes on the title's line: 6 dp of space and its 14 dp mark. */
-private val FLAG_ROOM = 20.dp
 
 /** The circle starts a completion this much smaller and springs to full size. */
 private const val CHECK_POP_FROM = 0.8f

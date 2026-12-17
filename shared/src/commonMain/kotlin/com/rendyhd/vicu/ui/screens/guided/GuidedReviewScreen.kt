@@ -55,6 +55,8 @@ import com.rendyhd.vicu.ui.components.assistant.dashedOutline
 import com.rendyhd.vicu.ui.components.picker.WhenSheet
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
+import com.rendyhd.vicu.ui.components.task.datesGoBelow
+import com.rendyhd.vicu.ui.components.task.rowDateForm
 import com.rendyhd.vicu.ui.navigation.ScreenReady
 import com.rendyhd.vicu.util.DateContext
 import com.rendyhd.vicu.util.DateDisplay
@@ -265,8 +267,14 @@ private fun ReviewPage(
                             if (state.nextSuggested) {
                                 Icon(Icons.Outlined.AutoAwesome, contentDescription = stringResource(Res.string.guided_suggested), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp).padding(end = 4.dp))
                             }
-                            Text(next.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            DueText(next)
+                            // A day with a time sits under the title, a day beside it, as on a task row (design system 4).
+                            val day = LocalClockDay.current
+                            val dueBelow = datesGoBelow(listOfNotNull(rowDateForm(DateContext.ROW, next.dueDate, day.date, day.zone)))
+                            Column(Modifier.weight(1f)) {
+                                Text(next.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                if (dueBelow) DueText(next)
+                            }
+                            if (!dueBelow) DueText(next, Modifier.padding(start = 8.dp))
                         }
                         Column(Modifier.padding(top = 8.dp)) {
                             WhenChoices(
@@ -358,7 +366,7 @@ private fun UntouchedTaskRow(row: UntouchedRow, busy: Boolean, viewModel: Guided
 }
 
 @Composable
-private fun DueText(task: Task) {
+private fun DueText(task: Task, modifier: Modifier = Modifier) {
     val day = LocalClockDay.current
     val text = DateDisplay.formatDue(DateContext.ROW, task.dueDate, day.date, day.zone, LocalDateFormat.current)
     if (text.isBlank()) return
@@ -366,7 +374,7 @@ private fun DueText(task: Task) {
         text,
         style = MaterialTheme.typography.bodySmall,
         color = if (DueDates.isOverdue(task.dueDate, day.date, day.zone)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 8.dp),
+        modifier = modifier,
     )
 }
 

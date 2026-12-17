@@ -22,27 +22,59 @@ import com.rendyhd.vicu.util.DateContext
 import com.rendyhd.vicu.util.DateDisplay
 import com.rendyhd.vicu.util.DateDisplayFormat
 import com.rendyhd.vicu.util.DateUtils
+import com.rendyhd.vicu.util.DueDates
 import com.rendyhd.vicu.util.TimeBlocks
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 
 /** How a date phrase on a row is coloured (design-system sections 1 and 4). */
 internal enum class RowDateKind { OVERDUE, TODAY, QUIET, BLOCK }
 
+/** What a date phrase says (design-system section 4); [token] is its name in design-tokens-v1.json. */
+internal enum class RowDateForm(val token: String) {
+    DAY("day"),
+    TIME("time"),
+    DAY_AND_TIME("dayAndTime"),
+    BLOCK("block"),
+}
+
 /** One date phrase of a row: the due phrase, the day it was completed, or the time block. */
 @Immutable
-internal data class RowDatePhrase(val text: String, val kind: RowDateKind)
+internal data class RowDatePhrase(val text: String, val kind: RowDateKind, val form: RowDateForm)
 
 /**
- * Whether a row's date phrases step down to the start of its meta line (design-system section 4,
- * vectors `rowDates` in design-tokens-v1.json): when the title takes more lines beside them
- * ([titleLinesBeside]) than with the rest of the trailing cluster alone ([titleLinesAlone]). The
- * lines are counted before the row density's limit. The desktop has the same rule
- * (`src/shared/row-dates.ts` in vicu).
+ * Whether a row's date phrases sit at the start of its meta line instead of beside the title
+ * (design-system section 4, vectors `rowDates` in design-tokens-v1.json): when one of them says a
+ * day and a time, or is a time block. The title and the widths play no part, so a date of one form
+ * is always in the same place. The desktop has the same rule (`src/shared/row-dates.ts` in vicu).
  */
-internal fun datesStepDown(titleLinesBeside: Int, titleLinesAlone: Int): Boolean =
-    titleLinesBeside > titleLinesAlone
+internal fun datesGoBelow(forms: List<RowDateForm>): Boolean =
+    forms.any { it == RowDateForm.DAY_AND_TIME || it == RowDateForm.BLOCK }
+
+/**
+ * The form of the phrase [DateDisplay.format] makes for [context] (`rowDates.forms`): [days] is the
+ * day counted from today. Null when the context says nothing about such a date.
+ */
+internal fun rowDateForm(context: DateContext, days: Int, hasTime: Boolean): RowDateForm? = when (context) {
+    DateContext.ROW_IN_TODAY -> when {
+        days != 0 -> if (hasTime) RowDateForm.DAY_AND_TIME else RowDateForm.DAY
+        hasTime -> RowDateForm.TIME
+        else -> null
+    }
+    DateContext.ROW_IN_DAY_GROUP -> if (hasTime) RowDateForm.TIME else null
+    DateContext.LOGBOOK_TIME -> RowDateForm.TIME
+    DateContext.ROW, DateContext.CHIP -> if (hasTime) RowDateForm.DAY_AND_TIME else RowDateForm.DAY
+    else -> RowDateForm.DAY
+}
+
+/** [rowDateForm] of a stored date. */
+internal fun rowDateForm(context: DateContext, date: String?, today: LocalDate, zone: TimeZone): RowDateForm? {
+    val instant = DateUtils.parseIsoDate(date) ?: return null
+    val days = today.daysUntil(instant.toLocalDateTime(zone).date)
+    return rowDateForm(context, days, hasTime = !DueDates.isDateOnly(instant, zone))
+}
 
 /**
  * A task's date phrases on a row, in order: the due phrase (or, where the view asks for it, the day
@@ -64,7 +96,7 @@ internal fun rowDatePhrases(
     val phrases = ArrayList<RowDatePhrase>(2)
     if (completedOn != null) {
         val text = DateDisplay.formatDue(DateContext.LOGBOOK_GROUP, completedOn, today, zone, format)
-        if (text.isNotEmpty()) phrases += RowDatePhrase(text, RowDateKind.QUIET)
+        if (text.isNotEmpty()) phrases += RowDatePhrase(text, RowDateKind.QUIET, RowDateForm.DAY)
     } else if (!DateUtils.isNullDate(due) && due.isNotBlank() && dates?.showsDue != false) {
         val text = DateDisplay.formatDue(context, due, today, zone, format)
         val kind = when {
@@ -73,11 +105,13 @@ internal fun rowDatePhrases(
             else -> RowDateKind.QUIET
         }
         // A date-only task under its own day header says nothing here.
-        if (text.isNotEmpty()) phrases += RowDatePhrase(text, kind)
+        val form = rowDateForm(context, due, today, zone)
+        if (text.isNotEmpty() && form != null) phrases += RowDatePhrase(text, kind, form)
     }
     if (block != null) {
         val text = DateDisplay.formatBlockRow(block.start.toLocalDateTime(zone), block.end.toLocalDateTime(zone), today, format)
-        phrases += RowDatePhrase(text, if (dates?.blockOverdue == true) RowDateKind.OVERDUE else RowDateKind.BLOCK)
+        val kind = if (dates?.blockOverdue == true) RowDateKind.OVERDUE else RowDateKind.BLOCK
+        phrases += RowDatePhrase(text, kind, RowDateForm.BLOCK)
     }
     return phrases
 }
@@ -100,7 +134,12 @@ internal fun rememberRowDatePhrases(
 }
 
 private val RowDateFontSize = 11.sp
-private val RowDatePaddingH = 4.dp
+
+/** The line height of `caption`; without it the phrase takes the title's 24 sp. */
+private val RowDateLineHeight = 16.sp
+
+/** The room for the overdue tint on both sides of a phrase's text. */
+internal val RowDatePaddingH = 4.dp
 private val RowDateGap = 6.dp
 
 /** One date phrase: overdue is the error role on an 8% tint of itself, due today the dueToday colour, a block primary. */
@@ -121,6 +160,7 @@ internal fun RowDatePhraseText(phrase: RowDatePhrase, modifier: Modifier = Modif
             .padding(horizontal = RowDatePaddingH, vertical = 1.dp),
         color = textColor,
         fontSize = RowDateFontSize,
+        lineHeight = RowDateLineHeight,
         maxLines = 1,
     )
 }

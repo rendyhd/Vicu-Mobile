@@ -46,6 +46,8 @@ import com.rendyhd.vicu.ai.dictation.DictationMic
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.ui.components.shared.LocalClockDay
 import com.rendyhd.vicu.ui.components.shared.LocalDateFormat
+import com.rendyhd.vicu.ui.components.task.datesGoBelow
+import com.rendyhd.vicu.ui.components.task.rowDateForm
 import com.rendyhd.vicu.ui.navigation.ScreenReady
 import com.rendyhd.vicu.util.DateContext
 import com.rendyhd.vicu.util.DateDisplay
@@ -239,17 +241,21 @@ private fun StepRow(item: WeeklyStepUi, expanded: Boolean, onClick: () -> Unit) 
 private fun LookRow(task: Task, done: Boolean, onClick: () -> Unit) {
     val day = LocalClockDay.current
     val format = LocalDateFormat.current
-    val date = if (done) {
-        DateDisplay.formatDue(DateContext.ROW, task.doneAt, day.date, day.zone, format)
-    } else {
-        DateDisplay.formatDue(DateContext.ROW, task.dueDate, day.date, day.zone, format)
-    }
+    val at = if (done) task.doneAt else task.dueDate
+    val date = DateDisplay.formatDue(DateContext.ROW, at, day.date, day.zone, format)
+    // A day with a time sits under the title, a day beside it, as on a task row (design system 4).
+    val below = datesGoBelow(listOfNotNull(rowDateForm(DateContext.ROW, at, day.date, day.zone)))
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 56.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(task.title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (date.isNotBlank()) {
+        Column(Modifier.weight(1f)) {
+            Text(task.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (below && date.isNotBlank()) {
+                Text(date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (!below && date.isNotBlank()) {
             Text(date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
         }
     }
