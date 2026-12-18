@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -131,7 +132,9 @@ internal fun PlanDrawer(
     val tasksToPlanDesc = stringResource(Res.string.plan_drawer_tasks_to_plan)
 
     Surface(
-        modifier = modifier.fillMaxHeight(),
+        // Without 'imePadding', the keyboard would cover the lower part of the drawer, including the
+        // planned and free totals pinned under the task list.
+        modifier = modifier.fillMaxHeight().imePadding(),
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 8.dp,
     ) {

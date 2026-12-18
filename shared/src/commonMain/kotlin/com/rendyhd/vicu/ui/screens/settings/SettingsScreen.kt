@@ -2,6 +2,7 @@ package com.rendyhd.vicu.ui.screens.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -129,7 +130,10 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                // Without 'imePadding', the keyboard would cover the lower fields of the long
+                // Assistant tab. With it, the focused field scrolls up above the keyboard.
+                .imePadding(),
         ) {
             // Scrollable so the four tabs keep their full names on a narrow phone; no edge padding,
             // so they start at the edge and all fit at common widths.
