@@ -5080,6 +5080,12 @@
     <string name="ask_thinking">Thinking</string>
     <!-- Shown after the person pressed Stop. -->
     <string name="ask_stopped">Stopped.</string>
+    <!-- Shown while the assistant reads the person's tasks to answer. -->
+    <string name="ask_looking">Looking at your tasks</string>
+    <!-- Ask could not start: no provider or model is set up for it. -->
+    <string name="ask_set_up_first">Set up Ask in the assistant settings first.</string>
+    <!-- Ask failed and there is no reason to show. -->
+    <string name="ask_went_wrong">Something went wrong.</string>
     <!-- Title of the question before a proposal that changes many tasks is applied. %1$d is the number of tasks. -->
     <plurals name="ask_confirm_big_title">
         <item quantity="one">Change %1$d task?</item>
@@ -5208,6 +5214,15 @@
     <!-- When the model found nothing, or did not answer. -->
     <string name="dictation_no_tasks">The model found no tasks in what you said.</string>
     <string name="dictation_no_answer">The model did not answer.</string>
+    <!-- What the sheet says about words kept from last time, which can be sent again: a brain dump, or a dictation. -->
+    <string name="dictation_kept_not_organized">This brain dump was not organized yet.</string>
+    <string name="dictation_kept_not_turned">This dictation was not turned into tasks yet.</string>
+    <!-- Messages when a change to the plan, or to the drafts, failed and there is no reason to show. -->
+    <string name="dictation_plan_not_changed">Could not change the plan.</string>
+    <string name="dictation_drafts_not_changed">Could not change the drafts.</string>
+    <!-- Messages when a new project of a brain dump could not be created, so nothing was added. %1$s is the project's name, %2$s the reason. -->
+    <string name="dictation_project_not_created">Could not create the project “%1$s”. Nothing was added.</string>
+    <string name="dictation_project_not_created_reason">Could not create the project “%1$s” (%2$s). Nothing was added.</string>
     <!-- Note under a failure: what was kept. -->
     <string name="dictation_kept_dump">Your brain dump is kept: try again, or go back to it to change or add to it.</string>
     <string name="dictation_kept_said">What you said is kept: try again, or add it as one task as quick add would read it.</string>

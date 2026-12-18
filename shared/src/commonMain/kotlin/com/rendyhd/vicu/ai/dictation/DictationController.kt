@@ -25,6 +25,11 @@ import kotlinx.coroutines.launch
 import com.rendyhd.vicu.resources.refused_undo_task
 import com.rendyhd.vicu.resources.common_undo
 import com.rendyhd.vicu.resources.dictation_add_failed
+import com.rendyhd.vicu.resources.dictation_drafts_not_changed
+import com.rendyhd.vicu.resources.dictation_kept_not_organized
+import com.rendyhd.vicu.resources.dictation_kept_not_turned
+import com.rendyhd.vicu.resources.dictation_no_answer
+import com.rendyhd.vicu.resources.dictation_plan_not_changed
 import com.rendyhd.vicu.resources.dictation_added_projects
 import com.rendyhd.vicu.resources.dictation_added_projects_and_tasks
 import com.rendyhd.vicu.resources.dictation_added_some_failed
@@ -61,7 +66,7 @@ data class DictationUi(
     /** Per draft ref, the fields the last voice edit changed (highlighted on the card). */
     val changed: Map<String, Set<String>> = emptyMap(),
     val context: DictationContext? = null,
-    val error: String? = null,
+    val error: UiText? = null,
     /** A voice instruction is being applied to the drafts. */
     val editing: Boolean = false,
     val adding: Boolean = false,
@@ -116,7 +121,7 @@ class DictationController(
                 transcript = k.transcript,
                 defaults = TaskDefaults(k.projectId, k.dueDate, k.listName),
                 parentTaskId = k.parentTaskId,
-                error = if (k.brainDump) "This brain dump was not organized yet." else "This dictation was not turned into tasks yet.",
+                error = UiText.Res(if (k.brainDump) Res.string.dictation_kept_not_organized else Res.string.dictation_kept_not_turned),
                 brainDump = k.brainDump,
             )
         }
@@ -216,7 +221,7 @@ class DictationController(
             } catch (e: Exception) {
                 // The words wait again, before anything said since.
                 _state.update { it?.copy(editing = false, pending = HoldToTalk.joinWords(words, it.pending)) }
-                messages.post((e as? LlmException)?.message ?: "Could not change the plan.")
+                messages.post((e as? LlmException)?.message?.let(UiText::Raw) ?: UiText.Res(Res.string.dictation_plan_not_changed))
             }
         }.also { job = it }
     }
@@ -277,7 +282,7 @@ class DictationController(
                 val failed = _state.updateAndGet {
                     it?.copy(
                         phase = DictationPhase.FAILED,
-                        error = (e as? LlmException)?.message ?: "The model did not answer.",
+                        error = (e as? LlmException)?.message?.let(UiText::Raw) ?: UiText.Res(Res.string.dictation_no_answer),
                         transcript = HoldToTalk.joinWords(it.transcript, it.pending),
                         pending = "",
                     )
@@ -313,7 +318,7 @@ class DictationController(
                 throw e
             } catch (e: Exception) {
                 _state.update { it?.copy(editing = false) }
-                messages.post((e as? LlmException)?.message ?: "Could not change the drafts.")
+                messages.post((e as? LlmException)?.message?.let(UiText::Raw) ?: UiText.Res(Res.string.dictation_drafts_not_changed))
             }
         }.also { job = it }
     }
