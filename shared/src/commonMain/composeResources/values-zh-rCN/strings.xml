@@ -2381,7 +2381,7 @@
     <!-- Date choice of a monthly repeat: the last day of the month, whatever its date. -->
     <string name="picker_repeat_last_day">最后一天</string>
     <!-- Note under the dates 29, 30 and 31 of a monthly repeat. -->
-    <string name="picker_repeat_shorter_month">天数较少的月份按最后一天计算。</string>
+    <string name="picker_repeat_shorter_month">天数较少的月份会按最后一天计算。</string>
     <!-- Which weekday of the month: the first one. -->
     <string name="picker_repeat_first">第一个</string>
     <!-- Which weekday of the month: the second one. -->
@@ -2395,7 +2395,7 @@
     <!-- Note under the working day choices of a monthly repeat. -->
     <string name="picker_repeat_working_day_note">周一至周五，不会跳过法定节假日。</string>
     <!-- Subtitle for the disabled Completion option when the repeat has set days. -->
-    <string name="picker_repeat_anchor_not_set_days">选定日期时不可用</string>
+    <string name="picker_repeat_anchor_not_set_days">指定重复日时不可用</string>
     <!-- The next dates of the repeat under its summary. %1$s is a list like "Thu, Dec 31 · Fri, Jan 29". -->
     <string name="picker_repeat_next">接下来：%1$s</string>
     <!-- Note when the due date is not one of the repeat's days. %1$s is a date like "Mon, Jan 4". -->
