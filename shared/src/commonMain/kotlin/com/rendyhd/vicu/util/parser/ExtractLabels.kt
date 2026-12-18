@@ -37,12 +37,15 @@ fun extractLabels(
     }
 
     // Unquoted labels: @word (must start after whitespace or beginning of string)
-    val unquotedRe = Regex("""(?:^|(?<=\s))${escapedPrefix}([a-zA-Z][\w-]*)""")
+    val unquotedRe = Regex("""(?:^|(?<=\s))${escapedPrefix}(\S+)""")
     for (match in unquotedRe.findAll(input)) {
+        val token = match.groupValues[1]
+        val length = unicodeNameLength(token)
+        if (length == 0) continue
         val start = match.range.first
-        val end = match.range.last + 1
+        val end = start + prefix.length + length
         if (consumed.any { start < it.last + 1 && end > it.first }) continue
-        val label = match.groupValues[1]
+        val label = token.substring(0, length)
         labels.add(label)
         consumed.add(start until end)
         tokens.add(
@@ -51,7 +54,7 @@ fun extractLabels(
                 start = start,
                 end = end,
                 value = label,
-                raw = match.value,
+                raw = input.substring(start, end),
             ),
         )
     }
