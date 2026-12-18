@@ -13,7 +13,6 @@ import com.rendyhd.vicu.resources.common_move_down
 import com.rendyhd.vicu.resources.common_move_up
 import com.rendyhd.vicu.resources.common_none
 import com.rendyhd.vicu.resources.editor_add_file
-import com.rendyhd.vicu.resources.editor_add_label
 import com.rendyhd.vicu.resources.editor_add_subtask
 import com.rendyhd.vicu.resources.editor_arrive_named
 import com.rendyhd.vicu.resources.editor_assign
@@ -63,7 +62,7 @@ import com.rendyhd.vicu.resources.editor_subtasks_description
 import com.rendyhd.vicu.resources.editor_title_placeholder
 import com.rendyhd.vicu.resources.editor_view_named
 import com.rendyhd.vicu.resources.entry_attachments
-import com.rendyhd.vicu.resources.entry_chip_priority
+import com.rendyhd.vicu.resources.picker_priority_title
 import com.rendyhd.vicu.resources.entry_chip_project
 import com.rendyhd.vicu.resources.entry_chip_remind
 import com.rendyhd.vicu.resources.entry_chip_when
@@ -942,12 +941,12 @@ fun TaskDetailScreen(
                             }
                         }
                     },
-                    EditorEntry("priority", set = priorityLabel != null, addLabel = Res.string.entry_chip_priority, addDescription = Res.string.editor_add_description_priority, addIcon = Icons.Outlined.Flag, onAdd = { toggle("priority") }) {
+                    EditorEntry("priority", set = priorityLabel != null, addLabel = Res.string.picker_priority_title, addDescription = Res.string.editor_add_description_priority, addIcon = Icons.Outlined.Flag, onAdd = { toggle("priority") }) {
                         PropertyRow(
                             icon = Icons.Outlined.Flag,
-                            name = stringResource(Res.string.entry_chip_priority),
+                            name = stringResource(Res.string.picker_priority_title),
                             value = priorityLabel,
-                            description = stringResource(Res.string.entry_row_description, stringResource(Res.string.entry_chip_priority), priorityLabel ?: stringResource(Res.string.entry_row_none)),
+                            description = stringResource(Res.string.entry_row_description, stringResource(Res.string.picker_priority_title), priorityLabel ?: stringResource(Res.string.entry_row_none)),
                             onClick = { toggle("priority") },
                             expandable = true,
                             open = openRow == "priority",
@@ -1175,7 +1174,7 @@ fun TaskDetailScreen(
                             itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                stringResource(Res.string.editor_add_label),
+                                stringResource(Res.string.common_add),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = 4.dp, end = 2.dp),

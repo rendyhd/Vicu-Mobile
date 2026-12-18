@@ -4,7 +4,7 @@ import com.rendyhd.vicu.resources.notes_add_files
 import com.rendyhd.vicu.resources.notes_add_text
 import com.rendyhd.vicu.resources.notes_add_this_text
 import com.rendyhd.vicu.resources.notes_change_date
-import com.rendyhd.vicu.resources.notes_close
+import com.rendyhd.vicu.resources.common_close
 import com.rendyhd.vicu.resources.notes_consent_agree
 import com.rendyhd.vicu.resources.notes_consent_cancel
 import com.rendyhd.vicu.resources.notes_consent_text
@@ -42,7 +42,7 @@ import com.rendyhd.vicu.resources.notes_plan_back_to_pages
 import com.rendyhd.vicu.resources.notes_plan_change
 import com.rendyhd.vicu.resources.notes_plan_confirm
 import com.rendyhd.vicu.resources.notes_plan_copied
-import com.rendyhd.vicu.resources.notes_plan_copy
+import com.rendyhd.vicu.resources.common_copy
 import com.rendyhd.vicu.resources.notes_plan_decisions
 import com.rendyhd.vicu.resources.notes_plan_filter_all
 import com.rendyhd.vicu.resources.notes_plan_filter_known
@@ -67,7 +67,7 @@ import com.rendyhd.vicu.resources.notes_read_by
 import com.rendyhd.vicu.resources.notes_reading
 import com.rendyhd.vicu.resources.notes_reading_progress
 import com.rendyhd.vicu.resources.notes_remove_page
-import com.rendyhd.vicu.resources.notes_retry
+import com.rendyhd.vicu.resources.common_retry
 import com.rendyhd.vicu.resources.notes_review_so_far
 import com.rendyhd.vicu.resources.notes_scan
 import com.rendyhd.vicu.resources.notes_testing_reader
@@ -255,7 +255,7 @@ private fun Header(ui: NotesUi, owners: NotesOwnerWorld, onClose: () -> Unit) {
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(start = 12.dp).weight(1f),
         )
-        IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.notes_close)) }
+        IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.common_close)) }
     }
 }
 
@@ -343,7 +343,7 @@ private fun PagesBody(ui: NotesUi, controller: NotesController, onOpenSettings: 
                     Column(Modifier.weight(1f)) {
                         for (problem in ui.problems) Text(problem.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     }
-                    IconButton(onClick = controller::dismissProblems) { Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.notes_close)) }
+                    IconButton(onClick = controller::dismissProblems) { Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.common_close)) }
                 }
             }
         }
@@ -406,7 +406,7 @@ private fun PagesBody(ui: NotesUi, controller: NotesController, onOpenSettings: 
                     pickDate = false
                 })
             },
-            confirmButton = { TextButton(onClick = { pickDate = false }) { Text(stringResource(Res.string.notes_close)) } },
+            confirmButton = { TextButton(onClick = { pickDate = false }) { Text(stringResource(Res.string.common_close)) } },
         )
     }
 }
@@ -461,7 +461,7 @@ private fun PageCard(page: NotesSourcePage, n: Int, isFirst: Boolean, isLast: Bo
                                 color = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.weight(1f),
                             )
-                            TextButton(onClick = { controller.read(page.id) }) { Text(stringResource(Res.string.notes_retry)) }
+                            TextButton(onClick = { controller.read(page.id) }) { Text(stringResource(Res.string.common_retry)) }
                         }
                         else -> Text(stringResource(Res.string.notes_unread), style = MaterialTheme.typography.bodySmall, color = muted)
                     }
@@ -734,7 +734,7 @@ private fun Decisions(ui: NotesUi, owners: NotesOwnerWorld, controller: NotesCon
                     }) {
                         Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.size(4.dp))
-                        Text(if (copied == key) stringResource(Res.string.notes_plan_copied) else stringResource(Res.string.notes_plan_copy))
+                        Text(if (copied == key) stringResource(Res.string.notes_plan_copied) else stringResource(Res.string.common_copy))
                     }
                 }
                 for ((text, page) in items) {
@@ -796,7 +796,7 @@ private fun Footer(ui: NotesUi, owners: NotesOwnerWorld, controller: NotesContro
                         Button(
                             onClick = controller::organize,
                             enabled = session.pages.any { it.text.isNotBlank() },
-                        ) { Text(stringResource(if (session.organizeError != null) Res.string.notes_retry else Res.string.notes_organize)) }
+                        ) { Text(stringResource(if (session.organizeError != null) Res.string.common_retry else Res.string.notes_organize)) }
                     }
                 }
             }

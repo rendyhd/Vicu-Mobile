@@ -80,12 +80,12 @@ import com.rendyhd.vicu.resources.assistant_no_date
 import com.rendyhd.vicu.resources.assistant_place_arrive
 import com.rendyhd.vicu.resources.assistant_place_leave
 import com.rendyhd.vicu.resources.assistant_place_unknown
-import com.rendyhd.vicu.resources.assistant_priority
-import com.rendyhd.vicu.resources.assistant_priority_high
-import com.rendyhd.vicu.resources.assistant_priority_low
-import com.rendyhd.vicu.resources.assistant_priority_medium
+import com.rendyhd.vicu.resources.picker_priority_title
+import com.rendyhd.vicu.resources.picker_priority_high
+import com.rendyhd.vicu.resources.picker_priority_low
+import com.rendyhd.vicu.resources.picker_priority_medium
 import com.rendyhd.vicu.resources.assistant_priority_none
-import com.rendyhd.vicu.resources.assistant_priority_urgent
+import com.rendyhd.vicu.resources.picker_priority_urgent
 import com.rendyhd.vicu.resources.assistant_project_new
 import com.rendyhd.vicu.resources.assistant_remind_at
 import com.rendyhd.vicu.resources.assistant_remind_days
@@ -431,13 +431,13 @@ private fun PriorityChip(draft: CheckedDraft, editable: Boolean, guessed: Boolea
     var open by remember { mutableStateOf(false) }
     val names = listOf(
         stringResource(Res.string.assistant_priority_none),
-        stringResource(Res.string.assistant_priority_low),
-        stringResource(Res.string.assistant_priority_medium),
-        stringResource(Res.string.assistant_priority_high),
-        stringResource(Res.string.assistant_priority_urgent),
+        stringResource(Res.string.picker_priority_low),
+        stringResource(Res.string.picker_priority_medium),
+        stringResource(Res.string.picker_priority_high),
+        stringResource(Res.string.picker_priority_urgent),
     )
     Box {
-        DraftChip(if (draft.priority == null) stringResource(Res.string.assistant_priority) else names[draft.priority], guessed, changed, if (editable) ({ open = true }) else null)
+        DraftChip(if (draft.priority == null) stringResource(Res.string.picker_priority_title) else names[draft.priority], guessed, changed, if (editable) ({ open = true }) else null)
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             names.forEachIndexed { value, label ->
                 DropdownMenuItem(text = { Text(label) }, onClick = {

@@ -117,7 +117,6 @@
     <string name="notes_reading">Чтение…</string>
     <!-- %1$s is why. -->
     <string name="notes_failed">Не удалось прочитать: %1$s</string>
-    <string name="notes_retry">Повторить</string>
     <string name="notes_reading_progress">Чтение %1$d из %2$d…</string>
     <!-- %1$s is a model’s name. -->
     <string name="notes_read_by">Изображения читает %1$s.</string>
@@ -132,7 +131,6 @@
     <string name="notes_discard_title">Отбросить эти заметки?</string>
     <string name="notes_discard_text">Страницы и план, сделанный из них, будут потеряны.</string>
     <string name="notes_keep">Оставить</string>
-    <string name="notes_close">Закрыть</string>
     <string name="notes_too_many_pages">Не более %1$d страниц: остальные пропущены.</string>
     <!-- %1$s is a file’s name. -->
     <string name="notes_more_pdf_pages">%1$s: добавлены только первые страницы.</string>
@@ -171,7 +169,6 @@
     <string name="notes_plan_from">Страница %1$d: %2$s</string>
     <string name="notes_plan_decisions">Решения</string>
     <string name="notes_plan_questions">Открытые вопросы</string>
-    <string name="notes_plan_copy">Копировать</string>
     <string name="notes_plan_copied">Скопировано</string>
     <string name="notes_plan_to_log">Сохранить в журнале Pro</string>
     <string name="notes_plan_back_to_pages">Назад к страницам</string>
@@ -630,7 +627,6 @@
     <!-- Button that saves a time of day in its editor. -->
     <string name="when_choices_save">Сохранить</string>
     <!-- Button that closes the time of day editor without saving. -->
-    <string name="when_choices_cancel">Отмена</string>
     <!-- Back button of the When choices settings screen. -->
     <string name="when_choices_back">Назад</string>
     <!-- Note under the quick-add chip presets when the pinned chips match no preset. -->
@@ -2811,7 +2807,6 @@
     <!-- Name of the Remind chip in the new-task sheet while no reminder is set. -->
     <string name="entry_chip_remind">Напомнить</string>
     <!-- Name of the Priority chip in the new-task sheet while no priority is set. -->
-    <string name="entry_chip_priority">Приоритет</string>
     <!-- Name of the Project chip in the new-task sheet (the fallback when the project is unknown). -->
     <string name="entry_chip_project">Проект</string>
     <!-- Name of the Template chip in the new-task sheet. -->
@@ -2989,7 +2984,6 @@
     <!-- Name of the chip in the editor's Add row that attaches a file. -->
     <string name="editor_add_file">Файл</string>
     <!-- Small word before the chips of the properties a task does not have yet, in the task editor. -->
-    <string name="editor_add_label">Добавить</string>
     <!-- Screen reader labels of the chips in the editor's Add row, one per property the task does not have yet. -->
     <string name="editor_add_description_when">Добавить время</string>
     <string name="editor_add_description_priority">Добавить приоритет</string>
@@ -3271,7 +3265,6 @@
     <string name="custom_list_sort_created">Создано</string>
     <string name="custom_list_sort_updated">Изменено</string>
     <string name="custom_list_sort_done_at">Выполнено</string>
-    <string name="custom_list_sort_priority">Приоритет</string>
     <string name="custom_list_sort_percent_done">Прогресс</string>
     <string name="custom_list_sort_title">Название</string>
     <string name="custom_list_sort_done">Выполнено</string>
@@ -3509,7 +3502,6 @@
     <!-- Task order choice. -->
     <string name="shared_order_manual">Вручную</string>
     <!-- Task order choice. -->
-    <string name="shared_order_priority">Приоритет</string>
     <!-- Task order choice. -->
     <string name="shared_order_title">Название</string>
     <!-- Task order choice. -->
@@ -3549,7 +3541,6 @@
     <!-- Name of what Copy titles puts on the clipboard. -->
     <string name="selection_titles_clip">Названия задач</string>
     <!-- Selection menu: remove the selected tasks. -->
-    <string name="selection_remove">Удалить</string>
     <!-- Question when completing tasks that have open subtasks. -->
     <string name="selection_complete_title">Выполнить задачи и подзадачи?</string>
     <!-- Question when completing tasks that have open subtasks. %1$d is how many. -->
@@ -3848,15 +3839,10 @@
     <!-- Draft card: priority choice. -->
     <string name="assistant_priority_none">Без приоритета</string>
     <!-- Draft card: priority choice. -->
-    <string name="assistant_priority_low">Низкий</string>
     <!-- Draft card: priority choice. -->
-    <string name="assistant_priority_medium">Средний</string>
     <!-- Draft card: priority choice. -->
-    <string name="assistant_priority_high">Высокий</string>
     <!-- Draft card: priority choice. -->
-    <string name="assistant_priority_urgent">Срочный</string>
     <!-- Draft card: the priority chip when none is set. -->
-    <string name="assistant_priority">Приоритет</string>
     <!-- Draft card: button and placeholder for the notes of a draft task. -->
     <string name="assistant_add_notes">Добавить заметки</string>
     <!-- Draft card: the date chip when there is no date, and the choice that removes it. -->
@@ -4048,7 +4034,6 @@
     <!-- Search filter chip and sheet title. -->
     <string name="search_filter_labels">Метки</string>
     <!-- Search filter chip and sheet title. -->
-    <string name="search_filter_priority">Приоритет</string>
     <!-- Screen reader label of the X on a chosen filter. %1$s is the filter name, like Date. -->
     <string name="search_filter_clear">Сбросить фильтр «%1$s»</string>
     <!-- Search filter, Date: title of the calendar while the first day is chosen. -->
@@ -4799,7 +4784,6 @@
     <!-- Label of the clipboard entry that holds the redirect address. -->
     <string name="setup_redirect_clip_label">URL перенаправления</string>
     <!-- Button that copies the redirect address. -->
-    <string name="setup_copy">Копировать</string>
     <!-- The copy button right after copying. -->
     <string name="setup_copied">Скопировано</string>
     <!-- Button that signs in through the browser with a provider. %1$s is the provider name. -->

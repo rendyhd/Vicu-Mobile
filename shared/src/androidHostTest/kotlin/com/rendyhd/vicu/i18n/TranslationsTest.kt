@@ -53,6 +53,15 @@ class TranslationsTest {
 
     private val source = read(File(resources, "values/strings.xml"))
 
+    // Strings that were merged or renamed: old name to new name (scripts/i18n-moves.txt).
+    private val moves: Map<String, String> = File(root, "scripts/i18n-moves.txt").readLines()
+        .map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+        .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
+
+    private fun unknown(at: String, key: String, kind: String): String =
+        moves[key]?.let { "$at: $key is now $it (run ./gradlew moveStrings)" }
+            ?: "$at: $key is not a $kind of values/strings.xml (renamed or removed there, or misspelled here)"
+
     /** The translations: folder name to language tag ("values-pt-rBR" to "pt-BR"). */
     private val translations: Map<String, String> = resources.listFiles().orEmpty()
         .filter { it.isDirectory && it.name.startsWith("values-") && File(it, "strings.xml").isFile }
@@ -132,7 +141,7 @@ class TranslationsTest {
             for ((key, text) in catalog.strings) {
                 val english = source.strings[key]
                 when {
-                    english == null -> problems += "$at: $key is not a string of values/strings.xml (renamed or removed there, or misspelled here)"
+                    english == null -> problems += unknown(at, key, "string")
                     text.isBlank() -> problems += "$at: $key is empty (leave a string out to show the English text)"
                     arguments(text) != arguments(english) ->
                         problems += "$at: $key must keep the placeholders of the English text ${arguments(english)}, it has ${arguments(text)}"
@@ -141,7 +150,7 @@ class TranslationsTest {
             for ((key, items) in catalog.plurals) {
                 val english = source.plurals[key]
                 if (english == null) {
-                    problems += "$at: $key is not a plural of values/strings.xml"
+                    problems += unknown(at, key, "plural")
                     continue
                 }
                 val allowed = english.values.flatMap(::arguments).toSet()
@@ -160,6 +169,16 @@ class TranslationsTest {
             } else if (ownName == source.strings["language_name"] && !tag.startsWith("en")) {
                 problems += "$at: language_name is still \"$ownName\"; write the name of this language in the language itself"
             }
+        }
+        assertTrue(problems.joinToString("\n", prefix = "\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun `every move of scripts i18n-moves txt has been made`() {
+        val problems = mutableListOf<String>()
+        for ((from, to) in moves) {
+            if (from in source.strings || from in source.plurals) problems += "values/strings.xml: $from moved to $to but is still here (run ./gradlew moveStrings)"
+            if (to !in source.strings && to !in source.plurals) problems += "scripts/i18n-moves.txt: $from moved to $to, which values/strings.xml does not have"
         }
         assertTrue(problems.joinToString("\n", prefix = "\n"), problems.isEmpty())
     }

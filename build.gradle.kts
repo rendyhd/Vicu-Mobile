@@ -74,3 +74,82 @@ tasks.register("syncLanguages") {
         println("Languages: ${tags.joinToString(", ")}")
     }
 }
+
+// Strings that were merged or renamed (scripts/i18n-moves.txt): "old = new" lines, # comments.
+fun readStringMoves(file: File): Map<String, String> =
+    file.readLines().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+        .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
+
+tasks.register("moveStrings") {
+    group = "vicu"
+    description = "Moves the texts of every strings.xml to the names scripts/i18n-moves.txt gives them now."
+    val resources = layout.projectDirectory.dir("shared/src/commonMain/composeResources").asFile
+    val movesFile = layout.projectDirectory.file("scripts/i18n-moves.txt").asFile
+    doLast {
+        val moves = readStringMoves(movesFile)
+        val files = resources.listFiles().orEmpty()
+            .filter { it.isDirectory && it.name.startsWith("values") && it.resolve("strings.xml").isFile }
+            .map { it.resolve("strings.xml") }
+            .sortedBy { it.parentFile.name }
+        for (file in files) {
+            var text = file.readText()
+            var moved = 0
+            for ((from, to) in moves) {
+                val element = Regex("""(?m)^[ \t]*<(string|plurals) name="${Regex.escape(from)}"[^>]*>[\s\S]*?</\1>[ \t]*\r?\n?""")
+                val found = element.find(text) ?: continue
+                moved++
+                val targetThere = Regex("""<(string|plurals) name="${Regex.escape(to)}"""").containsMatchIn(text)
+                // The new name keeps its own text; else the old text moves to the new name.
+                text = if (targetThere) text.removeRange(found.range)
+                else text.replaceRange(found.range, found.value.replaceFirst("name=\"$from\"", "name=\"$to\""))
+            }
+            if (moved > 0) file.writeText(text)
+            println("${file.parentFile.name}/strings.xml: $moved moved")
+        }
+    }
+}
+
+tasks.register("fillStrings") {
+    group = "vicu"
+    description = "Fills the strings a translation lacks from strings with the same English that it words one way, " +
+        "and lists English it words more than one way: ./gradlew fillStrings -Plang=nl (add -PdryRun to only list)."
+    val resources = layout.projectDirectory.dir("shared/src/commonMain/composeResources").asFile
+    val lang = providers.gradleProperty("lang")
+    val dryRun = providers.gradleProperty("dryRun")
+    doLast {
+        val tag = lang.orNull ?: error("Name the language: ./gradlew fillStrings -Plang=nl")
+        val folder = "values-" + tag.replace(Regex("^([a-z]{2,3})-([A-Z]{2})$"), "$1-r$2")
+        val file = resources.resolve("$folder/strings.xml")
+        check(file.isFile) { "There is no $folder/strings.xml" }
+        val string = Regex("""<string name="([^"]+)"([^>]*)>([\s\S]*?)</string>""")
+        fun read(text: String) = string.findAll(text)
+            .filterNot { "translatable=\"false\"" in it.groupValues[2] }
+            .associate { it.groupValues[1] to it.groupValues[3] }
+        val english = read(resources.resolve("values/strings.xml").readText())
+        var text = file.readText()
+        val translated = read(text)
+        val filled = mutableListOf<String>()
+        val differ = mutableListOf<String>()
+        for ((source, names) in english.keys.groupBy { english.getValue(it) }) {
+            if (names.size < 2) continue
+            val wordings = names.mapNotNull { translated[it] }.distinct()
+            if (wordings.size > 1) {
+                differ += "\n\"$source\"\n" + names.filter { it in translated }.joinToString("\n") { "  $it: ${translated[it]}" }
+                continue
+            }
+            val wording = wordings.singleOrNull() ?: continue
+            for (name in names.filterNot { it in translated }) {
+                filled += name
+                text = text.replace(Regex("""(\r?\n)?</resources>"""), { m -> "${m.groupValues[1]}    <string name=\"$name\">$wording</string>${m.groupValues[1].ifEmpty { "\n" }}</resources>" })
+            }
+        }
+        val write = filled.isNotEmpty() && !dryRun.isPresent
+        if (write) file.writeText(text)
+        filled.forEach { println("filled $it") }
+        println("${filled.size} strings ${if (write || filled.isEmpty()) "were" else "can be"} filled from strings with the same English.")
+        if (differ.isNotEmpty()) {
+            println("\n${differ.size} English texts are worded more than one way in $folder. That is right when the meaning differs; otherwise use one wording:")
+            differ.forEach(::println)
+        }
+    }
+}

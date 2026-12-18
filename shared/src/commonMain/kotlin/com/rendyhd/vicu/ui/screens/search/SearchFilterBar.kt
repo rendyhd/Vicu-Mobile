@@ -55,7 +55,7 @@ import com.rendyhd.vicu.resources.search_date_today
 import com.rendyhd.vicu.resources.search_filter_clear
 import com.rendyhd.vicu.resources.search_filter_date
 import com.rendyhd.vicu.resources.search_filter_labels
-import com.rendyhd.vicu.resources.search_filter_priority
+import com.rendyhd.vicu.resources.picker_priority_title
 import com.rendyhd.vicu.resources.search_filter_status
 import com.rendyhd.vicu.resources.search_first_day
 import com.rendyhd.vicu.resources.search_labels_count
@@ -143,7 +143,7 @@ internal fun SearchFilterBar(
         FilterChip(stringResource(Res.string.search_filter_date), dateText, { show(OpenFilter.DATE) }) { onChange(filters.copy(date = SearchFilters.DATE_ALL, from = null, to = null)) }
         FilterChip(stringResource(Res.string.search_filter_status), statusText, { show(OpenFilter.STATUS) }) { onChange(filters.copy(status = SearchFilters.STATUS_ALL)) }
         FilterChip(stringResource(Res.string.search_filter_labels), labelsText, { show(OpenFilter.LABELS) }) { onChange(filters.copy(labelIds = emptySet())) }
-        FilterChip(stringResource(Res.string.search_filter_priority), priorityText, { show(OpenFilter.PRIORITY) }) { onChange(filters.copy(priorities = emptySet())) }
+        FilterChip(stringResource(Res.string.picker_priority_title), priorityText, { show(OpenFilter.PRIORITY) }) { onChange(filters.copy(priorities = emptySet())) }
     }
 
     when (open) {
@@ -166,7 +166,7 @@ internal fun SearchFilterBar(
                 }
             }
         }
-        OpenFilter.PRIORITY -> FilterSheet(stringResource(Res.string.search_filter_priority), { open = null }) {
+        OpenFilter.PRIORITY -> FilterSheet(stringResource(Res.string.picker_priority_title), { open = null }) {
             PRIORITY_CHOICES.forEach { level ->
                 val ticked = level in filters.priorities
                 TickRow(ticked, { onChange(filters.copy(priorities = if (ticked) filters.priorities - level else filters.priorities + level)) }) {

@@ -1,6 +1,6 @@
 package com.rendyhd.vicu.ui.components.task
 
-import com.rendyhd.vicu.resources.entry_chip_priority
+import com.rendyhd.vicu.resources.picker_priority_title
 import com.rendyhd.vicu.resources.entry_chip_project
 import com.rendyhd.vicu.resources.entry_chip_remind
 import com.rendyhd.vicu.resources.entry_chip_template
@@ -74,7 +74,7 @@ internal fun entryChipName(chip: EntryChip): String = stringResource(
     when (chip) {
         EntryChip.WHEN -> Res.string.entry_chip_when
         EntryChip.REMIND -> Res.string.entry_chip_remind
-        EntryChip.PRIORITY -> Res.string.entry_chip_priority
+        EntryChip.PRIORITY -> Res.string.picker_priority_title
         EntryChip.LABELS -> Res.string.entry_chips_labels
         EntryChip.PROJECT -> Res.string.entry_chip_project
         EntryChip.REPEAT -> Res.string.entry_chips_repeat

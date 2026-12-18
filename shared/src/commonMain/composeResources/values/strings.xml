@@ -121,7 +121,6 @@
     <string name="notes_reading">Reading…</string>
     <!-- %1$s is why. -->
     <string name="notes_failed">Could not be read: %1$s</string>
-    <string name="notes_retry">Retry</string>
     <string name="notes_reading_progress">Reading %1$d of %2$d…</string>
     <!-- %1$s is a model’s name. -->
     <string name="notes_read_by">Pictures are read by %1$s.</string>
@@ -136,7 +135,6 @@
     <string name="notes_discard_title">Discard these notes?</string>
     <string name="notes_discard_text">The pages and the plan made from them are gone.</string>
     <string name="notes_keep">Keep</string>
-    <string name="notes_close">Close</string>
     <string name="notes_too_many_pages">At most %1$d pages: the rest were left out.</string>
     <!-- %1$s is a file’s name. -->
     <string name="notes_more_pdf_pages">%1$s: only the first pages were added.</string>
@@ -175,7 +173,6 @@
     <string name="notes_plan_from">Page %1$d: %2$s</string>
     <string name="notes_plan_decisions">Decisions</string>
     <string name="notes_plan_questions">Open questions</string>
-    <string name="notes_plan_copy">Copy</string>
     <string name="notes_plan_copied">Copied</string>
     <string name="notes_plan_to_log">Keep in Pro’s log</string>
     <string name="notes_plan_back_to_pages">Back to the pages</string>
@@ -607,7 +604,6 @@
     <!-- Button that saves a time of day in its editor. -->
     <string name="when_choices_save">Save</string>
     <!-- Button that closes the time of day editor without saving. -->
-    <string name="when_choices_cancel">Cancel</string>
     <!-- Back button of the When choices settings screen. -->
     <string name="when_choices_back">Back</string>
     <!-- Note under the quick-add chip presets when the pinned chips match no preset. -->
@@ -2856,7 +2852,6 @@
     <!-- Name of the Remind chip in the new-task sheet while no reminder is set. -->
     <string name="entry_chip_remind">Remind</string>
     <!-- Name of the Priority chip in the new-task sheet while no priority is set. -->
-    <string name="entry_chip_priority">Priority</string>
     <!-- Name of the Project chip in the new-task sheet (the fallback when the project is unknown). -->
     <string name="entry_chip_project">Project</string>
     <!-- Name of the Template chip in the new-task sheet. -->
@@ -3022,7 +3017,6 @@
     <!-- Name of the chip in the editor's Add row that attaches a file. -->
     <string name="editor_add_file">File</string>
     <!-- Small word before the chips of the properties a task does not have yet, in the task editor. -->
-    <string name="editor_add_label">Add</string>
     <!-- Screen reader labels of the chips in the editor's Add row, one per property the task does not have yet. -->
     <string name="editor_add_description_when">Add when</string>
     <string name="editor_add_description_priority">Add priority</string>
@@ -3289,7 +3283,6 @@
     <string name="custom_list_sort_created">Created</string>
     <string name="custom_list_sort_updated">Updated</string>
     <string name="custom_list_sort_done_at">Completed</string>
-    <string name="custom_list_sort_priority">Priority</string>
     <string name="custom_list_sort_percent_done">Progress</string>
     <string name="custom_list_sort_title">Title</string>
     <string name="custom_list_sort_done">Done</string>
@@ -3539,7 +3532,6 @@
     <!-- Task order choice. -->
     <string name="shared_order_manual">Manual</string>
     <!-- Task order choice. -->
-    <string name="shared_order_priority">Priority</string>
     <!-- Task order choice. -->
     <string name="shared_order_title">Title</string>
     <!-- Task order choice. -->
@@ -3575,7 +3567,6 @@
     <!-- Name of what Copy titles puts on the clipboard. -->
     <string name="selection_titles_clip">Task titles</string>
     <!-- Selection menu: remove the selected tasks. -->
-    <string name="selection_remove">Remove</string>
     <!-- Question when completing tasks that have open subtasks. -->
     <string name="selection_complete_title">Complete tasks and subtasks?</string>
     <!-- Question when completing tasks that have open subtasks. %1$d is how many. -->
@@ -3832,15 +3823,10 @@
     <!-- Draft card: priority choice. -->
     <string name="assistant_priority_none">No priority</string>
     <!-- Draft card: priority choice. -->
-    <string name="assistant_priority_low">Low</string>
     <!-- Draft card: priority choice. -->
-    <string name="assistant_priority_medium">Medium</string>
     <!-- Draft card: priority choice. -->
-    <string name="assistant_priority_high">High</string>
     <!-- Draft card: priority choice. -->
-    <string name="assistant_priority_urgent">Urgent</string>
     <!-- Draft card: the priority chip when none is set. -->
-    <string name="assistant_priority">Priority</string>
     <!-- Draft card: button and placeholder for the notes of a draft task. -->
     <string name="assistant_add_notes">Add notes</string>
     <!-- Draft card: the date chip when there is no date, and the choice that removes it. -->
@@ -4024,7 +4010,6 @@
     <!-- Search filter chip and sheet title. -->
     <string name="search_filter_labels">Labels</string>
     <!-- Search filter chip and sheet title. -->
-    <string name="search_filter_priority">Priority</string>
     <!-- Screen reader label of the X on a chosen filter. %1$s is the filter name, like Date. -->
     <string name="search_filter_clear">Clear %1$s filter</string>
     <!-- Search filter, Date: title of the calendar while the first day is chosen. -->
@@ -4768,7 +4753,6 @@
     <!-- Label of the clipboard entry that holds the redirect address. -->
     <string name="setup_redirect_clip_label">Redirect URL</string>
     <!-- Button that copies the redirect address. -->
-    <string name="setup_copy">Copy</string>
     <!-- The copy button right after copying. -->
     <string name="setup_copied">Copied</string>
     <!-- Button that signs in through the browser with a provider. %1$s is the provider name. -->

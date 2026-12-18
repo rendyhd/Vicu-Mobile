@@ -83,7 +83,7 @@ import sh.calvin.reorderable.ReorderableColumn
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.when_choices_add_time
 import com.rendyhd.vicu.resources.when_choices_back
-import com.rendyhd.vicu.resources.when_choices_cancel
+import com.rendyhd.vicu.resources.common_cancel
 import com.rendyhd.vicu.resources.when_choices_change_time
 import com.rendyhd.vicu.resources.when_choices_edit_action
 import com.rendyhd.vicu.resources.when_choices_move_choice
@@ -358,7 +358,7 @@ private fun TimeOfDayDialog(
         confirmButton = {
             TextButton(onClick = { onSave(TimeOfDay(trimmed, time)) }, enabled = canSave) { Text(stringResource(Res.string.when_choices_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.when_choices_cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) } },
     )
     if (pickingTime) {
         CustomTimeDialog(

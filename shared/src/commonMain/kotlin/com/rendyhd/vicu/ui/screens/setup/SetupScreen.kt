@@ -105,7 +105,7 @@ import com.rendyhd.vicu.resources.setup_connect
 import com.rendyhd.vicu.resources.setup_continue
 import com.rendyhd.vicu.resources.setup_continue_sso
 import com.rendyhd.vicu.resources.setup_copied
-import com.rendyhd.vicu.resources.setup_copy
+import com.rendyhd.vicu.resources.common_copy
 import com.rendyhd.vicu.resources.setup_enter_server
 import com.rendyhd.vicu.resources.setup_hide_password
 import com.rendyhd.vicu.resources.setup_hide_token
@@ -715,7 +715,7 @@ private fun OidcBrowserStep(
                     copied = false
                 }
             }) {
-                Text(stringResource(if (copied) Res.string.setup_copied else Res.string.setup_copy))
+                Text(stringResource(if (copied) Res.string.setup_copied else Res.string.common_copy))
             }
         }
         if (error != null) {

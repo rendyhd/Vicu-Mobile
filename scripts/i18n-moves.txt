@@ -1,0 +1,22 @@
+# Strings that were merged or renamed: the old name, then the name that holds its text now.
+# ./gradlew moveStrings moves the texts of every strings.xml to their new names, and the
+# translation check names the new name when a translation still has an old one. Lines stay, so a
+# translation begun before a move can still be brought up to date. The first moves
+# (rendyhd/Vicu#92) merged strings with the same English and the same meaning where every
+# translation already worded them alike.
+when_choices_cancel = common_cancel
+notes_close = common_close
+notes_plan_copy = common_copy
+setup_copy = common_copy
+selection_remove = common_remove
+editor_add_label = common_add
+notes_retry = common_retry
+assistant_priority_low = picker_priority_low
+assistant_priority_medium = picker_priority_medium
+assistant_priority_high = picker_priority_high
+assistant_priority_urgent = picker_priority_urgent
+assistant_priority = picker_priority_title
+custom_list_sort_priority = picker_priority_title
+entry_chip_priority = picker_priority_title
+search_filter_priority = picker_priority_title
+shared_order_priority = picker_priority_title

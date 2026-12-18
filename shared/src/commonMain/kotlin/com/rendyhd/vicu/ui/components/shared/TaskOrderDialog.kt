@@ -29,7 +29,7 @@ import com.rendyhd.vicu.resources.shared_order_due_date_priority
 import com.rendyhd.vicu.resources.shared_order_manual
 import com.rendyhd.vicu.resources.shared_order_newest
 import com.rendyhd.vicu.resources.shared_order_oldest
-import com.rendyhd.vicu.resources.shared_order_priority
+import com.rendyhd.vicu.resources.picker_priority_title
 import com.rendyhd.vicu.resources.shared_order_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -90,7 +90,7 @@ fun taskOrderLabel(order: TaskOrder): String = stringResource(
         TaskOrder.DUE_DATE_FIRST -> Res.string.shared_order_due_date_first
         TaskOrder.DUE_DATE_THEN_PRIORITY -> Res.string.shared_order_due_date_priority
         TaskOrder.MANUAL -> Res.string.shared_order_manual
-        TaskOrder.PRIORITY -> Res.string.shared_order_priority
+        TaskOrder.PRIORITY -> Res.string.picker_priority_title
         TaskOrder.TITLE -> Res.string.shared_order_title
         TaskOrder.NEWEST -> Res.string.shared_order_newest
         TaskOrder.OLDEST -> Res.string.shared_order_oldest
