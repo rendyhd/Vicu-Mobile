@@ -104,6 +104,30 @@ class PlanDayFixtureTest {
     }
 
     @Test
+    fun aHandledLeftoverKeepsItsPlace() = forZones { zone ->
+        val now = CrossAppFixture.local(nowText, zone)
+        for (vector in list("leftoverRows")) {
+            val name = "${vector.getValue("name").jsonPrimitive.content} in ${zone.id}"
+            val handled = vector.ids("handled")
+            val after = vector["after"]?.jsonObject.orEmpty()
+            // What the tasks are once the actions are written: gone from the queue, or with the date they got.
+            val written = tasks(zone).mapNotNull { task ->
+                val due = after[task.id.toString()]?.jsonPrimitive?.content
+                when {
+                    task.id !in handled -> task
+                    due != null -> task.copy(dueDate = stored(due, zone))
+                    else -> null
+                }
+            }
+            val queue = PlanDay.leftoversQueue(written, now, zone)
+            val rows = PlanDay.leftoverRows(queue, handled.map { byId(it, zone) }, now, zone)
+            assertEquals(vector.ids("expect"), rows.map { it.id }, name)
+            // A handled task that is still a leftover is listed as it is now.
+            for (task in queue) assertEquals(task, rows.first { it.id == task.id }, name)
+        }
+    }
+
+    @Test
     fun theGroups() = forZones { zone ->
         val now = CrossAppFixture.local(nowText, zone)
         for (vector in list("groups")) {

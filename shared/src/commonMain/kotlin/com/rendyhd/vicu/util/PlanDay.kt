@@ -79,6 +79,22 @@ object PlanDay {
             .map { it.first }
 
     /**
+     * The Leftovers list: the [queue], and every task that got an action in the place it had.
+     * [handledBefore] holds those tasks as they were before the action, which is what orders them: an
+     * action takes a task off the queue or gives it another date, and its row must not move for it.
+     * A handled task that is still in the queue is listed as the queue has it.
+     */
+    fun leftoverRows(queue: List<Task>, handledBefore: Collection<Task>, now: Instant, zone: TimeZone): List<Task> {
+        val before = handledBefore.associateBy { it.id }
+        val queued = queue.associateBy { it.id }
+        val rows = queue.filter { it.id !in before }.map { it to leftSince(it, now, zone) } +
+            before.values.map { (queued[it.id] ?: it) to leftSince(it, now, zone) }
+        // A task that was no leftover before its action has no place to keep: it goes last.
+        return rows.sortedWith(compareBy<Pair<Task, Instant?>>({ it.second == null }, { it.second }, { it.first.id }))
+            .map { it.first }
+    }
+
+    /**
      * What an action on a leftover writes, or null for Done, which is the completion and nothing else.
      * Its old block does not follow the date: that time has passed.
      */
