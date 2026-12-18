@@ -244,17 +244,35 @@ class TaskParserDatesTest {
     }
 
     @Test
+    fun `a short weekday followed by a meridiem time with minutes still counts`() {
+        assertParses(
+            listOf(
+                Triple("Call mon 9:30am", "Call", "2026-10-12T09:30:00"),
+                Triple("Call wed 3:30pm", "Call", "2026-10-07T15:30:00"),
+                Triple("Call fri at 7:30pm", "Call", "2026-10-09T19:30:00"),
+                Triple("Call tue 11:15a.m.", "Call", "2026-10-06T11:15:00"),
+            ),
+        )
+    }
+
+    @Test
     fun `a time glued to a non-Latin word does not mark a short weekday as a date`() {
-        val r = parseAt("mon 9amвстреча")
-        assertNull(r.dueDate)
-        assertEquals("mon 9amвстреча", r.title)
+        for (input in listOf("mon 9amвстреча", "mon 9:30встреча", "mon 9:30amвстреча", "mon 9:30a.m.встреча")) {
+            val r = parseAt(input)
+            assertNull(r.dueDate, input)
+            assertEquals(input, r.title, input)
+        }
     }
 
     @Test
     fun `a past word glued to a non-Latin word does not hide the weekday`() {
-        val r = parseAt("Планlast friday")
-        assertEquals("2026-10-09T23:59:59", dueOf(r))
-        assertEquals("Планlast", r.title)
+        val before = parseAt("Планlast friday")
+        assertEquals("2026-10-09T23:59:59", dueOf(before))
+        assertEquals("Планlast", before.title)
+
+        val after = parseAt("friday last weekвстреча")
+        assertEquals("2026-10-09T23:59:59", dueOf(after))
+        assertEquals("last weekвстреча", after.title)
     }
 
     // --- Splits, ranges, whole words and the past -----------------------------------------------

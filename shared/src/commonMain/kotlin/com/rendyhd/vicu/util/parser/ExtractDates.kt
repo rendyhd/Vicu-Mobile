@@ -490,7 +490,7 @@ private fun shortNameCounts(
 ): Boolean {
     val after = working.substring(end)
     if (SHORT_NAME_PREFIX_RE.containsMatchIn(working.substring(0, start))) return true
-    if (timeAfter(after) || WEEK_AFTER_RE.containsMatchIn(after)) return true
+    if (TIME_AFTER_RE.containsMatchIn(after) || WEEK_AFTER_RE.containsMatchIn(after)) return true
     if (timesOfDay.any { Regex("^\\s+(?:at\\s+)?${wordsOf(it)}$WE", IC).containsMatchIn(after) }) return true
     return NOTHING_AFTER_RE.matches(remaining.substring(end)) &&
         !NOT_LAST_WORD_AFTER_RE.containsMatchIn(remaining.substring(0, start))
@@ -598,7 +598,7 @@ private val DAY_MONTH_RE =
 private val ISO_RE = Regex("""${WB}(\d{4})-(\d{1,2})-(\d{1,2})$WE""")
 private val SLASH_RE = Regex("""${WB}(\d{1,2})/(\d{1,2})(?:/(\d{4}|\d{2}))?$WE""")
 // "pm" or "p.m.", as chrono reads them on the desktop.
-private const val MERIDIEM = """am|pm|[ap]\.m\.?"""
+private const val MERIDIEM = """am|pm|[ap]\.m\.|[ap]\.m(?!\.)"""
 private val CLOCK_RE = Regex("""${WB}(?:at\s+)?(\d{1,2}):(\d{2})(?:\s*($MERIDIEM))?$WE""", IC)
 private val HOUR_RE = Regex("""${WB}(?:at\s+)?(\d{1,2})\s*($MERIDIEM)$WE""", IC)
 
@@ -611,7 +611,7 @@ private val NOTHING_AFTER_RE = Regex("""[\s.,!?;)]*""")
 private val NOT_LAST_WORD_AFTER_RE =
     Regex("""(?:^|\s)(?:the|and|or|&|to|until|till|through|[-\u2013~\u301C])\s+$""", IC)
 private val TIME_AFTER_RE =
-    Regex("""^\s*(?:at\s+)?(?:\d{1,2}:\d{2}|\d{1,2}(?::\d{2})?\s*[ap]\.?m)""", IC)
+    Regex("""^\s*(?:at\s+)?(?:\d{1,2}:\d{2}(?:\s*(?:$MERIDIEM))?|\d{1,2}\s*(?:$MERIDIEM))$WE""", IC)
 
 private fun pastWordBefore(text: String): Boolean {
     val match = PAST_BEFORE_RE.find(text) ?: return false
@@ -621,12 +621,6 @@ private fun pastWordBefore(text: String): Boolean {
 
 private fun pastWeekAfter(text: String): Boolean {
     val match = PAST_WEEK_AFTER_RE.find(text) ?: return false
-    val after = text.getOrNull(match.range.last + 1)
-    return after == null || !isUnicodeWordChar(after)
-}
-
-private fun timeAfter(text: String): Boolean {
-    val match = TIME_AFTER_RE.find(text) ?: return false
     val after = text.getOrNull(match.range.last + 1)
     return after == null || !isUnicodeWordChar(after)
 }

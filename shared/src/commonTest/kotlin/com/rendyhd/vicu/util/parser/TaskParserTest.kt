@@ -89,6 +89,21 @@ class TaskParserTest {
         assertEquals("Купить хлеб", r.title)
     }
 
+    @Test
+    fun `extracts labels with Unicode combining marks`() {
+        val hindi = TaskParser.parse("काम @काम", todoist)
+        assertEquals(listOf("काम"), hindi.labels)
+        assertEquals("काम", hindi.title)
+
+        val thai = TaskParser.parse("งาน @บ้าน", todoist)
+        assertEquals(listOf("บ้าน"), thai.labels)
+        assertEquals("งาน", thai.title)
+
+        val nfd = TaskParser.parse("Задача @е\u0308жик", todoist)
+        assertEquals(listOf("е\u0308жик"), nfd.labels)
+        assertEquals("Задача", nfd.title)
+    }
+
     // ─── Projects ─────────────────────────────────────────────
 
     @Test
@@ -138,6 +153,13 @@ class TaskParserTest {
         val r = TaskParser.parse("Купить хлеб +работа_2", vikunja)
         assertEquals("работа_2", r.project)
         assertEquals("Купить хлеб", r.title)
+    }
+
+    @Test
+    fun `extracts a project with Unicode combining marks`() {
+        val r = TaskParser.parse("काम #काम", todoist)
+        assertEquals("काम", r.project)
+        assertEquals("काम", r.title)
     }
 
     // ─── Priority ─────────────────────────────────────────────

@@ -4,6 +4,9 @@ internal fun isUnicodeWordStart(ch: Char): Boolean = ch.isLetter()
 
 internal fun isUnicodeWordChar(ch: Char): Boolean =
     ch.isLetter() ||
+        ch.category == CharCategory.NON_SPACING_MARK ||
+        ch.category == CharCategory.COMBINING_SPACING_MARK ||
+        ch.category == CharCategory.ENCLOSING_MARK ||
         ch.category == CharCategory.DECIMAL_DIGIT_NUMBER ||
         ch.category == CharCategory.LETTER_NUMBER ||
         ch.category == CharCategory.OTHER_NUMBER ||
