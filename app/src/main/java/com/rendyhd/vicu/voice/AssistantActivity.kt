@@ -54,6 +54,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.toLocalDateTime
 import org.koin.android.ext.android.inject
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Vicu as the phone's digital assistant app: the assistant gesture (`ACTION_ASSIST`, when Vicu holds
@@ -134,6 +137,7 @@ class AssistantActivity : ComponentActivity() {
             held.prefs = behaviorPrefsStore.getPrefs().first().assistantButton
             held.waitingForResult = false
             platformSpeech.recordPermissionResult(granted)
+            AssistantDiagnostics.note("mic_prompt granted=$granted")
             if (granted) listen(locked = false) else openSystemSpeech()
         }
     }
@@ -222,32 +226,46 @@ class AssistantActivity : ComponentActivity() {
         if (isChangingConfigurations) return
         val capture = held.capture.value ?: return
         if (capture.isStarting || capture.listening) {
+            AssistantDiagnostics.note("onStop starting=${capture.isStarting} listening=${capture.listening}")
             capture.cancel()
             finish()
         }
     }
 
-    private suspend fun begin() {
+    private suspend fun begin(afterUnlock: Boolean = false) {
         val prefs = behaviorPrefsStore.getPrefs().first().assistantButton
         held.prefs = prefs
         val locked = keyguard.isKeyguardLocked
         val localSpeechAvailable = speech.localSpeechAvailable
-        val localModel = speech.hasLocalModel()
+        val modelId = speech.chosenLocalModelId()
+        val localModel = modelId != null
         val mic = speech.microphoneAccess()
         val recheckMic = held.recheckMicAfterUnlock
         held.recheckMicAfterUnlock = false
-        when (AssistantButton.start(locked, prefs, localModel, mic == MicrophoneAccess.GRANTED)) {
+        val start = AssistantButton.start(locked, prefs, localModel, mic == MicrophoneAccess.GRANTED)
+        val action = intent?.action?.substringAfterLast('.') ?: "none"
+        if (!afterUnlock) {
+            AssistantDiagnostics.beginRun(
+                startedAtLabel = runCatching { LocalDateTime.now().format(DIAG_TIME) }.getOrDefault(""),
+                firstEvent = "trigger action=$action locked=$locked localSpeech=$localSpeechAvailable model=${modelId ?: "none"} mic=$mic overLock=${prefs.overLockScreen} start=$start",
+            )
+        } else {
+            AssistantDiagnostics.note("after_unlock locked=$locked model=${modelId ?: "none"} mic=$mic start=$start")
+        }
+        when (start) {
             AssistantStart.LISTEN -> when {
                 locked || mic == MicrophoneAccess.GRANTED -> listen(locked)
                 mic == MicrophoneAccess.NOT_ASKED || recheckMic -> {
                     platformSpeech.markAsked()
                     held.waitingForResult = true
+                    AssistantDiagnostics.note("mic_prompt launch recheck=$recheckMic")
                     microphone.launch(Manifest.permission.RECORD_AUDIO)
                 }
                 else -> openSystemSpeech()
             }
             AssistantStart.SYSTEM_SPEECH -> openSystemSpeech()
             AssistantStart.TALK_TO_ASK -> {
+                AssistantDiagnostics.endRun("outcome=talk_to_ask")
                 startActivity(
                     Intent(this, MainActivity::class.java)
                         .putExtra(MainActivity.EXTRA_TALK_TO_ASK, true)
@@ -272,6 +290,7 @@ class AssistantActivity : ComponentActivity() {
         if (held.waitingForUnlock) return
         held.waitingForUnlock = true
         held.unlockReason = reason
+        AssistantDiagnostics.note("ask_unlock reason=${reason ?: "setting_off"}")
         if (prefs.overLockScreen) AndroidAssistantCues(this, prefs, speechOutput).nothing()
         showOverLockScreen()
         keyguard.requestDismissKeyguard(
@@ -286,7 +305,7 @@ class AssistantActivity : ComponentActivity() {
                         pendingReason?.let {
                             Toast.makeText(applicationContext, AssistantTexts.unlockReason(it).load(), Toast.LENGTH_LONG).show()
                         }
-                        begin()
+                        begin(afterUnlock = true)
                     }
                 }
 
@@ -294,6 +313,7 @@ class AssistantActivity : ComponentActivity() {
                     held.waitingForUnlock = false
                     held.unlockReason = null
                     held.recheckMicAfterUnlock = false
+                    AssistantDiagnostics.endRun("outcome=unlock_cancelled")
                     finish()
                 }
 
@@ -301,6 +321,7 @@ class AssistantActivity : ComponentActivity() {
                     held.waitingForUnlock = false
                     held.unlockReason = null
                     held.recheckMicAfterUnlock = false
+                    AssistantDiagnostics.endRun("outcome=unlock_error")
                     finish()
                 }
             },
@@ -367,6 +388,7 @@ class AssistantActivity : ComponentActivity() {
 
     /** Unlocked without a local model: the system speech screen hears the task, the card says what was added. */
     private fun openSystemSpeech() {
+        AssistantDiagnostics.endRun("outcome=system_speech")
         held.usesSystemSpeech = true
         val previous = held.capture.value
         // Reset shown before replacing/closing the prior capture so LaunchedEffect does not finish while the speech screen opens.
@@ -411,6 +433,7 @@ class AssistantActivity : ComponentActivity() {
         const val KEY_USES_SYSTEM_SPEECH = "uses_system_speech"
         const val KEY_WAITING_FOR_RESULT = "waiting_for_result"
         const val EXTRA_DEBUG_WORDS = "vicu.debug_words" // i18n-ignore: an intent extra
+        val DIAG_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("MM-dd HH:mm:ss", Locale.US)
     }
 }
 

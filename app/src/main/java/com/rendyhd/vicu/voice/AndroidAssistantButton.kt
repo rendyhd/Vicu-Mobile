@@ -6,12 +6,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import com.rendyhd.vicu.speech.MicrophoneAccess
 import com.rendyhd.vicu.ui.screens.settings.AssistantButtonPlatform
 import com.rendyhd.vicu.ui.screens.settings.AssistantButtonStatus
+import com.rendyhd.vicu.util.BuildInfo
 
 /**
  * Settings' view of Vicu as the digital assistant app. The role is Android's own
@@ -87,6 +89,34 @@ class AndroidAssistantButton(
     override fun requestMicrophone(onResult: (Boolean) -> Unit) = speech.requestPermission(onResult)
 
     override fun openMicrophoneSettings() = speech.openSettings()
+
+    override suspend fun readDiagnostics(): String {
+        val current = status()
+        val modelId = speech.chosenLocalModelId() ?: "none"
+        val audio = app.getSystemService(AudioManager::class.java)
+        val version = if (BuildInfo.buildNumber.isEmpty()) BuildInfo.versionName else "${BuildInfo.versionName} (${BuildInfo.buildNumber})"
+        val assistantState = when {
+            current.vicuIsAssistant -> "vicu"
+            current.assistantApp != null -> "other"
+            else -> "none"
+        }
+        val headsetState = when {
+            current.vicuAnswersHeadset -> "vicu"
+            current.headsetPackage != null -> "other"
+            else -> "none"
+        }
+        val micState = speech.microphoneAccess().name
+        return buildString {
+            // i18n-ignore: diagnostic log pasted into the English issue tracker
+            appendLine("Vicu $version · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}")
+            appendLine("assistant=$assistantState headset=$headsetState localSpeech=${current.localSpeechAvailable} model=$modelId mic=$micState")
+            appendLine("audioNow: ${AndroidAudioDiagnostics.snapshot(audio, includeOutputs = true)}")
+            appendLine()
+            append(AssistantDiagnostics.formatRuns())
+        }
+    }
+
+    override fun clearDiagnostics() = AssistantDiagnostics.clear()
 
     /** The package of the assistant when another app holds the role, read where the system keeps it. */
     private fun assistantPackage(): String? {

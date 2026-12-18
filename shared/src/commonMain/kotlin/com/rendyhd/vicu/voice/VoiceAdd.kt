@@ -33,6 +33,8 @@ class VoiceAddSession(
     private val onWords: suspend (String) -> Unit,
     /** The microphone or the model could not start. */
     private val onFailed: () -> Unit,
+    /** Called as soon as [recording] has actually opened the microphone and is capturing audio. */
+    private val onListening: () -> Unit = {},
     private val idleMs: Long = IDLE_MS,
 ) {
     private val _state = MutableStateFlow<VoiceAddState?>(VoiceAddState())
@@ -52,6 +54,8 @@ class VoiceAddSession(
                 }
                 return@launch
             }
+            if (_state.value == null) return@launch
+            onListening()
             val shown = launch {
                 recording.state.collect { heard ->
                     _state.value?.let { _state.value = it.copy(text = heard.text, level = if (it.phase == VoicePhase.LISTENING) heard.level else 0f) }

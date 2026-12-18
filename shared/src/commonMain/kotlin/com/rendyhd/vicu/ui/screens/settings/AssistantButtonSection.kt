@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Headset
 import androidx.compose.material.icons.outlined.Lock
@@ -48,6 +50,10 @@ import com.rendyhd.vicu.resources.settings_assistant_button_allow_mic
 import com.rendyhd.vicu.resources.settings_assistant_button_app
 import com.rendyhd.vicu.resources.settings_assistant_button_app_none
 import com.rendyhd.vicu.resources.settings_assistant_button_change
+import com.rendyhd.vicu.resources.settings_assistant_button_diagnostics
+import com.rendyhd.vicu.resources.settings_assistant_button_diagnostics_copy_label
+import com.rendyhd.vicu.resources.settings_assistant_button_diagnostics_description
+import com.rendyhd.vicu.resources.settings_assistant_button_diagnostics_title
 import com.rendyhd.vicu.resources.settings_assistant_button_headset
 import com.rendyhd.vicu.resources.settings_assistant_button_headset_not_chosen
 import com.rendyhd.vicu.resources.settings_assistant_button_headset_other
@@ -113,6 +119,12 @@ interface AssistantButtonPlatform {
 
     /** Opens Vicu's App info screen so the user can allow the microphone while using the app. */
     fun openMicrophoneSettings()
+
+    /** Reads privacy-safe audio/timing diagnostics for recent assistant button presses. */
+    suspend fun readDiagnostics(): String
+
+    /** Clears recorded assistant button diagnostic runs from memory. */
+    fun clearDiagnostics()
 }
 
 /** Settings, Input, Assistant button. */
@@ -127,6 +139,7 @@ internal fun LazyListScope.assistantButtonSection(
     }
     item(key = "assistant_button_rows") {
         var status by remember { mutableStateOf<AssistantButtonStatus?>(null) }
+        var showDiagnostics by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { status = platform.status() } }
         val current = status ?: AssistantButtonStatus()
@@ -237,6 +250,40 @@ internal fun LazyListScope.assistantButtonSection(
                 description = stringResource(Res.string.settings_assistant_button_read_back_description),
                 checked = prefs.readBack,
                 onCheckedChange = viewModel::setAssistantReadBack,
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clickable(onClick = { showDiagnostics = true })
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Outlined.BugReport,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(Res.string.settings_assistant_button_diagnostics), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(Res.string.settings_assistant_button_diagnostics_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        if (showDiagnostics) {
+            LogTextDialog(
+                title = stringResource(Res.string.settings_assistant_button_diagnostics_title),
+                copyLabel = stringResource(Res.string.settings_assistant_button_diagnostics_copy_label),
+                read = platform::readDiagnostics,
+                newestLast = true,
+                onClear = platform::clearDiagnostics,
+                onDismiss = { showDiagnostics = false },
             )
         }
     }

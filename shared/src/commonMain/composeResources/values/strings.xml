@@ -5720,6 +5720,14 @@
     <string name="settings_assistant_button_read_back">Read the task back</string>
     <!-- Settings, Input, Assistant button: under Read the task back. -->
     <string name="settings_assistant_button_read_back_description">Through headphones only</string>
+    <!-- Settings, Input, Assistant button: row that opens timing and audio routing diagnostics. -->
+    <string name="settings_assistant_button_diagnostics">Diagnostics</string>
+    <!-- Settings, Input, Assistant button: under Diagnostics. -->
+    <string name="settings_assistant_button_diagnostics_description">Recent presses, timings and audio routing (no words or tasks)</string>
+    <!-- Settings, Input, Assistant button: title of the diagnostics dialog. -->
+    <string name="settings_assistant_button_diagnostics_title">Assistant button diagnostics</string>
+    <!-- Settings, Input, Assistant button: clipboard label when copying diagnostics. -->
+    <string name="settings_assistant_button_diagnostics_copy_label">Assistant button diagnostics</string>
     <!-- Two short parts of one line side by side with a dot between, such as a project's health ("7 open · 1 overdue") or a routine's history ("3 in a row · 12 of 13 in the last 30 days"). -->
     <string name="common_parts">%1$s · %2$s</string>
     <!-- Two names of a list, such as weekdays ("Monday, Wednesday"); used again for longer lists. -->

@@ -2,6 +2,7 @@ package com.rendyhd.vicu.speech
 
 import com.rendyhd.vicu.ai.AiContract
 import com.rendyhd.vicu.util.Logger
+import com.rendyhd.vicu.voice.AssistantDiagnostics
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -50,21 +51,23 @@ class SpeechEngineHost(
     val modelThread: CoroutineDispatcher = io.limitedParallelism(1)
     val vadThread: CoroutineDispatcher = io.limitedParallelism(1)
 
-    private val lock = Mutex()
+    // Separate locks so loading or releasing the speech model (seconds) never blocks the voice detector.
+    private val vadLock = Mutex()
+    private val modelLock = Mutex()
     private var modelPath: String? = null
     private var model = 0L
     private var vad = 0L
 
     val isAvailable: Boolean get() = native.isLoaded
 
-    suspend fun vad(): Long = lock.withLock {
+    suspend fun vad(): Long = vadLock.withLock {
         if (vad != 0L) return vad
         val path = storage.vadModelPath() ?: return 0L
         vad = withContext(vadThread) { native.vadOpen(path, 1) }
         vad
     }
 
-    suspend fun model(path: String, engine: Int): Long = lock.withLock {
+    suspend fun model(path: String, engine: Int): Long = modelLock.withLock {
         if (model != 0L && modelPath == path) return model
         val old = model
         model = 0L
@@ -80,7 +83,7 @@ class SpeechEngineHost(
     }
 
     /** Frees the model (memory warning, model deleted, settings changed). */
-    suspend fun release() = lock.withLock {
+    suspend fun release() = modelLock.withLock {
         val old = model
         model = 0L
         modelPath = null
@@ -168,18 +171,63 @@ class LocalSpeechSession(
     /** Starts listening; false (with [LocalSpeechState.error]) when the model or microphone fails. */
     override suspend fun start(): Boolean {
         val native = host.native()
+        val vadMark = TimeSource.Monotonic.markNow()
         val vad = host.vad()
+        val vadOpenMs = vadMark.elapsedNow().inWholeMilliseconds
         if (vad == 0L) {
+            AssistantDiagnostics.note("vad_failed open=${vadOpenMs}ms")
             _state.update { it.copy(error = "The voice detector could not be loaded.") }
             done.complete("")
             _events.close()
             return false
         }
+        val resetMark = TimeSource.Monotonic.markNow()
         withContext(host.vadThread) { native.vadReset(vad) }
+        val vadResetMs = resetMark.elapsedNow().inWholeMilliseconds
+        AssistantDiagnostics.note("vad open=${vadOpenMs}ms reset=${vadResetMs}ms")
         val vadSettings = VadSettings.fromContract()
         val cutter = PhraseCutter(vadSettings)
         val turns = endOfTurnMs?.let { TurnWatch(vadSettings, it) }
         val window = SpeechEngineNative.VAD_WINDOW_SAMPLES
+
+        if (stopRequested || cancelled) {
+            audio.close()
+            return true
+        }
+        // Start recording before launching model loading so GPU/CPU/IO work does not delay AudioRecord.
+        val recMark = TimeSource.Monotonic.markNow()
+        var loggedFirstAudio = false
+        val started = recorder.start(
+            onSamples = { samples ->
+                if (samplesRecorded >= maxSamples) return@start
+                samplesRecorded += samples.size
+                audio.trySend(samples)
+                val level = rms(samples)
+                if (!loggedFirstAudio) {
+                    loggedFirstAudio = true
+                    AssistantDiagnostics.note("first_audio samples=${samples.size} level=${(level * 100).toInt()}%")
+                }
+                _state.update { it.copy(level = level, seconds = (samplesRecorded / SAMPLE_RATE).toInt()) }
+                if (samplesRecorded >= maxSamples) scope.launch { stopRecording() }
+            },
+            onError = { message ->
+                Logger.w(TAG, "recording stopped: $message")
+                AssistantDiagnostics.note("recorder_error")
+                _state.update { it.copy(error = message) }
+                scope.launch { stopRecording() }
+            },
+        )
+        val recStartMs = recMark.elapsedNow().inWholeMilliseconds
+        if (!started) {
+            Logger.w(TAG, "the microphone could not start")
+            AssistantDiagnostics.note("recorder_failed (${recStartMs}ms)")
+            audio.close()
+            _state.update { it.copy(error = it.error ?: "The microphone could not be used.") }
+            return false
+        }
+        AssistantDiagnostics.note("recorder_started (${recStartMs}ms)")
+        Logger.d(TAG, "${spec.id}: recording")
+        _state.update { it.copy(recording = true) }
 
         detector = scope.launch(host.vadThread) {
             // The samples the detector has not given a probability for yet, in order.
@@ -212,11 +260,19 @@ class LocalSpeechSession(
                     }
                     cutter.push(samples, probs[i])?.let { phrase ->
                         Logger.d(TAG, "phrase of ${phrase.size * 1_000L / SAMPLE_RATE} ms cut")
+                        AssistantDiagnostics.note("phrase_cut ms=${phrase.size * 1_000L / SAMPLE_RATE}")
                         _state.update { s -> s.copy(pending = s.pending + 1) }
                         if (turns != null) _events.trySend(LocalSpeechEvent.PhraseCut)
                         phrases.send(phrase)
                     }
-                    turns?.push(cutter, probs[i])?.let { _events.trySend(it) }
+                    turns?.push(cutter, probs[i])?.let { event ->
+                        when (event) {
+                            LocalSpeechEvent.SpeechStarted -> AssistantDiagnostics.note("speech_started")
+                            LocalSpeechEvent.Paused -> AssistantDiagnostics.note("paused")
+                            else -> Unit
+                        }
+                        _events.trySend(event)
+                    }
                 }
                 if (used > 0) {
                     pending.copyInto(pending, 0, used, pendingCount)
@@ -224,6 +280,7 @@ class LocalSpeechSession(
                 }
             }
             cutter.finish()?.let { phrase ->
+                AssistantDiagnostics.note("phrase_cut_end ms=${phrase.size * 1_000L / SAMPLE_RATE}")
                 _state.update { s -> s.copy(pending = s.pending + 1) }
                 if (turns != null) _events.trySend(LocalSpeechEvent.PhraseCut)
                 phrases.send(phrase)
@@ -237,7 +294,9 @@ class LocalSpeechSession(
             val loading = TimeSource.Monotonic.markNow()
             val model = host.model(modelPath, spec.engineCode)
             modelHandle = model
-            Logger.d(TAG, "${spec.id}: ready after ${loading.elapsedNow().inWholeMilliseconds} ms")
+            val loadMs = loading.elapsedNow().inWholeMilliseconds
+            Logger.d(TAG, "${spec.id}: ready after $loadMs ms")
+            AssistantDiagnostics.note("model_${if (model != 0L) "ready" else "failed"} id=${spec.id} load=${loadMs}ms")
             if (model == 0L) {
                 _state.update { it.copy(error = "The speech model could not be loaded.") }
                 scope.launch { stopRecording() }
@@ -254,7 +313,9 @@ class LocalSpeechSession(
                 val text = native.transcribe(model, phrase, phrase.size, languageArg, promptArg, MAX_THREADS)
                     ?.trim()
                     ?.takeIf { t -> t.any { it.isLetterOrDigit() } }
-                Logger.d(TAG, "${spec.id}: ${phrase.size * 1_000L / SAMPLE_RATE} ms of speech took ${transcribing.elapsedNow().inWholeMilliseconds} ms")
+                val tookMs = transcribing.elapsedNow().inWholeMilliseconds
+                Logger.d(TAG, "${spec.id}: ${phrase.size * 1_000L / SAMPLE_RATE} ms of speech took $tookMs ms")
+                AssistantDiagnostics.note("transcribed phrase_ms=${phrase.size * 1_000L / SAMPLE_RATE} took=${tookMs}ms has_words=${text != null}")
                 if (text != null) texts += text
                 _state.update { s -> s.copy(text = texts.joinToString(" "), pending = (s.pending - 1).coerceAtLeast(0)) }
                 if (endOfTurnMs != null) _events.trySend(LocalSpeechEvent.Transcribed(text))
@@ -262,34 +323,6 @@ class LocalSpeechSession(
             done.complete(texts.joinToString(" "))
             _events.close()
         }
-
-        if (stopRequested || cancelled) {
-            audio.close()
-            return true
-        }
-        val started = recorder.start(
-            onSamples = { samples ->
-                if (samplesRecorded >= maxSamples) return@start
-                samplesRecorded += samples.size
-                audio.trySend(samples)
-                val level = rms(samples)
-                _state.update { it.copy(level = level, seconds = (samplesRecorded / SAMPLE_RATE).toInt()) }
-                if (samplesRecorded >= maxSamples) scope.launch { stopRecording() }
-            },
-            onError = { message ->
-                Logger.w(TAG, "recording stopped: $message")
-                _state.update { it.copy(error = message) }
-                scope.launch { stopRecording() }
-            },
-        )
-        if (!started) {
-            Logger.w(TAG, "the microphone could not start")
-            audio.close()
-            _state.update { it.copy(error = it.error ?: "The microphone could not be used.") }
-            return false
-        }
-        Logger.d(TAG, "${spec.id}: recording")
-        _state.update { it.copy(recording = true) }
         return true
     }
 

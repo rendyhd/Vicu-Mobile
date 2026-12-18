@@ -66,7 +66,7 @@ internal fun BackgroundActivityDialog(onDismiss: () -> Unit) {
 
 /** A read-only log in a dialog, with Copy, and Clear when [onClear] is given. */
 @Composable
-private fun LogTextDialog(
+internal fun LogTextDialog(
     title: String,
     copyLabel: String,
     read: suspend () -> String,

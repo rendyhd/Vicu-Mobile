@@ -208,26 +208,35 @@ class AssistantCapture(
                     return@launch
                 }
                 var voice: VoiceAddSession? = null
+                var micReady = false
                 val created = VoiceAddSession(
                     recording = recording,
                     scope = scope,
                     onWords = ::addWords,
+                    onListening = {
+                        if (session === voice && !ended) {
+                            micReady = true
+                            if (startingToken == token) startingToken = 0
+                            _state.value = AssistantCardState.Listening(voice?.state?.value ?: VoiceAddState())
+                            AssistantDiagnostics.note("listening_cue")
+                            cues.listening()
+                        }
+                    },
                     onFailed = {
                         if (session === voice) session = null
+                        if (startingToken == token) startingToken = 0
+                        AssistantDiagnostics.endRun("outcome=failed_start")
                         show(AssistantCardState.Failed(micFailed))
                     },
                 )
                 voice = created
                 session = created
-                if (startingToken == token) startingToken = 0
-                _state.value = AssistantCardState.Listening(VoiceAddState())
-                cues.listening()
                 created.start()
                 created.state.collect { heard ->
-                    if (heard != null && session === created) _state.value = AssistantCardState.Listening(heard)
+                    if (micReady && heard != null && session === created) _state.value = AssistantCardState.Listening(heard)
                 }
             } finally {
-                if (startingToken == token) startingToken = 0
+                if (startingToken == token && (ended || session == null)) startingToken = 0
             }
         }
     }
@@ -237,6 +246,7 @@ class AssistantCapture(
         session = null
         if (ended) return
         if (text.isBlank()) {
+            AssistantDiagnostics.endRun("outcome=not_caught")
             show(AssistantCardState.NotCaught)
             return
         }
@@ -245,10 +255,14 @@ class AssistantCapture(
                 if (ended) return
                 undo = result.undo
                 _state.value = AssistantCardState.Added(result.title, result.place, result.due, result.taskId)
+                AssistantDiagnostics.endRun("outcome=added")
                 cues.added(result.readBack)
                 closeAfter(AssistantButton.ADDED_CLOSE_MS)
             }
-            is AssistantAdd.Failed -> show(AssistantCardState.Failed(result.message))
+            is AssistantAdd.Failed -> {
+                AssistantDiagnostics.endRun("outcome=failed_add")
+                show(AssistantCardState.Failed(result.message))
+            }
         }
     }
 
@@ -269,6 +283,7 @@ class AssistantCapture(
 
     /** Cancel, a tap beside the card, or the screen gone: nothing half-said is added. */
     fun cancel() {
+        AssistantDiagnostics.endRun("outcome=cancelled")
         cues.stopSpeech()
         close()
     }

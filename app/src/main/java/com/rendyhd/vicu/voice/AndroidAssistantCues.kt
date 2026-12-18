@@ -56,23 +56,72 @@ class AndroidAssistantCues(
         releaseTask?.let(main::removeCallbacks)
         releaseTask = null
         if (headsetLink || legacySco) return
-        val audio = audio ?: return
+        val audio = audio ?: run {
+            AssistantDiagnostics.note("headset audio=null")
+            return
+        }
+        AssistantDiagnostics.note("audio_before ${AndroidAudioDiagnostics.snapshot(audio)}")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val device = audio.availableCommunicationDevices.firstOrNull { it.type in VOICE_LINKS } ?: return
-            enterCommunicationMode(audio)
-            if (!runCatching { audio.setCommunicationDevice(device) }.getOrDefault(false)) {
+            val device = runCatching { audio.availableCommunicationDevices }.getOrNull()
+                ?.firstOrNull { it.type in VOICE_LINKS }
+            if (device == null) {
+                AssistantDiagnostics.note("headset none_available")
+                return
+            }
+            val modeErr = enterCommunicationMode(audio)
+            val setResult = runCatching { audio.setCommunicationDevice(device) }
+            val accepted = setResult.getOrDefault(false)
+            val setErr = setResult.exceptionOrNull()?.let { it::class.simpleName }
+            AssistantDiagnostics.note(
+                "headset picked=${AndroidAudioDiagnostics.deviceTypeName(device.type)} mode=${AndroidAudioDiagnostics.audioModeName(audio.mode)}" +
+                    (modeErr?.let { " modeErr=$it" }.orEmpty()) +
+                    " setComm=${setErr ?: accepted}",
+            )
+            if (!accepted) {
                 restoreAudioMode(audio)
                 return
             }
             headsetLink = true
-            withTimeoutOrNull(LINK_WAIT_MS) {
-                while (audio.communicationDevice?.id != device.id) delay(50)
+            val waitStart = System.nanoTime()
+            var matched = runCatching { audio.communicationDevice?.id == device.id }.getOrDefault(false)
+            if (!matched) {
+                val ready = CompletableDeferred<Boolean>()
+                val listener = AudioManager.OnCommunicationDeviceChangedListener { changed ->
+                    if (changed?.id == device.id) ready.complete(true)
+                }
+                val registered = runCatching {
+                    audio.addOnCommunicationDeviceChangedListener(app.mainExecutor, listener)
+                    true
+                }.getOrDefault(false)
+                try {
+                    if (runCatching { audio.communicationDevice?.id == device.id }.getOrDefault(false)) {
+                        matched = true
+                    } else if (registered) {
+                        matched = withTimeoutOrNull(LINK_WAIT_MS) { ready.await() } == true
+                    } else {
+                        matched = withTimeoutOrNull(LINK_WAIT_MS) {
+                            while (audio.communicationDevice?.id != device.id) delay(50)
+                            true
+                        } == true
+                    }
+                } finally {
+                    if (registered) runCatching { audio.removeOnCommunicationDeviceChangedListener(listener) }
+                }
             }
+            val waitMs = (System.nanoTime() - waitStart) / 1_000_000L
+            val commNow = runCatching { audio.communicationDevice?.type?.let(AndroidAudioDiagnostics::deviceTypeName) ?: "none" }.getOrDefault("err")
+            AssistantDiagnostics.note("headset_wait ms=$waitMs matched=$matched comm=$commNow")
         } else {
             @Suppress("DEPRECATION")
-            if (!audio.isBluetoothScoAvailableOffCall) return
-            if (audio.getDevices(AudioManager.GET_DEVICES_INPUTS).none { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }) return
-            enterCommunicationMode(audio)
+            if (!audio.isBluetoothScoAvailableOffCall) {
+                AssistantDiagnostics.note("headset legacy_sco_unavailable")
+                return
+            }
+            if (audio.getDevices(AudioManager.GET_DEVICES_INPUTS).none { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }) {
+                AssistantDiagnostics.note("headset legacy_no_sco_input")
+                return
+            }
+            val modeErr = enterCommunicationMode(audio)
             val connected = CompletableDeferred<Boolean>()
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
@@ -85,17 +134,26 @@ class AndroidAssistantCues(
             runCatching { app.registerReceiver(receiver, IntentFilter(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED)) }
             try {
                 @Suppress("DEPRECATION")
-                val started = runCatching {
+                val startResult = runCatching {
                     audio.startBluetoothSco()
                     audio.isBluetoothScoOn = true
                     legacySco = true
                     true
-                }.getOrDefault(false)
+                }
+                val started = startResult.getOrDefault(false)
+                AssistantDiagnostics.note(
+                    "headset legacy mode=${AndroidAudioDiagnostics.audioModeName(audio.mode)}" +
+                        (modeErr?.let { " modeErr=$it" }.orEmpty()) +
+                        " startSco=${startResult.exceptionOrNull()?.let { it::class.simpleName } ?: started}",
+                )
                 if (!started) {
                     restoreAudioMode(audio)
                     return
                 }
-                withTimeoutOrNull(LINK_WAIT_MS) { connected.await() }
+                val waitStart = System.nanoTime()
+                val ok = withTimeoutOrNull(LINK_WAIT_MS) { connected.await() } == true
+                val waitMs = (System.nanoTime() - waitStart) / 1_000_000L
+                AssistantDiagnostics.note("headset_wait legacy ms=$waitMs connected=$ok")
             } finally {
                 runCatching { app.unregisterReceiver(receiver) }
             }
@@ -168,9 +226,9 @@ class AndroidAssistantCues(
         main.postDelayed(task, RELEASE_DELAY_MS)
     }
 
-    private fun enterCommunicationMode(audio: AudioManager) {
+    private fun enterCommunicationMode(audio: AudioManager): String? {
         if (previousAudioMode == null) previousAudioMode = audio.mode
-        runCatching { audio.mode = AudioManager.MODE_IN_COMMUNICATION }
+        return runCatching { audio.mode = AudioManager.MODE_IN_COMMUNICATION }.exceptionOrNull()?.let { it::class.simpleName }
     }
 
     private fun restoreAudioMode(audio: AudioManager) {
@@ -288,7 +346,7 @@ class AndroidAssistantCues(
         const val BUZZ_MS = 40L
         const val BUZZ_GAP_MS = 90L
         const val LONG_BUZZ_MS = 120L
-        const val LINK_WAIT_MS = 2_000L
+        const val LINK_WAIT_MS = 1_000L
         const val HEADSET_SWITCH_MS = 350L
         const val RELEASE_DELAY_MS = 600L
 

@@ -381,4 +381,52 @@ class AssistantButtonTest {
         assertEquals(1, recordingsCreated)
         assertEquals(1, cues.heard.count { it == "listening" })
     }
+
+    @Test
+    fun listeningCueWaitsUntilRecordingActuallyStartsAndSkipsOnFailure() = runTest {
+        val startGate = CompletableDeferred<Boolean>()
+        val gated = object : SpeechRecording {
+            override val state = MutableStateFlow(LocalSpeechState())
+            private val channel = Channel<LocalSpeechEvent>(Channel.UNLIMITED)
+            override val events = channel.receiveAsFlow()
+            override suspend fun start(): Boolean = startGate.await()
+            override suspend fun finish(): String = ""
+            override fun cancel() {
+                channel.close()
+            }
+        }
+        val cues = Cues()
+        val capture = AssistantCapture(
+            scope = backgroundScope,
+            newRecording = { gated },
+            add = { AssistantAdd.Failed(UiText.Raw("x")) },
+            cues = cues,
+            micFailed = UiText.Raw("m"),
+        )
+        capture.start()
+        runCurrent()
+        assertTrue(capture.isStarting, "stays starting until recording.start() succeeds")
+        assertNull(capture.state.value, "card does not claim Listening before mic opens")
+        assertFalse("listening" in cues.heard, "tone and buzz do not fire before mic opens")
+
+        startGate.complete(true)
+        runCurrent()
+        assertFalse(capture.isStarting)
+        assertIs<AssistantCardState.Listening>(capture.state.value)
+        assertEquals(listOf("stopSpeech", "listening"), cues.heard)
+        capture.close()
+
+        val failedCues = Cues()
+        val failingCapture = AssistantCapture(
+            scope = backgroundScope,
+            newRecording = { Recording(startSucceeds = false) },
+            add = { AssistantAdd.Failed(UiText.Raw("x")) },
+            cues = failedCues,
+            micFailed = UiText.Raw("Could not listen."),
+        )
+        failingCapture.start()
+        runCurrent()
+        assertFalse("listening" in failedCues.heard, "a failed start must not play the rising listening cue")
+        assertEquals(listOf("stopSpeech", "nothing"), failedCues.heard)
+    }
 }

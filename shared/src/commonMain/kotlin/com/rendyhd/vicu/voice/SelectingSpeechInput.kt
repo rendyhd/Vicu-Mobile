@@ -60,8 +60,11 @@ class SelectingSpeechInput(
     /** The native speech engine can run on this device. */
     val localSpeechAvailable: Boolean get() = host.isAvailable
 
+    /** The id of the chosen, installed local speech model, or null when none is ready. */
+    suspend fun chosenLocalModelId(): String? = localModel(settingsStore.settings.first())?.id
+
     /** A local model is chosen and on the device (read from the store, so a cold start sees the choice). */
-    suspend fun hasLocalModel(): Boolean = localModel(settingsStore.settings.first()) != null
+    suspend fun hasLocalModel(): Boolean = chosenLocalModelId() != null
 
     /** The microphone permission local speech records with. */
     fun microphoneAccess(): MicrophoneAccess = recorder.access()

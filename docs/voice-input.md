@@ -118,9 +118,12 @@ A place phrase works here too: "call mom when I get home" sets the location remi
   dismisses the keyguard, shows only what was just said and where it went, offers Undo but not
   Open, and needs a local model and the microphone; without them it asks for an unlock first and
   explains what is missing once unlocked (a speech model or microphone access while using the app). A
-  rising tone and one buzz start it, a falling two-note tone and two buzzes say it was added, one
-  low tone says nothing was heard (`AndroidAssistantCues`, through a Bluetooth headset when one is
-  connected); the task is read back only through headphones and only when chosen. Unlocked, a
+  rising tone and one buzz start once the microphone is actually recording, a falling two-note tone
+  and two buzzes say it was added, one low tone says nothing was heard (`AndroidAssistantCues`,
+  through a Bluetooth headset when one is connected, with `AndroidAudioRecorder` switching to
+  `VOICE_COMMUNICATION` and pinning the headset input); the task is read back only through headphones
+  and only when chosen. Settings, Input, Assistant button also offers in-memory Diagnostics (timings
+  and audio device types only, no spoken text or task titles). Unlocked, a
   press can open Talk in Ask instead. No VoiceInteractionService is needed: an exported
   `ACTION_ASSIST` activity qualifies for the role. Keep the activity's name, because the role and
   the "Always" choice point at it.
