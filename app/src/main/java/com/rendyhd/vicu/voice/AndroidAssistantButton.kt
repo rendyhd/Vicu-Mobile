@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.voice
 
+import android.Manifest
 import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
@@ -10,10 +11,15 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import com.rendyhd.vicu.speech.MicrophoneAccess
 import com.rendyhd.vicu.ui.screens.settings.AssistantButtonPlatform
 import com.rendyhd.vicu.ui.screens.settings.AssistantButtonStatus
 import com.rendyhd.vicu.util.BuildInfo
+
+/** Runtime state of Android 12+'s Nearby devices (`BLUETOOTH_CONNECT`) permission. */
+enum class BluetoothAccess { NOT_REQUIRED, GRANTED, NOT_ASKED, DENIED }
 
 /**
  * Settings' view of Vicu as the digital assistant app. The role is Android's own
@@ -26,7 +32,45 @@ class AndroidAssistantButton(
     context: Context,
     private val speech: SelectingSpeechInput,
 ) : AssistantButtonPlatform {
-    private val app = context.applicationContext
+    private val app = context.applicationContext ?: context
+    private val prefs by lazy { app.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+
+    @Volatile
+    private var bluetoothLauncher: (() -> Unit)? = null
+    private var pendingBluetoothPermission: ((Boolean) -> Unit)? = null
+
+    fun attachBluetooth(launch: () -> Unit) {
+        bluetoothLauncher = launch
+    }
+
+    /** Withdraws [launch] only if it is still the current one (a new activity may have attached already). */
+    fun detachBluetooth(launch: () -> Unit) {
+        if (bluetoothLauncher === launch) bluetoothLauncher = null
+    }
+
+    fun markBluetoothAsked() {
+        prefs?.edit { putBoolean(KEY_BT_ASKED, true) }
+    }
+
+    /** Clears the refused mark on a grant so an expired one-time grant can prompt again. */
+    fun recordBluetoothPermissionResult(granted: Boolean) {
+        prefs?.edit { putBoolean(KEY_BT_ASKED, !granted) }
+    }
+
+    fun onBluetoothPermissionResult(granted: Boolean) {
+        recordBluetoothPermissionResult(granted)
+        val callback = pendingBluetoothPermission ?: return
+        pendingBluetoothPermission = null
+        callback(granted)
+    }
+
+    fun bluetoothAccess(): BluetoothAccess = bluetoothAccess(
+        sdkInt = Build.VERSION.SDK_INT,
+        granted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            ContextCompat.checkSelfPermission(app, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED,
+        asked = prefs?.getBoolean(KEY_BT_ASKED, false) == true,
+        clearAsked = { prefs?.edit { putBoolean(KEY_BT_ASKED, false) } },
+    )
 
     override suspend fun status(): AssistantButtonStatus {
         val pm = app.packageManager
@@ -39,12 +83,15 @@ class AndroidAssistantButton(
                 !headset.name.endsWith("ResolverActivity") && !headset.name.endsWith("ChooserActivity")
         }
         val mic = speech.microphoneAccess()
+        val bt = bluetoothAccess()
         return AssistantButtonStatus(
             assistantApp = holder?.let { labelOf(it) },
             vicuIsAssistant = vicuIsAssistant,
             headsetApp = headsetPackage?.let { labelOf(it) },
             headsetPackage = headsetPackage,
             vicuAnswersHeadset = headsetPackage == app.packageName,
+            bluetoothNeeded = bt == BluetoothAccess.NOT_ASKED || bt == BluetoothAccess.DENIED,
+            bluetoothDenied = bt == BluetoothAccess.DENIED,
             localSpeechAvailable = speech.localSpeechAvailable,
             localModel = speech.hasLocalModel(),
             micGranted = mic == MicrophoneAccess.GRANTED,
@@ -90,6 +137,21 @@ class AndroidAssistantButton(
 
     override fun openMicrophoneSettings() = speech.openSettings()
 
+    override fun requestBluetooth(onResult: (Boolean) -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            onResult(true)
+            return
+        }
+        val launch = bluetoothLauncher
+        if (launch == null) {
+            onResult(false)
+            return
+        }
+        markBluetoothAsked()
+        pendingBluetoothPermission = onResult
+        launch()
+    }
+
     override suspend fun readDiagnostics(): String {
         val current = status()
         val modelId = speech.chosenLocalModelId() ?: "none"
@@ -106,10 +168,11 @@ class AndroidAssistantButton(
             else -> "none"
         }
         val micState = speech.microphoneAccess().name
+        val btState = bluetoothAccess().name
         return buildString {
             // i18n-ignore: diagnostic log pasted into the English issue tracker
             appendLine("Vicu $version · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}")
-            appendLine("assistant=$assistantState headset=$headsetState localSpeech=${current.localSpeechAvailable} model=$modelId mic=$micState")
+            appendLine("assistant=$assistantState headset=$headsetState localSpeech=${current.localSpeechAvailable} model=$modelId mic=$micState btPerm=$btState")
             appendLine("audioNow: ${AndroidAudioDiagnostics.snapshot(audio, includeOutputs = true)}")
             appendLine()
             append(AssistantDiagnostics.formatRuns())
@@ -134,6 +197,24 @@ class AndroidAssistantButton(
     }.getOrDefault(packageName)
 
     companion object {
+        private const val PREFS = "assistant_button"
+        private const val KEY_BT_ASKED = "bluetooth_asked"
+
+        internal fun bluetoothAccess(
+            sdkInt: Int,
+            granted: Boolean,
+            asked: Boolean,
+            clearAsked: () -> Unit = {},
+        ): BluetoothAccess = when {
+            sdkInt < Build.VERSION_CODES.S -> BluetoothAccess.NOT_REQUIRED
+            granted -> {
+                if (asked) clearAsked()
+                BluetoothAccess.GRANTED
+            }
+            asked -> BluetoothAccess.DENIED
+            else -> BluetoothAccess.NOT_ASKED
+        }
+
         /** Vicu holds the digital assistant role. */
         fun isAssistant(context: Context): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             context.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true

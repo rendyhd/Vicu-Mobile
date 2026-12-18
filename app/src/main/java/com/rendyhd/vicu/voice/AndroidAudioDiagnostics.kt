@@ -16,6 +16,31 @@ internal object AndroidAudioDiagnostics {
         AudioDeviceInfo.TYPE_BLE_HEADSET,
     )
 
+    @SuppressLint("InlinedApi")
+    val BLUETOOTH_AUDIO_TYPES: Set<Int> = setOf(
+        AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+        AudioDeviceInfo.TYPE_BLE_HEADSET,
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+    )
+
+    /** True when any Bluetooth audio headset or output is currently connected. */
+    fun hasBluetoothAudio(audio: AudioManager?): Boolean {
+        if (audio == null) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val hasComm = runCatching {
+                audio.availableCommunicationDevices.any { it.type in VOICE_LINK_TYPES }
+            }.getOrDefault(false)
+            if (hasComm) return true
+        }
+        val hasInput = runCatching {
+            audio.getDevices(AudioManager.GET_DEVICES_INPUTS).any { it.type in BLUETOOTH_AUDIO_TYPES }
+        }.getOrDefault(false)
+        if (hasInput) return true
+        return runCatching {
+            audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in BLUETOOTH_AUDIO_TYPES }
+        }.getOrDefault(false)
+    }
+
     data class InputCandidate(val id: Int, val type: Int, val address: String?)
 
     /**

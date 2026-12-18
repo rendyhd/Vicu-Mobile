@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
@@ -73,6 +74,7 @@ class AssistantActivity : ComponentActivity() {
     private val creator: TextTaskCreator by inject()
     private val speech: SelectingSpeechInput by inject()
     private val platformSpeech: AndroidSpeechInput by inject()
+    private val assistantButton: AndroidAssistantButton by inject()
     private val themePrefsStore: ThemePrefsStore by inject()
     private val behaviorPrefsStore: BehaviorPrefsStore by inject()
     private val taskRepository: TaskRepository by inject()
@@ -138,7 +140,17 @@ class AssistantActivity : ComponentActivity() {
             held.waitingForResult = false
             platformSpeech.recordPermissionResult(granted)
             AssistantDiagnostics.note("mic_prompt granted=$granted")
-            if (granted) listen(locked = false) else openSystemSpeech()
+            if (granted) listenOrAskBluetooth() else openSystemSpeech()
+        }
+    }
+
+    private val bluetooth = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        lifecycleScope.launch {
+            held.prefs = behaviorPrefsStore.getPrefs().first().assistantButton
+            held.waitingForResult = false
+            assistantButton.recordBluetoothPermissionResult(granted)
+            AssistantDiagnostics.note("bt_prompt granted=$granted")
+            listen(locked = false)
         }
     }
 
@@ -240,6 +252,7 @@ class AssistantActivity : ComponentActivity() {
         val modelId = speech.chosenLocalModelId()
         val localModel = modelId != null
         val mic = speech.microphoneAccess()
+        val bt = assistantButton.bluetoothAccess()
         val recheckMic = held.recheckMicAfterUnlock
         held.recheckMicAfterUnlock = false
         val start = AssistantButton.start(locked, prefs, localModel, mic == MicrophoneAccess.GRANTED)
@@ -247,14 +260,15 @@ class AssistantActivity : ComponentActivity() {
         if (!afterUnlock) {
             AssistantDiagnostics.beginRun(
                 startedAtLabel = runCatching { LocalDateTime.now().format(DIAG_TIME) }.getOrDefault(""),
-                firstEvent = "trigger action=$action locked=$locked localSpeech=$localSpeechAvailable model=${modelId ?: "none"} mic=$mic overLock=${prefs.overLockScreen} start=$start",
+                firstEvent = "trigger action=$action locked=$locked localSpeech=$localSpeechAvailable model=${modelId ?: "none"} mic=$mic btPerm=$bt overLock=${prefs.overLockScreen} start=$start",
             )
         } else {
-            AssistantDiagnostics.note("after_unlock locked=$locked model=${modelId ?: "none"} mic=$mic start=$start")
+            AssistantDiagnostics.note("after_unlock locked=$locked model=${modelId ?: "none"} mic=$mic btPerm=$bt start=$start")
         }
         when (start) {
             AssistantStart.LISTEN -> when {
-                locked || mic == MicrophoneAccess.GRANTED -> listen(locked)
+                locked -> listen(locked = true)
+                mic == MicrophoneAccess.GRANTED -> listenOrAskBluetooth()
                 mic == MicrophoneAccess.NOT_ASKED || recheckMic -> {
                     platformSpeech.markAsked()
                     held.waitingForResult = true
@@ -361,6 +375,25 @@ class AssistantActivity : ComponentActivity() {
         )
         held.capture.value = capture
         return capture
+    }
+
+    /**
+     * Unlocked with microphone allowed: ask once for Nearby devices (Android 12+) when triggered by
+     * a headset button or while Bluetooth audio is connected, then listen either way. Never asks
+     * over the lock screen or when no Bluetooth headset is involved.
+     */
+    private fun listenOrAskBluetooth() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            assistantButton.bluetoothAccess() == BluetoothAccess.NOT_ASKED &&
+            (intent?.action == Intent.ACTION_VOICE_COMMAND || AndroidAudioDiagnostics.hasBluetoothAudio(getSystemService(AudioManager::class.java)))
+        ) {
+            assistantButton.markBluetoothAsked()
+            held.waitingForResult = true
+            AssistantDiagnostics.note("bt_prompt launch")
+            bluetooth.launch(Manifest.permission.BLUETOOTH_CONNECT)
+            return
+        }
+        listen(locked = false)
     }
 
     private fun listen(locked: Boolean) {

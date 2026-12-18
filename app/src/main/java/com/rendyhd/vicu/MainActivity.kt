@@ -1,5 +1,6 @@
 package com.rendyhd.vicu
 
+import com.rendyhd.vicu.voice.AndroidAssistantButton
 import com.rendyhd.vicu.voice.AndroidSpeechInput
 import android.Manifest
 import android.content.Intent
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
     private val notificationPermissionPlatform: AndroidNotificationPermissionPlatform by inject()
     private val locationPermissionPlatform: AndroidLocationPermissionPlatform by inject()
     private val speechInput: AndroidSpeechInput by inject()
+    private val assistantButton: AndroidAssistantButton by inject()
 
     private val _initialTaskId = MutableStateFlow<Long?>(null)
     private val _showTaskEntry = MutableStateFlow(false)
@@ -103,6 +105,17 @@ class MainActivity : ComponentActivity() {
         microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
+    // Android 12+: Nearby devices for Bluetooth headset mic routing, asked only from Settings, Assistant button.
+    private val bluetoothPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> assistantButton.onBluetoothPermissionResult(granted) }
+
+    private val launchBluetoothPermissionRequest: () -> Unit = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -119,6 +132,7 @@ class MainActivity : ComponentActivity() {
         notificationPermissionPlatform.attach(launchNotificationPermissionRequest)
         locationPermissionPlatform.attach(launchLocationPermissionRequest)
         speechInput.attach(launchMicrophonePermissionRequest)
+        assistantButton.attachBluetooth(launchBluetoothPermissionRequest)
 
         lifecycleScope.launch {
             val storedUrl = authManager.getVikunjaUrl()
@@ -228,6 +242,7 @@ class MainActivity : ComponentActivity() {
         notificationPermissionPlatform.detach(launchNotificationPermissionRequest)
         locationPermissionPlatform.detach(launchLocationPermissionRequest)
         speechInput.detach(launchMicrophonePermissionRequest)
+        assistantButton.detachBluetooth(launchBluetoothPermissionRequest)
         super.onDestroy()
     }
 

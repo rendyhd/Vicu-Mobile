@@ -46,9 +46,12 @@ import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.settings_assistant_button
 import com.rendyhd.vicu.resources.settings_assistant_button_add
 import com.rendyhd.vicu.resources.settings_assistant_button_add_description
+import com.rendyhd.vicu.resources.settings_assistant_button_allow_bt
 import com.rendyhd.vicu.resources.settings_assistant_button_allow_mic
 import com.rendyhd.vicu.resources.settings_assistant_button_app
 import com.rendyhd.vicu.resources.settings_assistant_button_app_none
+import com.rendyhd.vicu.resources.settings_assistant_button_bt_denied
+import com.rendyhd.vicu.resources.settings_assistant_button_bt_needed
 import com.rendyhd.vicu.resources.settings_assistant_button_change
 import com.rendyhd.vicu.resources.settings_assistant_button_diagnostics
 import com.rendyhd.vicu.resources.settings_assistant_button_diagnostics_copy_label
@@ -89,6 +92,10 @@ data class AssistantButtonStatus(
     /** Package name of [headsetApp], so Settings can open its App info to clear defaults. */
     val headsetPackage: String? = null,
     val vicuAnswersHeadset: Boolean = false,
+    /** Android 12+: Nearby devices (`BLUETOOTH_CONNECT`) is not granted yet for Bluetooth headset mic routing. */
+    val bluetoothNeeded: Boolean = false,
+    /** Android 12+: Nearby devices was refused (so app settings is needed rather than the runtime prompt). */
+    val bluetoothDenied: Boolean = false,
     /** The native speech engine can run on this device. */
     val localSpeechAvailable: Boolean = true,
     /** A local speech model is chosen and on the device: the only way to listen over the lock screen. */
@@ -119,6 +126,9 @@ interface AssistantButtonPlatform {
 
     /** Opens Vicu's App info screen so the user can allow the microphone while using the app. */
     fun openMicrophoneSettings()
+
+    /** Asks Android 12+ for Nearby devices (`BLUETOOTH_CONNECT`) directly from Settings. */
+    fun requestBluetooth(onResult: (Boolean) -> Unit)
 
     /** Reads privacy-safe audio/timing diagnostics for recent assistant button presses. */
     suspend fun readDiagnostics(): String
@@ -169,6 +179,40 @@ internal fun LazyListScope.assistantButtonSection(
                     OutlinedButton(onClick = platform::setUpHeadset) {
                         Text(stringResource(Res.string.settings_assistant_button_set_up))
                     }
+                }
+            }
+            if (status != null && current.bluetoothNeeded) {
+                Text(
+                    stringResource(
+                        if (current.bluetoothDenied) {
+                            Res.string.settings_assistant_button_bt_denied
+                        } else {
+                            Res.string.settings_assistant_button_bt_needed
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 56.dp, end = 16.dp),
+                )
+                TextButton(
+                    onClick = {
+                        if (current.bluetoothDenied) {
+                            platform.openMicrophoneSettings()
+                        } else {
+                            platform.requestBluetooth { scope.launch { status = platform.status() } }
+                        }
+                    },
+                    modifier = Modifier.padding(start = 52.dp),
+                ) {
+                    Text(
+                        stringResource(
+                            if (current.bluetoothDenied) {
+                                Res.string.settings_assistant_button_open_app_settings
+                            } else {
+                                Res.string.settings_assistant_button_allow_bt
+                            },
+                        ),
+                    )
                 }
             }
 

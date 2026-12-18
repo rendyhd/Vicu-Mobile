@@ -113,7 +113,8 @@ val appModule = module {
     single<AudioRecorder> { AndroidAudioRecorder(get()) }
     single<SpeechOutput> { AndroidSpeechOutput(androidContext()) }
     // Settings, Input, Assistant button (Android only: nothing binds it on iOS).
-    single<AssistantButtonPlatform> { AndroidAssistantButton(androidContext(), get()) }
+    single { AndroidAssistantButton(androidContext(), get()) }
+    single<AssistantButtonPlatform> { get<AndroidAssistantButton>() }
     single<SpeechStorage> { AndroidSpeechStorage(androidContext()) }
     single<AiKeyStore> { AndroidAiKeyStore(androidContext()) }
     single<NotesFiles> { AndroidNotesFiles(androidContext()) }

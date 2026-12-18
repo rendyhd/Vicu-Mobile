@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Routing the assistant button's microphone and tones to a Bluetooth headset (SCO / BLE). -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Android 12+: Nearby devices, for Bluetooth headset microphone routing; asked only when using a headset or from Settings. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- The phone's calendars on the Plan screen: read only, asked when Calendars is opened; never WRITE_CALENDAR. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- The permissions above would make Play require this hardware; without it the features stay off. -->
@@ -24,6 +26,7 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.location.network" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 
     <!-- The speech recognizer and the system speech screen must be visible to the app (Android 11+). -->
     <queries>

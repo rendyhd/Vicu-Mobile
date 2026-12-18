@@ -5684,6 +5684,12 @@
     <string name="settings_assistant_button_headset_not_chosen">Not chosen yet. Tap Set up and choose Vicu, Always</string>
     <!-- Settings, Input, Assistant button: button that makes the phone ask which app answers the headset's voice button. -->
     <string name="settings_assistant_button_set_up">Set up</string>
+    <!-- Settings, Input, Assistant button: note under Headset button on Android 12+ when Nearby devices is not allowed yet. -->
+    <string name="settings_assistant_button_bt_needed">Allow Nearby devices so Vicu can use a Bluetooth headset microphone.</string>
+    <!-- Settings, Input, Assistant button: note under Headset button on Android 12+ when Nearby devices was refused. -->
+    <string name="settings_assistant_button_bt_denied">Allow Nearby devices in app settings so Vicu can use a Bluetooth headset microphone.</string>
+    <!-- Settings, Input, Assistant button: asks Android 12+ for Nearby devices permission from Settings. -->
+    <string name="settings_assistant_button_allow_bt">Allow Nearby devices</string>
     <!-- Settings, Input, Assistant button: heading of the choice of what a press does. -->
     <string name="settings_assistant_button_pressed">When it is pressed</string>
     <!-- Settings, Input, Assistant button: a press adds a task by voice. -->

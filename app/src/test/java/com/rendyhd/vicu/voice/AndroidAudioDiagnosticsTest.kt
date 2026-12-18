@@ -2,8 +2,11 @@ package com.rendyhd.vicu.voice
 
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Build
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AndroidAudioDiagnosticsTest {
@@ -55,5 +58,43 @@ class AndroidAudioDiagnosticsTest {
         assertEquals("BUILTIN_MIC", AndroidAudioDiagnostics.deviceTypeName(AudioDeviceInfo.TYPE_BUILTIN_MIC))
         assertEquals("IN_COMMUNICATION", AndroidAudioDiagnostics.audioModeName(AudioManager.MODE_IN_COMMUNICATION))
         assertEquals("NORMAL", AndroidAudioDiagnostics.audioModeName(AudioManager.MODE_NORMAL))
+    }
+
+    @Test
+    fun bluetoothAccessHandlesApiLevelsAndClearsStaleAskedOnGrant() {
+        assertEquals(
+            BluetoothAccess.NOT_REQUIRED,
+            AndroidAssistantButton.bluetoothAccess(sdkInt = Build.VERSION_CODES.R, granted = false, asked = true),
+        )
+        assertEquals(
+            BluetoothAccess.NOT_ASKED,
+            AndroidAssistantButton.bluetoothAccess(sdkInt = Build.VERSION_CODES.S, granted = false, asked = false),
+        )
+        assertEquals(
+            BluetoothAccess.DENIED,
+            AndroidAssistantButton.bluetoothAccess(sdkInt = Build.VERSION_CODES.S, granted = false, asked = true),
+        )
+        var cleared = false
+        assertEquals(
+            BluetoothAccess.GRANTED,
+            AndroidAssistantButton.bluetoothAccess(
+                sdkInt = Build.VERSION_CODES.S,
+                granted = true,
+                asked = true,
+                clearAsked = { cleared = true },
+            ),
+        )
+        assertTrue(cleared)
+        var clearedWhenNotAsked = false
+        assertEquals(
+            BluetoothAccess.GRANTED,
+            AndroidAssistantButton.bluetoothAccess(
+                sdkInt = Build.VERSION_CODES.S,
+                granted = true,
+                asked = false,
+                clearAsked = { clearedWhenNotAsked = true },
+            ),
+        )
+        assertFalse(clearedWhenNotAsked)
     }
 }
