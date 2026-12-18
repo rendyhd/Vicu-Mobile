@@ -199,14 +199,16 @@ const textHas = (t) => (nodes) => nodes.find((n) => n.text?.includes(t))
 const tapNode = (n, wait = 1000) => d.tap(n.cx, n.cy, wait)
 
 /** Scrolls a list until the node is on screen and clear of the bars. The finger stops before it lifts: a fling could skip the row. */
-async function scrollTo(pred, label) {
+async function scrollTo(pred, label, { above } = {}) {
   const s = v.sc
-  const clear = (n) => n && n.y2 < s.height * 0.86 && n.y1 > s.height * 0.12
+  // A list that ends above a button: its last row stops below the usual line, so the button's top is the limit.
+  const floor = (nodes) => (above && above(nodes)?.y1) || s.height * 0.86
   const x = Math.round(s.width * 0.3)
   for (const [from, to] of [[0.75, 0.35], [0.35, 0.75]]) {
     for (let i = 0; i < 14; i++) {
-      const n = pred(d.dump())
-      if (clear(n)) return n
+      const nodes = d.dump()
+      const n = pred(nodes)
+      if (n && n.y2 < floor(nodes) && n.y1 > s.height * 0.12) return n
       const g = await d.holdGesture(x, Math.round(s.height * from), x, Math.round(s.height * to), 1, { steps: 5, stepMs: 40 })
       await g.release(350)
     }
@@ -458,12 +460,22 @@ try {
     a11y('leftovers')
     check(!!textHas('Unfinished tasks from before')(d.dump()), 'the session opens on Leftovers')
 
-    await tapNode(await scrollTo(descStarts(`Tomorrow: ${PREFIX}late`), 'the Tomorrow chip'), 900)
+    const lateChip = await scrollTo(descStarts(`Tomorrow: ${PREFIX}late`), 'the Tomorrow chip')
+    const lateBefore = byText(`${PREFIX}late`)(d.dump())
+    await tapNode(lateChip, 900)
     let task = await serverTask(created.late, (t) => dayOf(t.due_date) === 1)
     check(dayOf(task.due_date) === 1, 'a leftover action is written at once')
-    check(!!(await waitFor(byText('Moved to tomorrow'), 'the row saying so')), 'the row says what happened')
+    // A handled row keeps its place (contract 14.10): the note is under the same title, with no scrolling.
+    const note = await waitFor(byText('Moved to tomorrow'), 'the row saying so')
+    check(!!note, 'the row says what happened')
+    const lateAfter = byText(`${PREFIX}late`)(d.dump())
+    const samePlace = !!lateBefore && !!lateAfter && Math.abs(lateAfter.y1 - lateBefore.y1) <= 2
+    check(samePlace && note.y1 > lateAfter.y2 && note.y1 - lateAfter.y2 < v.px(48), `and keeps its place: title at ${lateBefore?.y1} then ${lateAfter?.y1}, note at ${note.y1}`)
+    check(!d.dump().some((n) => n['content-desc']?.endsWith(`: ${PREFIX}late`)), 'with no actions left on it')
+    d.shot('leftover-handled')
 
-    await tapNode(await scrollTo(descStarts(`Done: ${PREFIX}late two`), 'the Done chip'), 900)
+    // With the handled row in place, this one is the list's last row, just above Next.
+    await tapNode(await scrollTo(descStarts(`Done: ${PREFIX}late two`), 'the Done chip', { above: byText('Next') }), 900)
     task = await serverTask(created['late two'], (t) => t.done)
     check(task.done === true, 'Done completes the task')
 
