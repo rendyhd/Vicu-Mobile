@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -66,6 +67,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -226,9 +228,6 @@ fun PlanMyDayScreen(
     }
 
     Scaffold(
-        // Without "imePadding", the keyboard would cover the "Add more" section and the buttons
-        // at the bottom of the screen.
-        modifier = Modifier.imePadding(),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.plan_day_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -253,7 +252,10 @@ fun PlanMyDayScreen(
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        // The keyboard takes its room from the page and the buttons stay under it: above it they
+        // left a short screen no room for what "Add more" found. The bars' own room is said to be
+        // taken, so the keyboard's is not added on top of the buttons' once more.
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             SessionHeader(state, viewModel::setDay)
             when (state.step) {
                 STEP_LEFTOVERS -> LeftoversStep(state, viewModel)
@@ -648,15 +650,25 @@ private fun LazyListScope.addMore(
     val finding = state.find.isNotBlank()
     item(key = "add-more-heading") { GroupHeading(stringResource(Res.string.plan_day_add_more)) }
     item(key = "add-more-find") {
-        // Scroll the "Add more" section to the top of the list when the field gets focus or a
-        // search starts. Without this, the keyboard would push only the field up and the results
-        // below it would be hidden.
+        // While the field has the focus, "Add more" goes to the top of the list: when the field is
+        // tapped, when a search starts, and each time the list gets shorter, which is the keyboard
+        // taking its room. The keyboard comes a moment after the focus, and comes back to a field
+        // that kept the focus, so going by the focus alone left what was found under the field and
+        // out of view. A list that gets taller is left where it is: the keyboard went away.
         var focused by remember { mutableStateOf(false) }
-        LaunchedEffect(focused, state.find.isNotBlank()) {
+        LaunchedEffect(focused, finding) {
             if (!focused) return@LaunchedEffect
-            // The heading is the item just above the field.
-            val fieldItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "add-more-find" }
-            if (fieldItem != null) listState.scrollToItem(fieldItem.index - 1)
+            suspend fun headingToTop() {
+                // The heading is the item just above the field.
+                val fieldItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "add-more-find" }
+                if (fieldItem != null) listState.scrollToItem(fieldItem.index - 1)
+            }
+            headingToTop()
+            var height = listState.layoutInfo.viewportSize.height
+            snapshotFlow { listState.layoutInfo.viewportSize.height }.collect { now ->
+                if (now < height) headingToTop()
+                height = now
+            }
         }
         DrawerField(
             value = state.find,
