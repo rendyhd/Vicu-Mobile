@@ -410,6 +410,7 @@ class AuthManager(
         // Signed out stays signed out: a request that was running during the sign-out and got
         // its 401 afterwards must not turn the state into "sign in again".
         if (_authState.value == AuthState.Unauthenticated) {
+            // i18n-ignore: a log line
             Logger.d("AuthStateChanged", "NeedsReAuth ignored: signed out")
             return
         }

@@ -29,6 +29,13 @@ import platform.darwin.NSInteger
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.files_gone
+import com.rendyhd.vicu.resources.files_cannot_show_now
+import com.rendyhd.vicu.resources.files_cannot_share_now
+import com.rendyhd.vicu.resources.files_text_cannot_share_now
+import com.rendyhd.vicu.resources.files_cannot_save_now
 
 /**
  * Files on iOS. A picked file is copied into the cache by the picker (iOS hands out temporary
@@ -84,9 +91,9 @@ class IosPlatformFiles : PlatformFiles {
             target
         }
 
-    override fun openFile(path: String, mimeType: String?): String? {
-        if (!NSFileManager.defaultManager.fileExistsAtPath(path)) return "The file is no longer available"
-        val presenter = topViewController() ?: return "The file cannot be shown right now"
+    override fun openFile(path: String, mimeType: String?): UiText? {
+        if (!NSFileManager.defaultManager.fileExistsAtPath(path)) return UiText.Res(Res.string.files_gone)
+        val presenter = topViewController() ?: return UiText.Res(Res.string.files_cannot_show_now)
         dispatch_async(dispatch_get_main_queue()) {
             val source = PreviewSource(NSURL.fileURLWithPath(path))
             val preview = QLPreviewController()
@@ -98,9 +105,9 @@ class IosPlatformFiles : PlatformFiles {
         return null
     }
 
-    override fun shareFile(path: String, mimeType: String?): String? {
-        if (!NSFileManager.defaultManager.fileExistsAtPath(path)) return "The file is no longer available"
-        val presenter = topViewController() ?: return "The file cannot be shared right now"
+    override fun shareFile(path: String, mimeType: String?): UiText? {
+        if (!NSFileManager.defaultManager.fileExistsAtPath(path)) return UiText.Res(Res.string.files_gone)
+        val presenter = topViewController() ?: return UiText.Res(Res.string.files_cannot_share_now)
         dispatch_async(dispatch_get_main_queue()) {
             val sheet = UIActivityViewController(listOf(NSURL.fileURLWithPath(path)), null)
             // On iPad the sheet is a popover and needs an anchor.
@@ -115,8 +122,8 @@ class IosPlatformFiles : PlatformFiles {
         return null
     }
 
-    override fun shareText(text: String, subject: String?): String? {
-        val presenter = topViewController() ?: return "The text cannot be shared right now"
+    override fun shareText(text: String, subject: String?): UiText? {
+        val presenter = topViewController() ?: return UiText.Res(Res.string.files_text_cannot_share_now)
         dispatch_async(dispatch_get_main_queue()) {
             val sheet = UIActivityViewController(listOf(text), null)
             // On iPad the sheet is a popover and needs an anchor.
@@ -131,9 +138,9 @@ class IosPlatformFiles : PlatformFiles {
         return null
     }
 
-    override suspend fun saveFile(path: String, fileName: String, mimeType: String?): String? {
-        if (!NSFileManager.defaultManager.fileExistsAtPath(path)) return "The file is no longer available"
-        val presenter = topViewController() ?: return "The file cannot be saved right now"
+    override suspend fun saveFile(path: String, fileName: String, mimeType: String?): UiText? {
+        if (!NSFileManager.defaultManager.fileExistsAtPath(path)) return UiText.Res(Res.string.files_gone)
+        val presenter = topViewController() ?: return UiText.Res(Res.string.files_cannot_save_now)
         dispatch_async(dispatch_get_main_queue()) {
             // The Files "Save to" sheet; the cached copy is already named after the attachment.
             val picker = UIDocumentPickerViewController(forExportingURLs = listOf(NSURL.fileURLWithPath(path)), asCopy = true)

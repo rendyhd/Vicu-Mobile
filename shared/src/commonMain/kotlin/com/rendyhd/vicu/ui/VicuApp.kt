@@ -47,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.LayoutDirection
@@ -191,6 +192,8 @@ import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.ui.screens.dictation.DictationSheet
 import com.rendyhd.vicu.util.Constants
 import com.rendyhd.vicu.util.DateDisplayFormat
+import com.rendyhd.vicu.util.DateWords
+import com.rendyhd.vicu.i18n.rememberDateWords
 import com.rendyhd.vicu.util.DayClock
 import com.rendyhd.vicu.util.parseHexColor
 import com.rendyhd.vicu.util.postIfRefused
@@ -431,7 +434,11 @@ fun VicuApp(
     val clockDay by dayClock.day.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { dayClock.refresh() }
     val is24Hour = rememberIs24HourFormat()
-    val dateFormat = remember(is24Hour) { DateDisplayFormat.system(is24Hour) }
+    // The date words ("Today", "3 days ago") in the language shown; read again when it changes,
+    // and handed to code that is not on a screen (widgets, the assistant button) as well.
+    val dateWords = rememberDateWords()
+    SideEffect { DateWords.current = dateWords }
+    val dateFormat = remember(is24Hour, dateWords) { DateDisplayFormat.system(is24Hour).copy(words = dateWords) }
 
     // What a screen reader can do to a task row besides open it: the swipe gestures have no
     // equivalent for it, so the rows offer the quick due dates as actions.
@@ -675,6 +682,7 @@ fun VicuApp(
                 // A cold start that is not signed in already begins on Setup; navigating to it
                 // again would replace its entry (and its view model) for nothing.
                 if (navController.currentDestination?.hasRoute(SetupRoute::class) != true) {
+                    // i18n-ignore: a log line
                     Logger.d("VicuApp", "Navigating to SetupRoute")
                     AuthDebugLog.log("NAVIGATION", "→ SetupRoute (reason: $authState)")
                     navController.navigate(SetupRoute) {
@@ -690,6 +698,7 @@ fun VicuApp(
                     val inboxId = authManager.getInboxProjectId()
                     Logger.d("VicuApp", "Checking inboxProjectId=$inboxId")
                     if (inboxId != null) {
+                        // i18n-ignore: a log line
                         Logger.d("VicuApp", "Setup complete — navigating to InboxRoute")
                         navController.navigate(InboxRoute) {
                             popUpTo(0) { inclusive = true }

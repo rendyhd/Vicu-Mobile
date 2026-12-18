@@ -99,6 +99,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import com.rendyhd.vicu.i18n.RuleText
+import com.rendyhd.vicu.i18n.text
 
 /** The frame every Pro sheet of the editor shares: a title and a scrolling column. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -138,8 +140,8 @@ fun ProStartSheet(current: LocalDate?, onSet: (LocalDate?) -> Unit, onDismiss: (
     ProSheet(stringResource(Res.string.pro_start_title), onDismiss) {
         SheetNote(stringResource(Res.string.pro_start_note))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProScreens.startChoices(today, clockDay.weekStart).forEach { (label, day) ->
-                FilterChip(selected = current == day, onClick = { onSet(day) }, label = { Text(label) })
+            RuleText.startChoices(today, clockDay.weekStart).forEach { (label, day) ->
+                FilterChip(selected = current == day, onClick = { onSet(day) }, label = { Text(label.text()) })
             }
         }
         MonthCalendar(selected = current, onSelect = { onSet(it) })

@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.routines
 
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,7 +97,7 @@ internal fun RoutineHistoryDialog(
                     Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                         Text(routine.definition.name, style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            trend.summary,
+                            RuleText.trendSummary(trend).text(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

@@ -19,12 +19,13 @@ import com.rendyhd.vicu.util.parser.recurrenceToVikunja
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
+import com.rendyhd.vicu.i18n.UiText
 
 /**
  * What Add created: the new tasks' ids (temp ids while offline) and how many failed; [byDraft] has
  * each draft's id in the drafts' order, null where it failed.
  */
-data class AddedDrafts(val taskIds: List<Long>, val failed: Int, val firstError: String?, val byDraft: List<Long?> = emptyList())
+data class AddedDrafts(val taskIds: List<Long>, val failed: Int, val firstError: UiText?, val byDraft: List<Long?> = emptyList())
 
 /**
  * Creates checked drafts through the path quick add uses (`docs/ai-assistant-v1.md`, section 4.5):
@@ -46,7 +47,7 @@ class DraftWriter(
         val created = mutableListOf<Long>()
         val byDraft = mutableListOf<Long?>()
         var failed = 0
-        var firstError: String? = null
+        var firstError: UiText? = null
         val places = locations?.allPlaces().orEmpty()
 
         for (draft in drafts) {
@@ -84,7 +85,7 @@ class DraftWriter(
                 is NetworkResult.Error -> {
                     byDraft += null
                     failed++
-                    if (firstError == null) firstError = result.message
+                    if (firstError == null) firstError = result.shown
                 }
                 NetworkResult.Loading -> {
                     byDraft += null

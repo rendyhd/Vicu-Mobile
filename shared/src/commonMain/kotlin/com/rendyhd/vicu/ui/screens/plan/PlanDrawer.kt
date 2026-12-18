@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.plan
 
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -315,7 +317,8 @@ private fun SourcePicker(
             onDismissRequest = { open = false },
             modifier = Modifier.widthIn(min = 208.dp),
         ) {
-            PlanSource.lists(dayLabel).forEach { (source, label) ->
+            RuleText.planSourceLists(dayLabel).forEach { (source, name) ->
+                val label = name.text()
                 val current = state.source == source
                 DropdownMenuItem(
                     text = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },

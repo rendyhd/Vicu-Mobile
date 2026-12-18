@@ -473,8 +473,10 @@ object NotesRules {
 
     /** The line every added task's notes end with: "From Offsite Q4, page 3: <the line>". */
     fun sourceLine(title: String, date: String, page: Int?, from: String?): String {
+        // i18n-ignore-start: the source line is written into the task's notes on the server (contract 4.9)
         val name = title.trim().ifEmpty { "Notes $date" }
         return "From $name" + (page?.let { ", page $it" } ?: "") + (from?.takeIf { it.isNotEmpty() }?.let { ": $it" } ?: "")
+        // i18n-ignore-end
     }
 
     /** A draft's notes with the source line after a blank line. */

@@ -17,6 +17,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import com.rendyhd.vicu.i18n.CatalogEnglish
 
 class LocalNotificationPlannerTest {
     private val zone = TimeZone.of("Europe/Amsterdam")
@@ -39,20 +40,20 @@ class LocalNotificationPlannerTest {
         snoozes: List<SnoozeEntry> = emptyList(),
         routines: List<RoutineAlarmSpec> = emptyList(),
         summaryFor: suspend (ClockDay) -> DailySummaryContent = { nothingDue },
-    ) = LocalNotificationPlanner.Input(now, zone, prefs, tasks, snoozes, routines, summaryFor)
+    ) = LocalNotificationPlanner.Input(now, zone, prefs, tasks, snoozes, routines, summaryFor, text = { CatalogEnglish.render(it) })
 
     @Test
     fun plannerNudgeIsOneEachEveningAndTheFirstIsRequired() = runTest {
         val base = input()
         val plan = LocalNotificationPlanner.plan(
-            LocalNotificationPlanner.Input(base.now, base.zone, base.prefs, base.tasksWithReminders, base.snoozes, base.routineAlarms, base.summaryFor, plannerNudge = "21:30"),
+            LocalNotificationPlanner.Input(base.now, base.zone, base.prefs, base.tasksWithReminders, base.snoozes, base.routineAlarms, base.summaryFor, plannerNudge = "21:30", text = base.text),
         )
         val nudges = plan.filter { it.kind == LocalNotification.Kind.PLANNER_NUDGE }
         assertEquals(LocalNotificationPlanner.SUMMARY_DAYS, nudges.size)
         assertEquals(at("2026-10-12T21:30"), nudges.first().trigger.at)
         assertEquals(NotificationBudget.Priority.REQUIRED, nudges.first().priority)
         assertEquals(NotificationBudget.Priority.NORMAL, nudges[1].priority)
-        assertEquals(PlannerNudge.TITLE, nudges.first().title)
+        assertEquals("Plan tomorrow", nudges.first().title)
     }
 
     @Test
@@ -60,7 +61,7 @@ class LocalNotificationPlannerTest {
         val late = at("2026-10-12T22:00")
         val base = input()
         val plan = LocalNotificationPlanner.plan(
-            LocalNotificationPlanner.Input(late, base.zone, base.prefs, base.tasksWithReminders, base.snoozes, base.routineAlarms, base.summaryFor, plannerNudge = "21:30"),
+            LocalNotificationPlanner.Input(late, base.zone, base.prefs, base.tasksWithReminders, base.snoozes, base.routineAlarms, base.summaryFor, plannerNudge = "21:30", text = base.text),
         )
         assertEquals(at("2026-10-13T21:30"), plan.first { it.kind == LocalNotification.Kind.PLANNER_NUDGE }.trigger.at)
     }
@@ -173,12 +174,12 @@ class LocalNotificationPlannerTest {
         val first = plan.first()
         assertEquals("Daily Summary", first.title)
         assertEquals("1 overdue, 4 today, 2 tomorrow", first.subtitle)
-        assertEquals("A\nB\nC\n+1 more today\n1 overdue tasks need attention\n2 due tomorrow", first.body)
+        assertEquals("A\nB\nC\n+1 more today\n1 overdue task needs attention\n2 due tomorrow", first.body)
         assertEquals(NotificationBudget.Priority.REQUIRED, first.priority)
         assertEquals(LocalNotification.Trigger.Local(LocalDateTime.parse("2026-10-12T08:00"), at("2026-10-12T08:00")), first.trigger)
         assertEquals(NotificationBudget.Priority.NORMAL, plan[1].priority)
         val general = plan.last()
-        assertEquals(LocalNotificationPlanner.GENERAL_SUMMARY_BODY, general.body)
+        assertEquals("Open Vicu to see your tasks for today.", general.body)
         assertEquals(NotificationBudget.Priority.FILLER, general.priority)
     }
 

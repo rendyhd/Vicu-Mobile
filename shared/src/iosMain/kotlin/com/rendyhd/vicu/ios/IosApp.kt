@@ -32,6 +32,10 @@ import org.koin.core.context.startKoin
 import org.koin.mp.KoinPlatform
 import platform.Foundation.NSBundle
 import kotlin.experimental.ExperimentalNativeApi
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.load
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.added_failed_try_app
 
 /**
  * The entry points the Swift app calls (`IosApp.shared` in Swift): [start] from the app delegate
@@ -117,12 +121,12 @@ object IosApp {
         when (val result = creator.create(text, DateDisplayFormat.system(deviceUses24Hour()))) {
             is TextTaskCreator.Result.Created -> result.confirmation
             is TextTaskCreator.Result.Failed -> result.message
-        }
+        }.load()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         Logger.w("IosApp", "Voice add failed: ${e.message}")
-        "Vicu could not add the task. Try again in the app."
+        UiText.Res(Res.string.added_failed_try_app).load()
     }
 
     /**

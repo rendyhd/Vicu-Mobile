@@ -22,6 +22,7 @@ data class CapState(
     val unlimited: Boolean = false,
 )
 
+// i18n-ignore-start: the rule's English, pinned by the vectors; the phone does not show readiness
 enum class ReadinessItem(val key: String, val label: String) {
     SPONSOR("sponsor", "Sponsor"),
     OWNER("owner", "Owner"),
@@ -33,6 +34,7 @@ enum class ReadinessItem(val key: String, val label: String) {
     CAPACITY("capacity", "Capacity agreed"),
     STOP_IF("stop_if", "Stop if"),
 }
+// i18n-ignore-end
 
 data class ReadinessResult(
     val done: Int,
@@ -193,6 +195,7 @@ object Portfolio {
         val missedWord = if (misses == 2) "twice" else "$misses times"
         val dueA = Promises.effectiveDue(taskA, promise, zone)
         val initiativeA = promise.whole("initiative")?.let { " (${projectName(it)})" } ?: ""
+        // i18n-ignore-start: the draft of an escalation, text for other people (contract 21.19, 28.3)
         val lines = mutableListOf(
             "$name has missed \"${taskA.title.trim()}\"$initiativeA $missedWord${if (dueA != null) "; it is now due ${dateText(dueA)}" else ""}.",
         )
@@ -204,6 +207,7 @@ object Portfolio {
         } else {
             lines.add("Can you help unblock it, or should we change what was agreed?")
         }
+        // i18n-ignore-end
         return JsonObject(
             mapOf(
                 "promise" to JsonPrimitive(taskId),

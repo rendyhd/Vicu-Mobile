@@ -25,15 +25,20 @@ object RelationKind {
 
     fun label(kind: String): String = when (kind) {
         SUBTASK -> "Subtask"
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         PARENTTASK -> "Parent task"
         RELATED -> "Related"
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         DUPLICATEOF -> "Duplicate of"
         DUPLICATES -> "Duplicates"
         BLOCKING -> "Blocking"
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         BLOCKED -> "Blocked by"
         PRECEDES -> "Precedes"
         FOLLOWS -> "Follows"
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         COPIEDFROM -> "Copied from"
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         COPIEDTO -> "Copied to"
         else -> kind.replaceFirstChar { it.uppercase() }
     }

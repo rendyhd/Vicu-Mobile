@@ -66,6 +66,7 @@ class LlmClient(
             val retryWithout = sendStreaming(connection, protocol, request, body, this)
             if (retryWithout == null) return@flow
             refused.getOrPut(quirkKey) { mutableSetOf() } += retryWithout
+            // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
             if (++attempt > OPTIONAL_FIELDS.size) throw LlmException(LlmException.Kind.BAD_REQUEST, "The provider refused the request.")
         }
     }
@@ -74,6 +75,7 @@ class LlmClient(
     suspend fun complete(connection: ProviderConnection, request: ChatRequest): ChatEvent.Finished {
         var finished: ChatEvent.Finished? = null
         stream(connection, request).collect { if (it is ChatEvent.Finished) finished = it }
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         return finished ?: throw LlmException(LlmException.Kind.BAD_ANSWER, "The answer ended early.")
     }
 
@@ -202,6 +204,7 @@ class LlmClient(
                 else -> error?.jsonPrimitive?.contentOrNull ?: o["message"]?.jsonPrimitive?.contentOrNull ?: o["detail"]?.jsonPrimitive?.contentOrNull
             }
         }.getOrNull()
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         return detail?.take(300) ?: "The provider answered with error $status."
     }
 
@@ -212,12 +215,16 @@ class LlmClient(
     } catch (e: LlmException) {
         throw e
     } catch (e: HttpRequestTimeoutException) {
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         throw LlmException(LlmException.Kind.TIMEOUT, "The model did not answer in time.")
     } catch (e: SocketTimeoutException) {
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         throw LlmException(LlmException.Kind.TIMEOUT, "The model did not answer in time.")
     } catch (e: ConnectTimeoutException) {
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         throw LlmException(LlmException.Kind.NETWORK, "Could not reach the provider.")
     } catch (e: Exception) {
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         throw LlmException(LlmException.Kind.NETWORK, "Could not reach the provider.")
     }
 

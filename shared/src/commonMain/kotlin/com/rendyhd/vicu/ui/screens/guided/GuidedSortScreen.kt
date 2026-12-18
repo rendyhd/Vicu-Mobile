@@ -211,7 +211,7 @@ private fun SortCard(
             val meta = buildList {
                 add(state.projectPath)
                 DateDisplay.formatDue(DateContext.ROW, task.dueDate, day.date, day.zone, format).takeIf { it.isNotBlank() }?.let(::add)
-                state.added?.let(::add)
+                state.added?.let { add(it.text()) }
             }.filter { it.isNotBlank() }.joinToString(" · ")
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                 Text(

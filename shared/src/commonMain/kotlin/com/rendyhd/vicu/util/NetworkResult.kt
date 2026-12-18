@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.util
 
 import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.AppSentences
 
 sealed class NetworkResult<out T> {
     data class Success<T>(val data: T) : NetworkResult<T>()
@@ -19,8 +20,18 @@ sealed class NetworkResult<out T> {
          */
         val text: UiText? = null,
     ) : NetworkResult<Nothing>() {
-        /** What a person reads: [text] when the app words it, else [message] as it came. */
-        val shown: UiText get() = text ?: UiText.Raw(message)
+        /**
+         * What a person reads: [text] when the app words it, else [message] in the language shown
+         * when it is one of the app's own sentences ([AppSentences]), else as it came.
+         */
+        val shown: UiText get() = text ?: AppSentences.shown(message)
     }
     data object Loading : NetworkResult<Nothing>()
 }
+
+/**
+ * The failure [e] as a result: its own message as it came, or, when it has none, [english] for the
+ * logs and tests, shown as [text] in the language shown.
+ */
+fun failureOf(e: Throwable, english: String, text: UiText): NetworkResult.Error =
+    e.message?.let { NetworkResult.Error(it) } ?: NetworkResult.Error(english, text = text)

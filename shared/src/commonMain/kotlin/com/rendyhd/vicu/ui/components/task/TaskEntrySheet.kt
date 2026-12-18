@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.i18n.RuleText
 import com.rendyhd.vicu.resources.common_add
 import com.rendyhd.vicu.resources.common_clear
 import com.rendyhd.vicu.resources.common_close
@@ -178,7 +179,6 @@ import com.rendyhd.vicu.ui.screens.taskentry.FieldSource
 import com.rendyhd.vicu.ui.screens.taskentry.TaskEntryViewModel
 import com.rendyhd.vicu.ui.screens.taskentry.entryLabelsWords
 import com.rendyhd.vicu.ui.screens.taskentry.entryProjectChipLabel
-import com.rendyhd.vicu.ui.screens.taskentry.entryRemindWords
 import com.rendyhd.vicu.ui.screens.taskentry.resolveEntryFields
 import com.rendyhd.vicu.ui.theme.VicuMotion
 import com.rendyhd.vicu.util.DateContext
@@ -549,8 +549,8 @@ fun TaskEntrySheet(
     } else {
         null
     }
-    val placeWords = state.placeReminder?.let { entryPlaceLabel(it.place.name, it.trigger).text() }
-    val remindWords = entryRemindWords(state.reminders, placeWords, dateFormat)
+    val placeWords = state.placeReminder?.let { entryPlaceLabel(it.place.name, it.trigger) }
+    val remindWords = RuleText.reminderSummary(state.reminders, dateFormat, placeWords)?.text()
     val priorityWords = priorityNameText(fields.priority)
     val pickedLabels = state.allLabels.filter { it.id in state.selectedLabelIds }.map { it.title }
     val parsedLabels = parseResult?.labels.orEmpty()
@@ -559,7 +559,7 @@ fun TaskEntrySheet(
     val projectWords = entryProjectChipLabel(fields, projectTitle, state.title, parseResult).text()
     val repeatWords = if (fields.recurrence.isRecurring) {
         fields.recurrence.pattern?.let { patternLabel(it, dateFormat).text() }
-            ?: DateUtils.formatRecurrence(fields.recurrence.repeatAfter, fields.recurrence.repeatMode)
+            ?: RuleText.recurrence(fields.recurrence).text()
     } else {
         null
     }

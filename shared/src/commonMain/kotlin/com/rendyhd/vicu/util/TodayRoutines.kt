@@ -41,14 +41,23 @@ object TodayRoutines {
         /** The rows behind the line. */
         val hidden: List<Row<T>> get() = rows.filter { it !in visible }
 
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         /** The closed line: `2 later today` or `Show 3 more`; null when nothing is behind it. */
         val lineText: String?
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
+            get() = line?.let { if (it.later) "${it.count} later today" else "Show ${it.count} more" }
+
+        /** The parts of [lineText]: how many rows wait behind it, and whether none of them is due now. */
+        val line: Line?
             get() {
                 val behind = hidden
                 if (behind.isEmpty()) return null
-                return if (behind.none { it.dueNow }) "${behind.size} later today" else "Show ${behind.size} more"
+                return Line(behind.size, later = behind.none { it.dueNow })
             }
     }
+
+    /** The closed line's parts: [count] rows behind it, [later] when none is due now ("2 later today"). */
+    data class Line(val count: Int, val later: Boolean)
 
     /**
      * [items] are today's occurrences; [carried] marks an `after_completion` occurrence carried

@@ -21,6 +21,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.error_make_task
 
 /** A task made by [TaskTemplateStore.make], and whether every label and subtask came along. */
 data class MadeFromTemplate(val task: Task, val complete: Boolean)
@@ -89,7 +92,7 @@ class TaskTemplateStore(
         val made = when (val created = tasks.create(task)) {
             is NetworkResult.Success -> created.data
             is NetworkResult.Error -> return created
-            is NetworkResult.Loading -> return NetworkResult.Error("Could not make the task")
+            is NetworkResult.Loading -> return NetworkResult.Error("Could not make the task", text = UiText.Res(Res.string.error_make_task))
         }
         val known = labels.getAll().first().mapTo(mutableSetOf()) { it.id }
         val complete = followUp(template, made, known, workLabel)

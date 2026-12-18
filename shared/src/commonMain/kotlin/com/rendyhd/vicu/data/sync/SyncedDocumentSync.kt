@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.AppSentences
 
 /**
  * One kind of synced document kept in a hidden carrier task: the custom lists, the preferences.
@@ -163,8 +164,8 @@ class SyncedDocumentSync<Doc : Any>(
             }
             when {
                 e is SyncedDocumentProblem -> SyncedDocumentStatus.Error(e.text)
-                isRetriableNetworkError(e) -> SyncedDocumentStatus.Offline(e.message?.let(UiText::Raw) ?: codec.messages.offline)
-                else -> SyncedDocumentStatus.Error(e.message?.let(UiText::Raw) ?: codec.messages.failed)
+                isRetriableNetworkError(e) -> SyncedDocumentStatus.Offline(e.message?.let(AppSentences::shown) ?: codec.messages.offline)
+                else -> SyncedDocumentStatus.Error(e.message?.let(AppSentences::shown) ?: codec.messages.failed)
             }
         }
         onStatus(status)

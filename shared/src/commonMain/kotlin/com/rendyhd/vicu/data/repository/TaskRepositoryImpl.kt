@@ -79,6 +79,15 @@ import com.rendyhd.vicu.resources.network_subtasks_not_moved
 import com.rendyhd.vicu.resources.network_task_deleted_elsewhere
 import com.rendyhd.vicu.resources.network_task_gone_here
 import com.rendyhd.vicu.resources.network_unreachable
+import com.rendyhd.vicu.util.failureOf
+import com.rendyhd.vicu.resources.error_create_relation
+import com.rendyhd.vicu.resources.error_create_subtask
+import com.rendyhd.vicu.resources.error_create_task
+import com.rendyhd.vicu.resources.error_delete_relation
+import com.rendyhd.vicu.resources.error_task_not_here
+import com.rendyhd.vicu.resources.error_toggle_task
+import com.rendyhd.vicu.resources.error_update_subtask
+import com.rendyhd.vicu.resources.error_update_task
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TaskRepositoryImpl(
@@ -127,8 +136,11 @@ class TaskRepositoryImpl(
     companion object {
         private const val TAG = "TaskRepoImpl"
 
+        // i18n-ignore: kept English for logs and tests; the error carries its catalog text
         private const val ORDER_NOT_SAVED = "Could not save the new order"
+        // i18n-ignore: kept English for logs and tests; the error carries its catalog text
         private const val DROP_NOT_READ = "Could not read the order of this list, so the task stayed where it was"
+        // i18n-ignore: kept English for logs and tests; the error carries its catalog text
         private const val DROP_OFFLINE = "Can't reach the server, so the task stayed where it was"
 
         /** The new order was refused; the same in the catalog. */
@@ -140,12 +152,14 @@ class TaskRepositoryImpl(
         private fun deletedElsewhere() =
             NetworkResult.Error(TASK_DELETED_ELSEWHERE, text = UiText.Res(Res.string.network_task_deleted_elsewhere))
 
+        // i18n-ignore: kept English for logs and tests; the error carries its catalog text
         private const val TASK_GONE_HERE = "This task is no longer on this device"
 
         /** Completed tasks fetched per Logbook page. */
         const val LOGBOOK_PAGE_SIZE = 50
 
         /** Shown when a change is refused because the task was deleted on the server. */
+        // i18n-ignore: kept English for logs and tests; the error carries its catalog text
         private const val TASK_DELETED_ELSEWHERE = "This task was deleted on another device"
 
         /**
@@ -648,7 +662,7 @@ class TaskRepositoryImpl(
                 // before creating it again.
                 NetworkResult.Success(createLocally(task, maybeSent = mayHaveReachedServer(e)))
             } else {
-                NetworkResult.Error(e.message ?: "Failed to create task")
+                failureOf(e, "Failed to create task", UiText.Res(Res.string.error_create_task))
             }
         }
     }
@@ -741,7 +755,7 @@ class TaskRepositoryImpl(
                     deletedElsewhere()
                 } else {
                     previous?.let { taskDao.upsertUnlessDeleted(it, pendingActionDao) }
-                    NetworkResult.Error(e.message ?: "Failed to update task")
+                    failureOf(e, "Failed to update task", UiText.Res(Res.string.error_update_task))
                 }
             },
         )
@@ -810,13 +824,13 @@ class TaskRepositoryImpl(
         // that was composed before the task changed elsewhere. update() diffs against the same
         // row, so the patch holds only the priority.
         val current = taskDao.getByIdSync(currentId(taskId))?.let { with(taskMapper) { it.toDomain() } }
-            ?: return NetworkResult.Error("Task $taskId is not in the local cache")
+            ?: return NetworkResult.Error("Task $taskId is not in the local cache", text = UiText.Res(Res.string.error_task_not_here))
         return update(current.copy(priority = priority))
     }
 
     override suspend fun scheduleDue(taskId: Long, due: QuickDue): NetworkResult<Task> {
         val current = taskDao.getByIdSync(currentId(taskId))?.let { with(taskMapper) { it.toDomain() } }
-            ?: return NetworkResult.Error("Task $taskId is not in the local cache")
+            ?: return NetworkResult.Error("Task $taskId is not in the local cache", text = UiText.Res(Res.string.error_task_not_here))
         val day = dayClock.day.value
         val instant = when (due) {
             QuickDue.TODAY -> DueDates.today(day.date, day.zone)
@@ -827,7 +841,7 @@ class TaskRepositoryImpl(
 
     override suspend fun moveToProject(taskId: Long, newProjectId: Long): NetworkResult<Unit> {
         val entity = taskDao.getByIdSync(currentId(taskId))
-            ?: return NetworkResult.Error("Task $taskId not in local cache; cannot move")
+            ?: return NetworkResult.Error("Task $taskId not in local cache; cannot move", text = UiText.Res(Res.string.error_task_not_here))
         val task = with(taskMapper) { entity.toDomain() }
         if (task.projectId == newProjectId) return NetworkResult.Success(Unit)
         return when (val r = update(task.copy(projectId = newProjectId))) {
@@ -843,13 +857,13 @@ class TaskRepositoryImpl(
         val descendants = descendantLinks(root).map { it.task }.filter { it.projectId != newProjectId }
         var moved = 0
         var failed = 0
-        var firstError: String? = null
+        var firstError: NetworkResult.Error? = null
         for (descendant in descendants) {
             when (val result = moveToProject(descendant.id, newProjectId)) {
                 is NetworkResult.Success -> moved++
                 is NetworkResult.Error -> {
                     failed++
-                    if (firstError == null) firstError = result.message
+                    if (firstError == null) firstError = result
                 }
                 NetworkResult.Loading -> Unit
             }
@@ -858,11 +872,11 @@ class TaskRepositoryImpl(
             NetworkResult.Success(moved)
         } else {
             NetworkResult.Error(
-                "The task was moved, but $failed of ${descendants.size} subtasks could not be: $firstError",
+                "The task was moved, but $failed of ${descendants.size} subtasks could not be: ${firstError?.message}",
                 text = UiText.Plural(
                     Res.plurals.network_subtasks_not_moved,
                     descendants.size,
-                    listOf(failed, descendants.size, firstError.orEmpty()),
+                    listOf(failed, descendants.size, firstError?.shown ?: UiText.Raw("")),
                 ),
             )
         }
@@ -974,7 +988,7 @@ class TaskRepositoryImpl(
                 // creating a second one, and links it.
                 queueSubtaskCreate(parentTaskId, subtask, createdOnServer, maybeSent = mayHaveReachedServer(e))
             } else {
-                NetworkResult.Error(e.message ?: "Failed to create subtask")
+                failureOf(e, "Failed to create subtask", UiText.Res(Res.string.error_create_subtask))
             }
         }
     }
@@ -1203,7 +1217,7 @@ class TaskRepositoryImpl(
                 } else {
                     cached?.let { taskDao.upsertUnlessDeleted(it, pendingActionDao) }
                     updateParentDoneReferences(current, current.done, parentTaskId)
-                    NetworkResult.Error(e.message ?: "Failed to update subtask")
+                    failureOf(e, "Failed to update subtask", UiText.Res(Res.string.error_update_subtask))
                 }
             },
         )
@@ -1270,7 +1284,7 @@ class TaskRepositoryImpl(
             }
             NetworkResult.Success(Unit)
         } catch (e: Exception) {
-            NetworkResult.Error(e.message ?: "Failed to create relation")
+            failureOf(e, "Failed to create relation", UiText.Res(Res.string.error_create_relation))
         }
     }
 
@@ -1297,7 +1311,7 @@ class TaskRepositoryImpl(
             }
             NetworkResult.Success(Unit)
         } catch (e: Exception) {
-            NetworkResult.Error(e.message ?: "Failed to delete relation")
+            failureOf(e, "Failed to delete relation", UiText.Res(Res.string.error_delete_relation))
         }
     }
 
@@ -1387,7 +1401,7 @@ class TaskRepositoryImpl(
             queue = queue,
             refused = { e ->
                 setRelationLocally(taskId, otherTaskId, kind, !add)
-                NetworkResult.Error(e.message ?: if (add) "Failed to create relation" else "Failed to delete relation")
+                if (add) failureOf(e, "Failed to create relation", UiText.Res(Res.string.error_create_relation)) else failureOf(e, "Failed to delete relation", UiText.Res(Res.string.error_delete_relation))
             },
         )
     }
@@ -1458,7 +1472,7 @@ class TaskRepositoryImpl(
 
     override suspend fun setDone(taskId: Long, done: Boolean): NetworkResult<Task> {
         val current = taskDao.getByIdSync(currentId(taskId))?.let { with(taskMapper) { it.toDomain() } }
-            ?: return NetworkResult.Error("Task $taskId is not in the local cache")
+            ?: return NetworkResult.Error("Task $taskId is not in the local cache", text = UiText.Res(Res.string.error_task_not_here))
         if (current.done == done) {
             // A repeating task comes back from its completion open: undoing it moves its dates back.
             if (!done) undoAdvance(current)?.let { return it }
@@ -1471,7 +1485,7 @@ class TaskRepositoryImpl(
 
     override suspend fun setDoneInBackground(taskId: Long, done: Boolean): NetworkResult<Task> {
         val current = taskDao.getByIdSync(currentId(taskId))?.let { with(taskMapper) { it.toDomain() } }
-            ?: return NetworkResult.Error("Task $taskId is not in the local cache")
+            ?: return NetworkResult.Error("Task $taskId is not in the local cache", text = UiText.Res(Res.string.error_task_not_here))
         if (current.done == done) return NetworkResult.Success(current)
         return toggleTaskTree(current, queueOnly = true)
     }
@@ -1567,7 +1581,7 @@ class TaskRepositoryImpl(
                 if (dropIfDeleted(task.id, e)) {
                     deletedElsewhere()
                 } else {
-                    NetworkResult.Error(e.message ?: "Failed to toggle task")
+                    failureOf(e, "Failed to toggle task", UiText.Res(Res.string.error_toggle_task))
                 }
             },
         )

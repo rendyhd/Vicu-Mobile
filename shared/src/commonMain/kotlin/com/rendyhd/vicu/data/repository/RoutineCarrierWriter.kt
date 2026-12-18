@@ -53,6 +53,7 @@ class RoutineCarrierWriter(
         private const val TAG = "RoutineCarrierWriter"
 
         /** The write kept being undone or refused. */
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         const val KEPT_CHANGING = "This routine kept changing on the server, so the change was not saved. Try again."
 
         private fun retryable(e: VikunjaApiException) =

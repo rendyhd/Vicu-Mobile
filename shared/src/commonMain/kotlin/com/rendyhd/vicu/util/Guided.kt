@@ -40,8 +40,20 @@ data class ProjectHealth(
 /** A step of the weekly review (section 14.7); [count] is null for `mind`. */
 data class WeeklyStep(val id: String, val title: String, val count: Int?, val ids: List<Long> = emptyList())
 
-/** An item of Ask's agenda (section 14.8); [count] is null for `weekly`. */
-data class AgendaItem(val id: String, val title: String, val count: Int?, val detail: String?)
+/**
+ * An item of Ask's agenda (section 14.8); [count] is null for `weekly`. [title] and [detail] are the
+ * contract's English; the parts of the detail are [waiting] (Inbox tasks over a week old) and, for
+ * `weekly`, [lastDoneDays] (null when the review was never done), so the app can write it in the
+ * language shown (section 28).
+ */
+data class AgendaItem(
+    val id: String,
+    val title: String,
+    val count: Int?,
+    val detail: String?,
+    val waiting: Int = 0,
+    val lastDoneDays: Int? = null,
+)
 
 /**
  * What the guided rules read: one account's tasks and projects at one moment, with the Inbox, the
@@ -194,7 +206,9 @@ object Guided {
     }
 
     fun healthLine(health: ProjectHealth): String = buildList {
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         add(if (health.open == 0) "No open tasks" else "${health.open} open")
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         if (health.untouched > 0) add("${health.untouched} untouched for $REVIEW_UNTOUCHED_DAYS+ days")
         if (health.overdue > 0) add("${health.overdue} overdue")
         if (health.open > 0 && !health.scheduled) add("nothing scheduled")
@@ -206,15 +220,22 @@ object Guided {
     fun ago(days: Int): String = when {
         days <= 0 -> "today"
         days == 1 -> "yesterday"
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         days < 14 -> "$days days ago"
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         days < 60 -> "${days / 7} weeks ago"
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         days < 730 -> "${days / 30} months ago"
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         else -> "${days / 365} years ago"
     }
 
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     /** "Added 3 weeks ago" on a card, or null without a created date. */
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     fun added(task: Task, world: GuidedWorld): String? = world.ageDays(task)?.let { "Added ${ago(it)}" }
 
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     // --- Weekly review (14.7) ----------------------------------------------------------------
 
     /** Tasks done in the last 7 days, the newest first. */
@@ -239,12 +260,18 @@ object Guided {
     }
 
     fun weeklySteps(world: GuidedWorld): List<WeeklyStep> = buildList {
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         add(WeeklyStep(STEP_INBOX, "Sort the Inbox", inboxQueue(world).size))
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         add(WeeklyStep(STEP_MIND, "Anything on your mind?", null))
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         recentlyDone(world).let { done -> add(WeeklyStep(STEP_DONE, "Look back", done.size, done.map { it.id })) }
         add(WeeklyStep(STEP_OVERDUE, "Overdue", overdueQueue(world).size))
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         lookAhead(world).let { ahead -> add(WeeklyStep(STEP_UPCOMING, "Look ahead", ahead.size, ahead.map { it.id })) }
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         if (world.reviewEnabled) add(WeeklyStep(STEP_REVIEW, "Review projects", reviewQueue(world).size))
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         add(WeeklyStep(STEP_WAITING, "Waiting a long time", waitingQueue(world).size))
     }
 
@@ -261,15 +288,19 @@ object Guided {
         val inbox = inboxQueue(world)
         if (inbox.isNotEmpty()) {
             val waiting = inbox.count { id -> world.tasks.firstOrNull { it.id == id }?.let { world.ageDays(it) }?.let { it >= INBOX_AGE_DAYS } == true }
-            add(AgendaItem(STEP_INBOX, "Sort the Inbox", inbox.size, if (waiting > 0) "$waiting waiting over a week" else null))
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
+            add(AgendaItem(STEP_INBOX, "Sort the Inbox", inbox.size, if (waiting > 0) "$waiting waiting over a week" else null, waiting = waiting))
         }
         val overdue = overdueQueue(world)
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         if (overdue.isNotEmpty()) add(AgendaItem(STEP_OVERDUE, "Sort out overdue", overdue.size, null))
         val review = reviewQueue(world)
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         if (review.isNotEmpty()) add(AgendaItem(STEP_REVIEW, "Review projects", review.size, null))
         if (isWeeklyReviewDue(weeklyReviewLast, world.today)) {
             val age = weeklyReviewAge(weeklyReviewLast, world.today)
-            add(AgendaItem(AGENDA_WEEKLY, "Weekly review", null, if (age == null) "Not done yet" else "Last done ${ago(age)}"))
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
+            add(AgendaItem(AGENDA_WEEKLY, "Weekly review", null, if (age == null) "Not done yet" else "Last done ${ago(age)}", lastDoneDays = age))
         }
     }
 

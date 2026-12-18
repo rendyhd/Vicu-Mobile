@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.data.repository
 
+import com.rendyhd.vicu.i18n.CatalogEnglish
 import com.rendyhd.vicu.data.local.ProListView
 import com.rendyhd.vicu.data.local.VerdictSnooze
 import com.rendyhd.vicu.domain.model.Label
@@ -100,12 +101,12 @@ class ProWorldTest {
 
         assertTrue(row.theirs)
         assertFalse(row.mine)
-        assertEquals("From Jan de Vries", row.promiseText)
+        assertEquals("From Jan de Vries", row.promiseText?.let(CatalogEnglish::render))
         assertEquals(31L, row.personId)
         assertEquals("Friday at the latest", row.words)
         assertTrue(row.sent)
         // A promise of theirs is a reason too, but the row shows the person instead.
-        assertEquals("Their promise", row.reason)
+        assertEquals("Their promise", row.reason?.let(CatalogEnglish::render))
         assertTrue(w.needsVerdict(task))
     }
 
@@ -171,10 +172,10 @@ class ProWorldTest {
         assertEquals(listOf(50L), w.groups.map { it.label })
         assertTrue(w.isGroup(50))
         assertEquals("Leadership team", w.groupName(50))
-        assertEquals("From Jan de Vries, for Leadership team", w.rowOf(tasks[0], fmt)?.promiseText)
-        assertEquals("Yours, for Leadership team", w.rowOf(tasks[1], fmt)?.promiseText)
-        assertEquals("From Jan de Vries, for Priya", w.rowOf(tasks[2], fmt)?.promiseText)
-        assertEquals("Yours, for Leadership team", w.promiseLine(w.promiseFor(tasks[1])))
+        assertEquals("From Jan de Vries, for Leadership team", w.rowOf(tasks[0], fmt)?.promiseText?.let(CatalogEnglish::render))
+        assertEquals("Yours, for Leadership team", w.rowOf(tasks[1], fmt)?.promiseText?.let(CatalogEnglish::render))
+        assertEquals("From Jan de Vries, for Priya", w.rowOf(tasks[2], fmt)?.promiseText?.let(CatalogEnglish::render))
+        assertEquals("Yours, for Leadership team", w.promiseLine(w.promiseFor(tasks[1]))?.let(CatalogEnglish::render))
         // Without the promises layer there are no groups.
         assertTrue(world(tasks, promises = false, ledger = ledger, labels = listOf(jan, leadership)).groups.isEmpty())
     }

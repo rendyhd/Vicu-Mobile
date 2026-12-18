@@ -121,6 +121,9 @@ import com.rendyhd.vicu.resources.pro_waiting_empty_subtitle
 import com.rendyhd.vicu.resources.pro_waiting_empty_title
 import com.rendyhd.vicu.resources.pro_waiting_open
 import com.rendyhd.vicu.resources.pro_waiting_title
+import com.rendyhd.vicu.i18n.RuleText
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.load
 
 /** The frame of a Pro screen: the top bar, the error snackbar and one list. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -129,7 +132,7 @@ internal fun ProScreenScaffold(
     title: String,
     onOpenDrawer: () -> Unit,
     onNavigateToSearch: () -> Unit,
-    error: String? = null,
+    error: UiText? = null,
     onErrorShown: () -> Unit = {},
     trailingActions: @Composable (androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
@@ -140,7 +143,7 @@ internal fun ProScreenScaffold(
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(error) {
         if (error != null) {
-            snackbarHostState.showSnackbar(error)
+            snackbarHostState.showSnackbar(error.load())
             onErrorShown()
         }
     }
@@ -464,7 +467,7 @@ fun PersonScreen(
                             PersonMark(name = name, hexColor = state.label?.hexColor.orEmpty())
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                state.pattern,
+                                state.pattern.text(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f),
@@ -485,11 +488,11 @@ fun PersonScreen(
                     }
                 }
                 item(key = "agenda_header", contentType = "header") {
-                    SectionHeader(title = stringResource(Res.string.pro_person_next_one_to_one), count = state.agenda.items.size)
+                    SectionHeader(title = stringResource(Res.string.pro_person_next_one_to_one), count = state.agenda.lines.size)
                 }
-                items(state.agenda.items, key = { "agenda_$it" }) { line ->
+                items(state.agenda.lines, key = { "agenda_$it" }) { line ->
                     Text(
-                        "- $line", // i18n-ignore: a list dash before the agenda line, which util/pro writes in English
+                        "- ${RuleText.agendaLine(line).text()}", // i18n-ignore: a list dash before the agenda line
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
                     )

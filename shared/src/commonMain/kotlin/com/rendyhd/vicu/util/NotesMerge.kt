@@ -3,6 +3,9 @@ package com.rendyhd.vicu.util
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.notes_merged_message
 
 /**
  * Notes changed in two places (docs/description-format-v1.md, "Synchronization"; vectors
@@ -33,7 +36,7 @@ object NotesMerge {
     const val DIVIDER = "<hr>"
 
     /** What the app says once when it sent merged notes. */
-    const val MERGED_MESSAGE = "Notes were also changed on another device. Both versions are kept."
+    val MERGED_MESSAGE: UiText = UiText.Res(Res.string.notes_merged_message)
 
     /**
      * Where a queued notes edit keeps its base in the payload JSON. Never sent: the replay takes it

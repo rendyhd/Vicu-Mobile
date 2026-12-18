@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -180,7 +181,7 @@ fun formatRecurrenceChipLabel(
         value.repeatAfter == RECURRENCE_DAY_SECONDS -> stringResource(Res.string.picker_repeat_daily)
         value.repeatAfter == RECURRENCE_WEEK_SECONDS -> stringResource(Res.string.picker_repeat_weekly)
         value.repeatAfter == RECURRENCE_YEAR_SECONDS -> stringResource(Res.string.picker_repeat_yearly)
-        else -> formatRecurrence(RecurrenceValue(value.repeatAfter, 0))
+        else -> RuleText.recurrence(RecurrenceValue(value.repeatAfter, 0)).text()
     }
 
     var label = if (value.fromCompletion && value.repeatAfter > 0L) {

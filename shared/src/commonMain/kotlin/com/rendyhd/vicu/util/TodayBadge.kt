@@ -1,6 +1,9 @@
 package com.rendyhd.vicu.util
 
 import kotlin.time.Instant
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.notify_today_count
 
 /**
  * The count on the app icon (Settings, Notifications, "Count on app icon"; this device only, off
@@ -42,7 +45,7 @@ object TodayBadge {
     )
 
     /** The Android notification's title: "1 task due today", "11 tasks due today". */
-    fun title(count: Int): String = if (count == 1) "1 task due today" else "$count tasks due today"
+    fun title(count: Int): UiText = UiText.Plural(Res.plurals.notify_today_count, count)
 
     /** What Android does with its notification. */
     enum class AndroidStep {

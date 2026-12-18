@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.util
 
+import com.rendyhd.vicu.i18n.RuleText
+import com.rendyhd.vicu.i18n.CatalogEnglish
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -67,8 +69,10 @@ class TodayRoutinesFixtureTest {
             if (line is JsonObject) {
                 assertEquals(line.getValue("count").jsonPrimitive.int, plan.hidden.size, name)
                 assertEquals(line.getValue("text").jsonPrimitive.content, plan.lineText, name)
+                assertEquals(line.getValue("text").jsonPrimitive.content, CatalogEnglish.render(RuleText.todayRoutinesLine(plan.line!!)), "catalog: $name")
             } else {
                 assertNull(plan.lineText, name)
+                assertNull(plan.line, name)
             }
         }
     }

@@ -28,6 +28,8 @@ import platform.UserNotifications.UNUserNotificationCenter
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import kotlin.coroutines.resume
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.load
 
 /**
  * What only Swift can do for location reminders: watch regions with CLMonitor (a Swift-only API)
@@ -180,10 +182,12 @@ class IosPlaceSearch : PlaceSearch {
  * holds the task id, so a second one for the same task replaces the first.
  */
 class IosLocationNotifier : LocationNotifier {
-    override fun show(taskId: Long, title: String, body: String, sound: Boolean) {
+    override suspend fun show(taskId: Long, title: UiText, body: UiText, sound: Boolean) {
+        val shownTitle = title.load()
+        val shownBody = body.load()
         val content = UNMutableNotificationContent().apply {
-            setTitle(title)
-            setBody(body)
+            setTitle(shownTitle)
+            setBody(shownBody)
             setSound(if (sound) UNNotificationSound.defaultSound else null)
             setCategoryIdentifier(IosNotificationIds.CATEGORY_TASK)
             setThreadIdentifier("reminders")
@@ -191,7 +195,7 @@ class IosLocationNotifier : LocationNotifier {
                 mapOf(
                     LocalNotification.KEY_KIND to KIND,
                     LocalNotification.KEY_TASK_ID to taskId.toString(),
-                    LocalNotification.KEY_TITLE to title,
+                    LocalNotification.KEY_TITLE to shownTitle,
                 ),
             )
         }

@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.UiText
 
 /** What saving the editor does to who a routine is shared with (docs/cross-app-semantics-v1.md, 6.9). */
 sealed interface ShareChoice {
@@ -55,7 +56,7 @@ data class RoutinesUiState(
     /** A problem archiving old history that did not stop a change from being saved. */
     val archiveWarning: String? = null,
     val isSaving: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 class RoutinesViewModel(
@@ -65,7 +66,7 @@ class RoutinesViewModel(
     private val dayClock: DayClock,
     projectRepository: ProjectRepository,
 ) : ViewModel() {
-    private val operationState = MutableStateFlow(false to null as String?)
+    private val operationState = MutableStateFlow(false to null as UiText?)
 
     init {
         viewModelScope.launch {
@@ -211,7 +212,7 @@ class RoutinesViewModel(
                     operationState.value = false to null
                     onSuccess()
                 }
-                is NetworkResult.Error -> operationState.value = false to result.message
+                is NetworkResult.Error -> operationState.value = false to result.shown
                 NetworkResult.Loading -> operationState.value = false to null
             }
         }

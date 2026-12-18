@@ -100,24 +100,31 @@ object Collaboration {
     /** "You, Maya": the names joined with ", ", you first as "You". */
     fun nameList(people: List<CollabUser>, me: Long?): String = namesOf(people, me, "You").joinToString(", ")
 
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     /** "Visible to you, Maya and Sam"; empty when there is nobody. */
     fun visibleToText(people: List<CollabUser>, me: Long?): String {
         val names = namesOf(people, me, "you")
         return when (names.size) {
             0 -> ""
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             1 -> "Visible to ${names[0]}"
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             else -> "Visible to ${names.dropLast(1).joinToString(", ")} and ${names.last()}"
         }
     }
 
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     /** The accessible name of a row's avatars: "Assigned to you, Maya"; empty when nobody is assigned. */
     fun assignedLabel(people: List<CollabUser>, me: Long?): String {
         val names = namesOf(people, me, "you")
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         return if (names.isEmpty()) "" else "Assigned to ${names.joinToString(", ")}"
     }
 
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     /** The accessible name of the Assign chip: "Assigned: You, Maya", or "Assign" when nobody is assigned. */
     fun assignChipLabel(people: List<CollabUser>, me: Long?): String =
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         if (people.isEmpty()) "Assign" else "Assigned: ${nameList(people, me)}"
 
     /** "1 comment", "4 comments", "2 comments, new". */

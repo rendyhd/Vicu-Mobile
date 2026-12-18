@@ -22,6 +22,7 @@ import com.rendyhd.vicu.util.TimeSource
 import kotlinx.coroutines.flow.first
 import kotlin.time.Instant
 import kotlin.time.Duration.Companion.seconds
+import com.rendyhd.vicu.i18n.load
 
 /**
  * Posts one daily summary and queues the next one. The summary is preceded by a sync attempt, so it
@@ -73,7 +74,7 @@ class DailySummaryWorker(
     private suspend fun postSummary(slot: String) {
         val isAfternoon = slot == SLOT_AFTERNOON
         val notificationId = if (isAfternoon) NOTIFICATION_ID_AFTERNOON else NOTIFICATION_ID
-        val heading = DailySummary.heading(slot)
+        val heading = DailySummary.heading(slot).load()
 
         // The day is re-read first: this may run long after the clock last ticked.
         dayClock.refresh()
@@ -102,7 +103,7 @@ class DailySummaryWorker(
         )
 
         val style = NotificationCompat.InboxStyle().setBigContentTitle(heading)
-        content.lines().forEach { style.addLine(it) }
+        content.lines().forEach { style.addLine(it.load()) }
 
         val notification = NotificationCompat.Builder(
             applicationContext,
@@ -110,7 +111,7 @@ class DailySummaryWorker(
         )
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(heading)
-            .setContentText(DailySummary.headline(counts))
+            .setContentText(DailySummary.headline(counts).load())
             .setStyle(style)
             .setAutoCancel(true)
             .setContentIntent(tapPending)

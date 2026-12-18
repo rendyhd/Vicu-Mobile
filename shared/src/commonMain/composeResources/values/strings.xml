@@ -5736,4 +5736,780 @@
     <string name="settings_assistant_button_read_back">Read the task back</string>
     <!-- Settings, Input, Assistant button: under Read the task back. -->
     <string name="settings_assistant_button_read_back_description">Through headphones only</string>
+    <!-- Two short parts of one line side by side with a dot between, such as a project's health ("7 open · 1 overdue") or a routine's history ("3 in a row · 12 of 13 in the last 30 days"). -->
+    <string name="common_parts">%1$s · %2$s</string>
+    <!-- Two names of a list, such as weekdays ("Monday, Wednesday"); used again for longer lists. -->
+    <string name="common_list_join">%1$s, %2$s</string>
+    <!-- A date word on rows, chips and headers: the day it is. -->
+    <string name="date_word_today">Today</string>
+    <!-- A date word on rows, chips and headers: the day before today. -->
+    <string name="date_word_yesterday">Yesterday</string>
+    <!-- A date word on rows, chips and headers: the day after today. -->
+    <string name="date_word_tomorrow">Tomorrow</string>
+    <!-- A date word on a task row: a day 2 to 6 days back. %1$d is the number of days. -->
+    <plurals name="date_word_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <!-- How long ago, inside a sentence such as "Reviewed today" or "last done today". -->
+    <string name="guided_ago_today">today</string>
+    <!-- How long ago, inside a sentence such as "Reviewed yesterday". -->
+    <string name="guided_ago_yesterday">yesterday</string>
+    <!-- How long ago, inside a sentence such as "Reviewed 3 days ago". %1$d is the number of days. -->
+    <plurals name="guided_ago_days">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <!-- How long ago, inside a sentence such as "Reviewed 3 weeks ago". %1$d is the number of weeks. -->
+    <plurals name="guided_ago_weeks">
+        <item quantity="one">%1$d week ago</item>
+        <item quantity="other">%1$d weeks ago</item>
+    </plurals>
+    <!-- How long ago, inside a sentence such as "Reviewed 3 months ago". %1$d is the number of months. -->
+    <plurals name="guided_ago_months">
+        <item quantity="one">%1$d month ago</item>
+        <item quantity="other">%1$d months ago</item>
+    </plurals>
+    <!-- How long ago, inside a sentence such as "Reviewed 2 years ago". %1$d is the number of years. -->
+    <plurals name="guided_ago_years">
+        <item quantity="one">%1$d year ago</item>
+        <item quantity="other">%1$d years ago</item>
+    </plurals>
+    <!-- On a card of a guided session: when the task was made. %1$s is how long ago ("3 weeks ago"). -->
+    <string name="guided_added">Added %1$s</string>
+    <!-- Part of a project's health line in the project review: the project has no open task. -->
+    <string name="guided_health_no_open">No open tasks</string>
+    <!-- Part of a project's health line: how many tasks are open. -->
+    <plurals name="guided_health_open">
+        <item quantity="one">%1$d open</item>
+        <item quantity="other">%1$d open</item>
+    </plurals>
+    <!-- Part of a project's health line: %1$d tasks nobody changed for %2$d days or more. -->
+    <plurals name="guided_health_untouched">
+        <item quantity="one">%1$d untouched for %2$d+ days</item>
+        <item quantity="other">%1$d untouched for %2$d+ days</item>
+    </plurals>
+    <!-- Part of a project's health line: how many tasks are overdue. -->
+    <plurals name="guided_health_overdue">
+        <item quantity="one">%1$d overdue</item>
+        <item quantity="other">%1$d overdue</item>
+    </plurals>
+    <!-- Part of a project's health line: no open task has a due date from today on. -->
+    <string name="guided_health_nothing_scheduled">nothing scheduled</string>
+    <!-- Part of a project's health line: when a task was last completed. %1$s is how long ago ("3 days ago"). -->
+    <string name="guided_health_last_done">last done %1$s</string>
+    <!-- A step of the weekly review: say or type what is on your mind. -->
+    <string name="guided_step_title_mind">Anything on your mind?</string>
+    <!-- A step of the weekly review: the tasks done in the last 7 days. -->
+    <string name="guided_step_title_done">Look back</string>
+    <!-- A step of the weekly review: the overdue tasks. -->
+    <string name="guided_step_title_overdue">Overdue</string>
+    <!-- A step of the weekly review: the tasks due in the next two weeks. -->
+    <string name="guided_step_title_upcoming">Look ahead</string>
+    <!-- An item of Ask's agenda that opens the weekly review. -->
+    <string name="guided_agenda_weekly">Weekly review</string>
+    <!-- Under "Sort the Inbox" in Ask's agenda: how many Inbox tasks are older than a week. -->
+    <plurals name="guided_agenda_waiting">
+        <item quantity="one">%1$d waiting over a week</item>
+        <item quantity="other">%1$d waiting over a week</item>
+    </plurals>
+    <!-- A question offered in an empty Ask conversation opened from Today; tapping it sends it as written here. -->
+    <string name="ask_starter_today_1">What should I do first today?</string>
+    <!-- A question offered in an empty Ask conversation opened from Today; tapping it sends it as written here. -->
+    <string name="ask_starter_today_2">Today is too full. What can wait?</string>
+    <!-- A question offered in an empty Ask conversation opened from Upcoming; tapping it sends it as written here. -->
+    <string name="ask_starter_upcoming_1">What's coming up this week?</string>
+    <!-- A question offered in an empty Ask conversation opened from Upcoming; tapping it sends it as written here. -->
+    <string name="ask_starter_upcoming_2">Is any day too full?</string>
+    <!-- A question offered in an empty Ask conversation opened from the Inbox; tapping it sends it as written here. -->
+    <string name="ask_starter_inbox_1">What in my Inbox can I do in a few minutes?</string>
+    <!-- A question offered in an empty Ask conversation opened from the Inbox; tapping it sends it as written here. -->
+    <string name="ask_starter_inbox_2">Which Inbox tasks belong together?</string>
+    <!-- A question offered in an empty Ask conversation opened from a project; tapping it sends it as written here. -->
+    <string name="ask_starter_project_1">What's the next step here?</string>
+    <!-- A question offered in an empty Ask conversation opened from a project; tapping it sends it as written here. -->
+    <string name="ask_starter_project_2">What's stuck in this project?</string>
+    <!-- A question offered in an empty Ask conversation opened from another list; tapping it sends it as written here. -->
+    <string name="ask_starter_other_1">What is overdue?</string>
+    <!-- A question offered in an empty Ask conversation opened from another list; tapping it sends it as written here. -->
+    <string name="ask_starter_other_2">What did I finish this week?</string>
+    <!-- How an Event repeats: it does not. -->
+    <string name="plan_event_repeat_none">Does not repeat</string>
+    <!-- How an Event repeats: every day. -->
+    <string name="plan_event_repeat_daily">Every day</string>
+    <!-- How an Event repeats: every %1$d days (2 or more). -->
+    <plurals name="plan_event_repeat_daily_every">
+        <item quantity="one">Every %1$d day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <!-- How an Event repeats: Monday to Friday. -->
+    <string name="plan_event_repeat_weekdays">Every weekday</string>
+    <!-- How an Event repeats: every week on the days %1$s ("Tuesday", "Monday, Wednesday"). -->
+    <string name="plan_event_repeat_weekly">Every %1$s</string>
+    <!-- How an Event repeats: every %1$d weeks (2 or more) on the days %2$s ("Tuesday", "Monday, Wednesday"). -->
+    <plurals name="plan_event_repeat_weekly_every">
+        <item quantity="one">Every %1$d week on %2$s</item>
+        <item quantity="other">Every %1$d weeks on %2$s</item>
+    </plurals>
+    <!-- How an Event repeats: every month on a day; %1$s is the day with its article ("the 10th", "the second Tuesday"). -->
+    <string name="plan_event_repeat_monthly">Monthly on %1$s</string>
+    <!-- How an Event repeats: every %1$d months (2 or more) on a day; %2$s is the day with its article ("the 15th", "the first Monday"). -->
+    <plurals name="plan_event_repeat_monthly_every">
+        <item quantity="one">Every %1$d month on %2$s</item>
+        <item quantity="other">Every %1$d months on %2$s</item>
+    </plurals>
+    <!-- How an Event repeats: every year. -->
+    <string name="plan_event_repeat_yearly">Every year</string>
+    <!-- How an Event repeats: every %1$d years (2 or more). -->
+    <plurals name="plan_event_repeat_yearly_every">
+        <item quantity="one">Every %1$d year</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
+    <!-- A repeat choice for an Event: every year on its date; %1$s is the month and day ("November 10"). -->
+    <string name="plan_event_repeat_yearly_on">Every year on %1$s</string>
+    <!-- How a task repeats, on its chip: every month. -->
+    <string name="recurrence_label_every_month">Every month</string>
+    <!-- How a task repeats, on its chip: every year. -->
+    <string name="recurrence_label_every_year">Every year</string>
+    <!-- How a task repeats, on its chip: every %1$d years (2 or more). -->
+    <plurals name="recurrence_label_every_years">
+        <item quantity="one">Every %1$d year</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
+    <!-- How a task repeats, on its chip: every week. -->
+    <string name="recurrence_label_every_week">Every week</string>
+    <!-- How a task repeats, on its chip: every %1$d weeks (2 or more). -->
+    <plurals name="recurrence_label_every_weeks">
+        <item quantity="one">Every %1$d week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <!-- How a task repeats, on its chip: every day. -->
+    <string name="recurrence_label_every_day">Every day</string>
+    <!-- How a task repeats, on its chip: every %1$d days (2 or more). -->
+    <plurals name="recurrence_label_every_days">
+        <item quantity="one">Every %1$d day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <!-- How a task repeats, on its chip: every hour. -->
+    <string name="recurrence_label_every_hour">Every hour</string>
+    <!-- How a task repeats, on its chip: every %1$d hours (2 or more). -->
+    <plurals name="recurrence_label_every_hours">
+        <item quantity="one">Every %1$d hour</item>
+        <item quantity="other">Every %1$d hours</item>
+    </plurals>
+    <!-- How a task repeats, on its chip: every %1$d seconds. -->
+    <plurals name="recurrence_label_every_seconds">
+        <item quantity="one">Every %1$d second</item>
+        <item quantity="other">Every %1$d seconds</item>
+    </plurals>
+    <!-- How a task repeats, counted from when it is completed. %1$s is the interval ("Every week"). -->
+    <string name="recurrence_label_from_completion">%1$s from completion</string>
+    <!-- The line above a routine's month in its history when nothing was done or expected yet. -->
+    <string name="routines_trend_no_history">No history yet</string>
+    <!-- A routine's history: the run of days in a row it was done (2 or more). -->
+    <plurals name="routines_trend_in_a_row">
+        <item quantity="one">%1$d in a row</item>
+        <item quantity="other">%1$d in a row</item>
+    </plurals>
+    <!-- A routine's history: %1$d times done of %2$d expected in the last %3$d days. The plural follows %3$d. -->
+    <plurals name="routines_trend_of_expected">
+        <item quantity="one">%1$d of %2$d in the last %3$d day</item>
+        <item quantity="other">%1$d of %2$d in the last %3$d days</item>
+    </plurals>
+    <!-- A routine repeated after completion: not done in the last %1$d days. -->
+    <plurals name="routines_trend_not_done">
+        <item quantity="one">Not done in the last %1$d day</item>
+        <item quantity="other">Not done in the last %1$d days</item>
+    </plurals>
+    <!-- A routine repeated after completion: done %1$d times in the last %2$d days. The plural follows %1$d. -->
+    <plurals name="routines_trend_done_times">
+        <item quantity="one">Done once in the last %2$d days</item>
+        <item quantity="other">Done %1$d times in the last %2$d days</item>
+    </plurals>
+    <!-- The line under the routines on Today: %1$d more routines later today, none due now. -->
+    <plurals name="today_routines_later">
+        <item quantity="one">%1$d later today</item>
+        <item quantity="other">%1$d later today</item>
+    </plurals>
+    <!-- The line under the routines on Today: shows %1$d more routines that are due now. -->
+    <plurals name="today_routines_show_more">
+        <item quantity="one">Show %1$d more</item>
+        <item quantity="other">Show %1$d more</item>
+    </plurals>
+    <!-- Importing a calendar file: it holds nothing to import. -->
+    <string name="plan_import_summary_none">No events to import</string>
+    <!-- Importing a calendar file: how many single events it holds. -->
+    <plurals name="plan_import_summary_single">
+        <item quantity="one">%1$d single event</item>
+        <item quantity="other">%1$d single events</item>
+    </plurals>
+    <!-- Importing a calendar file: how many repeating events it holds. -->
+    <plurals name="plan_import_summary_repeating">
+        <item quantity="one">%1$d repeating event</item>
+        <item quantity="other">%1$d repeating events</item>
+    </plurals>
+    <!-- Importing a calendar file: both kinds. %1$s is the repeating events ("3 repeating events"), %2$s the single ones ("12 single events"). -->
+    <string name="plan_import_summary_both">%1$s and %2$s</string>
+    <!-- A reminder at the task's due time. -->
+    <string name="reminder_label_at_due">At due time</string>
+    <!-- A reminder at the task's start. -->
+    <string name="reminder_label_at_start">At start</string>
+    <!-- A reminder at the task's end. -->
+    <string name="reminder_label_at_end">At end</string>
+    <!-- A reminder at a date of the task Vicu does not know; %1$s is that date's field name. -->
+    <string name="reminder_label_at_named">At %1$s</string>
+    <!-- A length of time in a reminder ("2 days before"). -->
+    <plurals name="reminder_label_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <!-- A length of time in a reminder ("2 hours before"). -->
+    <plurals name="reminder_label_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <!-- A length of time in a reminder ("15 minutes before"). -->
+    <plurals name="reminder_label_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <!-- A length of time in a reminder ("30 seconds before"). -->
+    <plurals name="reminder_label_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <!-- A reminder some time before the due date; %1$s is the length ("15 minutes"). -->
+    <string name="reminder_label_before_due">%1$s before</string>
+    <!-- A reminder some time after the due date; %1$s is the length ("15 minutes"). -->
+    <string name="reminder_label_after_due">%1$s after</string>
+    <!-- A reminder some time before the task's start; %1$s is the length ("1 day"). -->
+    <string name="reminder_label_before_start">%1$s before start</string>
+    <!-- A reminder some time after the task's start; %1$s is the length ("1 day"). -->
+    <string name="reminder_label_after_start">%1$s after start</string>
+    <!-- A reminder some time before the task's end; %1$s is the length ("1 day"). -->
+    <string name="reminder_label_before_end">%1$s before end</string>
+    <!-- A reminder some time after the task's end; %1$s is the length ("1 day"). -->
+    <string name="reminder_label_after_end">%1$s after end</string>
+    <!-- A reminder some time before a date of the task Vicu does not know; %1$s is the length, %2$s the field name. -->
+    <string name="reminder_label_before_named">%1$s before %2$s</string>
+    <!-- A reminder some time after a date of the task Vicu does not know; %1$s is the length, %2$s the field name. -->
+    <string name="reminder_label_after_named">%1$s after %2$s</string>
+    <!-- A task with several reminders, on its row and in the editor. -->
+    <plurals name="reminder_label_count">
+        <item quantity="one">%1$d reminder</item>
+        <item quantity="other">%1$d reminders</item>
+    </plurals>
+    <!-- What a screen reader says for a project's progress ring: %1$d tasks done of %2$d. -->
+    <string name="project_progress_label">%1$d of %2$d done</string>
+    <!-- The name of a task's link to an Obsidian note when the note's name is not known. -->
+    <string name="task_link_obsidian_note">Obsidian note</string>
+
+    <!-- ===== Why a custom list's rule does not read (the list editor, under the rule field) ===== -->
+    <!-- "&&" and "||" are the rule's joins (and, or) and stay as they are; so do field names such as created_by. -->
+    <string name="custom_list_rule_missing_close">A group is missing its closing parenthesis.</string>
+    <string name="custom_list_rule_ends_after_join">The rule ends after &amp;&amp; or ||.</string>
+    <string name="custom_list_rule_close_without_open">There is a closing parenthesis without an opening one.</string>
+    <string name="custom_list_rule_empty_group">A group is empty.</string>
+    <string name="custom_list_rule_group_ends_after_join">A group ends after &amp;&amp; or ||.</string>
+    <string name="custom_list_rule_expected_join">Expected &amp;&amp; or || here.</string>
+    <string name="custom_list_rule_starts_with_join">The rule starts with &amp;&amp; or ||.</string>
+    <!-- Two joins (&& or ||) one after the other. -->
+    <string name="custom_list_rule_two_joins">Two joins follow each other.</string>
+    <string name="custom_list_rule_expected_field">Expected a field name here.</string>
+    <string name="custom_list_rule_missing_quote">A quoted value is missing its closing quote.</string>
+    <string name="custom_list_rule_too_many_groups">The rule has too many groups inside each other.</string>
+    <string name="custom_list_rule_too_long">The rule is too long.</string>
+    <string name="custom_list_rule_too_many_business_days">The rule adds too many business days.</string>
+    <!-- "like" is the rule's operator and stays as it is; so do assignees and created_by. -->
+    <string name="custom_list_rule_like_fields">"like" only works on text, assignees and created_by.</string>
+    <!-- The operators stay as they are. -->
+    <string name="custom_list_rule_creator_operators">created_by takes =, !=, in, not in or like.</string>
+    <!-- %1$s is the field name the person typed. -->
+    <string name="custom_list_rule_expected_operator">Expected an operator after "%1$s".</string>
+    <!-- %1$s is a field Vikunja knows but Vicu cannot check. -->
+    <string name="custom_list_rule_unsupported_field">Vicu can't check "%1$s".</string>
+    <!-- %1$s is the field and its operator as typed ("due_date &lt;"). -->
+    <string name="custom_list_rule_needs_value">"%1$s" needs a value.</string>
+    <!-- %1$s is what the person typed as a field name. -->
+    <string name="custom_list_rule_unknown_field">"%1$s" is not a field.</string>
+    <!-- %1$s is what the person typed as a field name, %2$s the field it probably should be. -->
+    <string name="custom_list_rule_unknown_field_near">"%1$s" is not a field. Did you mean %2$s?</string>
+    <!-- %1$s is the value the person typed; true and false are the values the rule takes and stay as they are. -->
+    <string name="custom_list_rule_not_bool">"%1$s" is not true or false.</string>
+    <!-- %1$s is the value the person typed. -->
+    <string name="custom_list_rule_not_whole">"%1$s" is not a whole number.</string>
+    <!-- %1$s is the value the person typed. -->
+    <string name="custom_list_rule_not_number">"%1$s" is not a number.</string>
+    <!-- %1$s is the value the person typed; the two examples are written the way the rule takes them. -->
+    <string name="custom_list_rule_not_date">"%1$s" is not a date, like 2026-10-06 or now+7d.</string>
+    <!-- %1$s is the value the person typed. -->
+    <string name="custom_list_rule_not_value">"%1$s" is not a value.</string>
+
+    <!-- ===== Pro: what rows, sheets and a person's page say ===== -->
+    <!-- Verdict buttons on a promise: it was delivered. -->
+    <string name="pro_verdict_label_delivered">Delivered</string>
+    <!-- Verdict button: it was delivered late. -->
+    <string name="pro_verdict_label_late">Late</string>
+    <!-- Verdict button: it is not done yet (asks for a day to ask again). -->
+    <string name="pro_verdict_label_not_yet">Not yet</string>
+    <!-- Verdict button: a new date was agreed. -->
+    <string name="pro_verdict_label_renegotiated">New date</string>
+    <!-- Verdict button: the promise was dropped. -->
+    <string name="pro_verdict_label_dropped">Dropped</string>
+    <!-- Verdict: you did it yourself. -->
+    <string name="pro_verdict_label_taken_over">I did it</string>
+    <!-- Why a task is not available on its row: it starts on a day; %1$s is the day ("Mon 17 Nov"). -->
+    <string name="pro_reason_starts">Starts %1$s</string>
+    <!-- Why a task is not available: it starts later, on a day Vicu cannot name. -->
+    <string name="pro_reason_starts_later">Starts later</string>
+    <!-- Why a task is not available: its project is on hold. -->
+    <string name="pro_reason_on_hold">On hold</string>
+    <!-- Why a task is not available: it waits (a waiting label or project). -->
+    <string name="pro_reason_waiting">Waiting</string>
+    <!-- Why a task is not available: it comes after another task; %1$s is that task's title. -->
+    <string name="pro_reason_after">After: %1$s</string>
+    <!-- Why a task is not available: it comes after a task and %2$d more; %1$s is the first task's title. -->
+    <plurals name="pro_reason_after_more">
+        <item quantity="one">After: %1$s and %2$d more</item>
+        <item quantity="other">After: %1$s and %2$d more</item>
+    </plurals>
+    <!-- Why a task is not available: it comes after a task whose title is not known. -->
+    <string name="pro_reason_after_unknown">After another task</string>
+    <!-- Why a task is not available: an earlier task of its sequential project comes first. -->
+    <string name="pro_reason_sequence">Later in sequence</string>
+    <!-- Why a task is not available: it is someone else's promise. -->
+    <string name="pro_reason_theirs">Their promise</string>
+    <!-- The line under an Available list: how many tasks it leaves out. -->
+    <plurals name="pro_hidden_summary">
+        <item quantity="one">%1$d task is not available yet.</item>
+        <item quantity="other">%1$d tasks are not available yet.</item>
+    </plurals>
+    <!-- Who a promise is from, on its row and in the editor; %1$s is the person. -->
+    <string name="pro_promise_from">From %1$s</string>
+    <!-- Who a promise is from and who it was made to; %1$s is the person, %2$s the group or person it was promised to. -->
+    <string name="pro_promise_from_for">From %1$s, for %2$s</string>
+    <!-- Your own promise to a person; %1$s is the person. -->
+    <string name="pro_promise_for">For %1$s</string>
+    <!-- Your own action, not promised to a person. -->
+    <string name="pro_promise_yours">Yours</string>
+    <!-- Your own action, promised to a group or person; %1$s is who it was promised to. -->
+    <string name="pro_promise_yours_for">Yours, for %1$s</string>
+    <!-- The After row in the editor: the task waits on one task; %1$s is its title. -->
+    <string name="pro_after_value_one">After: %1$s</string>
+    <!-- The After row in the editor: the task waits on one task without a title. -->
+    <string name="pro_after_value_untitled">After: a task</string>
+    <!-- The After row in the editor: the task waits on several tasks. -->
+    <plurals name="pro_after_value_many">
+        <item quantity="one">After %1$d task</item>
+        <item quantity="other">After %1$d tasks</item>
+    </plurals>
+    <!-- A quick choice on the Start date sheet. -->
+    <string name="pro_start_tomorrow">Tomorrow</string>
+    <!-- A quick choice on the Start date sheet: the first day of next week. -->
+    <string name="pro_start_next_week">Next week</string>
+    <!-- A quick choice on the Start date sheet. -->
+    <string name="pro_start_two_weeks">In two weeks</string>
+    <!-- First line of the next 1:1's agenda on a person's page. -->
+    <string name="pro_agenda_unclear">What's still unclear?</string>
+    <!-- An agenda line for a promise of theirs that is overdue; %1$s is the task. -->
+    <string name="pro_agenda_overdue">%1$s (overdue)</string>
+    <!-- An agenda line for a promise of theirs due today; %1$s is the task. -->
+    <string name="pro_agenda_due_today">%1$s (due today)</string>
+    <!-- An agenda line for a promise that missed its date; %1$s is the line ("Report (overdue)"), %2$d how often it was missed. -->
+    <plurals name="pro_agenda_missed">
+        <item quantity="one">%1$s, missed once</item>
+        <item quantity="other">%1$s, missed %2$d times</item>
+    </plurals>
+    <!-- An agenda line for your own promise to the person; %1$s is the task. -->
+    <string name="pro_agenda_mine">Mine: %1$s</string>
+    <!-- An agenda line for a decision the person owes you; %1$s is what is to be decided. -->
+    <string name="pro_agenda_decision">Decision needed: %1$s</string>
+    <!-- A person's page, the last 90 days: no promise of theirs was closed. -->
+    <string name="pro_pattern_none">No promises closed in the last 90 days.</string>
+    <!-- A person's page: how many of their closed promises were kept on time; %1$d kept, %2$d closed. -->
+    <string name="pro_pattern_kept">Kept %1$d of %2$d on time in the last 90 days.</string>
+    <!-- The same, with how the others went; %3$s is a list such as "1 late, 2 dropped". -->
+    <string name="pro_pattern_kept_with">Kept %1$d of %2$d on time in the last 90 days, %3$s.</string>
+    <!-- A part of that list: promises kept late. -->
+    <plurals name="pro_pattern_late">
+        <item quantity="one">%1$d late</item>
+        <item quantity="other">%1$d late</item>
+    </plurals>
+    <!-- A part of that list: promises dropped. -->
+    <plurals name="pro_pattern_dropped">
+        <item quantity="one">%1$d dropped</item>
+        <item quantity="other">%1$d dropped</item>
+    </plurals>
+    <!-- A part of that list: promises you did yourself. -->
+    <plurals name="pro_pattern_taken_over">
+        <item quantity="one">%1$d done by you</item>
+        <item quantity="other">%1$d done by you</item>
+    </plurals>
+    <!-- A person's page: they asked for a new date; %1$s is how often ("once", "twice", "3 times"). -->
+    <string name="pro_pattern_asked">Asked for a new date %1$s.</string>
+    <!-- A person's page: they missed a date; %1$s is how often. -->
+    <string name="pro_pattern_missed">Missed a date %1$s.</string>
+    <!-- A person's page: both; %1$s and %2$s are how often. -->
+    <string name="pro_pattern_asked_and_missed">Asked for a new date %1$s and missed a date %2$s.</string>
+    <!-- How often, in the lines above: one time. -->
+    <string name="pro_times_once">once</string>
+    <!-- How often: two times. -->
+    <string name="pro_times_twice">twice</string>
+    <!-- How often: three times or more. -->
+    <plurals name="pro_times">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+
+    <!-- ===== Files waiting to upload ===== -->
+    <!-- Snackbar after a file was kept on the phone to upload later; %1$s is the file name. -->
+    <string name="upload_waiting_queued">%1$s uploads when you're back online</string>
+    <!-- Quick add's confirmation adds this sentence when files were kept to upload later. -->
+    <plurals name="upload_waiting_queued_count">
+        <item quantity="one">%1$d file uploads when you're back online.</item>
+        <item quantity="other">%1$d files upload when you're back online.</item>
+    </plurals>
+    <!-- Under a file the server refused; %1$s is why. -->
+    <string name="upload_waiting_failed">Not uploaded: %1$s</string>
+    <!-- Why a file was not uploaded when the server gave no reason. -->
+    <string name="upload_waiting_refused">the server refused it</string>
+    <!-- Under a waiting picture that goes into the task's notes. -->
+    <string name="upload_waiting_into_notes">Waiting to upload · goes into the notes</string>
+    <!-- Under a waiting file; %1$s is its size ("4 MB"). -->
+    <string name="upload_waiting_status">Waiting to upload · %1$s</string>
+    <!-- Under a file being sent now; %1$s is its size. -->
+    <string name="upload_uploading_status">Uploading · %1$s</string>
+    <!-- What a screen reader says for a file being sent now; %1$s is the file name. -->
+    <string name="upload_uploading_description">Uploading %1$s</string>
+    <!-- What a screen reader says for a file the server refused; %1$s is the file name. -->
+    <string name="upload_failed_description">%1$s, not uploaded</string>
+    <!-- What a screen reader says for a file waiting to upload; %1$s is the file name. -->
+    <string name="upload_waiting_description">%1$s, waiting to upload</string>
+
+    <!-- ===== Adding a task by voice or from text ===== -->
+    <!-- Snackbar after a task was added. -->
+    <string name="added_task">Task added</string>
+    <!-- Snackbar after a task was added to another project than the list it was added in; %1$s is the project. -->
+    <string name="added_to_project">Added to %1$s</string>
+    <!-- A message and a sentence after it, such as "Task added" and why this phone cannot remind at a place. -->
+    <string name="added_with_note">%1$s. %2$s</string>
+    <!-- What the voice assistant says back after adding a task; %1$s is the task's title. -->
+    <string name="added_reply">Added “%1$s”</string>
+    <!-- The same with when it is due; %2$s is the day and time ("tomorrow, 15:00"). -->
+    <string name="added_reply_due">Added “%1$s”, %2$s</string>
+    <!-- The same for a task added to a project; %2$s is the project. -->
+    <string name="added_reply_project">Added “%1$s” to %2$s</string>
+    <!-- The same for a task added to a project with when it is due; %2$s is the project, %3$s the day and time. -->
+    <string name="added_reply_project_due">Added “%1$s” to %2$s, %3$s</string>
+    <!-- The voice reply above, for a task with a reminder on arriving at a place; %1$s is the reply, %2$s the place. -->
+    <string name="added_reply_arrive">%1$s, when you arrive at %2$s</string>
+    <!-- The voice reply above, for a task with a reminder on leaving a place; %1$s is the reply, %2$s the place. -->
+    <string name="added_reply_leave">%1$s, when you leave %2$s</string>
+    <!-- After adding a task with a place reminder, when the place was saved on another device; %1$s is the place. -->
+    <string name="added_place_not_located">Set where %1$s is in Vicu's settings so this phone can remind you there</string>
+    <!-- After adding a task with a place reminder, when location access is not Always. -->
+    <string name="added_needs_always">Set Vicu's location access to Always so it can remind you there</string>
+    <!-- A voice add or a text without a task in it. -->
+    <string name="added_say_task">Say what the task is.</string>
+    <!-- A voice add while nobody is signed in. -->
+    <string name="added_sign_in_first">Sign in to Vicu first.</string>
+    <!-- A voice add before an Inbox was chosen. -->
+    <string name="added_choose_inbox">Choose an Inbox in Vicu first.</string>
+    <!-- A voice add that failed. -->
+    <string name="added_failed">Could not add the task.</string>
+    <!-- What Siri says when adding a task failed unexpectedly. -->
+    <string name="added_failed_try_app">Vicu could not add the task. Try again in the app.</string>
+
+    <!-- ===== Notifications ===== -->
+    <!-- Title of a task reminder whose task has no title. -->
+    <string name="notify_task_reminder_title">Task Reminder</string>
+    <!-- The text of a task reminder under the task's title. -->
+    <string name="notify_task_reminder_body">Task reminder</string>
+    <!-- A location reminder's text when arriving at a place; %1$s is the place. -->
+    <string name="notify_arriving_at">Arriving at %1$s</string>
+    <!-- A location reminder's text when leaving a place; %1$s is the place. -->
+    <string name="notify_leaving">Leaving %1$s</string>
+    <!-- Title of a routine's follow-up reminder; %1$s is the routine. -->
+    <string name="notify_routine_still_time">Still time for %1$s</string>
+    <!-- Text of a routine's follow-up reminder. -->
+    <string name="notify_routine_follow_up">Tap Complete when you’ve done it</string>
+    <!-- Text of a routine reminder under the routine's name. -->
+    <string name="notify_routine_reminder">Routine reminder</string>
+    <!-- Title of the morning summary notification. -->
+    <string name="notify_summary_daily">Daily Summary</string>
+    <!-- Title of the afternoon summary notification. -->
+    <string name="notify_summary_afternoon">Afternoon Summary</string>
+    <!-- A part of the summary's short line ("2 overdue, 3 today, 1 tomorrow"): tasks overdue. -->
+    <plurals name="notify_summary_overdue">
+        <item quantity="one">%1$d overdue</item>
+        <item quantity="other">%1$d overdue</item>
+    </plurals>
+    <!-- A part of the summary's short line: tasks due today. -->
+    <plurals name="notify_summary_today">
+        <item quantity="one">%1$d today</item>
+        <item quantity="other">%1$d today</item>
+    </plurals>
+    <!-- A part of the summary's short line: tasks due tomorrow. -->
+    <plurals name="notify_summary_tomorrow">
+        <item quantity="one">%1$d tomorrow</item>
+        <item quantity="other">%1$d tomorrow</item>
+    </plurals>
+    <!-- A line of the expanded summary after the titles of today's tasks: how many more are due today. -->
+    <plurals name="notify_summary_more_today">
+        <item quantity="one">+%1$d more today</item>
+        <item quantity="other">+%1$d more today</item>
+    </plurals>
+    <!-- A line of the expanded summary: overdue tasks. -->
+    <plurals name="notify_summary_overdue_line">
+        <item quantity="one">%1$d overdue task needs attention</item>
+        <item quantity="other">%1$d overdue tasks need attention</item>
+    </plurals>
+    <!-- A line of the expanded summary: tasks due tomorrow. -->
+    <plurals name="notify_summary_tomorrow_line">
+        <item quantity="one">%1$d due tomorrow</item>
+        <item quantity="other">%1$d due tomorrow</item>
+    </plurals>
+    <!-- A summary set days ahead, when its numbers are not known yet (iPhone). -->
+    <string name="notify_summary_general">Open Vicu to see your tasks for today.</string>
+    <!-- Title of Plan my day's evening notification. -->
+    <string name="notify_planner_title">Plan tomorrow</string>
+    <!-- Text of Plan my day's evening notification. -->
+    <string name="notify_planner_body">Set up tomorrow in Plan my day.</string>
+    <!-- The notification that carries the count on the app icon (Android). -->
+    <plurals name="notify_today_count">
+        <item quantity="one">%1$d task due today</item>
+        <item quantity="other">%1$d tasks due today</item>
+    </plurals>
+    <!-- Title of the test notification from Settings, Notifications. -->
+    <string name="notify_test_title">Test Notification</string>
+    <!-- Text of the test notification. -->
+    <string name="notify_test_body">Task reminders are working!</string>
+    <!-- A task reminder's button (iPhone): marks the task done. -->
+    <string name="notify_action_mark_complete">Mark Complete</string>
+    <!-- A task reminder's button (iPhone): reminds again in 15 minutes. -->
+    <string name="notify_action_snooze">Snooze 15 min</string>
+    <!-- Said once after the task's notes were changed here and on another device, and both were kept. -->
+    <string name="notes_merged_message">Notes were also changed on another device. Both versions are kept.</string>
+    <!-- Why a routine cannot be changed: another device saved it with a newer version of Vicu. -->
+    <string name="routine_carrier_newer">This routine was saved by a newer version of Vicu. Update Vicu to change it.</string>
+    <!-- Why a routine cannot be changed: its stored record does not read; %1$s is the technical reason. -->
+    <string name="routine_carrier_unreadable">This routine's record cannot be read, so it was not changed: %1$s</string>
+    <!-- The technical reason above when none is known. -->
+    <string name="routine_carrier_unknown_error">unknown error</string>
+    <!-- After the synced Inbox replaced this device's Inbox; %1$s is the project. -->
+    <string name="inbox_follows_named">Your Inbox is now %1$s, as on your other devices</string>
+    <!-- After the synced Inbox replaced this device's Inbox, when its name is not known yet. -->
+    <string name="inbox_follows">Your Inbox now follows your other devices</string>
+
+    <!-- ===== Speech models ===== -->
+    <!-- A speech model's name with a note that it hears more precisely (and is larger); %1$s is the model's own name ("Whisper Turbo"). -->
+    <string name="speech_model_higher_precision">%1$s (higher precision)</string>
+    <!-- A speech model's download failed without a reason. -->
+    <string name="speech_download_failed">The download failed.</string>
+    <!-- A speech model's download failed; %1$d is the server's error code. -->
+    <string name="speech_download_failed_code">The download failed (error %1$d).</string>
+    <!-- No room on the phone for a speech model; %1$s is the model. -->
+    <string name="speech_download_no_space">Not enough free space for %1$s.</string>
+    <!-- A downloaded speech model was damaged and removed; %1$s is the model. -->
+    <string name="speech_download_check_failed">%1$s did not pass its check and was deleted. Try again.</string>
+    <!-- The name of a calendar Vicu no longer knows, in "From a calendar". -->
+    <string name="plan_calendar_unknown">A calendar</string>
+    <!-- A task widget while nobody is signed in to Vicu. -->
+    <string name="widget_signed_out">Log in to see your tasks</string>
+    <!-- A project widget whose project was archived or removed. -->
+    <string name="widget_project_unavailable">Project archived — reconfigure widget</string>
+
+    <!-- ===== Opening, sharing and saving files ===== -->
+    <!-- A cached attachment was removed before it could be opened, shared or saved. -->
+    <string name="files_gone">The file is no longer available</string>
+    <!-- No app on the phone opens this kind of file (Android). -->
+    <string name="files_no_app_to_open">No app on this device can open this kind of file. Try sharing it instead.</string>
+    <!-- No app on the phone takes a shared file (Android). -->
+    <string name="files_no_app_to_receive">No app on this device can receive this file</string>
+    <!-- No app on the phone takes shared text (Android). -->
+    <string name="files_no_app_for_text">No app on this device can receive text</string>
+    <!-- Sharing text is not possible on this kind of device. -->
+    <string name="files_sharing_unavailable">Sharing is not available here</string>
+    <!-- A file was saved to the Downloads folder; %1$s is its name. -->
+    <string name="files_saved_to_downloads">Saved “%1$s” to Downloads</string>
+    <!-- A file could not be saved to the Downloads folder; %1$s is its name. -->
+    <string name="files_save_to_downloads_failed">Could not save “%1$s” to Downloads</string>
+    <!-- A file could not be saved; %1$s is its name, %2$s the system's reason. -->
+    <string name="files_save_failed">Could not save “%1$s”: %2$s</string>
+    <!-- iPhone: the file cannot be shown at this moment (no screen to show it over). -->
+    <string name="files_cannot_show_now">The file cannot be shown right now</string>
+    <!-- iPhone: the file cannot be shared at this moment. -->
+    <string name="files_cannot_share_now">The file cannot be shared right now</string>
+    <!-- iPhone: text cannot be shared at this moment. -->
+    <string name="files_text_cannot_share_now">The text cannot be shared right now</string>
+    <!-- iPhone: the file cannot be saved at this moment. -->
+    <string name="files_cannot_save_now">The file cannot be saved right now</string>
+
+    <!-- ===== Why a change did not go through (repositories) ===== -->
+    <!-- A picked file could not be read. -->
+    <string name="error_read_file">Could not read the file</string>
+    <!-- A picked file is larger than the server takes; %1$s is its name, %2$s its size, %3$s the largest size the server takes. -->
+    <string name="error_file_too_large">“%1$s” is %2$s, but the server accepts files up to %3$s</string>
+    <!-- A file could not be uploaded, without a reason from the server. -->
+    <string name="error_upload_file">Could not upload the file</string>
+    <!-- A file could not be downloaded, without a reason from the server. -->
+    <string name="error_download_file">Could not download the file</string>
+    <!-- A file could not be deleted, without a reason from the server. -->
+    <string name="error_delete_file">Could not delete the file</string>
+    <!-- The task's files could not be loaded, without a reason from the server. -->
+    <string name="error_load_files">Could not load the files</string>
+    <!-- Attaching a file needs a connection on this kind of device. -->
+    <string name="error_attach_needs_connection">Attaching files needs a connection</string>
+    <!-- A file to upload later could not be kept on the phone; %1$s is its name. -->
+    <string name="error_keep_file">Could not keep “%1$s” on this device</string>
+    <!-- A comment or person change on a task created offline, before the server has it. -->
+    <string name="error_task_not_on_server">The task is not on the server yet</string>
+    <!-- A label could not be made, without a reason from the server. -->
+    <string name="error_create_label">Could not create the label</string>
+    <!-- A label could not be changed, without a reason from the server. -->
+    <string name="error_update_label">Could not change the label</string>
+    <!-- A label could not be deleted, without a reason from the server. -->
+    <string name="error_delete_label">Could not delete the label</string>
+    <!-- A project could not be made, without a reason from the server. -->
+    <string name="error_create_project">Could not create the project</string>
+    <!-- A project could not be changed, without a reason from the server. -->
+    <string name="error_update_project">Could not change the project</string>
+    <!-- A project could not be deleted, without a reason from the server. -->
+    <string name="error_delete_project">Could not delete the project</string>
+    <!-- A task could not be made, without a reason from the server. -->
+    <string name="error_create_task">Could not create the task</string>
+    <!-- A task could not be changed, without a reason from the server. -->
+    <string name="error_update_task">Could not change the task</string>
+    <!-- A task could not be ticked or unticked, without a reason from the server. -->
+    <string name="error_toggle_task">Could not change whether the task is done</string>
+    <!-- A subtask could not be made, without a reason from the server. -->
+    <string name="error_create_subtask">Could not create the subtask</string>
+    <!-- A subtask could not be changed, without a reason from the server. -->
+    <string name="error_update_subtask">Could not change the subtask</string>
+    <!-- A link between two tasks (subtask, after) could not be made, without a reason from the server. -->
+    <string name="error_create_relation">Could not link the tasks</string>
+    <!-- A link between two tasks could not be removed, without a reason from the server. -->
+    <string name="error_delete_relation">Could not unlink the tasks</string>
+    <!-- The task is not stored on this phone (it was removed meanwhile). -->
+    <string name="error_task_not_here">This task is no longer on this device</string>
+    <!-- Duplicate failed without a reason from the server. -->
+    <string name="error_duplicate_task">Could not duplicate the task</string>
+    <!-- Making a task from a template failed without a reason from the server. -->
+    <string name="error_make_task">Could not make the task</string>
+    <!-- A routine needs an Inbox to be stored in. -->
+    <string name="error_routine_needs_inbox">Choose an Inbox before creating routines</string>
+    <!-- Stopping sharing a routine moves it to the Inbox, which is not chosen. -->
+    <string name="error_routine_unshare_needs_inbox">Choose an Inbox before you stop sharing routines</string>
+    <!-- The routine was removed meanwhile (on another device). -->
+    <string name="error_routine_not_found">This routine is no longer there</string>
+    <!-- One of the routine's times was removed meanwhile. -->
+    <string name="error_routine_slot_not_found">This time of the routine is no longer there</string>
+    <!-- A routine's day could not be read. -->
+    <string name="error_routine_bad_date">This day of the routine cannot be read</string>
+    <!-- Routine changes could not be saved, without a reason from the server. -->
+    <string name="error_routine_save">Could not save the routines</string>
+    <!-- Sharing a routine could not be changed, without a reason from the server. -->
+    <string name="error_routine_sharing">The routine's sharing could not be changed</string>
+    <!-- This kind of setup has no shared routines (no server). -->
+    <string name="error_routine_sharing_unavailable">Sharing routines is not available</string>
+
+    <!-- ===== Sentences the app writes in English for its logs, shown in the language shown ===== -->
+    <!-- A routine changed on the server between reading and writing several times in a row. -->
+    <string name="sentence_routine_kept_changing">This routine kept changing on the server, so the change was not saved. Try again.</string>
+    <!-- A member of a shared routine tried something only its owner may do. -->
+    <string name="sentence_routine_owner_only">Only the person who shared this routine can do that.</string>
+    <!-- A member who can only view a shared routine tried to tick it. -->
+    <string name="sentence_routine_read_only">You can view this routine, but not tick it off.</string>
+    <!-- Sharing a routine needs the server. -->
+    <string name="sentence_routine_share_needs_server">Connect to your server to change who this routine is shared with.</string>
+    <!-- An API token lacks a permission for comments, assignees or sharing. -->
+    <string name="sentence_token_lacks_permission">Your API token does not have this permission. In Vikunja, give the token the permissions for task comments, task assignees and project sharing, or sign in with your password instead.</string>
+    <!-- An API token lacks a permission for something else (attachments, relations). -->
+    <string name="sentence_token_lacks_route_permission">Your API token does not have the permission for this. In Vikunja, give the token this permission, or sign in with your password instead.</string>
+    <!-- Notify me is not possible with an API token. -->
+    <string name="sentence_token_cannot_follow">Vikunja does not let API tokens follow tasks. Sign in with your password to use Notify me.</string>
+    <!-- Something between the phone and Vikunja answered instead of Vikunja; %1$s is the HTTP status. -->
+    <string name="sentence_not_api_response">The answer did not come from your Vikunja server (HTTP %1$s). A sign-in page of the network, a firewall or a proxy is probably in the way.</string>
+    <!-- Vikunja refused a request without saying why; %1$s is the HTTP status. -->
+    <string name="sentence_vikunja_failed">Vikunja request failed (HTTP %1$s)</string>
+    <!-- Sign-in: the identity provider sent an error; %1$s is its code. -->
+    <string name="sentence_oidc_error">OIDC error: %1$s</string>
+    <!-- Sign-in: the identity provider sent no code back. -->
+    <string name="sentence_oidc_no_code">No authorization code received</string>
+    <!-- Sign-in: the answer did not belong to the sign-in that was started. -->
+    <string name="sentence_oidc_state_mismatch">OIDC state mismatch — possible CSRF attack</string>
+    <!-- Sign-in: Vikunja could not exchange the code; %1$s is the HTTP status. -->
+    <string name="sentence_oidc_exchange_failed">OIDC token exchange failed: HTTP %1$s</string>
+    <!-- Sign-in: the server answered without a token. -->
+    <string name="sentence_empty_token">Empty token received from server</string>
+    <!-- Sign-in: the server answered without a token. -->
+    <string name="sentence_empty_token_short">Empty token received</string>
+    <!-- Sign-in: finishing the sign-in failed; %1$s is the technical reason. -->
+    <string name="sentence_oidc_callback_failed">OIDC callback failed: %1$s</string>
+    <!-- Sign-in with a password that Vikunja did not accept. -->
+    <string name="sentence_invalid_login">Invalid username or password</string>
+    <!-- Sign-in failed; %1$s is the HTTP status. -->
+    <string name="sentence_login_failed">Login failed: HTTP %1$s</string>
+    <!-- Sign-in could not reach the server; %1$s is the technical reason. -->
+    <string name="sentence_connection_error">Connection error: %1$s</string>
+    <!-- The assistant's model stopped answering in the middle. -->
+    <string name="sentence_llm_ended_early">The answer ended early.</string>
+    <!-- The assistant is used before a provider is chosen. -->
+    <string name="sentence_llm_set_up_first">Set up the assistant first.</string>
+    <!-- A picture of a page was removed before the assistant read it. -->
+    <string name="sentence_llm_picture_gone">The picture is gone.</string>
+    <!-- The assistant's provider refused every form of the request. -->
+    <string name="sentence_llm_refused_request">The provider refused the request.</string>
+    <!-- The assistant's model took too long. -->
+    <string name="sentence_llm_timeout">The model did not answer in time.</string>
+    <!-- The assistant's provider could not be reached. -->
+    <string name="sentence_llm_unreachable">Could not reach the provider.</string>
+    <!-- The assistant's provider answered something the app could not read. -->
+    <string name="sentence_llm_unreadable">The answer could not be read.</string>
+    <!-- The assistant's model refused to answer. -->
+    <string name="sentence_llm_declined">The model declined to answer.</string>
+    <!-- The assistant's provider reported an error without saying which. -->
+    <string name="sentence_llm_provider_error">The provider reported an error.</string>
+    <!-- The assistant's provider answered with an error code; %1$s is the code. -->
+    <string name="sentence_llm_error_status">The provider answered with error %1$s.</string>
+    <!-- The model's answer did not have the expected shape; %1$s is the technical detail. -->
+    <string name="sentence_llm_mismatch">The model's answer did not match: %1$s.</string>
+    <!-- A provider's error, then a hint that its typed address may lack /v1; %1$s is the error. -->
+    <string name="sentence_llm_with_version_hint">%1$s The address may be missing its version path, usually /v1.</string>
+    <!-- Under a typed assistant address in Settings. -->
+    <string name="settings_assistant_address_help">Include the version path, usually /v1, for example http://192.168.1.10:1234/v1.</string>
+    <!-- Assistant test: no provider or address chosen. -->
+    <string name="sentence_llm_choose_provider">Choose a provider and its address first.</string>
+    <!-- Assistant test: the key was refused; %1$s is the provider's reason. -->
+    <string name="sentence_llm_key_refused">The key was not accepted: %1$s</string>
+    <!-- Assistant test: the model did not use the test tool. -->
+    <string name="sentence_llm_no_tool_call">The model did not call the test tool.</string>
+    <!-- Assistant test: the tool step failed; %1$s is why. -->
+    <string name="sentence_llm_tools_problem">Tools: %1$s</string>
+    <!-- Assistant test: the picture step failed; %1$s is why. -->
+    <string name="sentence_llm_pictures_problem">Pictures: %1$s</string>
+    <!-- Assistant test: a structured answer step failed; %1$s is the technical name of the step (json_schema, prompt), %2$s why. -->
+    <string name="sentence_llm_mode_problem">%1$s: %2$s</string>
+    <!-- Assistant test: the address may lack /v1 (said alone). -->
+    <string name="sentence_llm_version_hint">The address may be missing its version path, usually /v1.</string>
+    <!-- The assistant provider for any server that speaks OpenAI's API; the other providers keep their own names. -->
+    <string name="settings_assistant_provider_other">Other (OpenAI-compatible)</string>
+    <!-- Routines: the archive could not be deleted with the routine. -->
+    <string name="sentence_routine_archive_not_deleted">The routine's archived history could not be deleted. Connect to your server and try again.</string>
+    <!-- Routines: the history kept only on this phone could not be uploaded. -->
+    <string name="sentence_routine_history_not_uploaded">Could not upload routine history</string>
+    <!-- Routines: changing a day whose history is on the server needs a connection. -->
+    <string name="sentence_routine_day_on_server">That day's history is stored on your server. Connect to it and try again.</string>
+    <!-- Routines: older history could not be moved to the archive yet. -->
+    <string name="sentence_routine_not_archived">Older routine history could not be archived and stays in the routine for now.</string>
+    <!-- Routines: the history is over the size a task can hold. -->
+    <string name="sentence_routine_too_large">The routine's history is too large to save. Connect to your server so it can be archived.</string>
+    <!-- Routine editor: the name is empty. -->
+    <string name="sentence_routine_needs_name">Give the routine a name</string>
+    <!-- Routine editor: no time added. -->
+    <string name="sentence_routine_needs_time">Add at least one time</string>
+    <!-- Routine editor: too many times; %1$s is the most. -->
+    <string name="sentence_routine_too_many_times">A routine has at most %1$s times</string>
+    <!-- Routine editor: a reminder time outside the day. -->
+    <string name="sentence_routine_bad_reminder">Reminder time is invalid</string>
 </resources>

@@ -100,6 +100,8 @@ fun LocationReminder.label(): String = locationLabel(trigger, placeName)
 fun PlaceReminder.label(): String = locationLabel(trigger, placeName)
 
 private fun locationLabel(trigger: LocationTrigger, placeName: String): String = when (trigger) {
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     LocationTrigger.ARRIVE -> "Arrive: $placeName"
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     LocationTrigger.LEAVE -> "Leave: $placeName"
 }

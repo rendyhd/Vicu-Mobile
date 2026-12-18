@@ -2,6 +2,7 @@ package com.rendyhd.vicu.util
 
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.toByteArray
+import com.rendyhd.vicu.i18n.UiText
 
 /** A file the user picked, as the fake file access sees it. */
 class PickedFile(
@@ -27,7 +28,7 @@ class FakePlatformFiles : PlatformFiles {
     val sharedPaths = mutableListOf<Pair<String, String?>>()
 
     /** What opening or sharing answers: null means it worked. */
-    var presentMessage: String? = null
+    var presentMessage: UiText? = null
 
     override fun getDisplayName(uriString: String): String? = files[uriString]?.name
 
@@ -59,21 +60,21 @@ class FakePlatformFiles : PlatformFiles {
         return "/cache/attachments/$attachmentId/${safeFileName(fileName)}"
     }
 
-    override fun openFile(path: String, mimeType: String?): String? {
+    override fun openFile(path: String, mimeType: String?): UiText? {
         openedPaths += path to mimeType
         return presentMessage
     }
 
-    override fun shareFile(path: String, mimeType: String?): String? {
+    override fun shareFile(path: String, mimeType: String?): UiText? {
         sharedPaths += path to mimeType
         return presentMessage
     }
 
     /** (path, file name) of each save; [saveMessage] is what saving answers. */
     val savedCopies = mutableListOf<Pair<String, String>>()
-    var saveMessage: String? = null
+    var saveMessage: UiText? = null
 
-    override suspend fun saveFile(path: String, fileName: String, mimeType: String?): String? {
+    override suspend fun saveFile(path: String, fileName: String, mimeType: String?): UiText? {
         savedCopies += path to fileName
         return saveMessage
     }

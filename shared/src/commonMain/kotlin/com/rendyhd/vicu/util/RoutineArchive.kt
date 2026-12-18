@@ -22,6 +22,7 @@ import kotlinx.serialization.json.Json
  */
 object RoutineArchive {
     /** Title of every archive part task. */
+    // i18n-ignore: an archive part's title on the server
     const val TITLE = "Vicu routine archive"
 
     /** Search text that finds archive parts on the server (the marker name inside the comment). */

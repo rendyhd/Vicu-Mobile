@@ -96,7 +96,8 @@ object PlanEvents {
     private val DAY = Regex("""^\d{4}-\d{2}-\d{2}$""")
     private val CLOCK = Regex("""^([01]\d|2[0-3]):[0-5]\d$""")
     private val KNOWN_FIELDS = setOf("title", "start", "time", "minutes", "repeat", "until", "skips", "busy")
-    private val WEEKDAY_SET = listOf(1, 2, 3, 4, 5)
+    /** Monday to Friday, as an Event names its days (0 Sunday to 6 Saturday). */
+    val WEEKDAY_SET = listOf(1, 2, 3, 4, 5)
 
     fun eventKey(id: String): String = "$EVENT_KEY_PREFIX$id"
 
@@ -122,6 +123,7 @@ object PlanEvents {
     fun readRepeat(value: JsonElement?): EventRepeat? {
         val r = value as? JsonObject ?: return null
         val every = if (r.containsKey("every")) wholeNumber(r["every"]) else 1
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         val okEvery = every != null && every in 1..99
         return when (text(r["kind"])) {
             "none" -> EventRepeat.None
@@ -129,15 +131,18 @@ object PlanEvents {
             "weekly" -> {
                 val raw = r["days"] as? JsonArray ?: JsonArray(emptyList())
                 val days = raw.map { wholeNumber(it) }
+                // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
                 if (!okEvery || days.isEmpty() || !days.all(::isWeekday)) null else EventRepeat.Weekly(every!!, sortedDays(days.map { it!! }))
             }
             "monthly-date" -> {
                 val date = wholeNumber(r["date"])
+                // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
                 if (okEvery && date != null && date in 1..31) EventRepeat.MonthlyDate(every!!, date) else null
             }
             "monthly-weekday" -> {
                 val week = wholeNumber(r["week"])
                 val weekday = wholeNumber(r["weekday"])
+                // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
                 if (okEvery && week in listOf(1, 2, 3, 4, -1) && isWeekday(weekday)) {
                     EventRepeat.MonthlyWeekday(every!!, week!!, weekday!!)
                 } else {
@@ -374,23 +379,30 @@ object PlanEvents {
 
     /** How a rule reads. */
     fun repeatText(repeat: EventRepeat): String = when (repeat) {
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         EventRepeat.None -> "Does not repeat"
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         is EventRepeat.Daily -> if (repeat.every == 1) "Every day" else "Every ${repeat.every} days"
         is EventRepeat.Weekly -> {
             if (repeat.every == 1 && repeat.days == WEEKDAY_SET) {
+                // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
                 "Every weekday"
             } else {
                 // Named Monday first, the way the weeks count.
                 val names = repeat.days.sortedBy { (it + 6) % 7 }.joinToString(", ") { WEEKDAYS[it] }
+                // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
                 if (repeat.every == 1) "Every $names" else "Every ${repeat.every} weeks on $names"
             }
         }
         is EventRepeat.MonthlyDate ->
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             if (repeat.every == 1) "Monthly on the ${ordinal(repeat.date)}" else "Every ${repeat.every} months on the ${ordinal(repeat.date)}"
         is EventRepeat.MonthlyWeekday -> {
             val what = "the ${ordinalWeek(repeat.week)} ${WEEKDAYS[repeat.weekday]}"
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             if (repeat.every == 1) "Monthly on $what" else "Every ${repeat.every} months on $what"
         }
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         is EventRepeat.Yearly -> if (repeat.every == 1) "Every year" else "Every ${repeat.every} years"
     }
 
@@ -400,20 +412,29 @@ object PlanEvents {
         val week = weekOfMonth(day)
         val name = WEEKDAYS[weekday]
         val choices = mutableListOf(
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             RepeatChoice("Does not repeat", EventRepeat.None),
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             RepeatChoice("Every day", EventRepeat.Daily(1)),
         )
         // Only on Monday to Friday: every choice happens on the day it is offered for.
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         if (weekday in WEEKDAY_SET) choices += RepeatChoice("Every weekday", EventRepeat.Weekly(1, WEEKDAY_SET))
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         choices += RepeatChoice("Every $name", EventRepeat.Weekly(1, listOf(weekday)))
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         choices += RepeatChoice("Every 2 weeks on $name", EventRepeat.Weekly(2, listOf(weekday)))
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         choices += RepeatChoice("Monthly on the ${ordinal(day.day)}", EventRepeat.MonthlyDate(1, day.day))
         if (week <= 4) {
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             choices += RepeatChoice("Monthly on the ${ordinalWeek(week)} $name", EventRepeat.MonthlyWeekday(1, week, weekday))
         }
         if (isLastWeek(day)) {
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             choices += RepeatChoice("Monthly on the last $name", EventRepeat.MonthlyWeekday(1, -1, weekday))
         }
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         choices += RepeatChoice("Every year on ${MONTHS[day.month.number - 1]} ${day.day}", EventRepeat.Yearly(1))
         return choices
     }

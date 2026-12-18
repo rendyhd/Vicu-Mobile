@@ -39,7 +39,8 @@ object TaskLinkParser {
         val noteUrl = noteMatch?.let { unescapeHtml(it.groupValues[1]) }
         if (noteUrl != null && NoteLinks.isAllowed(noteUrl)) {
             val nameMatch = noteLinkNameRegex.find(description)
-            val name = nameMatch?.groupValues?.get(1)?.trim() ?: "Obsidian note"
+            // Empty when the description does not name the note: the screen says "Obsidian note".
+            val name = nameMatch?.groupValues?.get(1)?.trim().orEmpty()
             links += TaskLink.ObsidianNote(noteUrl, name)
         }
 

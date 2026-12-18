@@ -48,6 +48,10 @@ import platform.UserNotifications.UNTimeIntervalNotificationTrigger
 import platform.UserNotifications.UNUserNotificationCenter
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.notify_test_title
+import com.rendyhd.vicu.resources.notify_test_body
+import org.jetbrains.compose.resources.getString
 
 /**
  * The app's local notifications on iOS: task reminders, snoozes, routine reminders and the daily
@@ -152,11 +156,13 @@ class IosNotificationScheduler(
         center.removeAllDeliveredNotifications()
     }
 
-    /** Settings' test notification: shown at once. Throws when notifications are not allowed. */
-    fun sendTest() {
+    /** Settings' test notification: shown at once, once its text is read in the language shown. */
+    fun sendTest() = appScope.launch {
+        val title = getString(Res.string.notify_test_title)
+        val body = getString(Res.string.notify_test_body)
         val content = UNMutableNotificationContent().apply {
-            setTitle("Test Notification")
-            setBody("Task reminders are working!")
+            setTitle(title)
+            setBody(body)
             setSound(UNNotificationSound.defaultSound)
         }
         val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(1.0, repeats = false)

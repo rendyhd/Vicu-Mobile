@@ -29,6 +29,14 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.speech_download_check_failed
+import com.rendyhd.vicu.resources.speech_download_failed
+import com.rendyhd.vicu.resources.speech_download_failed_code
+import com.rendyhd.vicu.resources.speech_download_no_space
+import com.rendyhd.vicu.resources.speech_model_higher_precision
+import com.rendyhd.vicu.util.Logger
 
 /** A speech model of `speech.models` (`docs/ai-assistant-v1.md`, section 3.5). */
 data class SpeechModelSpec(
@@ -52,7 +60,15 @@ data class SpeechModelSpec(
     val engineCode: Int get() = if (engine == "parakeet") SpeechEngineNative.ENGINE_PARAKEET else SpeechEngineNative.ENGINE_WHISPER
     val takesPrompt: Boolean get() = engine == "whisper"
 
+    /** [label] as it is shown: the model's own name stays, the note after it follows the language shown. */
+    val shownLabel: UiText get() = label.removeSuffix(HIGHER_PRECISION).let { name ->
+        if (name != label) UiText.Res(Res.string.speech_model_higher_precision, name) else UiText.Raw(label)
+    }
+
     companion object {
+        /** The note the contract's labels end with (`speech.models`); shown through [shownLabel]. */
+        private const val HIGHER_PRECISION = " (higher precision)" // i18n-ignore: matched in the contract's labels
+
         val catalog: List<SpeechModelSpec> by lazy {
             AiContract.speech.getValue("models").jsonArray.map { element ->
                 val o = element.jsonObject
@@ -93,7 +109,7 @@ sealed interface ModelFileState {
     }
     data object Checking : ModelFileState
     data object Installed : ModelFileState
-    data class Failed(val message: String) : ModelFileState
+    data class Failed(val message: UiText) : ModelFileState
 }
 
 /**
@@ -153,7 +169,8 @@ class SpeechModelManager(
                 set(spec, if (isInstalled(spec)) ModelFileState.Installed else ModelFileState.Absent)
                 throw e
             } catch (e: Exception) {
-                set(spec, ModelFileState.Failed(e.message ?: "The download failed."))
+                Logger.w(TAG, "Downloading ${spec.id} failed: ${e.message}")
+                set(spec, ModelFileState.Failed((e as? DownloadProblem)?.text ?: UiText.Res(Res.string.speech_download_failed)))
             }
         }
     }
@@ -174,7 +191,7 @@ class SpeechModelManager(
     private suspend fun fetch(spec: SpeechModelSpec) {
         val dir = Path(storage.modelsDirectory())
         SystemFileSystem.createDirectories(dir)
-        if (storage.freeBytes() in 0 until spec.size + FREE_MARGIN_BYTES) throw IllegalStateException("Not enough free space for ${spec.label}.")
+        if (storage.freeBytes() in 0 until spec.size + FREE_MARGIN_BYTES) throw DownloadProblem(UiText.Res(Res.string.speech_download_no_space, spec.shownLabel))
         val part = Path(partOf(spec))
         var have = SystemFileSystem.metadataOrNull(part)?.size ?: 0L
         if (have > spec.size) {
@@ -189,7 +206,7 @@ class SpeechModelManager(
             }.execute { response ->
                 val status = response.status.value
                 val append = status == 206
-                if (status != 200 && status != 206) throw IllegalStateException("The download failed (error $status).")
+                if (status != 200 && status != 206) throw DownloadProblem(UiText.Res(Res.string.speech_download_failed_code, status))
                 if (!append) have = 0L
                 val sink = SystemFileSystem.sink(part, append = append).buffered()
                 try {
@@ -227,17 +244,21 @@ class SpeechModelManager(
         }
         if (digest.hexDigest() != spec.sha256.lowercase()) {
             SystemFileSystem.delete(part, mustExist = false)
-            throw IllegalStateException("${spec.label} did not pass its check and was deleted. Try again.")
+            throw DownloadProblem(UiText.Res(Res.string.speech_download_check_failed, spec.shownLabel))
         }
         SystemFileSystem.atomicMove(part, Path(pathOf(spec)))
         set(spec, ModelFileState.Installed)
     }
+
+    /** Why a download stopped, in the language shown. */
+    private class DownloadProblem(val text: UiText) : IllegalStateException(text.name)
 
     private fun set(spec: SpeechModelSpec, state: ModelFileState) {
         _states.update { it + (spec.id to state) }
     }
 
     private companion object {
+        const val TAG = "SpeechModels"
         const val BUFFER_BYTES = 256 * 1024
         const val REPORT_BYTES = 2L * 1024 * 1024
         const val FREE_MARGIN_BYTES = 200L * 1024 * 1024

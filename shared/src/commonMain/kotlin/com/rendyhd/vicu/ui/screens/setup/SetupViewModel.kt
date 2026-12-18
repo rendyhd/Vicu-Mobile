@@ -45,6 +45,7 @@ import com.rendyhd.vicu.resources.setup_error_totp_incomplete
 import com.rendyhd.vicu.resources.setup_error_verify
 import com.rendyhd.vicu.resources.setup_error_version
 import com.rendyhd.vicu.resources.setup_error_version_unknown
+import com.rendyhd.vicu.i18n.AppSentences
 
 enum class SetupStep {
     ServerUrl,
@@ -287,14 +288,14 @@ class SetupViewModel(
                             isLoading = false,
                             step = SetupStep.OidcTotp,
                             totpPasscode = "",
-                            error = if (totpPasscode == null) null else result.message?.let { UiText.Raw(it) } ?: UiText.Res(Res.string.setup_error_code_refused),
+                            error = if (totpPasscode == null) null else result.message?.let(AppSentences::shown) ?: UiText.Res(Res.string.setup_error_code_refused),
                         )
                     }
                 }
                 is OidcResult.PasskeyUnavailable -> showOidcBrowser(provider, passkeyPrompted = true)
                 is OidcResult.Error -> {
                     _uiState.update {
-                        it.copy(isLoading = false, error = UiText.Raw(result.message), step = oidcStartStep(it))
+                        it.copy(isLoading = false, error = AppSentences.shown(result.message), step = oidcStartStep(it))
                     }
                 }
             }
@@ -328,7 +329,7 @@ class SetupViewModel(
                     _uiState.update { it.copy(isLoading = false, showTotpField = true, error = null) }
                 }
                 is PasswordLoginResult.Error -> {
-                    _uiState.update { it.copy(isLoading = false, error = UiText.Raw(result.message)) }
+                    _uiState.update { it.copy(isLoading = false, error = AppSentences.shown(result.message)) }
                 }
             }
         }

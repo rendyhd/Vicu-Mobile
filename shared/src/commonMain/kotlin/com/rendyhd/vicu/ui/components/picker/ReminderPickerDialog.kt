@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.i18n.labelText
+import com.rendyhd.vicu.i18n.RuleText
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.common_add
 import com.rendyhd.vicu.resources.common_cancel
@@ -161,7 +164,7 @@ fun ReminderPickerDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = locationReminder.label(),
+                            text = locationReminder.labelText().text(),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
@@ -194,7 +197,7 @@ fun ReminderPickerDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = ReminderFormat.format(reminder, dateFormat),
+                                    text = RuleText.reminder(reminder, dateFormat).text(),
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.weight(1f),
                                 )

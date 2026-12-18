@@ -19,6 +19,7 @@ import kotlinx.serialization.json.longOrNull
  */
 object SyncedPrefsEnvelope {
     const val CURRENT_VERSION = 1
+    // i18n-ignore: a carrier title on the server and decode errors for the log
     const val CARRIER_TITLE = "Vicu preferences (sync metadata — do not delete)"
     const val SEARCH = "vicu-prefs"
     private const val MAX_DECODED_BYTES = 512 * 1024
@@ -31,9 +32,13 @@ object SyncedPrefsEnvelope {
         !description.isNullOrEmpty() && anyMarkerRegex.containsMatchIn(description)
 
     fun parse(description: String?, json: Json): Parsed {
+        // i18n-ignore: a carrier title on the server and decode errors for the log
         val any = description?.let { anyMarkerRegex.find(it) } ?: return Parsed(error = "No preferences metadata")
+        // i18n-ignore: a carrier title on the server and decode errors for the log
         val marker = markerRegex.matchEntire(any.value) ?: return Parsed(error = "Malformed preferences metadata")
+        // i18n-ignore: a carrier title on the server and decode errors for the log
         val version = marker.groupValues[1].toIntOrNull() ?: return Parsed(error = "Invalid preferences version")
+        // i18n-ignore: a carrier title on the server and decode errors for the log
         if (version != CURRENT_VERSION) return Parsed(error = "Preferences metadata version $version is not supported", version = version)
         return runCatching {
             val encoded = marker.groupValues[2]
@@ -41,9 +46,11 @@ object SyncedPrefsEnvelope {
             require(bytes.size <= MAX_DECODED_BYTES) { "Preferences metadata is too large" }
             val document = json.decodeFromString(SyncedPrefsDocumentSerializer, bytes.decodeToString())
             if (document.version > CURRENT_VERSION) {
+                // i18n-ignore: a carrier title on the server and decode errors for the log
                 return Parsed(error = "Preferences metadata version ${document.version} is not supported", version = document.version)
             }
             Parsed(normalize(document), version = version)
+        // i18n-ignore: a carrier title on the server and decode errors for the log
         }.getOrElse { Parsed(error = it.message ?: "Cannot decode preferences metadata", version = version) }
     }
 

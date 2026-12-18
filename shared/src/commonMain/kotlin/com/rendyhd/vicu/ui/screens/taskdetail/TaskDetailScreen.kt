@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.i18n.labelText
+import com.rendyhd.vicu.i18n.RuleText
 import com.rendyhd.vicu.i18n.text
 import com.rendyhd.vicu.resources.common_add
 import com.rendyhd.vicu.resources.common_cancel
@@ -868,9 +870,9 @@ fun TaskDetailScreen(
                 val proWorld = LocalPro.current.world
                 val repeatRule = proWorld.repeatRuleOf(task.id)
                 val recurrenceLabel = formatRecurrenceChipLabel(recurrence, repeatRule, proWorld.availabilityOn)
-                val locationLabel = locationReminder?.label()
+                val locationLabel = locationReminder?.labelText()
                 val hasReminder = task.reminders.isNotEmpty() || locationLabel != null
-                val reminderText = if (!hasReminder) "" else ReminderFormat.summary(task.reminders, dateFormat, locationLabel)
+                val reminderText = RuleText.reminderSummary(task.reminders, dateFormat, locationLabel)?.text().orEmpty()
                 val projectName = state.allProjects.find { it.id == task.projectId }?.title ?: stringResource(Res.string.editor_no_project)
                 val (doneSubtasks, totalSubtasks) = remember(task.relatedTasks) { task.subtaskProgress() }
                 val collab = LocalCollab.current
@@ -1006,7 +1008,7 @@ fun TaskDetailScreen(
                         )
                         RowPresets(visible = openRow == "reminder") {
                             task.reminders.forEachIndexed { index, reminder ->
-                                val text = ReminderFormat.format(reminder, dateFormat)
+                                val text = RuleText.reminder(reminder, dateFormat).text()
                                 PresetChip(
                                     label = text,
                                     selected = true,
@@ -1018,7 +1020,7 @@ fun TaskDetailScreen(
                             }
                             locationReminder?.let { location ->
                                 PresetChip(
-                                    label = location.label(),
+                                    label = location.labelText().text(),
                                     selected = true,
                                     icon = Icons.Outlined.Place,
                                     onClick = { showLocationDialog = true },
@@ -2110,7 +2112,7 @@ private fun proEditorEntries(
     val start = StartDates.startDayOf(task, zone)
     val estimate = world.estimateOf(task.id)
     val blockers = (world.openById[task.id] ?: task).relatedTasks[RelationKind.BLOCKED].orEmpty()
-    val afterText = ProScreens.afterValue(blockers.map { it.title })
+    val afterText = RuleText.afterValue(blockers.map { it.title })
     val promise = world.promiseFor(task)
     // Who it is from and who it was made to (contract 21.6): "From Jan, for Leadership team".
     val promiseText = world.promiseLine(promise)
@@ -2126,8 +2128,8 @@ private fun proEditorEntries(
             PropertyRow(
                 icon = Icons.Outlined.Handshake,
                 name = stringResource(Res.string.editor_pro_promise),
-                value = promiseText,
-                description = stringResource(Res.string.entry_row_description, stringResource(Res.string.editor_pro_promise), promiseText ?: stringResource(Res.string.entry_row_none)),
+                value = promiseText?.text(),
+                description = stringResource(Res.string.entry_row_description, stringResource(Res.string.editor_pro_promise), promiseText?.text() ?: stringResource(Res.string.entry_row_none)),
                 onClick = { openSheet(PRO_PROMISE) },
             )
         },
@@ -2181,8 +2183,8 @@ private fun proEditorEntries(
             PropertyRow(
                 icon = Icons.Outlined.Link,
                 name = stringResource(Res.string.editor_pro_after),
-                value = afterText,
-                description = stringResource(Res.string.editor_pro_waits_on, afterText ?: stringResource(Res.string.editor_pro_waits_on_nothing)),
+                value = afterText?.text(),
+                description = stringResource(Res.string.editor_pro_waits_on, afterText?.text() ?: stringResource(Res.string.editor_pro_waits_on_nothing)),
                 onClick = { openSheet(PRO_AFTER) },
             )
         },

@@ -157,14 +157,23 @@ class RoutineTrend private constructor(
         }
     }
 
-    /** The line over the month, the same words in both apps. */
+    /** On a calendar schedule (a run of days and weekly bars), not repeated after completion. */
+    val scheduled: Boolean get() = calendar != null
+
+    /** Whether it was ever completed; only an after-completion routine's line asks. */
+    val everDone: Boolean get() = everCompleted
+
+    /** The line over the month, the same words in both apps (English; `RuleText.trendSummary` writes the language shown). */
     val summary: String by lazy {
         val last = window
         if (calendar == null) {
             when {
                 !everCompleted -> NO_HISTORY
+                // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
                 last.done == 0 -> "Not done in the last $WINDOW_DAYS days"
+                // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
                 last.done == 1 -> "Done once in the last $WINDOW_DAYS days"
+                // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
                 else -> "Done ${last.done} times in the last $WINDOW_DAYS days"
             }
         } else if (last.done == 0 && last.expected == 0) {
@@ -178,6 +187,7 @@ class RoutineTrend private constructor(
     companion object {
         const val WINDOW_DAYS = 30
         const val WEEKS = 12
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         const val NO_HISTORY = "No history yet"
 
         /**

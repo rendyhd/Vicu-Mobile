@@ -25,6 +25,7 @@ import kotlinx.serialization.json.put
 
 /**
  * The set days a task repeats on, which Vikunja cannot hold (docs/cross-app-semantics-v1.md section
+ // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
  * 27): every weekday, the first Monday, the last working day, the 31st. Weekdays are 0 (Sunday) to
  * 6 (Saturday).
  */
@@ -72,6 +73,7 @@ object RepeatPatterns {
 
     private val KEY = Regex("""repeat_pattern\.(-?[1-9]\d*)""")
 
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     /** The task a `repeat_pattern.<taskId>` key names (a negative id: a task not on the server yet), or null. */
     fun taskIdOf(key: String): Long? = KEY.matchEntire(key)?.groupValues?.get(1)?.toLongOrNull()
 
@@ -279,12 +281,16 @@ object RepeatPatterns {
         val every = if (pattern.every == 1) "every $unit" else "every ${pattern.every} ${unit}s"
         return when (pattern) {
             is RepeatPattern.Weekly -> {
+                // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
                 if (isWorkingWeek(pattern.days)) return if (pattern.every == 1) "every weekday" else "$every on weekdays"
                 val names = mondayFirst(pattern.days).map { if (pattern.days.size > 2) DAY_NAMES[it].take(3) else DAY_NAMES[it] }
                 "$every on " + if (names.size == 1) names[0] else "${names.dropLast(1).joinToString(", ")} and ${names.last()}"
             }
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             is RepeatPattern.MonthlyDate -> "$every on the ${if (pattern.date == -1) "last day" else PlanEvents.ordinal(pattern.date)}"
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             is RepeatPattern.MonthlyWeekday -> "$every on the ${ordinalWord(pattern.week)} ${DAY_NAMES[pattern.weekday]}"
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             is RepeatPattern.MonthlyWorking -> "$every on the ${ordinalWord(pattern.day)} working day"
         }
     }

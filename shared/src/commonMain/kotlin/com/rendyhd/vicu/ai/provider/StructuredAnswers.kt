@@ -28,6 +28,7 @@ class StructuredAnswers(private val client: LlmClient) {
             messages = messages + ChatMessage.Assistant(answer.text) +
                 ChatMessage.User(AiContract.message("repair").replace("{problem}", problem))
         }
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         throw LlmException(LlmException.Kind.BAD_ANSWER, "The model's answer did not match: $problem.")
     }
 

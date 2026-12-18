@@ -43,6 +43,8 @@ import com.rendyhd.vicu.resources.sync_settings_malformed
 import com.rendyhd.vicu.resources.sync_settings_no_inbox
 import com.rendyhd.vicu.resources.sync_settings_offline
 import com.rendyhd.vicu.resources.sync_settings_update_required
+import com.rendyhd.vicu.resources.inbox_follows_named
+import com.rendyhd.vicu.resources.inbox_follows
 
 /** The preferences carrier (docs/cross-app-semantics-v1.md, section 11) for [SyncedDocumentSync]. */
 class SyncedPrefsCodec(private val json: Json) : SyncedDocumentCodec<SyncedPrefsDocument> {
@@ -239,6 +241,6 @@ class SyncedPreferences(
         if (current == synced) return
         authManager.onInboxProjectSelected(synced)
         val title = projectDao?.getByIdSync(synced)?.title
-        messages?.post(if (title != null) "Your Inbox is now $title, as on your other devices" else "Your Inbox now follows your other devices")
+        messages?.post(if (title != null) UiText.Res(Res.string.inbox_follows_named, title) else UiText.Res(Res.string.inbox_follows))
     }
 }

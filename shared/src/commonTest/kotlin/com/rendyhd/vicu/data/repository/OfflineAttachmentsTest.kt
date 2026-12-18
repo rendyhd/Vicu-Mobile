@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.data.repository
 
+import com.rendyhd.vicu.i18n.CatalogEnglish
 import com.rendyhd.vicu.auth.FakeNetworkMonitor
 import com.rendyhd.vicu.auth.authTestJson
 import com.rendyhd.vicu.auth.authTestJsonHeaders
@@ -190,14 +191,14 @@ class OfflineAttachmentsTest {
         assertEquals("IMG_2031.jpg", waiting.fileName)
         assertFalse(waiting.failed)
         assertTrue(waiting.isImage)
-        assertEquals("Waiting to upload · 4 B", WaitingUploadText.status(waiting))
+        assertEquals("Waiting to upload · 4 B", CatalogEnglish.render(WaitingUploadText.status(waiting)))
 
         rig.queue.updatePayload(id, AttachmentQueue.encode(AttachmentQueue.decode(rig.queue.getById(id)!!)!!.copy(error = "48 MB, more than the server accepts", tooLarge = true)))
         rig.queue.markFailed(id, "2026-11-10T10:00:00Z")
         val refused = rig.repository.waitingUploads(5).first().single()
         assertTrue(refused.failed)
         assertFalse(refused.canRetry)
-        assertEquals("Not uploaded: 48 MB, more than the server accepts", WaitingUploadText.status(refused))
+        assertEquals("Not uploaded: 48 MB, more than the server accepts", CatalogEnglish.render(WaitingUploadText.status(refused)))
         assertTrue(rig.repository.waitingUploads(6).first().isEmpty())
     }
 

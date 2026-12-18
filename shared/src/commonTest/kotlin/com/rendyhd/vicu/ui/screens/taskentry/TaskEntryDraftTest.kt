@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.taskentry
 
+import com.rendyhd.vicu.i18n.CatalogEnglish
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.auth.FakeNetworkMonitor
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
@@ -171,7 +172,7 @@ class TaskEntryDraftTest {
 
         val message = said.single()
         val created = assertNotNull(vm.uiState.value.savedTaskId)
-        assertEquals("Task added", message.text)
+        assertEquals("Task added", CatalogEnglish.render(message.content))
         assertEquals("common_undo", message.actionLabel)
         assertEquals(created, message.openTaskId)
 

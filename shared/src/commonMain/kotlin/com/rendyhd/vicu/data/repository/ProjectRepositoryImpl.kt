@@ -26,6 +26,10 @@ import kotlinx.serialization.json.JsonObject
 import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.network_unreachable
+import com.rendyhd.vicu.util.failureOf
+import com.rendyhd.vicu.resources.error_create_project
+import com.rendyhd.vicu.resources.error_delete_project
+import com.rendyhd.vicu.resources.error_update_project
 
 class ProjectRepositoryImpl(
     private val projectDao: ProjectDao,
@@ -78,7 +82,7 @@ class ProjectRepositoryImpl(
             projectDao.upsert(entity)
             NetworkResult.Success(with(projectMapper) { entity.toDomain() })
         } catch (e: Exception) {
-            NetworkResult.Error(e.message ?: "Failed to create project")
+            failureOf(e, "Failed to create project", UiText.Res(Res.string.error_create_project))
         }
     }
 
@@ -115,7 +119,7 @@ class ProjectRepositoryImpl(
             },
             refused = { e ->
                 previous?.let { projectDao.upsert(it) }
-                NetworkResult.Error(e.message ?: "Failed to update project")
+                failureOf(e, "Failed to update project", UiText.Res(Res.string.error_update_project))
             },
         )
     }
@@ -141,7 +145,7 @@ class ProjectRepositoryImpl(
             projectDao.deleteById(projectId)
             NetworkResult.Success(Unit)
         } catch (e: Exception) {
-            NetworkResult.Error(e.message ?: "Failed to delete project")
+            failureOf(e, "Failed to delete project", UiText.Res(Res.string.error_delete_project))
         }
     }
 

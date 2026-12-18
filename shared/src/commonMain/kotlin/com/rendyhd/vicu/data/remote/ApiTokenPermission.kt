@@ -24,6 +24,7 @@ object ApiTokenPermission {
     const val TOKEN_LACKS_ROUTE_PERMISSION =
         "Your API token does not have the permission for this. In Vikunja, give the token this permission, " +
             "or sign in with your password instead."
+    // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
     const val TOKEN_CANNOT_FOLLOW = "Vikunja does not let API tokens follow tasks. Sign in with your password to use Notify me."
 
     /** How long a token that read the project list counts as working without asking again. */

@@ -225,7 +225,7 @@ fun DraftCard(
                         ?: r.at?.let { at ->
                             stringResource(
                                 Res.string.assistant_remind_at,
-                                DateDisplay.midSentence(DateDisplay.format(DateContext.CHIP, at, LocalClockDay.current.date, false, LocalDateFormat.current)),
+                                DateDisplay.midSentence(DateDisplay.format(DateContext.CHIP, at, LocalClockDay.current.date, false, LocalDateFormat.current), LocalDateFormat.current.words),
                             )
                         }
                         ?: ""

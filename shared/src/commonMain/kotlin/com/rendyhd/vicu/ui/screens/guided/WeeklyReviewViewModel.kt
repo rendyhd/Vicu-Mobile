@@ -15,10 +15,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.rendyhd.vicu.i18n.RuleText
 import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.resources.Res
-import com.rendyhd.vicu.resources.guided_last_done
-import com.rendyhd.vicu.resources.guided_not_done_yet
 import com.rendyhd.vicu.resources.guided_weekly_done_title
 
 /** A step of the weekly review and whether it is done. */
@@ -71,7 +70,7 @@ class WeeklyReviewViewModel(
                     steps = steps,
                     recentlyDone = Guided.recentlyDone(w),
                     lookAhead = Guided.lookAhead(w),
-                    lastDone = if (age == null) UiText.Res(Res.string.guided_not_done_yet) else UiText.Res(Res.string.guided_last_done, Guided.ago(age)),
+                    lastDone = RuleText.weeklyLastDone(age),
                     dictationReady = ai.dictationReady,
                 )
             }.collect { next -> _uiState.update { next.copy(finished = it.finished) } }

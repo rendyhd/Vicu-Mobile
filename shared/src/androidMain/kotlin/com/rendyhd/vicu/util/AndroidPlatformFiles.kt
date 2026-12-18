@@ -9,6 +9,9 @@ import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.files_no_app_for_text
 
 class AndroidPlatformFiles(private val platformContext: PlatformContext) : PlatformFiles {
     override fun getDisplayName(uriString: String): String? {
@@ -38,13 +41,13 @@ class AndroidPlatformFiles(private val platformContext: PlatformContext) : Platf
             FileUtils.saveAttachmentToCache(platformContext.context, attachmentId, fileName, content)
         }
 
-    override fun openFile(path: String, mimeType: String?): String? =
+    override fun openFile(path: String, mimeType: String?): UiText? =
         FileUtils.openFile(platformContext.context, path, mimeType)
 
-    override fun shareFile(path: String, mimeType: String?): String? =
+    override fun shareFile(path: String, mimeType: String?): UiText? =
         FileUtils.shareFile(platformContext.context, path, mimeType)
 
-    override fun shareText(text: String, subject: String?): String? {
+    override fun shareText(text: String, subject: String?): UiText? {
         val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
             .putExtra(Intent.EXTRA_TEXT, text)
@@ -54,11 +57,11 @@ class AndroidPlatformFiles(private val platformContext: PlatformContext) : Platf
             platformContext.context.startActivity(chooser)
             null
         } catch (_: ActivityNotFoundException) {
-            "No app on this device can receive text"
+            UiText.Res(Res.string.files_no_app_for_text)
         }
     }
 
-    override suspend fun saveFile(path: String, fileName: String, mimeType: String?): String? =
+    override suspend fun saveFile(path: String, fileName: String, mimeType: String?): UiText? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             withContext(Dispatchers.IO) { FileUtils.saveToDownloads(platformContext.context, path, fileName, mimeType) }
         } else {

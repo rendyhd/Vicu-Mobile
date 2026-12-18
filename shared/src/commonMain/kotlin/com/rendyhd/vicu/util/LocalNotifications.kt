@@ -12,6 +12,15 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.load
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.notify_routine_follow_up
+import com.rendyhd.vicu.resources.notify_routine_reminder
+import com.rendyhd.vicu.resources.notify_routine_still_time
+import com.rendyhd.vicu.resources.notify_summary_general
+import com.rendyhd.vicu.resources.notify_task_reminder_body
+import com.rendyhd.vicu.resources.notify_task_reminder_title
 
 /**
  * A notification set ahead of time, for a platform that shows what was scheduled without running
@@ -108,8 +117,9 @@ object LocalNotificationPlanner {
     /** How far ahead routine reminders are planned before the budget trims them. */
     const val ROUTINE_HORIZON_DAYS = 14
 
-    const val REMINDER_BODY = "Task reminder"
-    const val GENERAL_SUMMARY_BODY = "Open Vicu to see your tasks for today."
+    val REMINDER_BODY: UiText = UiText.Res(Res.string.notify_task_reminder_body)
+    val REMINDER_TITLE: UiText = UiText.Res(Res.string.notify_task_reminder_title)
+    val GENERAL_SUMMARY_BODY: UiText = UiText.Res(Res.string.notify_summary_general)
 
     class Input(
         val now: Instant,
@@ -124,6 +134,8 @@ object LocalNotificationPlanner {
         val summaryFor: suspend (ClockDay) -> DailySummaryContent,
         /** "HH:mm" of Plan my day's evening nudge ([PlannerNudge.timeOf]); null while there is none. */
         val plannerNudge: String? = null,
+        /** Reads a text in the language shown, when planning (never on the main thread's clock). */
+        val text: suspend (UiText) -> String = { it.load() },
     )
 
     suspend fun plan(input: Input, capacity: Int = NotificationBudget.IOS_CAPACITY): List<LocalNotification> =
@@ -142,16 +154,18 @@ object LocalNotificationPlanner {
 
     fun plannerNudgeId(date: kotlinx.datetime.LocalDate) = "plan-nudge:$date"
 
-    private fun taskReminders(input: Input): List<LocalNotification> {
+    private suspend fun taskReminders(input: Input): List<LocalNotification> {
         if (!input.prefs.taskRemindersEnabled) return emptyList()
         val now = input.now.toEpochMilliseconds()
+        val reminderTitle = input.text(REMINDER_TITLE)
+        val reminderBody = input.text(REMINDER_BODY)
         return input.tasksWithReminders.flatMap { task ->
             ReminderAlarms.desiredAlarms(task, now).map { alarm ->
                 LocalNotification(
                     id = reminderId(task.id, alarm.reminderIndex),
                     kind = LocalNotification.Kind.REMINDER,
-                    title = task.title.ifBlank { "Task Reminder" },
-                    body = REMINDER_BODY,
+                    title = task.title.ifBlank { reminderTitle },
+                    body = reminderBody,
                     trigger = LocalNotification.Trigger.Absolute(Instant.fromEpochMilliseconds(alarm.triggerAtMillis)),
                     sound = input.prefs.soundEnabled,
                     priority = NotificationBudget.Priority.NORMAL,
@@ -168,16 +182,18 @@ object LocalNotificationPlanner {
     }
 
     /** A snooze rings once; one whose time has passed has rung and is not set again. */
-    private fun snoozes(input: Input): List<LocalNotification> {
+    private suspend fun snoozes(input: Input): List<LocalNotification> {
         if (!input.prefs.taskRemindersEnabled) return emptyList()
+        val reminderTitle = input.text(REMINDER_TITLE)
+        val reminderBody = input.text(REMINDER_BODY)
         return input.snoozes
             .filter { Instant.fromEpochMilliseconds(it.triggerAtMillis) > input.now }
             .map { entry ->
                 LocalNotification(
                     id = snoozeId(entry.taskId),
                     kind = LocalNotification.Kind.SNOOZE,
-                    title = entry.title.ifBlank { "Task Reminder" },
-                    body = REMINDER_BODY,
+                    title = entry.title.ifBlank { reminderTitle },
+                    body = reminderBody,
                     trigger = LocalNotification.Trigger.Absolute(Instant.fromEpochMilliseconds(entry.triggerAtMillis)),
                     sound = input.prefs.soundEnabled,
                     priority = NotificationBudget.Priority.REQUIRED,
@@ -192,14 +208,14 @@ object LocalNotificationPlanner {
             }
     }
 
-    private fun routines(input: Input): List<LocalNotification> = input.routineAlarms
+    private suspend fun routines(input: Input): List<LocalNotification> = input.routineAlarms
         .filter { it.triggerAt > input.now }
         .map { alarm ->
             LocalNotification(
                 id = routineId(alarm.occurrenceKey, alarm.followUp),
                 kind = LocalNotification.Kind.ROUTINE,
-                title = if (alarm.followUp) "Still time for ${alarm.title}" else alarm.title,
-                body = if (alarm.followUp) "Tap Complete when you’ve done it" else "Routine reminder",
+                title = if (alarm.followUp) input.text(UiText.Res(Res.string.notify_routine_still_time, alarm.title)) else alarm.title,
+                body = input.text(UiText.Res(if (alarm.followUp) Res.string.notify_routine_follow_up else Res.string.notify_routine_reminder)),
                 trigger = LocalNotification.Trigger.Local(alarm.localTriggerAt, alarm.triggerAt),
                 // Android's routine channel uses the default sound.
                 sound = true,
@@ -236,14 +252,14 @@ object LocalNotificationPlanner {
                     val content = input.summaryFor(ClockDay(date, input.zone))
                     // As on Android: a day with nothing to report gets no summary.
                     if (content.counts.total == 0) continue
-                    DailySummary.headline(content.counts) to content.lines().joinToString("\n")
+                    input.text(DailySummary.headline(content.counts)) to content.lines().map { input.text(it) }.joinToString("\n")
                 } else {
-                    "" to GENERAL_SUMMARY_BODY
+                    "" to input.text(GENERAL_SUMMARY_BODY)
                 }
                 result += LocalNotification(
                     id = summaryId(slot, date),
                     kind = LocalNotification.Kind.SUMMARY,
-                    title = DailySummary.heading(slot),
+                    title = input.text(DailySummary.heading(slot)),
                     subtitle = subtitle,
                     body = body,
                     trigger = LocalNotification.Trigger.Local(local, at),
@@ -262,8 +278,10 @@ object LocalNotificationPlanner {
     }
 
     /** One each evening for a week, so it keeps coming when the app has not run for a while. */
-    private fun plannerNudges(input: Input): List<LocalNotification> {
+    private suspend fun plannerNudges(input: Input): List<LocalNotification> {
         val clock = input.plannerNudge ?: return emptyList()
+        val title = input.text(PlannerNudge.TITLE)
+        val body = input.text(PlannerNudge.BODY)
         val minutes = TimeBlocks.clockMinutes(clock)
         val time = LocalTime(minutes / 60, minutes % 60)
         val today = input.now.toLocalDateTime(input.zone).date
@@ -276,8 +294,8 @@ object LocalNotificationPlanner {
             LocalNotification(
                 id = plannerNudgeId(date),
                 kind = LocalNotification.Kind.PLANNER_NUDGE,
-                title = PlannerNudge.TITLE,
-                body = PlannerNudge.BODY,
+                title = title,
+                body = body,
                 trigger = LocalNotification.Trigger.Local(local, at),
                 sound = input.prefs.soundEnabled,
                 priority = if (first) NotificationBudget.Priority.REQUIRED else NotificationBudget.Priority.NORMAL,

@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.taskentry
 
+import com.rendyhd.vicu.i18n.CatalogEnglish
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.auth.FakeNetworkMonitor
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
@@ -106,7 +107,7 @@ class TaskEntryOfflineFilesTest {
         assertEquals("Breaker trips", notes)
         assertFalse(notes.contains("image-pending"))
         val confirmation = said.single()
-        assertTrue(confirmation.text.endsWith(". 1 file uploads when you're back online."), confirmation.text)
+        assertEquals("Task added. 1 file uploads when you're back online.", CatalogEnglish.render(confirmation.content))
         assertEquals("common_undo", confirmation.actionLabel)
     }
 
@@ -123,6 +124,6 @@ class TaskEntryOfflineFilesTest {
         runCurrent()
 
         assertEquals(listOf(500L, 500L), attachments.queued.map { it.first })
-        assertTrue(said.single().text.endsWith(". 2 files upload when you're back online."), said.single().text)
+        assertEquals("Task added. 2 files upload when you're back online.", CatalogEnglish.render(said.single().content))
     }
 }

@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+// i18n-ignore-start: the rule's English, pinned by the vectors; the phone does not show the Pro weekly steps
 enum class ProWeeklyStepId(val key: String, val title: String) {
     VERDICTS("verdicts", "Give verdicts"),
     UNSENT("unsent", "Send what was agreed"),
@@ -21,6 +22,7 @@ enum class ProWeeklyStepId(val key: String, val title: String) {
     PORTFOLIO("portfolio", "Check the portfolio"),
     VALUE("value", "Note the value delivered"),
 }
+// i18n-ignore-end
 
 data class ProWeeklyStep(val id: ProWeeklyStepId, val title: String, val count: Int)
 
@@ -160,6 +162,7 @@ object Weekly {
         return WeeklyMirror(rescues, focusDays.size, workdays, youHold, othersHold, unconfirmed)
     }
 
+    // i18n-ignore-start: the rule's English, pinned by the vectors; the phone does not show the weekly mirror
     private fun plural(n: Int, one: String, many: String): String = "$n ${if (n == 1) one else many}"
 
     /** The mirror in plain words. */
@@ -172,4 +175,5 @@ object Weekly {
         if (mirror.unconfirmed != 0) parts.add("${mirror.unconfirmed} still to confirm.")
         return parts.joinToString(" ")
     }
+    // i18n-ignore-end
 }

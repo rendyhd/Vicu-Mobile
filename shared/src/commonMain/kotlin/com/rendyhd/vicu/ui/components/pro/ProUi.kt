@@ -107,6 +107,8 @@ import com.rendyhd.vicu.util.pro.ProScreens
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import com.rendyhd.vicu.i18n.RuleText
+import com.rendyhd.vicu.i18n.text
 
 /**
  * Pro as the rows, the editor and the Pro screens see it (docs/cross-app-semantics-v1.md section
@@ -304,7 +306,7 @@ fun ProHiddenSummary(count: Int, onShow: () -> Unit, modifier: Modifier = Modifi
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = ProScreens.hiddenSummary(count),
+            text = RuleText.hiddenSummary(count).text(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
@@ -428,7 +430,7 @@ fun VerdictSheet(
                                 actions?.verdict(task, kind)
                                 onDismiss()
                             }
-                        }) { Text(ProScreens.verdictLabel(kind)) }
+                        }) { Text(RuleText.verdictLabel(kind).text()) }
                     }
                     if (canSnooze) {
                         OutlinedButton(onClick = {

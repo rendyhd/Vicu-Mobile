@@ -60,6 +60,7 @@ enum class RecurrencePreset {
 /** The three ways a month repeat names its day. */
 enum class RecurrenceMonthKind { DATE, WEEKDAY, WORKING }
 
+// i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
 enum class RecurrenceCustomUnit(val seconds: Long) {
     DAYS(RECURRENCE_DAY_SECONDS),
     WEEKS(RECURRENCE_WEEK_SECONDS),
@@ -198,6 +199,7 @@ fun detectPickerPreset(
     }
 }
 
+// i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
 /** Every month on the 29th, 30th or 31st: the Monthly row, with a pattern for the shorter months. */
 private fun monthlyOnDate(pattern: RepeatPattern?): RepeatPattern.MonthlyDate? =
     (pattern as? RepeatPattern.MonthlyDate)?.takeIf { it.every == 1 && it.date > 0 }
@@ -382,29 +384,36 @@ fun ordinalDay(day: Int, localeTag: String): String {
 
 fun formatRecurrence(value: RecurrenceValue): String {
     if (!value.isRecurring) return ""
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     if (value.repeatMode == RECURRENCE_MODE_MONTHLY) return "Every month"
 
     val seconds = value.repeatAfter
     val interval = when {
         seconds % RECURRENCE_YEAR_SECONDS == 0L -> {
             val years = seconds / RECURRENCE_YEAR_SECONDS
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             if (years == 1L) "Every year" else "Every $years years"
         }
         seconds % RECURRENCE_WEEK_SECONDS == 0L -> {
             val weeks = seconds / RECURRENCE_WEEK_SECONDS
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             if (weeks == 1L) "Every week" else "Every $weeks weeks"
         }
         seconds % RECURRENCE_DAY_SECONDS == 0L -> {
             val days = seconds / RECURRENCE_DAY_SECONDS
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             if (days == 1L) "Every day" else "Every $days days"
         }
         seconds >= 3_600L && seconds % 3_600L == 0L -> {
             val hours = seconds / 3_600L
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             if (hours == 1L) "Every hour" else "Every $hours hours"
         }
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         else -> "Every $seconds seconds"
     }
 
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     return if (value.fromCompletion) "$interval from completion" else interval
 }
 

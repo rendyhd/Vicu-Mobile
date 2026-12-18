@@ -36,6 +36,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.util.failureOf
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.error_delete_file
+import com.rendyhd.vicu.resources.error_download_file
+import com.rendyhd.vicu.resources.error_load_files
+import com.rendyhd.vicu.resources.error_upload_file
+import com.rendyhd.vicu.resources.error_read_file
+import com.rendyhd.vicu.resources.error_file_too_large
+import com.rendyhd.vicu.resources.error_attach_needs_connection
+import com.rendyhd.vicu.resources.error_keep_file
 
 class AttachmentRepositoryImpl(
     private val attachmentDao: AttachmentDao,
@@ -82,7 +93,7 @@ class AttachmentRepositoryImpl(
     }
 
     /** Opens the picked file, or says why it cannot be attached. */
-    private suspend fun open(uriString: String, limit: Long): Pair<UploadSource?, String?> {
+    private suspend fun open(uriString: String, limit: Long): Pair<UploadSource?, NetworkResult.Error?> {
         val opened = try {
             platformFiles.openForUpload(uriString, limit)
         } catch (e: CancellationException) {
@@ -99,20 +110,20 @@ class AttachmentRepositoryImpl(
                     opened.source to null
                 }
             is UploadOpen.TooLarge -> null to tooLargeMessage(opened.fileName, opened.size, limit)
-            UploadOpen.Unreadable -> null to "Could not read the file"
+            UploadOpen.Unreadable -> null to UNREADABLE
         }
     }
 
     override suspend fun uploadPicked(taskId: Long, uriString: String): NetworkResult<Attachment> {
         val limit = maxUploadBytes()
         val (source, problem) = open(uriString, limit)
-        if (source == null) return NetworkResult.Error(problem ?: "Could not read the file")
+        if (source == null) return problem ?: UNREADABLE
         return try {
             NetworkResult.Success(upload(taskId, source))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            NetworkResult.Error(e.message ?: "Failed to upload attachment")
+            failureOf(e, "Failed to upload attachment", UiText.Res(Res.string.error_upload_file))
         } finally {
             source.close()
         }
@@ -133,7 +144,7 @@ class AttachmentRepositoryImpl(
     ): AttachResult {
         val limit = maxUploadBytes()
         val (source, problem) = open(uriString, limit)
-        if (source == null) return AttachResult.Refused(problem ?: "Could not read the file")
+        if (source == null) return (problem ?: UNREADABLE).let { AttachResult.Refused(it.message, it.text) }
         try {
             // A task created offline has no server id yet; offline, a request would only fail.
             if (!waitsForServer(taskId)) {
@@ -144,7 +155,7 @@ class AttachmentRepositoryImpl(
                     throw e
                 } catch (e: Exception) {
                     if (!isRetriableNetworkError(e)) {
-                        return AttachResult.Refused(e.message ?: "Failed to upload attachment")
+                        return failureOf(e, "Failed to upload attachment", UiText.Res(Res.string.error_upload_file)).let { AttachResult.Refused(it.message, it.text) }
                     }
                     Logger.w(TAG, "Upload to task $taskId failed (${e.message}); keeping the file for later")
                 }
@@ -158,14 +169,14 @@ class AttachmentRepositoryImpl(
     private suspend fun queue(taskId: Long, source: UploadSource, intoNotes: Boolean): AttachResult {
         val dao = pendingActionDao
         val files = offlineFiles
-        if (dao == null || files == null) return AttachResult.Refused("Attaching files needs a connection")
+        if (dao == null || files == null) return AttachResult.Refused("Attaching files needs a connection", UiText.Res(Res.string.error_attach_needs_connection))
         val stored = try {
             files.save(source.channel())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Logger.e(TAG, "Could not keep ${source.fileName} on the device: ${e.message}", e)
-            return AttachResult.Refused("Could not keep \"${source.fileName}\" on this device")
+            return AttachResult.Refused("Could not keep \"${source.fileName}\" on this device", UiText.Res(Res.string.error_keep_file, source.fileName))
         }
         val now = DateUtils.nowIso()
         dao.insert(
@@ -254,7 +265,7 @@ class AttachmentRepositoryImpl(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            NetworkResult.Error(e.message ?: "Failed to download attachment")
+            failureOf(e, "Failed to download attachment", UiText.Res(Res.string.error_download_file))
         }
     }
 
@@ -271,7 +282,7 @@ class AttachmentRepositoryImpl(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            NetworkResult.Error(e.message ?: "Failed to delete attachment")
+            failureOf(e, "Failed to delete attachment", UiText.Res(Res.string.error_delete_file))
         }
     }
 
@@ -286,15 +297,19 @@ class AttachmentRepositoryImpl(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            NetworkResult.Error(e.message ?: "Failed to refresh attachments")
+            failureOf(e, "Failed to refresh attachments", UiText.Res(Res.string.error_load_files))
         }
     }
 
-    private fun tooLargeMessage(fileName: String, size: Long, limit: Long) =
-        "\"$fileName\" is ${formatByteSize(size)}, but the server accepts files up to ${formatByteSize(limit)}"
+    private fun tooLargeMessage(fileName: String, size: Long, limit: Long) = NetworkResult.Error(
+        "\"$fileName\" is ${formatByteSize(size)}, but the server accepts files up to ${formatByteSize(limit)}",
+        text = UiText.Res(Res.string.error_file_too_large, fileName, formatByteSize(size), formatByteSize(limit)),
+    )
 
     private companion object {
         const val TAG = "Attachments"
+
+        val UNREADABLE = NetworkResult.Error("Could not read the file", text = UiText.Res(Res.string.error_read_file))
 
         /** How long the server's limit is trusted before `/info` is asked again. */
         const val LIMIT_TTL_MS = 10 * 60 * 1_000L

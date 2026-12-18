@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.util
 
+import com.rendyhd.vicu.i18n.RuleText
+import com.rendyhd.vicu.i18n.CatalogEnglish
 import com.rendyhd.vicu.domain.model.OccurrenceStatus
 import com.rendyhd.vicu.domain.model.RoutineKind
 import com.rendyhd.vicu.domain.model.RoutineOccurrenceRecord
@@ -113,6 +115,7 @@ class RoutineTrendFixtureTest {
             assertEquals(case.expect.expected ?: trend.window.done, trend.window.expected, "expected: $where")
             assertEquals(case.expect.weeks, trend.weeks?.map { listOf(it.done, it.expected) }, "weeks: $where")
             assertEquals(case.expect.summary, trend.summary, "summary: $where")
+            assertEquals(case.expect.summary, CatalogEnglish.render(RuleText.trendSummary(trend)), "catalog summary: $where")
         }
     }
 

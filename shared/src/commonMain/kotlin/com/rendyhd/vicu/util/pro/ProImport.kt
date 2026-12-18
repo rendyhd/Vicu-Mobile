@@ -343,6 +343,7 @@ object ProImport {
      * types and fields, dates that are not read and items without `what` are reported; the rest is
      * read.
      */
+    // i18n-ignore-start: the rule's English, pinned by the vectors; the phone does not import (desktop only)
     fun readImport(input: String, today: LocalDate): ReadImport {
         val empty = ReadImport(false, ImportSource("meeting", "", null), emptyList(), emptyList())
         val json = extractJson(input)
@@ -408,6 +409,7 @@ object ProImport {
             val what = fields["what"].textOrNull() ?: ""
             if (what.isEmpty() && type != ImportType.UPDATE) {
                 problems.add("Item $index: no \"what\"; left out.")
+                // i18n-ignore-end
                 return@forEachIndexed
             }
             items.add(
@@ -548,7 +550,7 @@ object ProImport {
                         ImportAction.OPEN_ITEM,
                         item.ask,
                         match,
-                        if (item.ask != null) "Ask ${item.ask}: ${item.what}" else null,
+                        if (item.ask != null) "Ask ${item.ask}: ${item.what}" else null, // i18n-ignore: a task title written to the server (28.3)
                         null,
                         item.ask.isNullOrEmpty() || match.id != null,
                     )

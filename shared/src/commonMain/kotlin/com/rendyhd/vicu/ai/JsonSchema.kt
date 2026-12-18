@@ -24,12 +24,15 @@ object JsonSchema {
             val problems = options.jsonArray.map { firstProblem(value, it.jsonObject, path) }
             if (problems.any { it == null }) return null
             return problems.filterNotNull().firstOrNull { !it.endsWith(TYPE_SUFFIX) }
+                // i18n-ignore: sent back to the model in the repair turn
                 ?: "${where(path)} is not ${options.jsonArray.joinToString(" or ") { typeName(it.jsonObject) }}"
         }
         val type = (schema["type"] as? JsonPrimitive)?.content
+        // i18n-ignore: sent back to the model in the repair turn
         if (type != null && !hasType(value, type)) return "${where(path)} is not $type$TYPE_SUFFIX"
         schema["enum"]?.let { allowed ->
             if (allowed.jsonArray.none { it == value }) {
+                // i18n-ignore: sent back to the model in the repair turn
                 return "${where(path)} is not one of ${allowed.jsonArray.joinToString(", ") { it.toString() }}"
             }
         }
@@ -38,12 +41,14 @@ object JsonSchema {
                 val obj = value.jsonObject
                 val properties = schema["properties"]?.jsonObject ?: JsonObject(emptyMap())
                 for (name in schema["required"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }) {
+                    // i18n-ignore: sent back to the model in the repair turn
                     if (name !in obj) return "${where(join(path, name))} is missing"
                 }
                 val closed = (schema["additionalProperties"] as? JsonPrimitive)?.booleanOrNull == false
                 for ((name, element) in obj) {
                     val propertySchema = properties[name]?.jsonObject
                     if (propertySchema == null) {
+                        // i18n-ignore: sent back to the model in the repair turn
                         if (closed) return "${where(join(path, name))} is not allowed"
                         continue
                     }

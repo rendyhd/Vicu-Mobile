@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.plan
 
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -100,7 +102,7 @@ internal fun ImportCalendarSheet(
             if (shown == null) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 12.dp))
             } else {
-                Text(IcsImport.summary(shown), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
+                Text(RuleText.icsSummary(shown).text(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
                 if (shown.events.isEmpty()) {
                     Text(
                         stringResource(Res.string.plan_import_empty),
@@ -168,7 +170,7 @@ private fun importedEventText(event: PlanEvent, today: LocalDate, format: com.re
     } ?: stringResource(Res.string.plan_all_day)
     val parts = mutableListOf(DateDisplay.formatWeekdayDate(event.start, today, format), time)
     if (event.repeat != EventRepeat.None) {
-        parts += PlanEvents.repeatText(event.repeat)
+        parts += RuleText.eventRepeat(event.repeat, format).text()
         event.until?.let { parts += stringResource(Res.string.plan_import_until, DateDisplay.formatWeekdayDate(it, today, format)) }
     }
     if (event.busy == false) parts += stringResource(Res.string.plan_event_free)

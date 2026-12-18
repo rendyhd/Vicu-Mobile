@@ -40,6 +40,7 @@ object SavedFilterImport {
 
     /** [filter] as a custom list with the id [listId]. */
     fun convert(filter: SavedFilterDto, listId: String): Result {
+        // i18n-ignore: a list name written into synced data (contract 3.7)
         val result = convertQuery(filter.filters, filter.title.trim().ifEmpty { "Saved filter ${filter.id}" }, filter.updated, listId)
         return result.copy(list = result.list?.copy(savedFilterId = filter.id))
     }

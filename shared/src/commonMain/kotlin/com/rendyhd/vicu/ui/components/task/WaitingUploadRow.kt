@@ -47,6 +47,7 @@ import coil3.compose.AsyncImage
 import com.rendyhd.vicu.domain.model.UploadingFile
 import com.rendyhd.vicu.domain.model.WaitingUpload
 import com.rendyhd.vicu.util.WaitingUploadText
+import com.rendyhd.vicu.i18n.text
 
 /**
  * A file attached while the server could not be reached, in the task's attachments: the copy's
@@ -61,6 +62,7 @@ fun WaitingUploadRow(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val description = WaitingUploadText.description(upload).text()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -72,7 +74,7 @@ fun WaitingUploadRow(
         UploadTile(
             imageModel = upload.localPath?.takeIf { upload.isImage },
             imageKey = upload.id,
-            modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = WaitingUploadText.description(upload) },
+            modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description },
         ) {
             Icon(
                 if (upload.failed) Icons.Outlined.ErrorOutline else Icons.Outlined.Schedule,
@@ -90,7 +92,7 @@ fun WaitingUploadRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = WaitingUploadText.status(upload),
+                text = WaitingUploadText.status(upload).text(),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (upload.failed) colors.error else colors.onSurfaceVariant,
                 maxLines = 2,
@@ -117,12 +119,13 @@ fun UploadingFileRow(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val description = WaitingUploadText.uploadingDescription(file.fileName).text()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .semantics(mergeDescendants = true) {
-                contentDescription = WaitingUploadText.uploadingDescription(file.fileName)
+                contentDescription = description
                 liveRegion = LiveRegionMode.Polite
             },
         verticalAlignment = Alignment.CenterVertically,
@@ -139,7 +142,7 @@ fun UploadingFileRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = WaitingUploadText.uploading(file.fileSize),
+                text = WaitingUploadText.uploading(file.fileSize).text(),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 maxLines = 1,

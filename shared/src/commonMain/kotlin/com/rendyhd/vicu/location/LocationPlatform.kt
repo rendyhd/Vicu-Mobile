@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.location
 
 import kotlinx.coroutines.flow.StateFlow
+import com.rendyhd.vicu.i18n.UiText
 
 /** Watches regions with the platform's geofencing (Play services or Android's own on Android, CLMonitor on iOS). */
 interface PlatformGeofencer {
@@ -45,7 +46,10 @@ interface PlaceSearch {
     suspend fun reverse(point: GeoPoint): PlaceSuggestion?
 }
 
-/** Shows a fired location reminder, with the same Complete and Snooze actions as a time reminder. */
+/**
+ * Shows a fired location reminder, with the same Complete and Snooze actions as a time reminder.
+ * [title] and [body] are read in the language shown when it is shown.
+ */
 interface LocationNotifier {
-    fun show(taskId: Long, title: String, body: String, sound: Boolean)
+    suspend fun show(taskId: Long, title: UiText, body: UiText, sound: Boolean)
 }

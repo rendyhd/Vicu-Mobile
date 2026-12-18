@@ -38,6 +38,11 @@ import com.rendyhd.vicu.util.TimeSource
 import com.rendyhd.vicu.util.WeekStart
 import com.rendyhd.vicu.util.sortProjectTasks
 import kotlinx.coroutines.flow.first
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.load
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.widget_signed_out
+import com.rendyhd.vicu.resources.widget_project_unavailable
 
 /**
  * What a task list widget shows for its configured view, from the data on the device: the same
@@ -72,6 +77,8 @@ class TaskWidgetStates(
     private val anytimePreferences: AnytimePreferences? = null,
     /** Project categories, for custom list widgets with `category_ids` (contract 3.2); none in tests. */
     private val categoryPreferences: ProjectCategoryPreferences? = null,
+    /** Reads the widget's messages in the language shown; widgets draw in another process, so the text goes in the state. */
+    private val text: suspend (UiText) -> String = { it.load() },
 ) {
     /** Signed in with a token the widget's data can belong to. */
     suspend fun isSignedIn(): Boolean =
@@ -79,11 +86,11 @@ class TaskWidgetStates(
             (tokenStorage.getJwt()?.isNotBlank() == true || tokenStorage.getApiToken()?.isNotBlank() == true)
 
     /** What a widget shows while nobody is signed in, instead of stale data. */
-    fun signedOut(): TaskWidgetState = TaskWidgetState(
+    suspend fun signedOut(): TaskWidgetState = TaskWidgetState(
         tasks = emptyList(),
         totalCount = 0,
         lastUpdated = time.now().toString(),
-        error = SIGNED_OUT,
+        error = text(SIGNED_OUT),
     )
 
     /** Reads what every widget needs once (projects, preferences) for the local [day]. */
@@ -186,7 +193,7 @@ class TaskWidgetStates(
                 contextNav = contextNav,
                 voiceButton = voiceButton,
                 addToProjectId = addToProjectId,
-                error = if (projectUnavailable) PROJECT_UNAVAILABLE else null,
+                error = if (projectUnavailable) text(PROJECT_UNAVAILABLE) else null,
             )
         }
 
@@ -293,7 +300,7 @@ class TaskWidgetStates(
 
         /** SQLite's LIMIT for no limit. */
         private const val NO_LIMIT = -1
-        const val SIGNED_OUT = "Log in to see your tasks"
-        const val PROJECT_UNAVAILABLE = "Project archived — reconfigure widget"
+        val SIGNED_OUT: UiText = UiText.Res(Res.string.widget_signed_out)
+        val PROJECT_UNAVAILABLE: UiText = UiText.Res(Res.string.widget_project_unavailable)
     }
 }

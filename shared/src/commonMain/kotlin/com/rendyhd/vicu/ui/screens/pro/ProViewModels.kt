@@ -49,6 +49,7 @@ import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.pro_recap_marked_sent
 import com.rendyhd.vicu.resources.pro_someone
 import com.rendyhd.vicu.resources.pro_waiting_no_one
+import com.rendyhd.vicu.i18n.RuleText
 
 /** What the Pro list screens share: the world, and completing a row with the completion hold. */
 abstract class ProTaskListViewModel(
@@ -62,8 +63,8 @@ abstract class ProTaskListViewModel(
 
     val completedIds: StateFlow<Set<Long>> = completions.heldIds.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error.asStateFlow()
+    private val _error = MutableStateFlow<UiText?>(null)
+    val error: StateFlow<UiText?> = _error.asStateFlow()
 
     fun toggleDone(task: Task) {
         viewModelScope.launch {
@@ -71,7 +72,7 @@ abstract class ProTaskListViewModel(
             val result = taskRepository.toggleDone(task)
             if (result is NetworkResult.Error) {
                 completions.release(task.id)
-                _error.value = result.message
+                _error.value = result.shown
             }
         }
     }
@@ -81,11 +82,11 @@ abstract class ProTaskListViewModel(
             completions.undoing(task.id)
             val result = taskRepository.setDone(task.id, false)
             completions.release(task.id)
-            if (result is NetworkResult.Error) _error.value = result.message
+            if (result is NetworkResult.Error) _error.value = result.shown
         }
     }
 
-    protected fun showError(message: String) {
+    protected fun showError(message: UiText) {
         _error.value = message
     }
 
@@ -132,7 +133,7 @@ class FlaggedViewModel(
         state = _uiState,
         orderOf = { it.order },
         edit = { change -> groups.editRows(change)?.let { copy(groups = it) } },
-        onError = { showError(it.message) },
+        onError = { showError(it.shown) },
     )
 
     init {
@@ -191,7 +192,7 @@ data class PersonUiState(
     val label: Label? = null,
     val isPerson: Boolean = false,
     /** The last 90 days in plain words (decision 9). */
-    val pattern: String = "",
+    val pattern: UiText = UiText.Raw(""),
     val sections: PersonSections = PersonSections(),
     val agenda: Agenda = Agenda(emptyList(), ""),
     /** The 1:1 topics (contract 21.21): for the next 1:1, and those dated later. */
@@ -230,7 +231,7 @@ class PersonViewModel(
             on = true,
             label = label,
             isPerson = world.isPerson(labelId),
-            pattern = People.patternText(counts),
+            pattern = RuleText.personPattern(counts),
             sections = PersonSections(
                 theirs = completions.merge(sections.theirs, listScope = THEIRS),
                 mine = completions.merge(sections.mine, listScope = MINE),

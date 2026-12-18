@@ -234,6 +234,7 @@ import com.rendyhd.vicu.resources.routines_weekday_short_7
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import com.rendyhd.vicu.ui.components.collab.visibleToText
+import com.rendyhd.vicu.i18n.AppSentences
 
 @Composable
 fun RoutinesScreen(
@@ -425,7 +426,7 @@ fun RoutinesScreen(
             state.archiveWarning?.let { warning ->
                 item(key = "archive-warning", contentType = "notice") {
                     Text(
-                        text = warning,
+                        text = AppSentences.shown(warning).text(),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(16.dp),
@@ -479,7 +480,7 @@ fun RoutinesScreen(
 
     LaunchedEffect(state.error) {
         state.error?.let {
-            snackbar.showSnackbar(it)
+            snackbar.showSnackbar(it.load())
             viewModel.clearError()
         }
     }

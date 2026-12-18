@@ -2,6 +2,7 @@ package com.rendyhd.vicu.ui.components.task
 
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.task_link_open
+import com.rendyhd.vicu.resources.task_link_obsidian_note
 import com.rendyhd.vicu.resources.task_link_open_obsidian
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
@@ -99,7 +100,7 @@ fun TaskLinkIcons(
             is TaskLinkParser.TaskLink.ObsidianNote -> Triple(
                 ObsidianIcon,
                 Color(0xFFA855F7).copy(alpha = 0.6f),
-                stringResource(Res.string.task_link_open_obsidian, link.displayName),
+                stringResource(Res.string.task_link_open_obsidian, link.displayName.ifEmpty { stringResource(Res.string.task_link_obsidian_note) }),
             )
             is TaskLinkParser.TaskLink.BrowserPage -> Triple(
                 LinkChainIcon,

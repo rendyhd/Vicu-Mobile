@@ -339,11 +339,13 @@ class AskSnapshot(
                 .sortedByDescending { it.doneAt }
             "project" -> {
                 val id = (args["project_id"] as? JsonPrimitive)?.longOrNull ?: return invalid("project_id is missing")
+                // i18n-ignore: a tool result, read by the model
                 if (id !in projectById) return error("not_found", "No project $id.")
                 sortProjectTasks(open.filter { it.projectId == id }, order.orderFor(id, projects))
             }
             "custom_list" -> {
                 val id = (args["custom_list_id"] as? JsonPrimitive)?.contentOrNull ?: return invalid("custom_list_id is missing")
+                // i18n-ignore: a tool result, read by the model
                 val list = customLists.firstOrNull { it.id == id } ?: return error("not_found", "No custom list $id.")
                 CustomListFilterBuilder.visibleTasks(
                     inMode(tasks),
@@ -376,6 +378,7 @@ class AskSnapshot(
 
     fun getTask(args: JsonObject): JsonObject {
         val id = (args["task_id"] as? JsonPrimitive)?.longOrNull ?: return invalid("task_id is missing")
+        // i18n-ignore: a tool result, read by the model
         val task = byId[id] ?: return error("not_found", "No task $id.")
         val notes = AiText.htmlToPlain(task.description)
         val max = AiContract.limits.getTaskNotesMaxChars

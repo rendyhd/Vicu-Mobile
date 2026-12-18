@@ -1,6 +1,9 @@
 package com.rendyhd.vicu.util
 
 import io.ktor.utils.io.ByteReadChannel
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.files_sharing_unavailable
 
 /**
  * A picked file opened for streaming into an upload. Nothing is read until [channel] is called,
@@ -55,21 +58,21 @@ interface PlatformFiles {
     suspend fun saveToCache(attachmentId: Long, fileName: String, content: ByteReadChannel): String
 
     /** Opens the cached file at [path] in another app. Returns a message when that is not possible. */
-    fun openFile(path: String, mimeType: String?): String?
+    fun openFile(path: String, mimeType: String?): UiText?
 
     /** Offers the cached file at [path] to other apps. Returns a message when that is not possible. */
-    fun shareFile(path: String, mimeType: String?): String?
+    fun shareFile(path: String, mimeType: String?): UiText?
 
     /**
      * Offers [text] to other apps through the share sheet (a recap, an agenda). Returns a message
      * when that is not possible.
      */
-    fun shareText(text: String, subject: String? = null): String? = "Sharing is not available here"
+    fun shareText(text: String, subject: String? = null): UiText? = UiText.Res(Res.string.files_sharing_unavailable)
 
     /**
      * Saves a copy of the cached file at [path] as [fileName] where the user keeps files: Android
      * writes it to Downloads, iOS shows the Files "Save to" sheet. Returns what to tell the user
      * (where it went, or why it failed), or null when the platform's own sheet takes over.
      */
-    suspend fun saveFile(path: String, fileName: String, mimeType: String?): String?
+    suspend fun saveFile(path: String, fileName: String, mimeType: String?): UiText?
 }

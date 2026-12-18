@@ -40,6 +40,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
+import com.rendyhd.vicu.i18n.AppSentences
 
 /** The list the user is in when they ask (section 5.1). */
 data class AskList(
@@ -243,6 +244,7 @@ class AskSession(
                         is ChatEvent.Finished -> finished = event
                     }
                 }
+                // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                 val answer = finished?.message ?: throw LlmException(LlmException.Kind.BAD_ANSWER, "The answer ended early.")
                 val calls = if (final) emptyList() else answer.toolCalls
                 update { it.copy(messages = it.messages + answer.copy(toolCalls = calls).let { a -> if (final) a.copy(raw = null) else a }) }
@@ -259,9 +261,9 @@ class AskSession(
         } catch (e: CancellationException) {
             throw e
         } catch (e: LlmException) {
-            _state.update { it.copy(error = e.message?.let(UiText::Raw) ?: UiText.Res(Res.string.dictation_no_answer)) }
+            _state.update { it.copy(error = e.message?.let(AppSentences::shown) ?: UiText.Res(Res.string.dictation_no_answer)) }
         } catch (e: Exception) {
-            _state.update { it.copy(error = e.message?.let(UiText::Raw) ?: UiText.Res(Res.string.ask_went_wrong)) }
+            _state.update { it.copy(error = e.message?.let(AppSentences::shown) ?: UiText.Res(Res.string.ask_went_wrong)) }
         } finally {
             _state.update { it.copy(busy = false, streaming = "", activity = null, pending = null) }
             store.save(conversation)

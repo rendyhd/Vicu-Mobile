@@ -60,6 +60,7 @@ import kotlin.time.Clock
 import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.network_unreachable
+import com.rendyhd.vicu.resources.error_task_not_on_server
 
 class CollaborationRepositoryImpl(
     private val collaborationDao: CollaborationDao,
@@ -505,7 +506,7 @@ class CollaborationRepositoryImpl(
 
     override suspend fun setSubscribed(taskId: Long, subscribed: Boolean): NetworkResult<Unit> {
         val id = currentTaskId(taskId)
-        if (id <= 0L) return NetworkResult.Error("The task is not on the server yet")
+        if (id <= 0L) return NetworkResult.Error("The task is not on the server yet", text = UiText.Res(Res.string.error_task_not_on_server))
         return attempt("change notifications for the task") { api.setSubscribed(id, subscribed) }
     }
 

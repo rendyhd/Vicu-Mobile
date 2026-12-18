@@ -130,6 +130,7 @@ class IosAppLifecycle(
     fun onBackground() {
         if (!signedIn) return
         backgroundTasks.scheduleRefresh()
+        // i18n-ignore: the name of a background task, never shown
         appScope.launchInBackgroundTask("Vicu sync", BACKGROUND_SYNC_TIMEOUT) {
             syncEngine.performSync()
             // Let any task just created or replayed finish moving to the end of its list before

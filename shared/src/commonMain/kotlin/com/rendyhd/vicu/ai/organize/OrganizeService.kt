@@ -82,6 +82,7 @@ class OrganizeService(
     /** Throws [LlmException] when the request fails. */
     override suspend fun suggest(session: OrganizeSession, taskIds: List<Long>, list: String, defaultProjectId: Long?): OrganizeResult {
         val s = settings.current()
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         val connection = providers.connection(s) ?: throw LlmException(LlmException.Kind.BAD_REQUEST, "Set up the assistant first.")
         val snapshot = backend.snapshot()
         val context = dictation.context(TaskDefaults(projectId = defaultProjectId, listName = list))

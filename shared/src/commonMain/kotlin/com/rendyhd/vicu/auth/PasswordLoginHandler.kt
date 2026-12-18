@@ -31,6 +31,7 @@ class PasswordLoginHandler(
                     val body = response.body()
                     val token = body?.token.orEmpty()
                     if (token.isBlank()) {
+                        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                         PasswordLoginResult.Error("Empty token received")
                     } else {
                         val refreshToken = RefreshCookieExtractor.extractRefreshToken(response)
@@ -40,13 +41,16 @@ class PasswordLoginHandler(
                 isTotpProblemCode(problemCode) && totpPasscode.isNullOrBlank() ->
                     PasswordLoginResult.NeedsTOTP
                 problemCode == ERROR_INVALID_CREDENTIALS ->
+                    // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                     PasswordLoginResult.Error(response.problem.detail.ifBlank { "Invalid username or password" })
                 else ->
                     PasswordLoginResult.Error(
+                        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                         response.problem?.detail?.takeIf { it.isNotBlank() } ?: "Login failed: HTTP $status",
                     )
             }
         } catch (e: Exception) {
+            // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
             PasswordLoginResult.Error("Connection error: ${e.message}")
         }
     }

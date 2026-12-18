@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.ask
 
+import com.rendyhd.vicu.i18n.RuleText
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.ask_mic_denied
 import com.rendyhd.vicu.resources.ask_mic_stopped
@@ -150,7 +151,7 @@ class AskViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AskGuide())
 
     /** The starters for the list Ask was opened from (section 5.7). */
-    fun starters(inboxId: Long?): List<String> = AiContract.starters(startersKind(entry.list, inboxId))
+    fun starters(inboxId: Long?): List<UiText> = RuleText.starters(startersKind(entry.list, inboxId))
 
     init {
         viewModelScope.launch {

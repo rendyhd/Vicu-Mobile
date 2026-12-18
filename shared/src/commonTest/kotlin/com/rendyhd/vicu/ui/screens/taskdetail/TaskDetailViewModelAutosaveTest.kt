@@ -408,7 +408,7 @@ class TaskDetailViewModelAutosaveTest {
         runCurrent()
 
         assertEquals(1, rig.received.size)
-        assertEquals("server said no", (rig.contents.single() as UiText.Res).args.last())
+        assertEquals(UiText.Raw("server said no"), (rig.contents.single() as UiText.Res).args.last())
         assertEquals("Buy oat milk", vm.uiState.value.task?.title, "the rollback must not eat the edit")
         assertEquals("Buy milk", vm.uiState.value.originalTask?.title)
         rig.close()
@@ -430,7 +430,7 @@ class TaskDetailViewModelAutosaveTest {
         gate.complete(Unit)
         runCurrent()
 
-        assertEquals("offline rejected", (rig.contents.single() as UiText.Res).args.last())
+        assertEquals(UiText.Raw("offline rejected"), (rig.contents.single() as UiText.Res).args.last())
         assertEquals("Other task", vm.uiState.value.task?.title)
         rig.close()
     }

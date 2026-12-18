@@ -63,6 +63,19 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.util.failureOf
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.error_routine_bad_date
+import com.rendyhd.vicu.resources.error_routine_needs_inbox
+import com.rendyhd.vicu.resources.error_routine_not_found
+import com.rendyhd.vicu.resources.error_routine_save
+import com.rendyhd.vicu.resources.error_routine_sharing
+import com.rendyhd.vicu.resources.error_routine_slot_not_found
+import com.rendyhd.vicu.resources.error_routine_unshare_needs_inbox
+import com.rendyhd.vicu.resources.sentence_routine_owner_only
+import com.rendyhd.vicu.resources.sentence_routine_read_only
+import com.rendyhd.vicu.resources.sentence_routine_share_needs_server
 
 /**
  * Routines live in hidden done tasks (the main carrier) and, for history older than 400 days,
@@ -99,9 +112,11 @@ class RoutineRepositoryImpl(
 ) : RoutineRepository {
     private companion object {
         const val TAG = "RoutineRepository"
+        // i18n-ignore-start: kept English for tests; every error that carries them has its catalog text
         const val OWNER_ONLY = "Only the person who shared this routine can do that."
         const val READ_ONLY = "You can view this routine, but not tick it off."
         const val SHARE_NEEDS_SERVER = "Connect to your server to change who this routine is shared with."
+        // i18n-ignore-end
     }
 
     private data class ParsedCarriers(
@@ -138,6 +153,7 @@ class RoutineRepositoryImpl(
                 issues += RoutineParseIssue(
                     taskId = entity.id,
                     title = entity.title,
+                    // i18n-ignore: never shown; the screen says what kind of problem it is
                     message = parsed.error ?: "Cannot read routine metadata",
                     updateRequired = parsed.isNewerVersion,
                 )
@@ -263,7 +279,7 @@ class RoutineRepositoryImpl(
         val validation = validateDraft(draft)
         if (validation != null) return NetworkResult.Error(validation)
         val inboxId = authManager.getInboxProjectId()
-            ?: return NetworkResult.Error("Choose an inbox project before creating routines")
+            ?: return NetworkResult.Error("Choose an inbox project before creating routines", text = UiText.Res(Res.string.error_routine_needs_inbox))
         val now = RoutineTime.now(time)
         val deviceId = prefsStore.getOrCreateDeviceId()
         val routineId = randomUuid()
@@ -328,7 +344,7 @@ class RoutineRepositoryImpl(
     override suspend fun update(routineId: String, draft: RoutineDraft): NetworkResult<Routine> {
         val validation = validateDraft(draft)
         if (validation != null) return NetworkResult.Error(validation)
-        val routine = findRoutine(routineId) ?: return NetworkResult.Error("Routine not found")
+        val routine = findRoutine(routineId) ?: return NetworkResult.Error("Routine not found", text = UiText.Res(Res.string.error_routine_not_found))
         finalizePastHealthOccurrences(routine)
         val latest = findRoutine(routineId) ?: routine
         val now = RoutineTime.now(time)
@@ -362,14 +378,14 @@ class RoutineRepositoryImpl(
         status: OccurrenceStatus,
         note: String,
     ): NetworkResult<Routine> {
-        val routine = findRoutine(routineId) ?: return NetworkResult.Error("Routine not found")
+        val routine = findRoutine(routineId) ?: return NetworkResult.Error("Routine not found", text = UiText.Res(Res.string.error_routine_not_found))
         // A read-only member sees a shared routine but cannot tick it off (section 6.9); a widget
         // or a notification must not queue a change the server will refuse.
-        if (isReadOnly(routine)) return NetworkResult.Error(READ_ONLY)
+        if (isReadOnly(routine)) return NetworkResult.Error(READ_ONLY, text = UiText.Res(Res.string.sentence_routine_read_only))
         val slot = routine.definition.slots.firstOrNull { it.id == slotId }
-            ?: return NetworkResult.Error("Routine slot not found")
+            ?: return NetworkResult.Error("Routine slot not found", text = UiText.Res(Res.string.error_routine_slot_not_found))
         val localDate = runCatching { LocalDate.parse(date) }.getOrNull()
-            ?: return NetworkResult.Error("Invalid occurrence date")
+            ?: return NetworkResult.Error("Invalid occurrence date", text = UiText.Res(Res.string.error_routine_bad_date))
         val now = RoutineTime.now(time)
         val deviceId = prefsStore.getOrCreateDeviceId()
         // A past day of a schedule is "not logged" once it is no longer done; an after-completion
@@ -402,8 +418,8 @@ class RoutineRepositoryImpl(
     }
 
     override suspend fun archive(routineId: String, archived: Boolean): NetworkResult<Routine> {
-        val routine = findRoutine(routineId) ?: return NetworkResult.Error("Routine not found")
-        if (!isOwn(routine)) return NetworkResult.Error(OWNER_ONLY)
+        val routine = findRoutine(routineId) ?: return NetworkResult.Error("Routine not found", text = UiText.Res(Res.string.error_routine_not_found))
+        if (!isOwn(routine)) return NetworkResult.Error(OWNER_ONLY, text = UiText.Res(Res.string.sentence_routine_owner_only))
         val now = RoutineTime.now(time)
         val deviceId = prefsStore.getOrCreateDeviceId()
         val updated = routine.copy(
@@ -419,8 +435,8 @@ class RoutineRepositoryImpl(
     }
 
     override suspend fun deletePermanently(routineId: String): NetworkResult<Unit> {
-        val routine = findRoutine(routineId) ?: return NetworkResult.Error("Routine not found")
-        if (!isOwn(routine)) return NetworkResult.Error(OWNER_ONLY)
+        val routine = findRoutine(routineId) ?: return NetworkResult.Error("Routine not found", text = UiText.Res(Res.string.error_routine_not_found))
+        if (!isOwn(routine)) return NetworkResult.Error(OWNER_ONLY, text = UiText.Res(Res.string.sentence_routine_owner_only))
         return archiveMutex.withLock {
             // The parts go first: if one cannot be deleted the routine stays and the delete can
             // be retried, instead of leaving parts that nobody can reach. A routine that never
@@ -434,6 +450,7 @@ class RoutineRepositoryImpl(
                 } catch (e: Exception) {
                     Logger.w(TAG, "Could not delete the archive of routine $routineId: ${e.message}")
                     return@withLock NetworkResult.Error(
+                        // i18n-ignore: kept English for logs and tests; shown through AppSentences in the language shown
                         "The routine's archived history could not be deleted. Connect to your server and try again.",
                     )
                 }
@@ -475,7 +492,7 @@ class RoutineRepositoryImpl(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            NetworkResult.Error(error.message ?: "Failed to finalize routines")
+            failureOf(error, "Failed to finalize routines", UiText.Res(Res.string.error_routine_save))
         }
     }
 
@@ -529,13 +546,13 @@ class RoutineRepositoryImpl(
         shared: Boolean,
         projectId: suspend () -> Long?,
     ): NetworkResult<Routine> {
-        val routine = findRoutine(routineId) ?: return NetworkResult.Error("Routine not found")
-        if (!isOwn(routine)) return NetworkResult.Error(OWNER_ONLY)
+        val routine = findRoutine(routineId) ?: return NetworkResult.Error("Routine not found", text = UiText.Res(Res.string.error_routine_not_found))
+        if (!isOwn(routine)) return NetworkResult.Error(OWNER_ONLY, text = UiText.Res(Res.string.sentence_routine_owner_only))
         // A routine created offline has no carrier on the server yet.
-        if (routine.taskId <= 0L) return NetworkResult.Error(SHARE_NEEDS_SERVER)
+        if (routine.taskId <= 0L) return NetworkResult.Error(SHARE_NEEDS_SERVER, text = UiText.Res(Res.string.sentence_routine_share_needs_server))
         val target = projectId()?.takeIf { it > 0L }
-            ?: return NetworkResult.Error("Choose an inbox project before you stop sharing routines")
-        val entity = taskDao.getByIdSync(routine.taskId) ?: return NetworkResult.Error("Routine carrier not found")
+            ?: return NetworkResult.Error("Choose an inbox project before you stop sharing routines", text = UiText.Res(Res.string.error_routine_unshare_needs_inbox))
+        val entity = taskDao.getByIdSync(routine.taskId) ?: return NetworkResult.Error("Routine carrier not found", text = UiText.Res(Res.string.error_routine_not_found))
         val hasParts = routine.payload.prunedBefore.isNotEmpty()
         return archiveMutex.withLock {
             try {
@@ -546,7 +563,7 @@ class RoutineRepositoryImpl(
                 val deviceId = prefsStore.getOrCreateDeviceId()
                 val written = archiveStore.carrierWriter.write(routine.taskId, entity.description, projectId = target) { merged ->
                     merged.copy(definition = merged.definition.copy(shared = shared, updatedAt = now, updatedBy = deviceId))
-                }.task ?: return@withLock NetworkResult.Error("Routine carrier not found")
+                }.task ?: return@withLock NetworkResult.Error("Routine carrier not found", text = UiText.Res(Res.string.error_routine_not_found))
                 val stored = with(taskMapper) { written.toEntity() }
                 taskDao.upsert(stored)
                 if (partsToFollow.isNotEmpty()) archiveStore.moveParts(partsToFollow, target)
@@ -556,13 +573,13 @@ class RoutineRepositoryImpl(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: RoutineEnvelope.UnreadableCarrierException) {
-                NetworkResult.Error(e.message ?: "This routine cannot be changed")
+                NetworkResult.Error(e.message.orEmpty(), text = e.text)
             } catch (e: Exception) {
                 Logger.w(TAG, "Could not change the sharing of routine $routineId: ${e.message}")
                 if (isNetworkFailure(e) || isRetriableNetworkError(e)) {
-                    NetworkResult.Error(SHARE_NEEDS_SERVER)
+                    NetworkResult.Error(SHARE_NEEDS_SERVER, text = UiText.Res(Res.string.sentence_routine_share_needs_server))
                 } else {
-                    NetworkResult.Error(e.message ?: "The routine's sharing could not be changed")
+                    failureOf(e, "The routine's sharing could not be changed", UiText.Res(Res.string.error_routine_sharing))
                 }
             }
         }
@@ -615,6 +632,7 @@ class RoutineRepositoryImpl(
                     throw e
                 } catch (e: Exception) {
                     Logger.w(TAG, "Could not upload the phone-only history of routine $routineId: ${e.message}")
+                    // i18n-ignore: kept English for logs and tests; shown through AppSentences in the language shown
                     failure = failure ?: (e.message ?: "Could not upload routine history")
                 }
             }
@@ -671,6 +689,7 @@ class RoutineRepositoryImpl(
                     payload = archived
                 } else if (planned.archived.any { moved -> changed.any { it.key == moved.key } }) {
                     return@withLock NetworkResult.Error(
+                        // i18n-ignore: kept English for logs and tests; shown through AppSentences in the language shown
                         "That day's history is stored on your server. Connect to it and try again.",
                     )
                 }
@@ -719,6 +738,7 @@ class RoutineRepositoryImpl(
             // Offline and server trouble sort themselves out on a later write; anything else
             // (a refused part, a part that was not stored completely) is worth telling about.
             if (!isRetriableNetworkError(e) && !isNetworkFailure(e)) {
+                // i18n-ignore: kept English for logs and tests; shown through AppSentences in the language shown
                 warning.value = "Older routine history could not be archived and stays in the routine for now."
             }
             null
@@ -726,7 +746,7 @@ class RoutineRepositoryImpl(
 
     private suspend fun updateCarrier(routine: Routine): NetworkResult<Routine> {
         val entity = taskDao.getByIdSync(routine.taskId)
-            ?: return NetworkResult.Error("Routine carrier not found")
+            ?: return NetworkResult.Error("Routine carrier not found", text = UiText.Res(Res.string.error_routine_not_found))
         val task = with(taskMapper) { entity.toDomain() }
         val parsed = RoutineEnvelope.parse(task.description, json)
         // [routine] may be a copy read before another write here changed the carrier: a tick
@@ -738,6 +758,7 @@ class RoutineRepositoryImpl(
             RoutineEnvelope.upsert(parsed.body, payload, json)
         } catch (e: IllegalArgumentException) {
             return NetworkResult.Error(
+                // i18n-ignore: kept English for logs and tests; shown through AppSentences in the language shown
                 e.message ?: "The routine's history is too large to save. Connect to your server so it can be archived.",
             )
         }
@@ -813,6 +834,7 @@ class RoutineRepositoryImpl(
         }
     }
 
+    // i18n-ignore-start: kept English for tests; shown through AppSentences in the language shown
     private fun validateDraft(draft: RoutineDraft): String? = when {
         draft.name.isBlank() -> "Give the routine a name"
         draft.slots.isEmpty() -> "Add at least one time"
@@ -820,6 +842,7 @@ class RoutineRepositoryImpl(
         draft.slots.any { it.reminderMinutes !in 0..1439 } -> "Reminder time is invalid"
         else -> null
     }
+    // i18n-ignore-end
 
     private fun RoutineOccurrenceArchiveEntity.toDomain() = RoutineOccurrenceRecord(
         key = occurrenceKey,

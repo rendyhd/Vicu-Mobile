@@ -541,7 +541,8 @@ private fun LinkRow(
 private fun checkedText(at: Instant): String {
     val day = LocalClockDay.current
     val local = at.toLocalDateTime(day.zone)
-    return DateDisplay.midSentence(DateDisplay.format(DateContext.ROW, local, day.date, dateOnly = false, fmt = LocalDateFormat.current))
+    val fmt = LocalDateFormat.current
+    return DateDisplay.midSentence(DateDisplay.format(DateContext.ROW, local, day.date, dateOnly = false, fmt = fmt), fmt.words)
 }
 
 /** "Tuesday, December 9" from GitHub's ISO time, or null when it is missing or unreadable. */

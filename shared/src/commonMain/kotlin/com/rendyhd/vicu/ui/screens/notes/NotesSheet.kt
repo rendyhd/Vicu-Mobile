@@ -184,6 +184,7 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import com.rendyhd.vicu.i18n.AppSentences
 
 /**
  * Make tasks from notes (`docs/ai-assistant-v1.md`, section 4.9) over the screens: the pages (typed
@@ -383,7 +384,7 @@ private fun PagesBody(ui: NotesUi, controller: NotesController, onOpenSettings: 
             item(key = "organizeError") {
                 Column {
                     Text(
-                        stringResource(Res.string.notes_organize_failed, session.batchesDone + 1, session.batches, error),
+                        stringResource(Res.string.notes_organize_failed, session.batchesDone + 1, session.batches, AppSentences.shown(error).text()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -455,7 +456,7 @@ private fun PageCard(page: NotesSourcePage, n: Int, isFirst: Boolean, isLast: Bo
                         }
                         PageState.FAILED -> {
                             Text(
-                                stringResource(Res.string.notes_failed, page.error.orEmpty()),
+                                stringResource(Res.string.notes_failed, AppSentences.shown(page.error.orEmpty()).text()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.weight(1f),

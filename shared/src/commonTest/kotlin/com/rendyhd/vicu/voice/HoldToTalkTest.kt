@@ -77,7 +77,7 @@ class HoldToTalkTest {
         addTask = { text, _, defaults ->
             added += text
             addedDefaults += defaults
-            if (addFails) VoiceAddResult("Sign in to Vicu first.") else VoiceAddResult("Added “$text”") { undone++ }
+            if (addFails) VoiceAddResult(UiText.Raw("Sign in to Vicu first.")) else VoiceAddResult(UiText.Raw("Added “$text”")) { undone++ }
         },
         onVoiceAdded = { voiceUsed++ },
         canLock = { canLock },

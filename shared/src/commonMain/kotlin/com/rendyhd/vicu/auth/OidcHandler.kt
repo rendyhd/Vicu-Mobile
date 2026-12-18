@@ -77,11 +77,13 @@ class OidcHandler(
             }
             if (error != null) {
                 pendingState = null
+                // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                 return OidcResult.Error("OIDC error: $error")
             }
 
             if (code.isNullOrBlank()) {
                 pendingState = null
+                // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                 return OidcResult.Error("No authorization code received")
             }
 
@@ -89,6 +91,7 @@ class OidcHandler(
             pendingState = null
 
             if (expectedState == null || returnedState != expectedState) {
+                // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                 return OidcResult.Error("OIDC state mismatch — possible CSRF attack")
             }
 
@@ -109,11 +112,13 @@ class OidcHandler(
                 oidcTotpChallenge(response.problem)?.let { return it }
                 return OidcResult.Error(
                     response.problem?.detail
+                        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                         ?: "OIDC token exchange failed: HTTP ${response.code()}",
                 )
             }
             val tokenResponse = response.body()
             if (tokenResponse == null || tokenResponse.token.isBlank()) {
+                // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                 OidcResult.Error("Empty token received from server")
             } else {
                 val refreshToken = RefreshCookieExtractor.extractRefreshToken(response)
@@ -121,6 +126,7 @@ class OidcHandler(
             }
         } catch (e: Exception) {
             pendingState = null
+            // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
             OidcResult.Error("OIDC callback failed: ${e.message}")
         }
     }

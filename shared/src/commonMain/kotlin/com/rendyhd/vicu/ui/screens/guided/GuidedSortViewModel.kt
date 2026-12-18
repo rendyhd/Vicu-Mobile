@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.guided
 
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -45,7 +46,7 @@ data class GuidedSortUiState(
     val task: Task? = null,
     val projectPath: String = "",
     /** "Added 3 weeks ago". */
-    val added: String? = null,
+    val added: UiText? = null,
     val draft: CardDraft = CardDraft(),
     val suggestion: Suggestion? = null,
     /** The suggestion for this card is on its way. */
@@ -162,7 +163,7 @@ class GuidedSortViewModel(
             it.copy(
                 task = task,
                 projectPath = w.path(task.projectId),
-                added = Guided.added(task, w),
+                added = w.ageDays(task)?.let(RuleText::added),
                 projects = projects,
                 pickerProjects = w.projects.filter { p -> w.canChange(p.id) },
                 inboxId = w.inboxId,

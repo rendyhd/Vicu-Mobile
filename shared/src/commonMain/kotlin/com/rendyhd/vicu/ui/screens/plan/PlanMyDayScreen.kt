@@ -927,6 +927,7 @@ private fun Meter(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
             state.canWait.forEach { (task, item) ->
                 val nextDay = DateDisplay.midSentence(
                     DateDisplay.formatDay(DateContext.ROW, day.plus(1, DateTimeUnit.DAY), today, format),
+                    format.words,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WhyLine(
