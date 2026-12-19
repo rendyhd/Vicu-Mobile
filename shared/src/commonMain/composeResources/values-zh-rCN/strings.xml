@@ -771,6 +771,72 @@
     <string name="settings_tab_input">输入与操作</string>
     <!-- Settings: the name of the fifth tab (the AI assistant). -->
     <string name="settings_tab_assistant">AI 助手</string>
+    <!-- Settings, About (issue 123): the last tab of Settings. -->
+    <string name="settings_tab_about">关于</string>
+    <!-- Said by a screen reader after the About tab's name when a new version is waiting. -->
+    <string name="about_tab_new_version">有新版本可用</string>
+    <!-- Under the app's name: the version and the build number, such as "Version 3.0.2 (60)". -->
+    <string name="about_version">版本 %1$s（%2$s）</string>
+    <string name="about_version_no_build">版本 %1$s</string>
+    <!-- Where this copy of Vicu was installed from. -->
+    <string name="about_source_github">安装自 GitHub</string>
+    <string name="about_source_play">安装自 Google Play</string>
+    <string name="about_source_app_store">安装自 App Store</string>
+    <string name="about_source_testflight">安装自 TestFlight</string>
+    <string name="about_source_test">测试版本</string>
+    <string name="about_updates">更新</string>
+    <string name="about_up_to_date">Vicu 已是最新版本</string>
+    <string name="about_not_checked">Vicu 尚未检查更新</string>
+    <string name="about_checking">正在检查更新...</string>
+    <string name="about_check_failed">无法访问 GitHub，请稍后再试。</string>
+    <!-- When the last check reached GitHub, such as "Checked today 9:41". -->
+    <string name="about_checked_at">上次检查：%1$s</string>
+    <string name="about_check_now">立即检查</string>
+    <string name="about_auto_check">有新版本时通知我</string>
+    <string name="about_auto_check_description">每天在 GitHub 上检查一次并展示更新通知</string>
+    <!-- The update card's title and the app-wide message announcing it, such as "Vicu 3.0.3 is available". -->
+    <string name="about_update_available">Vicu %1$s 已发布</string>
+    <string name="about_update_you_have">你当前使用的是 %1$s。</string>
+    <!-- Such as "You have 3.0.2. Released Tuesday, December 16." -->
+    <string name="about_update_you_have_released">你当前使用的是 %1$s。发布于 %2$s。</string>
+    <string name="about_read_full_notes">阅读完整更新说明</string>
+    <string name="about_download_update">下载更新</string>
+    <string name="about_skip_version">跳过此版本</string>
+    <string name="about_skipped">你已跳过此版本。下一个版本发布时 Vicu 会通知你。</string>
+    <string name="about_download_note">安装包的下载会在浏览器中进行</string>
+    <string name="about_store_play_title">Google Play 能自动更新 Vicu</string>
+    <string name="about_store_play_text">新版本会通过 Google Play 推送，可能比 GitHub 稍晚一些。Vicu 不会自行检查更新。</string>
+    <string name="about_store_play_button">在 Google Play 中打开</string>
+    <string name="about_store_app_store_title">App Store 能自动更新 Vicu</string>
+    <string name="about_store_app_store_text">新版本会通过 App Store 推送，可能比 GitHub 稍晚一些。Vicu 不会自行检查更新。</string>
+    <string name="about_store_app_store_button">在 App Store 中打开</string>
+    <string name="about_store_testflight_title">TestFlight 能自动更新 Vicu</string>
+    <string name="about_store_testflight_text">新的测试版本会通过 TestFlight 推送。Vicu 不会自行检查更新。</string>
+    <string name="about_store_testflight_button">打开 TestFlight</string>
+    <string name="about_test_build_title">这是一个测试版本</string>
+    <string name="about_test_build_text">测试版本不会检查更新。从 GitHub、Google Play 或 App Store 安装的正式版本才会检查。</string>
+    <!-- A section heading, such as "What's new in 3.0.2". -->
+    <string name="about_whats_new_in">%1$s 的更新内容</string>
+    <!-- Such as "Released Tuesday, December 9". -->
+    <string name="about_released">发布于 %1$s</string>
+    <!-- Opens the full release notes of a version, such as "All 8 changes in 3.0.2". -->
+    <plurals name="about_all_changes">
+        <item quantity="other">查看 %2$s 中的全部 %1$d 项更新内容</item>
+    </plurals>
+    <!-- Opens the list of every release on GitHub. -->
+    <string name="about_all_release_notes">全部已发布版本的说明</string>
+    <string name="about_help">帮助与详细信息</string>
+    <string name="about_server">服务器信息</string>
+    <!-- The server's Vikunja version, such as "Vikunja 2.4.1". -->
+    <string name="about_server_version">Vikunja %1$s</string>
+    <string name="about_copy_details">复制用于反馈问题的详细信息</string>
+    <string name="about_copy_details_description">版本、安装来源、手机信息以及 Vikunja 版本</string>
+    <string name="about_details_copied">详细信息已复制</string>
+    <string name="about_report_problem">反馈问题或提出新功能</string>
+    <string name="about_source_code">代码开源仓库</string>
+    <string name="about_privacy_policy">隐私政策</string>
+    <!-- The action of the message that announces a new version; opens Settings, About. -->
+    <string name="about_notice_action">查看更新内容</string>
     <!-- Settings, General, Preferences, Week starts on: the title of the setting. -->
     <string name="settings_week_start_title">每周起始日</string>
     <!-- Settings, General, Preferences, Week starts on: the text under the title. -->
@@ -1263,12 +1329,30 @@
     <string name="settings_bottom_bar_title">底部栏</string>
     <!-- Settings, General: Bottom Bar: the text under the title. -->
     <string name="settings_bottom_bar_description">自定义后 3 个栏位。“待整理”始终固定在第一位。</string>
+    <!-- Settings, General: Bottom Bar: the text under the title when the second row is on. -->
+    <string name="settings_bottom_bar_description_two_rows">自定义扩展后底部栏的后 6 个栏位。“待整理”始终会固定在第一位。</string>
     <!-- Settings, General: Bottom Bar: a switch. -->
     <string name="settings_bottom_bar_colors">为智能列表启用彩色图标</string>
     <!-- Settings, General: Bottom Bar: under that switch. -->
     <string name="settings_bottom_bar_colors_description">以各自的颜色显示“待整理”、“今日”、“即将到来”和“全部待办”的图标</string>
     <!-- Settings, General: Bottom Bar: a button. -->
     <string name="settings_bottom_bar_reset">恢复默认</string>
+    <!-- Settings, General: Bottom Bar: a switch that adds a second set of three slots to the bar. -->
+    <string name="settings_bottom_bar_second_row">扩展底部栏</string>
+    <!-- Settings, General: Bottom Bar: under that switch. -->
+    <string name="settings_bottom_bar_second_row_description">给底部栏新增 3 个栏位，滑动底部栏或长按“待整理”即可看到</string>
+    <!-- Settings, General: Bottom Bar: a button that lists the first row's slots below it. -->
+    <string name="settings_bottom_bar_first_row_tab">前三个</string>
+    <!-- Settings, General: Bottom Bar: a button that lists the second row's slots below it. -->
+    <string name="settings_bottom_bar_second_row_tab">后三个</string>
+    <!-- The bottom bar: the message shown once, when the bar first has a second row. -->
+    <string name="bottom_bar_swipe_hint">滑动底部栏可以看到后三个栏位</string>
+    <!-- The bottom bar: the button of that message, which closes it. -->
+    <string name="bottom_bar_got_it">知道了</string>
+    <!-- The bottom bar: what TalkBack offers on Inbox (its long-press action) to bring up the second row. -->
+    <string name="bottom_bar_show_second_row">显示后三个栏位</string>
+    <!-- The bottom bar: the same action while the second row shows. -->
+    <string name="bottom_bar_show_first_row">显示前三个栏位</string>
     <!-- Settings, General: Plan: the section title. -->
     <string name="settings_plan_title">计划</string>
     <!-- Settings, General: Plan: a switch. -->
@@ -1403,6 +1487,10 @@
     <string name="settings_display_count">显示任务数量</string>
     <!-- Settings, Projects: Display: under that switch. -->
     <string name="settings_display_count_description">在侧边栏的项目旁显示未完成任务数量</string>
+    <!-- Settings, Projects: Display: a switch shown when Show task count is on. -->
+    <string name="settings_display_count_include_subprojects">计入子项目中的任务数量</string>
+    <!-- Settings, Projects: Display: under that switch. -->
+    <string name="settings_display_count_include_subprojects_description">统计每个父项目时，也计入其子项目的未完成任务</string>
     <!-- Settings, Projects: Display: a switch; while on, a project's list and the Inbox end with a row that lists its completed tasks. -->
     <string name="settings_show_done_title">显示已完成任务</string>
     <!-- Settings, Projects: Display: under that switch. -->
@@ -1431,6 +1519,19 @@
     </plurals>
     <!-- Settings, Projects: Labels: the header of the list. -->
     <string name="settings_labels_title">标签</string>
+    <!-- Settings, Projects: Labels: row that opens the label sort picker. -->
+    <string name="settings_labels_sort">标签排序</string>
+    <!-- Settings, Projects: Labels: shown under the sort row when Manual is chosen. -->
+    <string name="settings_labels_hint_manual">长按标签可拖动排序。</string>
+    <!-- Settings, Projects: Labels: title of the label sort dialog. -->
+    <string name="settings_dialog_label_order">标签排序</string>
+    <!-- Label order choices (Settings, Projects, Labels). -->
+    <string name="shared_label_order_title">从 A 到 Z</string>
+    <string name="shared_label_order_title_desc">从 Z 到 A</string>
+    <string name="shared_label_order_newest">最新在前</string>
+    <string name="shared_label_order_oldest">最旧在前</string>
+    <string name="shared_label_order_manual">手动</string>
+    <string name="shared_label_order_note">适用于侧边栏、设置和标签选择器。这会同步至所有设备。</string>
     <!-- Settings, Projects: Labels: shown when there is none. -->
     <string name="settings_labels_empty">暂无标签</string>
     <!-- Settings, Projects: Custom Lists: the header of the list. -->
@@ -1927,6 +2028,32 @@
     <string name="plan_day_no_suggestions">无 AI 建议：%1$s</string>
     <!-- Plan my day, Choose: said when the assistant failed without saying why. -->
     <string name="plan_day_no_suggestions_silent">无 AI 建议：模型没有应答。</string>
+    <!-- Plan my day, Choose: heading above ticked tasks that are in no group above and not on the list shown under Add more. -->
+    <string name="plan_day_added">已勾选</string>
+    <!-- Plan my day, Choose: heading of the last part, where more tasks can be found and ticked. -->
+    <string name="plan_day_add_more">添加更多任务</string>
+    <!-- Plan my day, Choose: the find field under Add more; it searches the titles of every open task. -->
+    <string name="plan_day_find">查找任意未完成任务</string>
+    <!-- Plan my day, Choose: under the find field, how many open tasks it found. -->
+    <plurals name="plan_day_found">
+        <item quantity="other">所有项目中匹配到 %1$d 项未完成任务。</item>
+    </plurals>
+    <!-- Plan my day, Choose: under the find field when nothing matches. -->
+    <string name="plan_day_nothing_found">没有匹配的未完成任务。</string>
+    <!-- Plan my day, Choose: on a found task that is already in a group above; %1$s is the group, e.g. "Coming up" or "Today". -->
+    <string name="plan_day_found_in">已在上方的“%1$s”中</string>
+    <!-- Plan my day, Choose: shown when the list picked under Add more has nothing that is not already above. -->
+    <string name="plan_day_nothing_more">这里没有其他未完成任务。</string>
+    <!-- Plan my day, Choose: button under Add more; %1$d is how many more it shows (at most 10), %2$d how many are not shown yet. The quantity follows %2$d. -->
+    <plurals name="plan_day_show_more">
+        <item quantity="other">再显示 %1$d 项 · 还剩 %2$d 项</item>
+    </plurals>
+    <!-- Plan my day, Choose: chip under Add more that lists the open tasks without a due date. -->
+    <string name="plan_day_list_no_date">无日期</string>
+    <!-- Plan my day, Choose: chip under Add more that lists the open tasks due in the seven days after the day planned. -->
+    <string name="plan_day_list_next_seven">未来 7 天</string>
+    <!-- Plan my day, Choose: chip under Add more that opens the project picker while no project is picked. -->
+    <string name="plan_day_list_project">选择项目</string>
     <!-- Plan my day, Choose: the item that clears the project picked. -->
     <string name="plan_day_none">无</string>
     <!-- Plan my day, Arrange: choice that lays the draft out in the assistant's order. -->
@@ -2254,7 +2381,7 @@
     <!-- Date choice of a monthly repeat: the last day of the month, whatever its date. -->
     <string name="picker_repeat_last_day">最后一天</string>
     <!-- Note under the dates 29, 30 and 31 of a monthly repeat. -->
-    <string name="picker_repeat_shorter_month">天数较少的月份按最后一天计算。</string>
+    <string name="picker_repeat_shorter_month">天数较少的月份会按最后一天计算。</string>
     <!-- Which weekday of the month: the first one. -->
     <string name="picker_repeat_first">第一个</string>
     <!-- Which weekday of the month: the second one. -->
@@ -2268,7 +2395,7 @@
     <!-- Note under the working day choices of a monthly repeat. -->
     <string name="picker_repeat_working_day_note">周一至周五，不会跳过法定节假日。</string>
     <!-- Subtitle for the disabled Completion option when the repeat has set days. -->
-    <string name="picker_repeat_anchor_not_set_days">选定日期时不可用</string>
+    <string name="picker_repeat_anchor_not_set_days">指定重复日时不可用</string>
     <!-- The next dates of the repeat under its summary. %1$s is a list like "Thu, Dec 31 · Fri, Jan 29". -->
     <string name="picker_repeat_next">接下来：%1$s</string>
     <!-- Note when the due date is not one of the repeat's days. %1$s is a date like "Mon, Jan 4". -->
@@ -3317,6 +3444,8 @@
     <string name="shared_sort_tasks">任务排序</string>
     <!-- Task order dialog: follow the default order. %1$s is the name of that order. -->
     <string name="shared_order_default">默认（%1$s）</string>
+    <!-- Task order dialog: note under the choices. -->
+    <string name="shared_order_drag_note">选“手动”时，所有任务都能拖动。选“截止日期优先，其余按拖动顺序”时，截止日期相同的任务以及没有截止日期的任务都可以拖动。</string>
     <!-- Task order choice. -->
     <string name="shared_order_due_date_first">截止日期优先，其余按拖动顺序</string>
     <!-- Task order choice. -->
@@ -5349,4 +5478,72 @@
     </plurals>
     <!-- Snackbar when Uncheck all finds no completed tasks. -->
     <string name="project_uncheck_all_none">没有可取消勾选的已完成任务</string>
+    <!-- Assistant button card (Vicu as the phone's assistant): title after a task was added. %1$s is "Inbox" or the project's name. -->
+    <string name="assistant_added_to">已添加到 %1$s</string>
+    <!-- Assistant button card: under "Didn't catch that" or a failure. -->
+    <string name="assistant_nothing_added">未添加任何内容。</string>
+    <!-- Assistant button: read aloud through headphones after an add. %1$s is the task's title. -->
+    <string name="assistant_read_back">已添加：%1$s</string>
+    <!-- Assistant button: read aloud through headphones after an add. %1$s is the task's title, %2$s its date, as "tomorrow 9:00". -->
+    <string name="assistant_read_back_due">已添加：%1$s，%2$s</string>
+    <!-- Assistant button: toast after unlocking when Over the lock screen is on, explaining no local speech model is installed. -->
+    <string name="assistant_unlock_needs_model">要在锁屏时添加任务，请在“设置 &gt; AI 助手”中下载语音识别模型。</string>
+    <!-- Assistant button: toast after unlocking when Over the lock screen is on, explaining microphone access is needed. -->
+    <string name="assistant_unlock_needs_mic">要在锁屏时添加任务，请允许 Vicu 在使用应用期间使用麦克风。</string>
+    <!-- Assistant button: toast after unlocking when Over the lock screen is on, explaining on-device speech is unavailable on this device. -->
+    <string name="assistant_unlock_local_unavailable">锁屏时添加任务需要本地语音识别，但此设备不支持。</string>
+    <!-- Settings, Input: section for Vicu as the phone's digital assistant app (Android). -->
+    <string name="settings_assistant_button">系统语音助手集成</string>
+    <!-- Settings, Input, Assistant button: the system role. Below it the name of the app that holds it. -->
+    <string name="settings_assistant_button_app">系统语音助手应用</string>
+    <!-- Settings, Input, Assistant button: no app holds the digital assistant role. -->
+    <string name="settings_assistant_button_app_none">无</string>
+    <!-- Settings, Input, Assistant button: opens the system's Default apps screen. -->
+    <string name="settings_assistant_button_change">更改</string>
+    <!-- Settings, Input, Assistant button: the voice button of a Bluetooth headset. -->
+    <string name="settings_assistant_button_headset">耳机的语音键</string>
+    <!-- Settings, Input, Assistant button: Vicu answers the headset's voice button. -->
+    <string name="settings_assistant_button_headset_vicu">Vicu 会响应，锁屏时也行哦</string>
+    <!-- Settings, Input, Assistant button: another app answers the headset's voice button. %1$s is its name. -->
+    <string name="settings_assistant_button_headset_other">由 %1$s 响应。请点“更改”，在“默认打开”中清除它的默认设置，然后回来再设置为 Vicu。</string>
+    <!-- Settings, Input, Assistant button: the phone asks each time which app answers the headset's voice button. -->
+    <string name="settings_assistant_button_headset_not_chosen">尚未选择。请点“设置”并选择 Vicu，再选“始终”。</string>
+    <!-- Settings, Input, Assistant button: button that makes the phone ask which app answers the headset's voice button. -->
+    <string name="settings_assistant_button_set_up">设置</string>
+    <!-- Settings, Input, Assistant button: heading of the choice of what a press does. -->
+    <string name="settings_assistant_button_pressed">按下助手键时</string>
+    <!-- Settings, Input, Assistant button: a press adds a task by voice. -->
+    <string name="settings_assistant_button_add">添加任务</string>
+    <!-- Settings, Input, Assistant button: under Add a task. -->
+    <string name="settings_assistant_button_add_description">说出来，Vicu 就能添加任务</string>
+    <!-- Settings, Input, Assistant button: a press opens Ask with the microphone on. -->
+    <string name="settings_assistant_button_talk">与 AI 对话</string>
+    <!-- Settings, Input, Assistant button: under Talk to Ask. -->
+    <string name="settings_assistant_button_talk_description">解锁时可用。锁屏时只会添加任务</string>
+    <!-- Settings, Input, Assistant button: switch for adding a task without unlocking. -->
+    <string name="settings_assistant_button_lock">锁屏时也可用</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen. -->
+    <string name="settings_assistant_button_lock_description">无需解锁即可添加任务。</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when on-device speech cannot run on this phone. -->
+    <string name="settings_assistant_button_lock_no_local_speech">需要本地语音识别，但此设备不支持。手机需要先解锁。</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when no speech model is on the phone. -->
+    <string name="settings_assistant_button_lock_needs_model">需要手机上有语音识别模型。没有指定模型时，需要先解锁手机。</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when the microphone was not allowed yet. -->
+    <string name="settings_assistant_button_lock_needs_mic">请允许 Vicu 在使用应用期间使用麦克风，否则手机需要先解锁。</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when the microphone was refused or revoked. -->
+    <string name="settings_assistant_button_lock_mic_denied">请在应用设置中允许 Vicu 在使用应用期间使用麦克风，否则手机需要先解锁。</string>
+    <!-- Settings, Input, Assistant button: opens Settings, Assistant, where speech models are downloaded. -->
+    <string name="settings_assistant_button_open_hearing">语音识别模型</string>
+    <!-- Settings, Input, Assistant button: asks for the microphone permission directly from Settings. -->
+    <string name="settings_assistant_button_allow_mic">允许使用麦克风</string>
+    <!-- Settings, Input, Assistant button: opens Android's App info screen for Vicu to allow the microphone. -->
+    <string name="settings_assistant_button_open_app_settings">打开应用设置</string>
+    <!-- Settings, Input, Assistant button: switch for the tones at the start and the end. -->
+    <string name="settings_assistant_button_tones">提示音</string>
+    <!-- Settings, Input, Assistant button: switch for the buzz at the start and the end. -->
+    <string name="settings_assistant_button_vibrate">振动</string>
+    <!-- Settings, Input, Assistant button: switch for reading the added task aloud. -->
+    <string name="settings_assistant_button_read_back">朗读已添加的任务</string>
+    <!-- Settings, Input, Assistant button: under Read the task back. -->
+    <string name="settings_assistant_button_read_back_description">仅会通过耳机播放</string>
 </resources>
