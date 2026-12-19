@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.guided
 
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -150,7 +151,7 @@ fun WeeklyReviewScreen(
                         if (next == null) {
                             Button(onClick = viewModel::finish) { Text(stringResource(Res.string.guided_weekly_finish)) }
                         } else {
-                            Button(onClick = { openStep(next.step.id) }) { Text(stringResource(Res.string.guided_weekly_next, next.step.title)) }
+                            Button(onClick = { openStep(next.step.id) }) { Text(stringResource(Res.string.guided_weekly_next, RuleText.weeklyStepTitle(next.step.id, next.step.title).text())) }
                         }
                     }
                 }
@@ -223,7 +224,7 @@ private fun StepRow(item: WeeklyStepUi, expanded: Boolean, onClick: () -> Unit) 
             tint = if (item.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(step.title, style = MaterialTheme.typography.bodyLarge)
+            Text(RuleText.weeklyStepTitle(step.id, step.title).text(), style = MaterialTheme.typography.bodyLarge)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(

@@ -63,6 +63,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import com.rendyhd.vicu.i18n.RuleText
+import com.rendyhd.vicu.i18n.UiText
 
 /**
  * What the Pro screens and rows read (docs/cross-app-semantics-v1.md section 21), built once for
@@ -138,9 +140,9 @@ class ProWorld internal constructor(
         if (availabilityOn && taskId > 0L) ProPrefs.readRepeatRule(prefs[SyncedPrefKeys.repeatRuleOf(taskId)]) else null
 
     /** The row's reason in words, or null when the task is available (or the layer is off). */
-    fun reasonText(task: Task, fmt: DateDisplayFormat): String? {
+    fun reasonText(task: Task, fmt: DateDisplayFormat): UiText? {
         val availability = availabilityOf(task)?.takeIf { !it.available } ?: return null
-        return ProScreens.reasonText(task, availability, { openById[it]?.title }, today, zone, fmt)
+        return ProScreens.reasonOf(task, availability, { openById[it]?.title }, zone)?.let { RuleText.proReason(it, today, fmt) }
     }
 
     /**
@@ -211,12 +213,11 @@ class ProWorld internal constructor(
     }
 
     /** "From Jan, for Leadership team" and the like for a promise (section 21.6), or null. */
-    fun promiseLine(promise: JsonObject?): String? {
+    fun promiseLine(promise: JsonObject?): UiText? {
         promise ?: return null
         val dir = (promise["dir"] as? JsonPrimitive)?.takeIf { it.isString }?.content
         val person = (promise["person"] as? JsonPrimitive)?.content?.toDoubleOrNull()?.toLong()?.takeIf { it > 0 }
-        val name = person?.let { nameOf(it) } ?: if (dir == "theirs") "Someone" else null
-        return ProScreens.promiseMeta(dir, name, requesterName(promise))
+        return RuleText.promiseMeta(dir, person?.let { nameOf(it) }, requesterName(promise))
     }
 
     /** "Ask me tomorrow" of every promise, as the follow-up rules read it. */
@@ -331,7 +332,7 @@ class ProWorld internal constructor(
 /** Pro's part of a task row (design system 9). */
 data class ProRow(
     /** The first reason the task is not available, in words. */
-    val reason: String?,
+    val reason: UiText?,
     /** The first task of a sequential project. */
     val next: Boolean,
     val flagged: Boolean,
@@ -357,10 +358,10 @@ data class ProRow(
      * "From Jan", "From Jan, for Leadership team", "For Jan", "Yours" or "Yours, for Leadership
      * team" while the promise is open (section 21.6).
      */
-    val promiseText: String?
+    val promiseText: UiText?
         get() = when {
-            theirs -> ProScreens.promiseMeta("theirs", personName, requester)
-            mine -> ProScreens.promiseMeta("mine", personName.takeIf { hasPerson }, requester)
+            theirs -> RuleText.promiseMeta("theirs", personName, requester)
+            mine -> RuleText.promiseMeta("mine", personName.takeIf { hasPerson }, requester)
             else -> null
         }
 }

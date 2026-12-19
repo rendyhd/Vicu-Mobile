@@ -180,7 +180,7 @@ class FollowUpsViewModel(
             val rendered = ProText.render(document, language, fmt, world.today)
             val problem = platformFiles.shareText(rendered.text)
             if (problem != null) {
-                appMessages.post(UiText.Raw(problem))
+                appMessages.post(problem)
                 return@launch
             }
             val ids = row.tasks.map { it.id }

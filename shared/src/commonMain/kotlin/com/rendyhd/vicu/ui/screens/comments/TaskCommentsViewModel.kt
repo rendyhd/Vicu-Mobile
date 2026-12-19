@@ -59,7 +59,7 @@ data class TaskCommentsUiState(
     val hasOlder: Boolean = false,
     val loadingOlder: Boolean = false,
     /** Why the thread could not be read; what is cached still shows. */
-    val error: String? = null,
+    val error: UiText? = null,
     /** "Notify me": null while not known. */
     val subscribed: Boolean? = null,
     /** Whether Notify me is offered: not with an API token, which may not follow tasks (section 9.7). */
@@ -80,7 +80,7 @@ private data class ThreadStatus(
     val hasOlder: Boolean = false,
     val loadingOlder: Boolean = false,
     val pagesRead: Int = 0,
-    val error: String? = null,
+    val error: UiText? = null,
     val subscribed: Boolean? = null,
     val attachmentsRead: Boolean = false,
     val downloading: Set<Long> = emptySet(),
@@ -158,7 +158,7 @@ class TaskCommentsViewModel(
             }
             when (val result = collaboration.refreshComments(id)) {
                 is NetworkResult.Success -> status.update { it.copy(loading = false, hasOlder = result.data, pagesRead = 1) }
-                is NetworkResult.Error -> status.update { it.copy(loading = false, error = result.message.takeUnless { result.offline }) }
+                is NetworkResult.Error -> status.update { it.copy(loading = false, error = result.shown.takeUnless { result.offline }) }
                 NetworkResult.Loading -> Unit
             }
             // After the comments, so a file the newest comment names is on the list that says what
@@ -296,14 +296,14 @@ class TaskCommentsViewModel(
     }
 
     /** What there is to say goes to [report] when given (the image viewer covers the snackbar). */
-    private fun withCached(file: Attachment, report: ((UiText) -> Unit)?, present: suspend (String) -> String?) {
+    private fun withCached(file: Attachment, report: ((UiText) -> Unit)?, present: suspend (String) -> UiText?) {
         if (file.id in status.value.downloading) return
         status.update { it.copy(downloading = it.downloading + file.id) }
         viewModelScope.launch {
             val result = attachmentRepository.downloadToCache(file)
             status.update { it.copy(downloading = it.downloading - file.id) }
             val message = when (result) {
-                is NetworkResult.Success -> present(result.data)?.let(UiText::Raw)
+                is NetworkResult.Success -> present(result.data)
                 is NetworkResult.Error -> UiText.Res(Res.string.attachment_download_failed, file.fileName, result.shown)
                 NetworkResult.Loading -> null
             } ?: return@launch
@@ -330,7 +330,7 @@ class TaskCommentsViewModel(
             val result = collaboration.setSubscribed(id, on)
             if (result is NetworkResult.Error) {
                 status.update { it.copy(subscribed = before) }
-                appMessages.post(UiText.Res(Res.string.comments_notifications_failed, result.message))
+                appMessages.post(UiText.Res(Res.string.comments_notifications_failed, result.shown))
             }
         }
     }

@@ -61,9 +61,11 @@ object ProLedgerEnvelope {
         return try {
             val encoded = match.groupValues[2].trimEnd('=')
             val bytes = Base64.UrlSafe.decode(encoded + "=".repeat((4 - encoded.length % 4) % 4))
+            // i18n-ignore: decode errors for the log
             if (bytes.size > READ_MAX_BYTES) return Decoded(version, null, "$what is too large")
             Decoded(version, json.parseToJsonElement(bytes.decodeToString()) as? JsonObject, null)
         } catch (e: Exception) {
+            // i18n-ignore: decode errors for the log
             Decoded(version, null, "Cannot decode $what")
         }
     }
@@ -76,12 +78,14 @@ object ProLedgerEnvelope {
         val match = ledgerMarker.find(description!!) ?: return Parsed(true, error = "Malformed Pro ledger")
         val decoded = decode(match, "the Pro ledger")
         if (decoded.version > CURRENT_VERSION) {
+            // i18n-ignore: decode errors for the log
             return Parsed(true, newerVersion = true, error = "Pro ledger version ${decoded.version} is not supported")
         }
         decoded.error?.let { return Parsed(true, error = it) }
         val payload = decoded.payload ?: return Parsed(true, error = "Malformed Pro ledger")
         val version = payloadVersion(payload)
         if (version != null && version > CURRENT_VERSION) {
+            // i18n-ignore: decode errors for the log
             return Parsed(true, newerVersion = true, error = "Pro ledger version $version is not supported")
         }
         return try {

@@ -1,5 +1,8 @@
 package com.rendyhd.vicu
 
+import com.rendyhd.vicu.util.DateWords
+import com.rendyhd.vicu.i18n.loadDateWords
+import android.content.res.Configuration
 import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -57,6 +60,9 @@ class VicuApplication : Application(), SingletonImageLoader.Factory, KoinCompone
             modules(sharedModules + androidAppModules)
         }
         notificationChannelManager.createChannels()
+        // The date words ("Today", "3 days ago") of widgets and other text off the screens, in the
+        // language the app is shown in; the screens read their own (contract section 28).
+        refreshDateWords()
         LauncherShortcuts.publish(this)
         DayChangeReceiver.register(this, dayClock)
         // Every ClockDay carries the account's week start from here on (contract section 2.1).
@@ -84,6 +90,16 @@ class VicuApplication : Application(), SingletonImageLoader.Factory, KoinCompone
                 }
             }
         }
+    }
+
+    // The app's language changed in the system's settings (or the device's, which it follows).
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        refreshDateWords()
+    }
+
+    private fun refreshDateWords() {
+        appScope.launch { runCatching { loadDateWords() }.onSuccess { DateWords.current = it } }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader

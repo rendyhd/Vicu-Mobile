@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.util
 
+import com.rendyhd.vicu.i18n.RuleText
+import com.rendyhd.vicu.i18n.CatalogEnglish
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -121,6 +123,9 @@ class PlanEventsFixtureTest {
             val choices = PlanEvents.repeatChoices(day)
             val expect = vector.list("expect")
             assertEquals(expect.map { it.text("label") }, choices.map { it.label }, "$day")
+            // What the app shows, written from the catalog (section 28) with English weekday and month names.
+            val us = DateDisplayFormat("en-US", hour12 = true, words = DateWords.ENGLISH)
+            assertEquals(expect.map { it.text("label") }, choices.map { CatalogEnglish.render(RuleText.eventRepeatChoice(it, day, us)) }, "catalog: $day")
             assertEquals(expect.map { it.getValue("repeat") }, choices.map { PlanEvents.encodeRepeat(it.repeat) }, "$day")
             for ((index, choice) in choices.withIndex()) {
                 // Each choice happens on the day it was offered for, and reads as its label.
@@ -151,6 +156,8 @@ class PlanEventsFixtureTest {
         for (vector in planEvents.list("text")) {
             val repeat = assertNotNull(PlanEvents.readRepeat(vector.getValue("repeat")))
             assertEquals(vector.text("text"), PlanEvents.repeatText(repeat))
+            val us = DateDisplayFormat("en-US", hour12 = true, words = DateWords.ENGLISH)
+            assertEquals(vector.text("text"), CatalogEnglish.render(RuleText.eventRepeat(repeat, us)), "catalog")
         }
     }
 

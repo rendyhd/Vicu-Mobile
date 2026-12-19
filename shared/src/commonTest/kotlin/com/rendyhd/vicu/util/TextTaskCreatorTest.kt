@@ -1,5 +1,9 @@
 package com.rendyhd.vicu.util
 
+import com.rendyhd.vicu.resources.added_say_task
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.CatalogEnglish
 import com.rendyhd.vicu.auth.AuthManager
 import com.rendyhd.vicu.auth.FakeNetworkMonitor
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
@@ -110,8 +114,8 @@ class TextTaskCreatorTest {
             LocalDate(2026, 10, 21),
             Instant.parse(task.dueDate).toLocalDateTime(zone).date,
         )
-        assertEquals("Added “Call mom”, tomorrow, 15:00", result.confirmation)
-        assertEquals("Task added", result.notice, "the app's snackbar does not repeat the title or the date")
+        assertEquals("Added “Call mom”, tomorrow, 15:00", CatalogEnglish.render(result.confirmation))
+        assertEquals("Task added", CatalogEnglish.render(result.notice), "the app's snackbar does not repeat the title or the date")
     }
 
     @Test
@@ -131,8 +135,8 @@ class TextTaskCreatorTest {
 
         assertIs<TextTaskCreator.Result.Created>(result)
         assertEquals(2, created().projectId)
-        assertEquals("Added “Write the report” to Work", result.confirmation)
-        assertEquals("Added to Work", result.notice, "it went to another project than the list it was said in")
+        assertEquals("Added “Write the report” to Work", CatalogEnglish.render(result.confirmation))
+        assertEquals("Added to Work", CatalogEnglish.render(result.notice), "it went to another project than the list it was said in")
     }
 
     @Test
@@ -143,8 +147,8 @@ class TextTaskCreatorTest {
         assertIs<TextTaskCreator.Result.Created>(result)
         assertEquals(2, created().projectId)
         assertEquals(today, created().dueDate)
-        assertEquals("Added “Call mom” to Work, today", result.confirmation)
-        assertEquals("Task added", result.notice, "it is in the list on screen")
+        assertEquals("Added “Call mom” to Work, today", CatalogEnglish.render(result.confirmation))
+        assertEquals("Task added", CatalogEnglish.render(result.notice), "it is in the list on screen")
     }
 
     @Test
@@ -194,7 +198,7 @@ class TextTaskCreatorTest {
         assertEquals(false, reminder.synced)
         assertEquals(home.id, reminder.placeId)
         assertEquals(LocationTrigger.ARRIVE, reminder.trigger)
-        assertEquals("Added “Call mom”, tomorrow, when you arrive at Home", result.confirmation)
+        assertEquals("Added “Call mom”, tomorrow, when you arrive at Home", CatalogEnglish.render(result.confirmation))
     }
 
     @Test
@@ -206,8 +210,8 @@ class TextTaskCreatorTest {
 
         assertIs<TextTaskCreator.Result.Created>(result)
         assertEquals(LocationTrigger.LEAVE, locations.allReminders().single().trigger)
-        assertEquals("Added “Take the laptop”, when you leave Work. ${TextTaskCreator.NEEDS_ALWAYS}", result.confirmation)
-        assertEquals("Task added. ${TextTaskCreator.NEEDS_ALWAYS}", result.notice)
+        assertEquals("Added “Take the laptop”, when you leave Work. ${CatalogEnglish.render(TextTaskCreator.NEEDS_ALWAYS)}", CatalogEnglish.render(result.confirmation))
+        assertEquals("Task added. ${CatalogEnglish.render(TextTaskCreator.NEEDS_ALWAYS)}", CatalogEnglish.render(result.notice))
     }
 
     @Test
@@ -239,14 +243,14 @@ class TextTaskCreatorTest {
 
         assertIs<TextTaskCreator.Result.Created>(result)
         assertEquals("elsewhere", locations.allReminders().single().placeId)
-        assertEquals("Added “Take the laptop”, when you leave Work. ${TextTaskCreator.notLocated("Work")}", result.confirmation)
+        assertEquals("Added “Take the laptop”, when you leave Work. ${CatalogEnglish.render(TextTaskCreator.notLocated("Work"))}", CatalogEnglish.render(result.confirmation))
     }
 
     @Test
     fun `an empty sentence makes nothing`() = runTest {
         val result = creator().create("   ", format)
 
-        assertEquals(TextTaskCreator.Result.Failed("Say what the task is."), result)
+        assertEquals(TextTaskCreator.Result.Failed(UiText.Res(Res.string.added_say_task)), result)
         assertTrue(tasks.created.isEmpty())
     }
 }

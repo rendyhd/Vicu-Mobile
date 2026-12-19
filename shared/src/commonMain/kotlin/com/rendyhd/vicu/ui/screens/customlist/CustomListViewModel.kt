@@ -63,6 +63,7 @@ import kotlinx.coroutines.launch
 import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.custom_list_delete_failed
+import com.rendyhd.vicu.i18n.AppSentences
 
 data class CustomListUiState(
     val customList: CustomList? = null,
@@ -323,7 +324,7 @@ class CustomListViewModel(
                 _uiState.update { it.copy(isDeleted = true) }
             } catch (e: Exception) {
                 Logger.e("CustomListViewModel", "deleteCustomList() failed: ${e.message}", e)
-                _uiState.update { it.copy(error = e.message?.let(UiText::Raw) ?: UiText.Res(Res.string.custom_list_delete_failed)) }
+                _uiState.update { it.copy(error = e.message?.let(AppSentences::shown) ?: UiText.Res(Res.string.custom_list_delete_failed)) }
             }
         }
     }

@@ -20,6 +20,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.notify_arriving_at
+import com.rendyhd.vicu.resources.notify_leaving
+import com.rendyhd.vicu.resources.notify_task_reminder_title
 
 /**
  * Keeps the platform's watched regions in step with the location reminders, and turns a region
@@ -128,7 +133,7 @@ class LocationReminderCoordinator(
         for (reminder in fired) {
             val task = tasks[reminder.taskId] ?: continue
             if (task.done || !prefs.taskRemindersEnabled) continue
-            notifier.show(task.id, task.title.ifBlank { "Task Reminder" }, body(reminder), prefs.soundEnabled)
+            notifier.show(task.id, task.title.takeIf { it.isNotBlank() }?.let(UiText::Raw) ?: UiText.Res(Res.string.notify_task_reminder_title), body(reminder), prefs.soundEnabled)
         }
         replan()
     }
@@ -149,9 +154,9 @@ class LocationReminderCoordinator(
         private const val TAG = "LocationReminders"
         private val DEBOUNCE = 300.milliseconds
 
-        fun body(reminder: LocationReminder): String = when (reminder.trigger) {
-            LocationTrigger.ARRIVE -> "Arriving at ${reminder.placeName}"
-            LocationTrigger.LEAVE -> "Leaving ${reminder.placeName}"
+        fun body(reminder: LocationReminder): UiText = when (reminder.trigger) {
+            LocationTrigger.ARRIVE -> UiText.Res(Res.string.notify_arriving_at, reminder.placeName)
+            LocationTrigger.LEAVE -> UiText.Res(Res.string.notify_leaving, reminder.placeName)
         }
     }
 }

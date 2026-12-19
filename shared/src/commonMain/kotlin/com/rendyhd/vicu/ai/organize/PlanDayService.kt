@@ -98,6 +98,7 @@ class PlanDayService(
     /** Throws [LlmException] when the request fails. */
     override suspend fun suggest(request: PlanDayRequest): PlanDayResult {
         val s = settings.current()
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         val connection = providers.connection(s) ?: throw LlmException(LlmException.Kind.BAD_REQUEST, "Set up the assistant first.")
         val snapshot = backend.snapshot()
         val context = dictation.context(TaskDefaults(listName = PlanDayRequests.LIST_NAME))

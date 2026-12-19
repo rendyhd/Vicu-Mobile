@@ -191,6 +191,10 @@ import com.rendyhd.vicu.resources.settings_speech_language_tr
 import com.rendyhd.vicu.resources.settings_speech_language_uk
 import com.rendyhd.vicu.resources.settings_speech_language_zh
 import org.jetbrains.compose.resources.StringResource
+import com.rendyhd.vicu.resources.settings_assistant_address_help
+import com.rendyhd.vicu.i18n.AppSentences
+import com.rendyhd.vicu.ai.ProviderPreset
+import com.rendyhd.vicu.resources.settings_assistant_provider_other
 
 /** The languages offered for local speech (Whisper's codes) and their names; `auto` detects per phrase. */
 private val SPEECH_LANGUAGE_NAMES: List<Pair<String, StringResource>> = listOf(
@@ -303,7 +307,7 @@ internal fun AssistantTab(
             )
         }
         item(key = "provider") {
-            SettingsValueRow(stringResource(Res.string.settings_assistant_provider), preset?.name ?: stringResource(Res.string.settings_assistant_provider_none), onClick = { providerPicker = true })
+            SettingsValueRow(stringResource(Res.string.settings_assistant_provider), preset?.let { providerName(it) } ?: stringResource(Res.string.settings_assistant_provider_none), onClick = { providerPicker = true })
         }
         if (preset != null) {
             item(key = "address") {
@@ -536,7 +540,7 @@ internal fun AssistantTab(
     state.consentFor?.let { feature ->
         AlertDialog(
             onDismissRequest = { viewModel.answerConsent(false) },
-            title = { Text(stringResource(Res.string.settings_assistant_consent_title, preset?.name ?: stringResource(Res.string.settings_assistant_consent_provider))) },
+            title = { Text(stringResource(Res.string.settings_assistant_consent_title, preset?.let { providerName(it) } ?: stringResource(Res.string.settings_assistant_consent_provider))) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(Res.string.settings_assistant_consent_intro, settings.address))
@@ -672,7 +676,7 @@ private fun TestResult(state: AssistantUiState) {
             ResultLine(reads, stringResource(if (reads) Res.string.settings_assistant_result_vision else Res.string.settings_assistant_result_no_vision))
         }
         for (problem in test.problems.take(4)) {
-            Text(problem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(AppSentences.shown(problem).text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -771,7 +775,7 @@ private fun SpeechModelRow(
         ) {
             RadioButton(selected = selected, onClick = null, enabled = installed)
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                Text(spec.label, style = MaterialTheme.typography.bodyLarge)
+                Text(spec.shownLabel.text(), style = MaterialTheme.typography.bodyLarge)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 when (fileState) {
                     is ModelFileState.Downloading -> {
@@ -783,7 +787,7 @@ private fun SpeechModelRow(
                         )
                     }
                     ModelFileState.Checking -> Text(stringResource(Res.string.settings_assistant_checking), style = MaterialTheme.typography.bodySmall)
-                    is ModelFileState.Failed -> Text(fileState.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    is ModelFileState.Failed -> Text(fileState.message.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     else -> Unit
                 }
             }
@@ -836,7 +840,7 @@ private fun TypedAddress(
                 onValueChange = { typed = it },
                 label = { Text(if (editing == AddressEdit.ADD) stringResource(Res.string.settings_assistant_address_new) else stringResource(Res.string.settings_assistant_address)) },
                 placeholder = { Text("http://192.168.1.10:1234/v1") }, // i18n-ignore: an example address
-                supportingText = { Text(AiContract.message("addressHelp")) },
+                supportingText = { Text(stringResource(Res.string.settings_assistant_address_help)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
@@ -905,7 +909,7 @@ private fun TypedAddress(
 private fun ProviderDialog(selected: String?, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     ChoiceDialog(
         title = stringResource(Res.string.settings_assistant_provider_title),
-        options = AiContract.providers.map { it.id to it.name },
+        options = AiContract.providers.map { it.id to providerName(it) },
         selected = selected,
         onPick = onPick,
         onDismiss = onDismiss,
@@ -961,3 +965,8 @@ private fun TryIt(enabled: Boolean, onClick: () -> Unit) {
     if (!enabled) return
     TextButton(onClick = onClick, modifier = Modifier.padding(start = 8.dp)) { Text(stringResource(Res.string.settings_assistant_try_it)) }
 }
+
+/** A provider's name: its own, except "Other", which says what it is in the language shown. */
+@Composable
+private fun providerName(preset: ProviderPreset): String =
+    if (preset.id == "other") stringResource(Res.string.settings_assistant_provider_other) else preset.name

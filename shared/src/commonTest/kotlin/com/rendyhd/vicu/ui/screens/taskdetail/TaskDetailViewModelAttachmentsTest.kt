@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.i18n.CatalogEnglish
 import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.editor_attachment_delete_failed
@@ -137,7 +138,7 @@ class TaskDetailViewModelAttachmentsTest {
 
         assertEquals(emptySet<Long>(), rig.viewModel.uiState.value.deletingAttachmentIds, "no longer hidden")
         assertEquals(listOf(pdf), rig.viewModel.uiState.value.attachments, "still attached")
-        assertEquals(listOf<UiText>(UiText.Res(Res.string.editor_attachment_delete_failed, "boom")), rig.contents)
+        assertEquals(listOf<UiText>(UiText.Res(Res.string.editor_attachment_delete_failed, UiText.Raw("boom"))), rig.contents)
         rig.close()
     }
 
@@ -187,7 +188,7 @@ class TaskDetailViewModelAttachmentsTest {
     @Test
     fun `saving an attachment downloads it and saves a copy under its own name`() = runTest {
         val rig = opened()
-        rig.files.saveMessage = "Saved \"plan.pdf\" to Downloads"
+        rig.files.saveMessage = UiText.Raw("Saved \"plan.pdf\" to Downloads")
 
         rig.viewModel.saveAttachment(pdf)
         runCurrent()
@@ -215,7 +216,7 @@ class TaskDetailViewModelAttachmentsTest {
     @Test
     fun `when no app can open the file the user is told`() = runTest {
         val rig = opened()
-        rig.files.presentMessage = "No app on this device can open this kind of file."
+        rig.files.presentMessage = UiText.Raw("No app on this device can open this kind of file.")
 
         rig.viewModel.openAttachment(pdf)
         runCurrent()
@@ -261,7 +262,7 @@ class TaskDetailViewModelAttachmentsTest {
         runCurrent()
 
         assertEquals(listOf(Triple(42L, "content://pick/IMG_2031.jpg", false)), rig.attachments.queued)
-        assertEquals(listOf("IMG_2031.jpg uploads when you're back online"), rig.received)
+        assertEquals(listOf("IMG_2031.jpg uploads when you're back online"), rig.contents.map(CatalogEnglish::render))
 
         rig.attachments.waiting.value = listOf(WaitingUpload(id = 7, taskId = 42, fileName = "IMG_2031.jpg", fileSize = 4, intoNotes = false, localPath = null))
         runCurrent()

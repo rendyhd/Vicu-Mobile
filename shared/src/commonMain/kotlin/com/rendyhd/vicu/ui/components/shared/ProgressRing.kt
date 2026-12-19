@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.components.shared
 
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +44,7 @@ fun ProgressRing(
     modifier: Modifier = Modifier,
     trackColor: Color = MaterialTheme.colorScheme.outlineVariant,
 ) {
-    val label = progress.label
+    val label = RuleText.projectProgress(progress).text()
     // The drawer's own colour, and the colour of its selected row.
     val fill = ringFillColor(
         color = color,

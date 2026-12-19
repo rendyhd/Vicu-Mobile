@@ -2,11 +2,15 @@ package com.rendyhd.vicu.ai.dictation
 
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.repository.ProjectRepository
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.dictation_project_not_created
+import com.rendyhd.vicu.resources.dictation_project_not_created_reason
 import com.rendyhd.vicu.util.NetworkResult
 import kotlinx.datetime.TimeZone
 
 /** What Add of a brain dump created: the new projects' ids in creation order, and the tasks. */
-data class AddedPlan(val projectIds: List<Long>, val drafts: AddedDrafts?, val error: String?)
+data class AddedPlan(val projectIds: List<Long>, val drafts: AddedDrafts?, val error: UiText?)
 
 /**
  * Adds a brain dump's plan (`docs/ai-assistant-v1.md`, section 4.8.5): the new projects in order
@@ -29,11 +33,14 @@ class PlanWriter(
                 created += result.data.id
             } else {
                 for (id in created.asReversed()) projects.delete(id)
-                val reason = (result as? NetworkResult.Error)?.message
+                // The reason in the reader's language where the failure has one, else as the server put it.
+                val failure = result as? NetworkResult.Error
+                val reason: Any? = failure?.text ?: failure?.message
                 return AddedPlan(
                     emptyList(),
                     null,
-                    "Could not create the project “${p.title}”" + (reason?.let { " ($it)" } ?: "") + ". Nothing was added.",
+                    if (reason == null) UiText.Res(Res.string.dictation_project_not_created, p.title)
+                    else UiText.Res(Res.string.dictation_project_not_created_reason, p.title, reason),
                 )
             }
         }

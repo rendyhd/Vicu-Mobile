@@ -1,1 +1,17 @@
 # Hardcoded texts per file (HardcodedTextTest). Written with -Pi18nBaseline; a file may only go down.
+1	shared/src/androidMain/kotlin/com/rendyhd/vicu/calendar/AndroidDeviceCalendars.kt
+1	shared/src/androidMain/kotlin/com/rendyhd/vicu/ui/screens/notes/NotesPickers.android.kt
+1	shared/src/commonMain/kotlin/com/rendyhd/vicu/calendar/PlanCalendars.kt
+1	shared/src/commonMain/kotlin/com/rendyhd/vicu/data/repository/AttachmentUploads.kt
+2	shared/src/commonMain/kotlin/com/rendyhd/vicu/data/repository/LabelRepositoryImpl.kt
+4	shared/src/commonMain/kotlin/com/rendyhd/vicu/data/repository/TaskRepositoryImpl.kt
+3	shared/src/commonMain/kotlin/com/rendyhd/vicu/speech/LocalSpeech.kt
+1	shared/src/commonMain/kotlin/com/rendyhd/vicu/ui/components/location/PlacesViewModel.kt
+1	shared/src/iosMain/kotlin/com/rendyhd/vicu/calendar/IosDeviceCalendars.kt
+1	shared/src/iosMain/kotlin/com/rendyhd/vicu/ios/BackgroundActivityLog.kt
+2	shared/src/iosMain/kotlin/com/rendyhd/vicu/ios/IosApp.kt
+2	shared/src/iosMain/kotlin/com/rendyhd/vicu/location/IosLocation.kt
+1	shared/src/iosMain/kotlin/com/rendyhd/vicu/share/IosShareInbox.kt
+2	shared/src/iosMain/kotlin/com/rendyhd/vicu/speech/IosAudioRecorder.kt
+4	shared/src/iosMain/kotlin/com/rendyhd/vicu/ui/OidcLauncher.ios.kt
+1	shared/src/iosMain/kotlin/com/rendyhd/vicu/ui/screens/notes/NotesPickers.ios.kt

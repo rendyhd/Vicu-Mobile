@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonObject
 
 object CustomListEnvelope {
     const val CURRENT_VERSION = 1
+    // i18n-ignore: a carrier title on the server and decode errors for the log
     const val CARRIER_TITLE = "Vicu custom lists (sync metadata — do not delete)"
     private const val MAX_DECODED_BYTES = 512 * 1024
     private val markerRegex = Regex("""<!--\s*vicu-custom-lists:v(\d+):([A-Za-z0-9_-]+={0,2})\s*-->""")
@@ -161,8 +162,10 @@ object CustomListEnvelope {
         val any = anyMarkerRegex.find(description) ?: return Parsed(false, description)
         val body = description.removeRange(any.range).trimEnd()
         val marker = markerRegex.matchEntire(any.value)
+            // i18n-ignore: a carrier title on the server and decode errors for the log
             ?: return Parsed(true, body, error = "Malformed custom-list metadata")
         val version = marker.groupValues[1].toIntOrNull()
+            // i18n-ignore: a carrier title on the server and decode errors for the log
             ?: return Parsed(true, body, error = "Invalid custom-list version")
         if (version != CURRENT_VERSION) return Parsed(true, body, error = "Custom-list metadata version $version is not supported", version = version)
         return runCatching {
@@ -175,6 +178,7 @@ object CustomListEnvelope {
                 return Parsed(true, body, error = "Custom-list metadata version ${decoded.version} is not supported", version = decoded.version)
             }
             Parsed(true, body, document = normalize(decoded), version = version)
+        // i18n-ignore: a carrier title on the server and decode errors for the log
         }.getOrElse { Parsed(true, body, error = it.message ?: "Cannot decode custom-list metadata", version = version) }
     }
 

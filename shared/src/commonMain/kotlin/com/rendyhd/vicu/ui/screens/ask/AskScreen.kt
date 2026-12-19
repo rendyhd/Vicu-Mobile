@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.ask
 
+import com.rendyhd.vicu.i18n.text
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.ask_change_add_labels
 import com.rendyhd.vicu.resources.ask_change_add_notes
@@ -295,7 +296,7 @@ internal fun Conversation(state: AskUiState, viewModel: AskViewModel, onTaskClic
             item(key = "busy") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Text(session.activity ?: stringResource(Res.string.ask_thinking), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+                    Text(session.activity?.text() ?: stringResource(Res.string.ask_thinking), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
                 }
             }
         }
@@ -310,7 +311,7 @@ internal fun Conversation(state: AskUiState, viewModel: AskViewModel, onTaskClic
         session.error?.let { error ->
             item(key = "error") {
                 Column {
-                    Text(error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                    Text(error.text(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = viewModel::retry) { Text(stringResource(Res.string.common_retry)) }
                 }
             }

@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.guided
 
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rendyhd.vicu.ai.AiContract
@@ -181,7 +182,7 @@ class GuidedReviewViewModel(
             it.copy(
                 project = project,
                 path = w.path(project.id),
-                lastReviewed = status.daysSinceReviewed?.let { days -> UiText.Res(Res.string.guided_reviewed_ago, Guided.ago(days.toInt())) }
+                lastReviewed = status.daysSinceReviewed?.let { days -> UiText.Res(Res.string.guided_reviewed_ago, RuleText.ago(days.toInt())) }
                     ?: UiText.Res(Res.string.guided_not_reviewed_yet),
                 health = health,
                 canArchive = project.id != w.inboxId,

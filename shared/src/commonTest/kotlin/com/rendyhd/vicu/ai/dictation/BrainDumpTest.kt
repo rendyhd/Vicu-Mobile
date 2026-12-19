@@ -4,6 +4,7 @@ import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.dictation_place_in
 import com.rendyhd.vicu.resources.dictation_place_top
 import com.rendyhd.vicu.resources.dictation_plan_projects
+import com.rendyhd.vicu.resources.dictation_project_not_created_reason
 import com.rendyhd.vicu.resources.dictation_plan_tasks
 import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.ai.AiContract
@@ -178,7 +179,7 @@ class BrainDumpTest {
         val (writer, projects, tasks) = writers()
         projects.createResult = { p -> if (p.title == "Vegetable patch") NetworkResult.Error("offline") else NetworkResult.Success(p.copy(id = 100)) }
         val added = writer.add(CheckResult(listOf(draft("d1", projectRef = "p2")), emptyList(), emptyList(), listOf(garden, patch)), context.zone)
-        assertEquals("Could not create the project “Vegetable patch” (offline). Nothing was added.", added.error)
+        assertEquals(UiText.Res(Res.string.dictation_project_not_created_reason, "Vegetable patch", "offline"), added.error)
         assertEquals(listOf(100L), projects.deletes)
         assertEquals(emptyList(), tasks.created)
     }

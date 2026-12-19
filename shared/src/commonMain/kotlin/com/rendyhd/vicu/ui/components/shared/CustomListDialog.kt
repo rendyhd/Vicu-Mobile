@@ -163,7 +163,7 @@ import com.rendyhd.vicu.resources.custom_list_sort_id
 import com.rendyhd.vicu.resources.custom_list_sort_percent_done
 import com.rendyhd.vicu.resources.custom_list_sort_position
 import com.rendyhd.vicu.resources.custom_list_sort_reminder
-import com.rendyhd.vicu.resources.custom_list_sort_priority
+import com.rendyhd.vicu.resources.picker_priority_title
 import com.rendyhd.vicu.resources.custom_list_sort_start_date
 import com.rendyhd.vicu.resources.custom_list_sort_title
 import com.rendyhd.vicu.resources.custom_list_sort_updated
@@ -204,7 +204,7 @@ internal val SORT_BY_CHOICES: List<Pair<String, UiText>> = listOf(
     "created" to UiText.Res(Res.string.custom_list_sort_created),
     "updated" to UiText.Res(Res.string.custom_list_sort_updated),
     "done_at" to UiText.Res(Res.string.custom_list_sort_done_at),
-    "priority" to UiText.Res(Res.string.custom_list_sort_priority),
+    "priority" to UiText.Res(Res.string.picker_priority_title),
     "percent_done" to UiText.Res(Res.string.custom_list_sort_percent_done),
     "title" to UiText.Res(Res.string.custom_list_sort_title),
     "done" to UiText.Res(Res.string.custom_list_sort_done),

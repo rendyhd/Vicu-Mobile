@@ -67,8 +67,66 @@ object CustomListRule {
 
     enum class ErrorCode { SYNTAX, UNKNOWN_FIELD, UNSUPPORTED_FIELD, BAD_OPERATOR, BAD_VALUE, TOO_COMPLEX }
 
-    /** What is wrong, in words for the editor, and where ([start] until [end] in the text). */
-    data class RuleError(val code: ErrorCode, val message: String, val start: Int, val end: Int)
+    /** What a bad value should have been ([RuleProblem.BadValue]). */
+    enum class ValueKind { BOOL, WHOLE, NUMBER, DATE, VALUE }
+
+    /**
+     * A rule's problem as its parts, the same ids as the desktop's `RuleProblem`. [ruleProblemText]
+     * is its English; the editor shows it in the language shown from these parts
+     * (`RuleText.ruleProblem`, docs/cross-app-semantics-v1.md section 28).
+     */
+    sealed interface RuleProblem {
+        enum class Plain : RuleProblem {
+            MISSING_CLOSE, ENDS_AFTER_JOIN, CLOSE_WITHOUT_OPEN, EMPTY_GROUP, GROUP_ENDS_AFTER_JOIN, EXPECTED_JOIN,
+            STARTS_WITH_JOIN, TWO_JOINS, EXPECTED_FIELD, MISSING_QUOTE, TOO_MANY_GROUPS, TOO_LONG, TOO_MANY_BUSINESS_DAYS,
+            LIKE_FIELDS, CREATOR_OPERATORS,
+        }
+        data class ExpectedOperator(val field: String) : RuleProblem
+        data class UnsupportedField(val field: String) : RuleProblem
+        data class NeedsValue(val field: String, val op: String) : RuleProblem
+        data class UnknownField(val field: String, val near: String?) : RuleProblem
+        data class BadValue(val value: String, val what: ValueKind) : RuleProblem
+    }
+
+    /** The problem in English, as the desktop's `ruleProblemText` writes it. */
+    // i18n-ignore-start: the rule's own English (contract 3.5); the editor shows RuleText.ruleProblem
+    fun ruleProblemText(problem: RuleProblem): String = when (problem) {
+        RuleProblem.Plain.MISSING_CLOSE -> "A group is missing its closing parenthesis."
+        RuleProblem.Plain.ENDS_AFTER_JOIN -> "The rule ends after && or ||."
+        RuleProblem.Plain.CLOSE_WITHOUT_OPEN -> "There is a closing parenthesis without an opening one."
+        RuleProblem.Plain.EMPTY_GROUP -> "A group is empty."
+        RuleProblem.Plain.GROUP_ENDS_AFTER_JOIN -> "A group ends after && or ||."
+        RuleProblem.Plain.EXPECTED_JOIN -> "Expected && or || here."
+        RuleProblem.Plain.STARTS_WITH_JOIN -> "The rule starts with && or ||."
+        RuleProblem.Plain.TWO_JOINS -> "Two joins follow each other."
+        RuleProblem.Plain.EXPECTED_FIELD -> "Expected a field name here."
+        RuleProblem.Plain.MISSING_QUOTE -> "A quoted value is missing its closing quote."
+        RuleProblem.Plain.TOO_MANY_GROUPS -> "The rule has too many groups inside each other."
+        RuleProblem.Plain.TOO_LONG -> "The rule is too long."
+        RuleProblem.Plain.TOO_MANY_BUSINESS_DAYS -> "The rule adds too many business days."
+        RuleProblem.Plain.LIKE_FIELDS -> "\"like\" only works on text, assignees and created_by."
+        RuleProblem.Plain.CREATOR_OPERATORS -> "created_by takes =, !=, in, not in or like."
+        is RuleProblem.ExpectedOperator -> "Expected an operator after \"${problem.field}\"."
+        is RuleProblem.UnsupportedField -> "Vicu can't check \"${problem.field}\"."
+        is RuleProblem.NeedsValue -> "\"${problem.field} ${problem.op}\" needs a value."
+        is RuleProblem.UnknownField -> "\"${problem.field}\" is not a field." + (problem.near?.let { " Did you mean $it?" } ?: "")
+        is RuleProblem.BadValue -> "\"${problem.value}\" is not " + when (problem.what) {
+            ValueKind.BOOL -> "true or false"
+            ValueKind.WHOLE -> "a whole number"
+            ValueKind.NUMBER -> "a number"
+            ValueKind.DATE -> "a date, like 2026-10-06 or now+7d"
+            ValueKind.VALUE -> "a value"
+        } + "."
+    }
+    // i18n-ignore-end
+
+    /**
+     * What is wrong and where ([start] until [end] in the text): [problem] as its parts and
+     * [message], its English.
+     */
+    data class RuleError(val code: ErrorCode, val problem: RuleProblem, val start: Int, val end: Int) {
+        val message: String get() = ruleProblemText(problem)
+    }
 
     sealed interface Parsed {
         data class Ok(val root: Group) : Parsed
@@ -112,12 +170,12 @@ object CustomListRule {
 
     // --- Parsing --------------------------------------------------------------------------
 
-    private class Syntax(val error: RuleError) : Exception(error.message)
+    private class Syntax(val error: RuleError) : Exception(error.code.name)
 
     /** Reads [text]. A blank text is an empty rule (an [Parsed.Ok] with no items). */
     fun parse(text: String): Parsed {
         if (text.encodeToByteArray().size > MAX_BYTES) {
-            return Parsed.Error(RuleError(ErrorCode.TOO_COMPLEX, "The rule is too long.", 0, text.length))
+            return Parsed.Error(RuleError(ErrorCode.TOO_COMPLEX, RuleProblem.Plain.TOO_LONG, 0, text.length))
         }
         return try {
             val reader = Reader(text)
@@ -131,8 +189,8 @@ object CustomListRule {
     private class Reader(val s: String) {
         var i = 0
 
-        fun fail(message: String, start: Int = i, end: Int = (start + 1).coerceAtMost(s.length)): Nothing =
-            throw Syntax(RuleError(ErrorCode.SYNTAX, message, start, maxOf(start, end)))
+        fun fail(problem: RuleProblem, start: Int = i, end: Int = (start + 1).coerceAtMost(s.length)): Nothing =
+            throw Syntax(RuleError(ErrorCode.SYNTAX, problem, start, maxOf(start, end)))
 
         fun skipSpace() {
             while (i < s.length && s[i].isWhitespace()) i++
@@ -140,7 +198,7 @@ object CustomListRule {
 
         fun sequence(depth: Int, closing: Boolean): Group {
             if (depth > MAX_DEPTH) {
-                throw Syntax(RuleError(ErrorCode.TOO_COMPLEX, "The rule has too many groups inside each other.", i, i))
+                throw Syntax(RuleError(ErrorCode.TOO_COMPLEX, RuleProblem.Plain.TOO_MANY_GROUPS, i, i))
             }
             val items = mutableListOf<Item>()
             // The join read after the last item, waiting for the next one.
@@ -148,26 +206,26 @@ object CustomListRule {
             while (true) {
                 skipSpace()
                 if (i >= s.length) {
-                    if (closing) fail("A group is missing its closing parenthesis.", s.length, s.length)
-                    if (join != null) fail("The rule ends after && or ||.", s.length - 2, s.length)
+                    if (closing) fail(RuleProblem.Plain.MISSING_CLOSE, s.length, s.length)
+                    if (join != null) fail(RuleProblem.Plain.ENDS_AFTER_JOIN, s.length - 2, s.length)
                     return Group(items)
                 }
                 if (s[i] == ')') {
-                    if (!closing) fail("There is a closing parenthesis without an opening one.")
-                    if (items.isEmpty()) fail("A group is empty.")
-                    if (join != null) fail("A group ends after && or ||.")
+                    if (!closing) fail(RuleProblem.Plain.CLOSE_WITHOUT_OPEN)
+                    if (items.isEmpty()) fail(RuleProblem.Plain.EMPTY_GROUP)
+                    if (join != null) fail(RuleProblem.Plain.GROUP_ENDS_AFTER_JOIN)
                     i++
                     return Group(items)
                 }
                 val isJoin = s.startsWith("&&", i) || s.startsWith("||", i)
                 if (items.isNotEmpty() && join == null) {
-                    if (!isJoin) fail("Expected && or || here.")
+                    if (!isJoin) fail(RuleProblem.Plain.EXPECTED_JOIN)
                     join = if (s[i] == '&') Join.AND else Join.OR
                     i += 2
                     continue
                 }
                 if (isJoin) {
-                    fail(if (items.isEmpty()) "The rule starts with && or ||." else "Two joins follow each other.", i, i + 2)
+                    fail(if (items.isEmpty()) RuleProblem.Plain.STARTS_WITH_JOIN else RuleProblem.Plain.TWO_JOINS, i, i + 2)
                 }
                 val node: Node = if (s[i] == '(') {
                     i++
@@ -185,19 +243,19 @@ object CustomListRule {
         fun term(): Term {
             val start = i
             while (i < s.length && isWordChar(s[i])) i++
-            if (i == start) fail("Expected a field name here.")
+            if (i == start) fail(RuleProblem.Plain.EXPECTED_FIELD)
             val field = s.substring(start, i)
             skipSpace()
-            val op = operator() ?: fail("Expected an operator after \"$field\".", i)
+            val op = operator() ?: fail(RuleProblem.ExpectedOperator(field), i)
             skipSpace()
             val valueStart = i
-            if (i >= s.length) fail("\"$field ${op.text}\" needs a value.", start, i)
+            if (i >= s.length) fail(RuleProblem.NeedsValue(field, op.text), start, i)
             val c = s[i]
             if (c == '\'' || c == '"') {
                 val out = StringBuilder()
                 i++
                 while (true) {
-                    if (i >= s.length) fail("A quoted value is missing its closing quote.", valueStart, s.length)
+                    if (i >= s.length) fail(RuleProblem.Plain.MISSING_QUOTE, valueStart, s.length)
                     val ch = s[i]
                     if (ch == '\\' && i + 1 < s.length) {
                         out.append(s[i + 1])
@@ -216,7 +274,7 @@ object CustomListRule {
             while (i < s.length && s[i] != '&' && s[i] != '|' && s[i] != '(' && s[i] != ')') i++
             val raw = s.substring(valueStart, i)
             val value = raw.trim()
-            if (value.isEmpty()) fail("\"$field ${op.text}\" needs a value.", start, i)
+            if (value.isEmpty()) fail(RuleProblem.NeedsValue(field, op.text), start, i)
             val end = valueStart + raw.trimEnd().length
             return Term(field, op, value, quoted = false, start = start, valueStart = valueStart, valueEnd = end)
         }
@@ -266,7 +324,7 @@ object CustomListRule {
                         checkTerm(node)?.let { return it }
                         businessDays += businessDayCount(node)
                         if (businessDays > MAX_BUSINESS_DAYS) {
-                            return RuleError(ErrorCode.TOO_COMPLEX, "The rule adds too many business days.", node.start, node.valueEnd)
+                            return RuleError(ErrorCode.TOO_COMPLEX, RuleProblem.Plain.TOO_MANY_BUSINESS_DAYS, node.start, node.valueEnd)
                         }
                     }
                 }
@@ -294,24 +352,23 @@ object CustomListRule {
     }
 
     private fun checkTerm(term: Term): RuleError? {
-        fun error(code: ErrorCode, message: String, start: Int = term.start, end: Int = term.valueEnd) =
-            RuleError(code, message, start, end)
+        fun error(code: ErrorCode, problem: RuleProblem, start: Int = term.start, end: Int = term.valueEnd) =
+            RuleError(code, problem, start, end)
         val field = term.field
         val kind = FIELDS[field]
         if (kind == null) {
             if (field in SERVER_ONLY_FIELDS) {
-                return error(ErrorCode.UNSUPPORTED_FIELD, "Vicu can't check \"$field\".", term.start, term.start + field.length)
+                return error(ErrorCode.UNSUPPORTED_FIELD, RuleProblem.UnsupportedField(field), term.start, term.start + field.length)
             }
             val near = FIELDS.keys.firstOrNull { it.equals(field, ignoreCase = true) } ?: closestField(field)
-            val hint = near?.let { " Did you mean $it?" } ?: ""
-            return error(ErrorCode.UNKNOWN_FIELD, "\"$field\" is not a field.$hint", term.start, term.start + field.length)
+            return error(ErrorCode.UNKNOWN_FIELD, RuleProblem.UnknownField(field, near), term.start, term.start + field.length)
         }
         val op = term.op
         if (op == Op.LIKE && kind != Kind.TEXT && kind != Kind.USERS && kind != Kind.CREATOR) {
-            return error(ErrorCode.BAD_OPERATOR, "\"like\" only works on text, assignees and created_by.")
+            return error(ErrorCode.BAD_OPERATOR, RuleProblem.Plain.LIKE_FIELDS)
         }
         if (kind == Kind.CREATOR && op.isRange) {
-            return error(ErrorCode.BAD_OPERATOR, "created_by takes =, !=, in, not in or like.")
+            return error(ErrorCode.BAD_OPERATOR, RuleProblem.Plain.CREATOR_OPERATORS)
         }
         if (op == Op.LIKE) return null
         val values: List<String> = if (op.isList || kind == Kind.USERS || kind == Kind.CREATOR) term.items() else listOf(term.value)
@@ -322,13 +379,13 @@ object CustomListRule {
         }
         if (bad != null) {
             val what = when (kind) {
-                Kind.BOOL -> "true or false"
-                Kind.WHOLE, Kind.LABELS -> "a whole number"
-                Kind.NUMBER -> "a number"
-                Kind.DATE, Kind.REMINDERS -> "a date, like 2026-10-06 or now+7d"
-                else -> "a value"
+                Kind.BOOL -> ValueKind.BOOL
+                Kind.WHOLE, Kind.LABELS -> ValueKind.WHOLE
+                Kind.NUMBER -> ValueKind.NUMBER
+                Kind.DATE, Kind.REMINDERS -> ValueKind.DATE
+                else -> ValueKind.VALUE
             }
-            return error(ErrorCode.BAD_VALUE, "\"$bad\" is not $what.", term.valueStart, term.valueEnd)
+            return error(ErrorCode.BAD_VALUE, RuleProblem.BadValue(bad, what), term.valueStart, term.valueEnd)
         }
         return null
     }

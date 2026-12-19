@@ -33,6 +33,13 @@ import com.rendyhd.vicu.notification.IosNotificationIds.ACTION_SNOOZE
 import com.rendyhd.vicu.notification.IosNotificationIds.CATEGORY_ROUTINE
 import com.rendyhd.vicu.notification.IosNotificationIds.CATEGORY_TASK
 import kotlin.time.Duration.Companion.seconds
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.notify_action_mark_complete
+import com.rendyhd.vicu.resources.notify_action_snooze
+import com.rendyhd.vicu.resources.common_complete
+import com.rendyhd.vicu.resources.routines_skip
+import org.jetbrains.compose.resources.getString
+import kotlinx.coroutines.launch
 
 /**
  * Answers the notification center: shows notifications while the app is open, opens what a tap
@@ -47,16 +54,28 @@ class IosNotificationDelegate(
     private val appScope: CoroutineScope,
 ) : NSObject(), UNUserNotificationCenterDelegateProtocol {
 
-    /** Registers the buttons and becomes the center's delegate (which holds it weakly: keep it). */
+    /**
+     * Becomes the center's delegate (which holds it weakly: keep it) at once, and registers the
+     * buttons once their names are read in the language shown (iOS keeps the last ones meanwhile).
+     */
     fun install() {
         val center = UNUserNotificationCenter.currentNotificationCenter()
+        center.delegate = this
+        appScope.launch { registerButtons(center) }
+    }
+
+    private suspend fun registerButtons(center: UNUserNotificationCenter) {
+        val markComplete = getString(Res.string.notify_action_mark_complete)
+        val snooze = getString(Res.string.notify_action_snooze)
+        val complete = getString(Res.string.common_complete)
+        val skip = getString(Res.string.routines_skip)
         center.setNotificationCategories(
             setOf(
                 UNNotificationCategory.categoryWithIdentifier(
                     CATEGORY_TASK,
                     actions = listOf(
-                        action(ACTION_COMPLETE, "Mark Complete", "checkmark.circle"),
-                        action(ACTION_SNOOZE, "Snooze 15 min", "clock"),
+                        action(ACTION_COMPLETE, markComplete, "checkmark.circle"),
+                        action(ACTION_SNOOZE, snooze, "clock"),
                     ),
                     intentIdentifiers = emptyList<Any>(),
                     options = 0u,
@@ -64,15 +83,14 @@ class IosNotificationDelegate(
                 UNNotificationCategory.categoryWithIdentifier(
                     CATEGORY_ROUTINE,
                     actions = listOf(
-                        action(ACTION_ROUTINE_COMPLETE, "Complete", "checkmark.circle"),
-                        action(ACTION_ROUTINE_SKIP, "Skip", "forward"),
+                        action(ACTION_ROUTINE_COMPLETE, complete, "checkmark.circle"),
+                        action(ACTION_ROUTINE_SKIP, skip, "forward"),
                     ),
                     intentIdentifiers = emptyList<Any>(),
                     options = 0u,
                 ),
             ),
         )
-        center.delegate = this
     }
 
     override fun userNotificationCenter(
@@ -123,7 +141,8 @@ class IosNotificationDelegate(
                 taskId?.let {
                     actions.snoozeTask(
                         it,
-                        text(LocalNotification.KEY_TITLE).orEmpty().ifBlank { "Task Reminder" },
+                        // A blank title is filled in when the snooze is planned (LocalNotificationPlanner).
+                        text(LocalNotification.KEY_TITLE).orEmpty(),
                         text(LocalNotification.KEY_DUE),
                         text(LocalNotification.KEY_REMINDER_AT)?.toLongOrNull(),
                     )
@@ -151,6 +170,7 @@ class IosNotificationDelegate(
      * lets the app run.
      */
     private fun runAction(completion: () -> Unit, sync: Boolean = true, action: suspend () -> Unit) {
+        // i18n-ignore: the name of a background task, never shown
         appScope.launchInBackgroundTask("Vicu notification action", ACTION_TIMEOUT) {
             try {
                 action()

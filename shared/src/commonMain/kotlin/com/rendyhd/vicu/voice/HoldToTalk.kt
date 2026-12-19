@@ -66,7 +66,7 @@ enum class VoiceBegin {
 }
 
 /** A task added from the words: the confirmation to show, and how to take it back (null when it failed). */
-class VoiceAddResult(val message: String, val taskId: Long? = null, val undo: (suspend () -> Unit)? = null)
+class VoiceAddResult(val message: UiText, val taskId: Long? = null, val undo: (suspend () -> Unit)? = null)
 
 /**
  * The session behind holding the + button: listens while the finger is down and shows the words
@@ -307,9 +307,9 @@ class HoldToTalk(
             val undo = result.undo
             if (undo != null) {
                 onVoiceAdded()
-                messages.post(UiText.Raw(result.message), UiText.Res(Res.string.common_undo), openTaskId = result.taskId) { scope.launch { undo() } }
-            } else if (result.message.isNotEmpty()) {
-                messages.post(UiText.Raw(result.message))
+                messages.post(result.message, UiText.Res(Res.string.common_undo), openTaskId = result.taskId) { scope.launch { undo() } }
+            } else {
+                messages.post(result.message)
             }
         }
     }

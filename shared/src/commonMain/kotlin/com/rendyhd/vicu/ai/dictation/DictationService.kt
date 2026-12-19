@@ -113,6 +113,7 @@ class DictationService(
      */
     suspend fun run(transcript: String, context: DictationContext, current: List<CheckedDraft>? = null): CheckResult {
         val s = settings.current()
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         val connection = providers.connection(s) ?: throw LlmException(LlmException.Kind.BAD_REQUEST, "Set up the assistant first.")
         val answer = providers.structured.request(
             connection,
@@ -136,6 +137,7 @@ class DictationService(
      */
     suspend fun runBrainDump(transcript: String, context: DictationContext, plan: CheckResult? = null): CheckResult {
         val s = settings.current()
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         val connection = providers.connection(s) ?: throw LlmException(LlmException.Kind.BAD_REQUEST, "Set up the assistant first.")
         val answer = providers.structured.request(
             connection,

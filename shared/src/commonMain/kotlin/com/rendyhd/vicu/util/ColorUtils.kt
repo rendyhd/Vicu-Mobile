@@ -17,6 +17,7 @@ val PRESET_COLOR_NAMES: Map<String, String> = mapOf(
     "#eec300" to "Yellow",
     "#a4cf30" to "Lime",
     "#37c5ab" to "Teal",
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     "#20aaea" to "Sky blue",
     "#4186e0" to "Blue",
     "#7a6ff0" to "Indigo",

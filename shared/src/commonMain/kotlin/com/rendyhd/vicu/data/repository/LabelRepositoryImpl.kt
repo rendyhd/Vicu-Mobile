@@ -30,6 +30,10 @@ import kotlinx.serialization.json.Json
 import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.network_unreachable
+import com.rendyhd.vicu.util.failureOf
+import com.rendyhd.vicu.resources.error_create_label
+import com.rendyhd.vicu.resources.error_delete_label
+import com.rendyhd.vicu.resources.error_update_label
 
 class LabelRepositoryImpl(
     private val labelDao: LabelDao,
@@ -116,7 +120,7 @@ class LabelRepositoryImpl(
                 queueLabelAction(tempId, "create", json.encodeToString(Label.serializer(), localLabel))
                 NetworkResult.Success(localLabel)
             } else {
-                NetworkResult.Error(e.message ?: "Failed to create label")
+                failureOf(e, "Failed to create label", UiText.Res(Res.string.error_create_label))
             }
         }
     }
@@ -156,7 +160,7 @@ class LabelRepositoryImpl(
                 queueLabelAction(label.id, "update", patchPayload)
                 NetworkResult.Success(label)
             },
-            refused = { e -> NetworkResult.Error(e.message ?: "Failed to update label") },
+            refused = { e -> failureOf(e, "Failed to update label", UiText.Res(Res.string.error_update_label)) },
         )
     }
 
@@ -187,7 +191,7 @@ class LabelRepositoryImpl(
                     labelDao.deleteById(labelId)
                     NetworkResult.Success(Unit)
                 } else {
-                    NetworkResult.Error(e.message ?: "Failed to delete label")
+                    failureOf(e, "Failed to delete label", UiText.Res(Res.string.error_delete_label))
                 }
             },
         )

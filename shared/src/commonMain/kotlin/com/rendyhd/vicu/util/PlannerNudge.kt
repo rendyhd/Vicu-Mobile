@@ -2,6 +2,10 @@ package com.rendyhd.vicu.util
 
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.notify_planner_body
+import com.rendyhd.vicu.resources.notify_planner_title
 
 /**
  * Plan my day's evening nudge (contract 14.10): a per-device time for one notification each evening
@@ -9,8 +13,8 @@ import kotlinx.datetime.TimeZone
  */
 object PlannerNudge {
     const val DEFAULT_TIME = "21:30"
-    const val TITLE = "Plan tomorrow"
-    const val BODY = "Set up tomorrow in Plan my day."
+    val TITLE: UiText = UiText.Res(Res.string.notify_planner_title)
+    val BODY: UiText = UiText.Res(Res.string.notify_planner_body)
 
     private val clock = Regex("""^([01]\d|2[0-3]):[0-5]\d$""")
 

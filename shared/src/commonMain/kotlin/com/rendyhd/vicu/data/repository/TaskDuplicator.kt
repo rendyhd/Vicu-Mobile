@@ -8,6 +8,9 @@ import com.rendyhd.vicu.util.Logger
 import com.rendyhd.vicu.util.NetworkResult
 import com.rendyhd.vicu.util.RelationKind
 import kotlinx.coroutines.flow.first
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.error_duplicate_task
 
 /**
  * A copy made by [TaskDuplicator], and whether every label, person and subtask came along. [made]
@@ -32,7 +35,7 @@ class TaskDuplicator(
         val copy = when (val created = tasks.create(copyOf(task))) {
             is NetworkResult.Success -> created.data
             is NetworkResult.Error -> return created
-            is NetworkResult.Loading -> return NetworkResult.Error("Could not duplicate the task")
+            is NetworkResult.Loading -> return NetworkResult.Error("Could not duplicate the task", text = UiText.Res(Res.string.error_duplicate_task))
         }
         val made = mutableListOf(copy.id)
         val complete = followUp(task, copy, shared, visited = mutableSetOf(task.id), made = made)
@@ -49,7 +52,7 @@ class TaskDuplicator(
         val copy = when (val created = tasks.createSubtask(parentId, copyOf(task))) {
             is NetworkResult.Success -> created.data
             is NetworkResult.Error -> return created
-            is NetworkResult.Loading -> return NetworkResult.Error("Could not duplicate the task")
+            is NetworkResult.Loading -> return NetworkResult.Error("Could not duplicate the task", text = UiText.Res(Res.string.error_duplicate_task))
         }
         val made = mutableListOf(copy.id)
         val complete = followUp(task, copy, shared, visited = mutableSetOf(task.id, parentId), made = made)

@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.widget
 
+import com.rendyhd.vicu.i18n.CatalogEnglish
 import com.rendyhd.vicu.auth.InMemoryTokenStorage
 import com.rendyhd.vicu.data.local.BehaviorPrefsStore
 import com.rendyhd.vicu.data.local.CustomListStore
@@ -66,6 +67,7 @@ class TaskWidgetStatesTest {
         taskDao = taskDao,
         projectDao = projects,
         taskRepository = FakeTaskRepository(),
+        text = { CatalogEnglish.render(it) },
         tokenStorage = storage,
         customListStore = CustomListStore(InMemoryPreferencesDataStore()),
         widgetPrefsStore = widgetPrefs,
@@ -88,6 +90,7 @@ class TaskWidgetStatesTest {
             taskDao = dao,
             projectDao = projects,
             taskRepository = FakeTaskRepository(),
+            text = { CatalogEnglish.render(it) },
             tokenStorage = storage,
             customListStore = CustomListStore(InMemoryPreferencesDataStore()),
             widgetPrefsStore = WidgetPrefsStore(InMemoryPreferencesDataStore()),
@@ -325,7 +328,7 @@ class TaskWidgetStatesTest {
     @Test
     fun aWidgetForAnArchivedProjectSaysSo() = runTest {
         val state = states.prepare(day).build(WidgetConfig(WidgetViewType.PROJECT, "9", "Old"))
-        assertEquals(TaskWidgetStates.PROJECT_UNAVAILABLE, state.error)
+        assertEquals("Project archived — reconfigure widget", state.error)
         assertTrue(state.tasks.isEmpty())
     }
 
@@ -354,7 +357,7 @@ class TaskWidgetStatesTest {
         assertFalse(states.isSignedIn())
         storage.storeApiToken("tk_1", 0L)
         assertTrue(states.isSignedIn())
-        assertEquals(TaskWidgetStates.SIGNED_OUT, states.signedOut().error)
+        assertEquals("Log in to see your tasks", states.signedOut().error)
     }
 
     @Test
@@ -377,6 +380,7 @@ class TaskWidgetStatesTest {
             taskDao = dao,
             projectDao = FakeProjectDao(listOf(ProjectEntity(id = 4, title = "Garden"))),
             taskRepository = FakeTaskRepository(),
+            text = { CatalogEnglish.render(it) },
             tokenStorage = storage,
             customListStore = CustomListStore(InMemoryPreferencesDataStore()),
             widgetPrefsStore = WidgetPrefsStore(InMemoryPreferencesDataStore()),

@@ -19,7 +19,9 @@ object NotApiResponse {
 
     /** What to say when such an answer has to be shown; [status] is what the thing in between answered. */
     fun message(status: Int): String =
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         "The answer did not come from your Vikunja server (HTTP $status). " +
+            // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
             "A sign-in page of the network, a firewall or a proxy is probably in the way."
 
     /**

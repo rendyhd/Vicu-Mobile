@@ -66,6 +66,7 @@ class NotesService(
     @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
     suspend fun readPage(model: String, jpeg: ByteArray, page: Int, pages: Int, title: String): String {
         val s = settings.current()
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         val connection = providers.connection(s) ?: throw LlmException(LlmException.Kind.BAD_REQUEST, "Set up the assistant first.")
         val answer = providers.llm.complete(
             connection,
@@ -97,6 +98,7 @@ class NotesService(
         words: String? = null,
     ): NotesPlan {
         val s = settings.current()
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         val connection = providers.connection(s) ?: throw LlmException(LlmException.Kind.BAD_REQUEST, "Set up the assistant first.")
         val contextJson = NotesRules.contextJson(context, people.me, people.people, title)
         val answer = providers.structured.request(

@@ -23,13 +23,20 @@ data class TimeOfDay(val name: String, val time: LocalTime)
 /** A day choice of the When pickers (section 23.2), with its synced id and its label. */
 enum class DayChoiceId(val key: String, val label: String) {
     TODAY("today", "Today"),
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     THIS_EVENING("this_evening", "This evening"),
     TOMORROW("tomorrow", "Tomorrow"),
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     TOMORROW_MORNING("tomorrow_morning", "Tomorrow morning"),
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     THIS_WEEKEND("this_weekend", "This weekend"),
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     NEXT_WEEK("next_week", "Next week"),
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     IN_2_DAYS("in_2_days", "In 2 days"),
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     IN_3_DAYS("in_3_days", "In 3 days"),
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
     NEXT_MONTH("next_month", "Next month"),
     ;
 

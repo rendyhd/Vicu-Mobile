@@ -160,6 +160,7 @@ object People {
         return PersonCounts(delivered, late, dropped, takenOver, renegotiated, missed, openTheirs, openMine)
     }
 
+    // i18n-ignore-start: the rule's English, pinned by the vectors; the person page shows RuleText.personPattern
     private fun times(n: Int): String = when (n) {
         1 -> "once"
         2 -> "twice"
@@ -191,4 +192,5 @@ object People {
         }
         return sentences.joinToString(" ")
     }
+    // i18n-ignore-end
 }

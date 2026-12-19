@@ -11,6 +11,11 @@ import kotlin.io.encoding.Base64
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.routine_carrier_newer
+import com.rendyhd.vicu.resources.routine_carrier_unreadable
+import com.rendyhd.vicu.resources.routine_carrier_unknown_error
 
 object RoutineEnvelope {
     const val CURRENT_VERSION = 1
@@ -48,7 +53,8 @@ object RoutineEnvelope {
     }
 
     /** Thrown instead of writing over a routine carrier this version cannot read (section 10.7). */
-    class UnreadableCarrierException(message: String) : IllegalStateException(message)
+    /** [message] in English for logs; [text] in the language shown, for the screen. */
+    class UnreadableCarrierException(message: String, val text: UiText) : IllegalStateException(message)
 
     data class ParsedArchive(
         val isArchive: Boolean,
@@ -82,14 +88,17 @@ object RoutineEnvelope {
         val any = anyMarkerRegex.find(description) ?: return Parsed(false, description)
         val body = description.removeRange(any.range).trimEnd()
         val marker = markerRegex.matchEntire(any.value)
+            // i18n-ignore: decode errors for the log; the screen shows UnreadableCarrierException.text
             ?: return Parsed(true, body, any.value, error = "Malformed routine metadata")
         val version = marker.groupValues[1].toIntOrNull()
+            // i18n-ignore: decode errors for the log; the screen shows UnreadableCarrierException.text
             ?: return Parsed(true, body, any.value, error = "Invalid routine version")
         if (version != CURRENT_VERSION) {
             return Parsed(
                 isCarrier = true,
                 body = body,
                 rawMarker = any.value,
+                // i18n-ignore: decode errors for the log; the screen shows UnreadableCarrierException.text
                 error = "Routine metadata version $version is not supported",
                 version = version,
             )
@@ -105,6 +114,7 @@ object RoutineEnvelope {
                     isCarrier = true,
                     body = body,
                     rawMarker = any.value,
+                    // i18n-ignore: decode errors for the log; the screen shows UnreadableCarrierException.text
                     error = "Routine metadata version ${payload.version} is not supported",
                     version = payload.version,
                 )
@@ -131,6 +141,7 @@ object RoutineEnvelope {
                 isCarrier = true,
                 body = body,
                 rawMarker = any.value,
+                // i18n-ignore: decode errors for the log; the screen shows UnreadableCarrierException.text
                 error = error.message ?: "Cannot decode routine metadata",
                 version = version,
             )
@@ -182,13 +193,18 @@ object RoutineEnvelope {
         }
         if (!remote.isCarrier && local.payload != null) return null
         val newer = local.isNewerVersion || remote.isNewerVersion
-        throw UnreadableCarrierException(
-            if (newer) {
-                "This routine was saved by a newer version of Vicu. Update Vicu to change it."
-            } else {
-                "This routine's record cannot be read, so it was not changed: ${remote.error ?: local.error ?: "unknown error"}"
-            },
-        )
+        val reason = remote.error ?: local.error
+        throw if (newer) {
+            UnreadableCarrierException(
+                "This routine was saved by a newer version of Vicu. Update Vicu to change it.", // i18n-ignore: the log's English; text is shown
+                UiText.Res(Res.string.routine_carrier_newer),
+            )
+        } else {
+            UnreadableCarrierException(
+                "This routine's record cannot be read, so it was not changed: ${reason ?: "unknown error"}", // i18n-ignore: the log's English; text is shown
+                UiText.Res(Res.string.routine_carrier_unreadable, reason ?: UiText.Res(Res.string.routine_carrier_unknown_error)),
+            )
+        }
     }
 
     private fun mergeInputs(local: RoutinePayload, remote: RoutinePayload): RoutinePayload {
@@ -212,10 +228,13 @@ object RoutineEnvelope {
         if (description.isNullOrEmpty()) return ParsedArchive(false)
         val any = anyArchiveMarkerRegex.find(description) ?: return ParsedArchive(false)
         val marker = archiveMarkerRegex.matchEntire(any.value)
+            // i18n-ignore: decode errors for the log; the screen shows UnreadableCarrierException.text
             ?: return ParsedArchive(true, error = "Malformed routine archive metadata")
         val version = marker.groupValues[1].toIntOrNull()
+            // i18n-ignore: decode errors for the log; the screen shows UnreadableCarrierException.text
             ?: return ParsedArchive(true, error = "Invalid routine archive version")
         if (version != CURRENT_VERSION) {
+            // i18n-ignore: decode errors for the log; the screen shows UnreadableCarrierException.text
             return ParsedArchive(true, error = "Routine archive version $version is not supported")
         }
         return runCatching {
@@ -233,6 +252,7 @@ object RoutineEnvelope {
             }
             ParsedArchive(true, part.copy(occurrences = occurrences))
         }.getOrElse { error ->
+            // i18n-ignore: decode errors for the log; the screen shows UnreadableCarrierException.text
             ParsedArchive(true, error = error.message ?: "Cannot decode routine archive metadata")
         }
     }

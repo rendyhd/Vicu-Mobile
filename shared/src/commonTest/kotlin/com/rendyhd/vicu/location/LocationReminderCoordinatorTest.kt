@@ -15,6 +15,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.CatalogEnglish
 
 /** Which regions are watched for which reminders, and what a region event shows. */
 class LocationReminderCoordinatorTest {
@@ -193,8 +195,8 @@ class LocationReminderCoordinatorTest {
 
     private class RecordingNotifier : LocationNotifier {
         val shown = mutableListOf<Shown>()
-        override fun show(taskId: Long, title: String, body: String, sound: Boolean) {
-            shown += Shown(taskId, title, body)
+        override suspend fun show(taskId: Long, title: UiText, body: UiText, sound: Boolean) {
+            shown += Shown(taskId, CatalogEnglish.render(title), CatalogEnglish.render(body))
         }
     }
 }

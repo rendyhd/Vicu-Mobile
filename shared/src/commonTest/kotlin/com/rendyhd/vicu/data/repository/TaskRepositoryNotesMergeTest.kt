@@ -100,7 +100,7 @@ class TaskRepositoryNotesMergeTest {
         assertEquals(merged, (result as NetworkResult.Success).data.description)
         assertEquals(JsonObject(mapOf("description" to JsonPrimitive(merged))), server.patches.single())
         assertEquals(merged, h.taskDao.entity(42)!!.description, "the local row holds the merged notes")
-        assertEquals(listOf(NotesMerge.MERGED_MESSAGE), messages.posted())
+        assertEquals(listOf(NotesMerge.MERGED_MESSAGE.name), messages.posted())
     }
 
     @Test

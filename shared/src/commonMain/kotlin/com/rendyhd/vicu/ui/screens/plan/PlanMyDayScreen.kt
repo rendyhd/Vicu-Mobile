@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,7 +27,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -61,11 +65,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -244,7 +250,10 @@ fun PlanMyDayScreen(
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        // The keyboard takes its room from the page and the buttons stay under it: above it they
+        // left a short screen no room for what "Add more" found. The bars' own room is said to be
+        // taken, so the keyboard's is not added on top of the buttons' once more.
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             SessionHeader(state, viewModel::setDay)
             when (state.step) {
                 STEP_LEFTOVERS -> LeftoversStep(state, viewModel)
@@ -580,7 +589,9 @@ private fun ChooseStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
     val today = state.today ?: return
     val name = sessionDayName(day, today)
     val suggestedIds = state.suggestedAdds.mapTo(HashSet()) { it.first.id }
+    val listState = rememberLazyListState()
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     ) {
@@ -623,20 +634,45 @@ private fun ChooseStep(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
             candidates("added", state.added, state, viewModel)
         }
 
-        addMore(state, viewModel, name)
+        addMore(state, viewModel, name, listState)
     }
 }
 
 /** Add more (contract 14.10): a list to pick, or tasks found by title, ten at a time. */
-private fun LazyListScope.addMore(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel, dayName: String) {
+private fun LazyListScope.addMore(
+    state: PlanMyDayUiState,
+    viewModel: PlanMyDayViewModel,
+    dayName: String,
+    listState: LazyListState,
+) {
     val finding = state.find.isNotBlank()
     item(key = "add-more-heading") { GroupHeading(stringResource(Res.string.plan_day_add_more)) }
     item(key = "add-more-find") {
+        // While the field has the focus, "Add more" goes to the top of the list: when the field is
+        // tapped, when a search starts, and each time the list gets shorter, which is the keyboard
+        // taking its room. The keyboard comes a moment after the focus, and comes back to a field
+        // that kept the focus, so going by the focus alone left what was found under the field and
+        // out of view. A list that gets taller is left where it is: the keyboard went away.
+        var focused by remember { mutableStateOf(false) }
+        LaunchedEffect(focused, finding) {
+            if (!focused) return@LaunchedEffect
+            suspend fun headingToTop() {
+                // The heading is the item just above the field.
+                val fieldItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "add-more-find" }
+                if (fieldItem != null) listState.scrollToItem(fieldItem.index - 1)
+            }
+            headingToTop()
+            var height = listState.layoutInfo.viewportSize.height
+            snapshotFlow { listState.layoutInfo.viewportSize.height }.collect { now ->
+                if (now < height) headingToTop()
+                height = now
+            }
+        }
         DrawerField(
             value = state.find,
             onValueChange = viewModel::setFind,
             placeholder = stringResource(Res.string.plan_day_find),
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = 4.dp).onFocusChanged { focused = it.isFocused },
             onClear = if (finding) ({ viewModel.setFind("") }) else null,
         )
     }
@@ -891,6 +927,7 @@ private fun Meter(state: PlanMyDayUiState, viewModel: PlanMyDayViewModel) {
             state.canWait.forEach { (task, item) ->
                 val nextDay = DateDisplay.midSentence(
                     DateDisplay.formatDay(DateContext.ROW, day.plus(1, DateTimeUnit.DAY), today, format),
+                    format.words,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WhyLine(

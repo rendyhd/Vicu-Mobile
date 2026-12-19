@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.taskdetail
 
+import com.rendyhd.vicu.i18n.labelText
+import com.rendyhd.vicu.i18n.RuleText
 import com.rendyhd.vicu.i18n.text
 import com.rendyhd.vicu.resources.common_add
 import com.rendyhd.vicu.resources.common_cancel
@@ -11,7 +13,6 @@ import com.rendyhd.vicu.resources.common_move_down
 import com.rendyhd.vicu.resources.common_move_up
 import com.rendyhd.vicu.resources.common_none
 import com.rendyhd.vicu.resources.editor_add_file
-import com.rendyhd.vicu.resources.editor_add_label
 import com.rendyhd.vicu.resources.editor_add_subtask
 import com.rendyhd.vicu.resources.editor_arrive_named
 import com.rendyhd.vicu.resources.editor_assign
@@ -61,7 +62,7 @@ import com.rendyhd.vicu.resources.editor_subtasks_description
 import com.rendyhd.vicu.resources.editor_title_placeholder
 import com.rendyhd.vicu.resources.editor_view_named
 import com.rendyhd.vicu.resources.entry_attachments
-import com.rendyhd.vicu.resources.entry_chip_priority
+import com.rendyhd.vicu.resources.picker_priority_title
 import com.rendyhd.vicu.resources.entry_chip_project
 import com.rendyhd.vicu.resources.entry_chip_remind
 import com.rendyhd.vicu.resources.entry_chip_when
@@ -868,9 +869,9 @@ fun TaskDetailScreen(
                 val proWorld = LocalPro.current.world
                 val repeatRule = proWorld.repeatRuleOf(task.id)
                 val recurrenceLabel = formatRecurrenceChipLabel(recurrence, repeatRule, proWorld.availabilityOn)
-                val locationLabel = locationReminder?.label()
+                val locationLabel = locationReminder?.labelText()
                 val hasReminder = task.reminders.isNotEmpty() || locationLabel != null
-                val reminderText = if (!hasReminder) "" else ReminderFormat.summary(task.reminders, dateFormat, locationLabel)
+                val reminderText = RuleText.reminderSummary(task.reminders, dateFormat, locationLabel)?.text().orEmpty()
                 val projectName = state.allProjects.find { it.id == task.projectId }?.title ?: stringResource(Res.string.editor_no_project)
                 val (doneSubtasks, totalSubtasks) = remember(task.relatedTasks) { task.subtaskProgress() }
                 val collab = LocalCollab.current
@@ -940,12 +941,12 @@ fun TaskDetailScreen(
                             }
                         }
                     },
-                    EditorEntry("priority", set = priorityLabel != null, addLabel = Res.string.entry_chip_priority, addDescription = Res.string.editor_add_description_priority, addIcon = Icons.Outlined.Flag, onAdd = { toggle("priority") }) {
+                    EditorEntry("priority", set = priorityLabel != null, addLabel = Res.string.picker_priority_title, addDescription = Res.string.editor_add_description_priority, addIcon = Icons.Outlined.Flag, onAdd = { toggle("priority") }) {
                         PropertyRow(
                             icon = Icons.Outlined.Flag,
-                            name = stringResource(Res.string.entry_chip_priority),
+                            name = stringResource(Res.string.picker_priority_title),
                             value = priorityLabel,
-                            description = stringResource(Res.string.entry_row_description, stringResource(Res.string.entry_chip_priority), priorityLabel ?: stringResource(Res.string.entry_row_none)),
+                            description = stringResource(Res.string.entry_row_description, stringResource(Res.string.picker_priority_title), priorityLabel ?: stringResource(Res.string.entry_row_none)),
                             onClick = { toggle("priority") },
                             expandable = true,
                             open = openRow == "priority",
@@ -1006,7 +1007,7 @@ fun TaskDetailScreen(
                         )
                         RowPresets(visible = openRow == "reminder") {
                             task.reminders.forEachIndexed { index, reminder ->
-                                val text = ReminderFormat.format(reminder, dateFormat)
+                                val text = RuleText.reminder(reminder, dateFormat).text()
                                 PresetChip(
                                     label = text,
                                     selected = true,
@@ -1018,7 +1019,7 @@ fun TaskDetailScreen(
                             }
                             locationReminder?.let { location ->
                                 PresetChip(
-                                    label = location.label(),
+                                    label = location.labelText().text(),
                                     selected = true,
                                     icon = Icons.Outlined.Place,
                                     onClick = { showLocationDialog = true },
@@ -1173,7 +1174,7 @@ fun TaskDetailScreen(
                             itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                stringResource(Res.string.editor_add_label),
+                                stringResource(Res.string.common_add),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = 4.dp, end = 2.dp),
@@ -2110,7 +2111,7 @@ private fun proEditorEntries(
     val start = StartDates.startDayOf(task, zone)
     val estimate = world.estimateOf(task.id)
     val blockers = (world.openById[task.id] ?: task).relatedTasks[RelationKind.BLOCKED].orEmpty()
-    val afterText = ProScreens.afterValue(blockers.map { it.title })
+    val afterText = RuleText.afterValue(blockers.map { it.title })
     val promise = world.promiseFor(task)
     // Who it is from and who it was made to (contract 21.6): "From Jan, for Leadership team".
     val promiseText = world.promiseLine(promise)
@@ -2126,8 +2127,8 @@ private fun proEditorEntries(
             PropertyRow(
                 icon = Icons.Outlined.Handshake,
                 name = stringResource(Res.string.editor_pro_promise),
-                value = promiseText,
-                description = stringResource(Res.string.entry_row_description, stringResource(Res.string.editor_pro_promise), promiseText ?: stringResource(Res.string.entry_row_none)),
+                value = promiseText?.text(),
+                description = stringResource(Res.string.entry_row_description, stringResource(Res.string.editor_pro_promise), promiseText?.text() ?: stringResource(Res.string.entry_row_none)),
                 onClick = { openSheet(PRO_PROMISE) },
             )
         },
@@ -2181,8 +2182,8 @@ private fun proEditorEntries(
             PropertyRow(
                 icon = Icons.Outlined.Link,
                 name = stringResource(Res.string.editor_pro_after),
-                value = afterText,
-                description = stringResource(Res.string.editor_pro_waits_on, afterText ?: stringResource(Res.string.editor_pro_waits_on_nothing)),
+                value = afterText?.text(),
+                description = stringResource(Res.string.editor_pro_waits_on, afterText?.text() ?: stringResource(Res.string.editor_pro_waits_on_nothing)),
                 onClick = { openSheet(PRO_AFTER) },
             )
         },

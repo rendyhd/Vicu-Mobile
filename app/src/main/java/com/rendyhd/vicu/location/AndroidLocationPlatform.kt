@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.location
 
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.load
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -126,7 +128,7 @@ class AndroidDeviceLocation(private val context: Context) : DeviceLocation {
 
 /** A fired location reminder as a task reminder notification (Mark Complete, Snooze). */
 class AndroidLocationNotifier(private val context: Context) : LocationNotifier {
-    override fun show(taskId: Long, title: String, body: String, sound: Boolean) {
-        TaskReminderNotification.post(context, taskId, title, body, sound, occurrenceDue = null)
+    override suspend fun show(taskId: Long, title: UiText, body: UiText, sound: Boolean) {
+        TaskReminderNotification.post(context, taskId, title.load(), body.load(), sound, occurrenceDue = null)
     }
 }

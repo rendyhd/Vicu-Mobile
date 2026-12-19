@@ -312,7 +312,7 @@ class TaskEntryPlaceTest {
 
         assertEquals("Print the report", rig.tasks.created.single().title)
         assertEquals("w", rig.locations.reminderFor(500).first()?.placeId)
-        assertEquals(TextTaskCreator.notLocated("Work"), rig.messages.single().text)
+        assertEquals(TextTaskCreator.notLocated("Work").name, rig.messages.single().text)
         rig.authScope.cancel()
     }
 }

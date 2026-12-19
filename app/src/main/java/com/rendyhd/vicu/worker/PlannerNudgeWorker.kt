@@ -21,6 +21,7 @@ import com.rendyhd.vicu.util.PlannerNudge
 import com.rendyhd.vicu.util.TimeSource
 import kotlinx.coroutines.flow.first
 import kotlin.time.Instant
+import com.rendyhd.vicu.i18n.load
 
 /**
  * One evening's nudge to plan tomorrow: a notification that opens Plan, then the next evening's job.
@@ -56,7 +57,7 @@ class PlannerNudgeWorker(
         return Result.success()
     }
 
-    private fun post() {
+    private suspend fun post() {
         val open = Intent(applicationContext, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putViewTarget(ViewTarget.Plan)
@@ -69,8 +70,8 @@ class PlannerNudgeWorker(
         )
         val notification = NotificationCompat.Builder(applicationContext, NotificationChannelManager.CHANNEL_PLANNER)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(PlannerNudge.TITLE)
-            .setContentText(PlannerNudge.BODY)
+            .setContentTitle(PlannerNudge.TITLE.load())
+            .setContentText(PlannerNudge.BODY.load())
             .setAutoCancel(true)
             .setContentIntent(pending)
             .build()

@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.plan
 
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.i18n.RuleText
 import com.rendyhd.vicu.data.repository.otherModeOf
 
 import androidx.compose.animation.core.Animatable
@@ -396,7 +398,7 @@ fun PlanScreen(
     val sourceLabel = when (val source = state.source) {
         PlanSource.Day -> dayPhrase
         is PlanSource.Project -> state.projects[source.id]?.title ?: stringResource(Res.string.plan_source_project)
-        else -> PlanSource.lists(dayPhrase).first { it.first == source }.second
+        else -> RuleText.planSourceLists(dayPhrase).first { it.first == source }.second.text()
     }
 
     Scaffold(

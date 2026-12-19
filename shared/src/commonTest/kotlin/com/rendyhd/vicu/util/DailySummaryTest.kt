@@ -5,6 +5,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import com.rendyhd.vicu.i18n.CatalogEnglish
 
 /** The next-occurrence rule of the daily summary, and what its notification says. */
 class DailySummaryTest {
@@ -95,9 +96,10 @@ class DailySummaryTest {
 
     @Test
     fun `the headline names tomorrow and leaves out empty categories`() {
-        assertEquals("2 overdue, 3 today, 1 tomorrow", DailySummary.headline(DailySummary.Counts(2, 3, 1)))
-        assertEquals("1 tomorrow", DailySummary.headline(DailySummary.Counts(0, 0, 1)))
-        assertEquals("4 overdue", DailySummary.headline(DailySummary.Counts(4, 0, 0)))
-        assertEquals("", DailySummary.headline(DailySummary.Counts(0, 0, 0)))
+        fun headline(counts: DailySummary.Counts) = CatalogEnglish.render(DailySummary.headline(counts))
+        assertEquals("2 overdue, 3 today, 1 tomorrow", headline(DailySummary.Counts(2, 3, 1)))
+        assertEquals("1 tomorrow", headline(DailySummary.Counts(0, 0, 1)))
+        assertEquals("4 overdue", headline(DailySummary.Counts(4, 0, 0)))
+        assertEquals("", headline(DailySummary.Counts(0, 0, 0)))
     }
 }

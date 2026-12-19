@@ -8,14 +8,15 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import com.rendyhd.vicu.i18n.CatalogEnglish
 
 class TodayBadgeTest {
 
     @Test
     fun theTitleCountsTasksDueToday() {
-        assertEquals("1 task due today", TodayBadge.title(1))
-        assertEquals("11 tasks due today", TodayBadge.title(11))
-        assertEquals("150 tasks due today", TodayBadge.title(150))
+        assertEquals("1 task due today", CatalogEnglish.render(TodayBadge.title(1)))
+        assertEquals("11 tasks due today", CatalogEnglish.render(TodayBadge.title(11)))
+        assertEquals("150 tasks due today", CatalogEnglish.render(TodayBadge.title(150)))
     }
 
     @Test

@@ -50,7 +50,7 @@
     <string name="notes_unread">Nog niet gelezen</string>
     <string name="notes_reading">Lezen…</string>
     <string name="notes_failed">Kon niet worden gelezen: %1$s</string>
-    <string name="notes_retry">Opnieuw</string>
+    <string name="common_retry">Opnieuw</string>
     <string name="notes_reading_progress">%1$d van %2$d lezen…</string>
     <string name="notes_read_by">Afbeeldingen worden gelezen door %1$s.</string>
     <string name="notes_no_reader">Geen van je modellen kan afbeeldingen lezen. Kies er een bij Instellingen, Assistent en probeer het opnieuw.</string>
@@ -64,7 +64,7 @@
     <string name="notes_discard_title">Deze notities weggooien?</string>
     <string name="notes_discard_text">De pagina’s en het plan dat ervan is gemaakt, zijn dan weg.</string>
     <string name="notes_keep">Bewaren</string>
-    <string name="notes_close">Sluiten</string>
+    <string name="common_close">Sluiten</string>
     <string name="notes_too_many_pages">Hoogstens %1$d pagina’s: de rest is weggelaten.</string>
     <string name="notes_more_pdf_pages">%1$s: alleen de eerste pagina’s zijn toegevoegd.</string>
     <string name="notes_file_type">%1$s: dit soort bestand kan niet worden gelezen.</string>
@@ -97,7 +97,7 @@
     <string name="notes_plan_from">Pagina %1$d: %2$s</string>
     <string name="notes_plan_decisions">Besluiten</string>
     <string name="notes_plan_questions">Open vragen</string>
-    <string name="notes_plan_copy">Kopiëren</string>
+    <string name="common_copy">Kopiëren</string>
     <string name="notes_plan_copied">Gekopieerd</string>
     <string name="notes_plan_to_log">Bewaren in het logboek van Pro</string>
     <string name="notes_plan_back_to_pages">Terug naar de pagina’s</string>

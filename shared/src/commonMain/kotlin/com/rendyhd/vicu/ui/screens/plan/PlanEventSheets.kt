@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.plan
 
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -110,6 +112,7 @@ import com.rendyhd.vicu.util.RepeatChoice
 import com.rendyhd.vicu.util.TimeBlocks
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import com.rendyhd.vicu.i18n.UiText
 
 /** The lengths an Event's sheet offers, as on the desktop's popover. */
 internal val EventSheetLengths: List<Int> = listOf(15, 30, 45, 60, 90, 120, 180, 240)
@@ -209,7 +212,7 @@ internal fun NewOnPlanSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (kind == NewOnPlanKind.EVENT) {
-                RepeatPicker(choices = choices, selected = choice, onSelect = { choice = it })
+                RepeatPicker(choices = choices, day = day, selected = choice, onSelect = { choice = it })
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
@@ -236,6 +239,8 @@ internal fun NewOnPlanSheet(
 @Composable
 private fun RepeatPicker(
     choices: List<RepeatChoice>,
+    /** The day the choices were offered for: a yearly choice names its date. */
+    day: LocalDate,
     selected: Int,
     onSelect: (Int) -> Unit,
     extra: String? = null,
@@ -243,7 +248,9 @@ private fun RepeatPicker(
     onScope: (EventScope) -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
-    val current = if (selected >= 0) choices[selected].label else extra.orEmpty()
+    val format = LocalDateFormat.current
+    val labels = choices.map { RuleText.eventRepeatChoice(it, day, format).text() }
+    val current = if (selected >= 0) labels[selected] else extra.orEmpty()
     val repeatChangeForDesc = stringResource(Res.string.plan_repeat_change_for)
     Column {
         Row(
@@ -283,8 +290,8 @@ private fun RepeatPicker(
             }
             Column(Modifier.selectableGroup()) {
                 if (selected < 0 && extra != null) RadioRow(extra, true) {}
-                choices.forEachIndexed { index, item ->
-                    RadioRow(item.label, index == selected) {
+                choices.forEachIndexed { index, _ ->
+                    RadioRow(labels[index], index == selected) {
                         onSelect(index)
                         open = false
                     }
@@ -332,7 +339,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 internal fun EventSheet(
     occurrence: CalendarEvent,
     own: ListedEvent?,
-    calendarName: String,
+    calendarName: UiText,
     defaultLength: Int,
     /** The change, and which times it is for when the sheet already settled it (a new repeat). */
     onSave: (EventEdit, EventScope?) -> Unit,
@@ -369,7 +376,7 @@ internal fun EventSheet(
                             free -> Res.string.plan_event_free_from
                             else -> Res.string.plan_event_from
                         },
-                        calendarName,
+                        calendarName.text(),
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -456,9 +463,10 @@ internal fun EventSheet(
             }
             RepeatPicker(
                 choices = choices,
+                day = choiceDay,
                 selected = choice,
                 onSelect = { choice = it },
-                extra = PlanEvents.repeatText(event.repeat).takeIf { choice < 0 },
+                extra = RuleText.eventRepeat(event.repeat, format).text().takeIf { choice < 0 },
                 scope = repeatScope.takeIf { repeats },
                 onScope = { repeatScope = it },
             )

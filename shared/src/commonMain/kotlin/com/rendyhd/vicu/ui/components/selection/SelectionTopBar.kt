@@ -37,7 +37,7 @@ import com.rendyhd.vicu.resources.selection_count
 import com.rendyhd.vicu.resources.selection_duplicate
 import com.rendyhd.vicu.resources.selection_more_actions
 import com.rendyhd.vicu.resources.selection_move_project
-import com.rendyhd.vicu.resources.selection_remove
+import com.rendyhd.vicu.resources.common_remove
 import com.rendyhd.vicu.resources.selection_schedule
 import com.rendyhd.vicu.resources.selection_set_priority
 import com.rendyhd.vicu.resources.selection_titles_clip
@@ -139,7 +139,7 @@ fun SelectionTopBar(
                         }
                     }
                 }
-                SelectionMenuItem(stringResource(Res.string.selection_remove)) {
+                SelectionMenuItem(stringResource(Res.string.common_remove)) {
                     overflowExpanded = false
                     onRemove()
                 }

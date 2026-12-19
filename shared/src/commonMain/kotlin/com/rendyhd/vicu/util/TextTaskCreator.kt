@@ -31,6 +31,24 @@ import com.rendyhd.vicu.util.parser.extractBangToday
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.toLocalDateTime
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.added_choose_inbox
+import com.rendyhd.vicu.resources.added_failed
+import com.rendyhd.vicu.resources.added_needs_always
+import com.rendyhd.vicu.resources.added_place_not_located
+import com.rendyhd.vicu.resources.added_reply
+import com.rendyhd.vicu.resources.added_reply_arrive
+import com.rendyhd.vicu.resources.added_reply_due
+import com.rendyhd.vicu.resources.added_reply_leave
+import com.rendyhd.vicu.resources.added_reply_project
+import com.rendyhd.vicu.resources.added_reply_project_due
+import com.rendyhd.vicu.resources.added_say_task
+import com.rendyhd.vicu.resources.added_sign_in_first
+import com.rendyhd.vicu.resources.added_task
+import com.rendyhd.vicu.resources.added_to_project
+import com.rendyhd.vicu.resources.added_with_note
+import com.rendyhd.vicu.resources.nav_inbox
 
 /**
  * Makes a task from one sentence, the way quick add reads it ("Call mom tomorrow 3pm #family"),
@@ -65,10 +83,11 @@ class TextTaskCreator(
         /**
          * [confirmation] says what was added, for a voice reply with no screen (Siri, the Android
          * voice add). [notice] is the short word for the app's snackbar, where Open shows the task.
+         * Both in the language shown: a caller off the screen reads them with `load()`.
          */
-        data class Created(val task: Task, val confirmation: String, val notice: String) : Result
+        data class Created(val task: Task, val confirmation: UiText, val notice: UiText) : Result
 
-        data class Failed(val message: String) : Result
+        data class Failed(val message: UiText) : Result
     }
 
     /**
@@ -83,15 +102,15 @@ class TextTaskCreator(
         defaultDueDate: String? = null,
     ): Result {
         val input = text.withoutLineBreaks().trim()
-        if (input.isBlank()) return Result.Failed("Say what the task is.")
+        if (input.isBlank()) return Result.Failed(UiText.Res(Res.string.added_say_task))
 
         // A cold start (a voice command can launch the app) restores the session first.
         val auth = withTimeoutOrNull(AUTH_WAIT_MS) {
             authManager.authState.first { it != AuthState.Loading }
         }
-        if (auth == null || auth == AuthState.Unauthenticated) return Result.Failed("Sign in to Vicu first.")
+        if (auth == null || auth == AuthState.Unauthenticated) return Result.Failed(UiText.Res(Res.string.added_sign_in_first))
         val inboxId = authManager.getInboxProjectId()?.takeIf { it > 0 }
-            ?: return Result.Failed("Choose an Inbox in Vicu first.")
+            ?: return Result.Failed(UiText.Res(Res.string.added_choose_inbox))
         val placePhrase = locations?.let { PlacePhrases.find(input, it.allPlaces()) }
         val sentence = placePhrase?.title ?: input
 
@@ -135,7 +154,7 @@ class TextTaskCreator(
             }
         }
         title = title.trim()
-        if (title.isBlank()) return Result.Failed("Say what the task is.")
+        if (title.isBlank()) return Result.Failed(UiText.Res(Res.string.added_say_task))
 
         val labelIds = if (parsed != null) resolveParsedLabels(parsed.labels, labels, labelRepository) else emptySet()
         val personLabel = pro.personLabelOf(parsed)
@@ -178,16 +197,16 @@ class TextTaskCreator(
                 val block = parsed?.block.takeIf { fields.blockStart.isNotEmpty() }
                 val reply = confirmation(created.title, dueDate, projectName, day, format, placePhrase, block)
                 val locationNote = when {
-                    placePhrase == null -> ""
-                    placePhrase.place.position == null -> ". ${notLocated(placePhrase.place.name)}"
-                    !hasAlwaysLocation() -> ". $NEEDS_ALWAYS"
-                    else -> ""
+                    placePhrase == null -> null
+                    placePhrase.place.position == null -> notLocated(placePhrase.place.name)
+                    !hasAlwaysLocation() -> NEEDS_ALWAYS
+                    else -> null
                 }
-                val elsewhere = elsewhereName(created.projectId, defaultProject, inboxId, projects)
-                Result.Created(created, reply + locationNote, notice(elsewhere) + locationNote)
+                val elsewhere = elsewhereText(created.projectId, defaultProject, inboxId, projects)
+                Result.Created(created, withNote(reply, locationNote), withNote(notice(elsewhere), locationNote))
             }
-            is NetworkResult.Error -> Result.Failed(result.message)
-            NetworkResult.Loading -> Result.Failed("Could not add the task.")
+            is NetworkResult.Error -> Result.Failed(result.shown)
+            NetworkResult.Loading -> Result.Failed(UiText.Res(Res.string.added_failed))
         }
     }
 
@@ -199,17 +218,27 @@ class TextTaskCreator(
 
     companion object {
         private const val AUTH_WAIT_MS = 5_000L
-        internal const val NEEDS_ALWAYS = "Set Vicu's location access to Always so it can remind you there"
+        internal val NEEDS_ALWAYS: UiText = UiText.Res(Res.string.added_needs_always)
 
         /** The place was saved on another device: this phone reminds there once it knows where it is. */
-        internal fun notLocated(name: String) = "Set where $name is in Vicu's settings so this phone can remind you there"
+        internal fun notLocated(name: String): UiText = UiText.Res(Res.string.added_place_not_located, name)
+
+        /** [text], then [note] as a sentence of its own ("Task added. Set ..."), or [text] alone. */
+        internal fun withNote(text: UiText, note: UiText?): UiText = if (note == null) text else UiText.Res(Res.string.added_with_note, text, note)
 
         /**
          * The app's snackbar after an add: `Task added`, or `Added to Work` when the task went to
-         * another project than the list it was added in ([elsewhere], from [elsewhereName]). It does
+         * another project than the list it was added in ([elsewhere], from [elsewhereText]). It does
          * not repeat the title or the date: the task is in the list, or one tap away behind Open.
          */
-        internal fun notice(elsewhere: String?): String = if (elsewhere == null) "Task added" else "Added to $elsewhere"
+        internal fun notice(elsewhere: UiText?): UiText =
+            if (elsewhere == null) UiText.Res(Res.string.added_task) else UiText.Res(Res.string.added_to_project, elsewhere)
+
+        /** [elsewhereName] as it is shown: the Inbox in the language shown, a project by its title. */
+        internal fun elsewhereText(projectId: Long, listProjectId: Long?, inboxId: Long?, projects: List<Project>): UiText? =
+            elsewhereName(projectId, listProjectId, inboxId, projects)?.let {
+                if (projectId == inboxId) UiText.Res(Res.string.nav_inbox) else UiText.Raw(it)
+            }
 
         /**
          * The name to say in [notice]: the project the task landed in when that is not [listProjectId],
@@ -217,7 +246,7 @@ class TextTaskCreator(
          */
         internal fun elsewhereName(projectId: Long, listProjectId: Long?, inboxId: Long?, projects: List<Project>): String? {
             if (projectId == listProjectId) return null
-            if (projectId == inboxId) return "Inbox"
+            if (projectId == inboxId) return "Inbox" // i18n-ignore: a name for tests; shown through elsewhereText
             return projects.find { it.id == projectId }?.title
         }
 
@@ -230,24 +259,26 @@ class TextTaskCreator(
             format: DateDisplayFormat,
             place: PlacePhrase? = null,
             block: ParsedBlock? = null,
-        ): String = buildString {
-            append("Added “").append(title).append("”")
-            if (projectName != null) append(" to ").append(projectName)
+        ): UiText {
             // The row's phrase reads well aloud ("tomorrow, 15:00", "Friday"), in sentence case. A
             // time block says its times, because its due date has none.
-            val due = when {
+            val phrase = when {
                 block != null -> DateDisplay.formatBlockRow(block.start, block.end, day.date, format)
                 dueDate.isBlank() -> ""
                 else -> DateDisplay.formatDue(DateContext.ROW, dueDate, day.date, day.zone, format)
             }
-            if (due.isNotBlank()) {
-                append(", ")
-                append(if (due.startsWith("Today") || due.startsWith("Tomorrow")) due.replaceFirstChar { it.lowercase() } else due)
+            val words = format.words
+            val due = if (phrase.startsWith(words.today) || phrase.startsWith(words.tomorrow)) phrase.replaceFirstChar { it.lowercase() } else phrase
+            val added = when {
+                projectName != null && due.isNotBlank() -> UiText.Res(Res.string.added_reply_project_due, title, projectName, due)
+                projectName != null -> UiText.Res(Res.string.added_reply_project, title, projectName)
+                due.isNotBlank() -> UiText.Res(Res.string.added_reply_due, title, due)
+                else -> UiText.Res(Res.string.added_reply, title)
             }
-            if (place != null) {
-                append(", when you ")
-                append(if (place.trigger == LocationTrigger.ARRIVE) "arrive at " else "leave ")
-                append(place.place.name)
+            return when (place?.trigger) {
+                null -> added
+                LocationTrigger.ARRIVE -> UiText.Res(Res.string.added_reply_arrive, added, place.place.name)
+                LocationTrigger.LEAVE -> UiText.Res(Res.string.added_reply_leave, added, place.place.name)
             }
         }
     }

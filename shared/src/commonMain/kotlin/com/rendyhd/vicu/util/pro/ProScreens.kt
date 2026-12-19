@@ -44,8 +44,32 @@ data class PersonSections(
     val confirm: List<Task> = emptyList(),
 )
 
-/** A 1:1 agenda: its lines, and the text the share sheet sends. */
-data class Agenda(val items: List<String>, val text: String)
+/**
+ * A 1:1 agenda: its lines in English ([items], what the shared [text] holds), the text the share
+ * sheet sends, and the same lines as parts ([lines]), which the page shows in the language shown
+ * (`RuleText.agendaLine`).
+ */
+data class Agenda(val items: List<String>, val text: String, val lines: List<AgendaLine> = emptyList())
+
+/** One line of a 1:1 agenda as its parts; [ProScreens.agendaLineText] is its English. */
+data class AgendaLine(val kind: Kind, val title: String = "", val due: Due = Due.NONE, val misses: Int = 0) {
+    enum class Kind { UNCLEAR, THEIRS, MINE, DECISION }
+
+    /** A promise of theirs that is overdue or due today. */
+    enum class Due { NONE, OVERDUE, TODAY }
+}
+
+/** A row's first reason as its parts; [ProScreens.reasonWords] is its English. */
+sealed interface ProReason {
+    /** Starts on [day] (null when the day is not known). */
+    data class Starts(val day: LocalDate?) : ProReason
+    data object OnHold : ProReason
+    data object Waiting : ProReason
+    /** After [title] ([more] other tasks besides it), or after a task without a known title. */
+    data class After(val title: String?, val more: Int) : ProReason
+    data object Sequence : ProReason
+    data object Theirs : ProReason
+}
 
 /**
  * What the Pro screens on the phone show (docs/cross-app-semantics-v1.md section 21, design system
@@ -54,7 +78,7 @@ data class Agenda(val items: List<String>, val text: String)
  */
 object ProScreens {
     /** Pinned first on every 1:1 agenda. */
-    const val UNCLEAR_ITEM = "What's still unclear?"
+    const val UNCLEAR_ITEM = "What's still unclear?" // i18n-ignore: text for other people (21.19); the page shows RuleText.agendaLine
 
     /** The verdict buttons, in their order; "Ask me tomorrow" follows when it may be used. */
     val VERDICT_ORDER: List<String> = listOf("delivered", "late", "not_yet", "renegotiated", "dropped")
@@ -62,6 +86,8 @@ object ProScreens {
     /** Estimate presets, in minutes. */
     val ESTIMATE_PRESETS: List<Int> = listOf(5, 15, 30, 60, 90, 120, 240)
 
+    /** A verdict's name in English; the buttons show `RuleText.verdictLabel`. */
+    // i18n-ignore-start: the English the desktop's rows use; the phone shows RuleText's catalog text
     fun verdictLabel(kind: String): String = when (kind) {
         "delivered" -> "Delivered"
         "late" -> "Late"
@@ -84,20 +110,34 @@ object ProScreens {
         today: LocalDate,
         zone: TimeZone,
         fmt: DateDisplayFormat,
-    ): String? = when (availability.reasons.firstOrNull()) {
-        null -> null
-        AvailabilityReason.STARTS -> StartDates.startDayOf(task, zone)
-            ?.let { "Starts ${DateDisplay.formatWeekdayDate(it, today, fmt)}" } ?: "Starts later"
-        AvailabilityReason.ON_HOLD -> "On hold"
-        AvailabilityReason.WAITING -> "Waiting"
-        AvailabilityReason.AFTER -> {
-            val first = availability.blockers.firstOrNull()
-            val title = first?.let(titleOf) ?: blockerTitle(task, first)
-            val more = if (availability.blockers.size > 1) " and ${availability.blockers.size - 1} more" else ""
-            if (title != null) "After: $title$more" else "After another task"
+    ): String? = reasonOf(task, availability, titleOf, zone)?.let { reasonWords(it, today, fmt) }
+
+    /** A row's first reason as its parts, or null when the task is available. */
+    fun reasonOf(task: Task, availability: TaskAvailability, titleOf: (Long) -> String?, zone: TimeZone): ProReason? =
+        when (availability.reasons.firstOrNull()) {
+            null -> null
+            AvailabilityReason.STARTS -> ProReason.Starts(StartDates.startDayOf(task, zone))
+            AvailabilityReason.ON_HOLD -> ProReason.OnHold
+            AvailabilityReason.WAITING -> ProReason.Waiting
+            AvailabilityReason.AFTER -> {
+                val first = availability.blockers.firstOrNull()
+                ProReason.After(first?.let(titleOf) ?: blockerTitle(task, first), (availability.blockers.size - 1).coerceAtLeast(0))
+            }
+            AvailabilityReason.SEQUENCE -> ProReason.Sequence
+            AvailabilityReason.THEIRS -> ProReason.Theirs
         }
-        AvailabilityReason.SEQUENCE -> "Later in sequence"
-        AvailabilityReason.THEIRS -> "Their promise"
+
+    /** A reason in English. */
+    fun reasonWords(reason: ProReason, today: LocalDate, fmt: DateDisplayFormat): String = when (reason) {
+        is ProReason.Starts -> reason.day?.let { "Starts ${DateDisplay.formatWeekdayDate(it, today, fmt)}" } ?: "Starts later"
+        ProReason.OnHold -> "On hold"
+        ProReason.Waiting -> "Waiting"
+        is ProReason.After -> {
+            val more = if (reason.more > 0) " and ${reason.more} more" else ""
+            if (reason.title != null) "After: ${reason.title}$more" else "After another task"
+        }
+        ProReason.Sequence -> "Later in sequence"
+        ProReason.Theirs -> "Their promise"
     }
 
     private fun blockerTitle(task: Task, id: Long?): String? =
@@ -139,13 +179,16 @@ object ProScreens {
     }
 
     /** The Start sheet's quick choices: tomorrow, the Monday in next week (section 2.1), in two weeks. */
-    fun startChoices(today: LocalDate, weekStart: WeekStart = WeekStart.DEFAULT): List<Pair<String, LocalDate>> {
-        return listOf(
-            "Tomorrow" to today.plus(1, DateTimeUnit.DAY),
-            "Next week" to DueDates.nextWeekDay(today, weekStart),
-            "In two weeks" to today.plus(14, DateTimeUnit.DAY),
-        )
-    }
+    fun startChoices(today: LocalDate, weekStart: WeekStart = WeekStart.DEFAULT): List<Pair<String, LocalDate>> =
+        listOf("Tomorrow", "Next week", "In two weeks").zip(startDays(today, weekStart))
+    // i18n-ignore-end
+
+    /** The days of [startChoices], in their order. */
+    fun startDays(today: LocalDate, weekStart: WeekStart = WeekStart.DEFAULT): List<LocalDate> = listOf(
+        today.plus(1, DateTimeUnit.DAY),
+        DueDates.nextWeekDay(today, weekStart),
+        today.plus(14, DateTimeUnit.DAY),
+    )
 
     // --- Lists ---------------------------------------------------------------------------------
 
@@ -259,7 +302,7 @@ object ProScreens {
         /** The topics that carry a private label: left out of the text. */
         hiddenTopics: Set<Long> = emptySet(),
     ): Agenda {
-        val items = mutableListOf(UNCLEAR_ITEM)
+        val lines = mutableListOf(AgendaLine(AgendaLine.Kind.UNCLEAR))
         val byDue = Comparator<Task> { a, b ->
             val da = Promises.effectiveDue(a, promiseFor(a), zone)
             val db = Promises.effectiveDue(b, promiseFor(b), zone)
@@ -275,28 +318,46 @@ object ProScreens {
             val due = Promises.effectiveDue(task, promise, zone)
             val misses = Promises.missesOf(promise)
             val note = when {
-                due != null && due < today -> " (overdue)"
-                due == today -> " (due today)"
-                else -> ""
+                due != null && due < today -> AgendaLine.Due.OVERDUE
+                due == today -> AgendaLine.Due.TODAY
+                else -> AgendaLine.Due.NONE
             }
-            val missed = when (misses) {
-                0 -> ""
-                1 -> ", missed once"
-                else -> ", missed $misses times"
-            }
-            items.add("${task.title.trim()}$note$missed")
+            lines.add(AgendaLine(AgendaLine.Kind.THEIRS, task.title.trim(), note, misses))
         }
-        for (task in mine.sortedWith(byDue)) items.add("Mine: ${task.title.trim()}")
+        for (task in mine.sortedWith(byDue)) lines.add(AgendaLine(AgendaLine.Kind.MINE, task.title.trim()))
         for ((_, owed) in ledger?.values("owed").orEmpty()) {
             if (owed.whole("from") != personId || owed["resolved"].let { it != null && it !is JsonNull }) continue
             val what = owed.text("what")?.trim()?.takeIf { it.isNotEmpty() } ?: continue
-            items.add("Decision needed: $what")
+            lines.add(AgendaLine(AgendaLine.Kind.DECISION, what))
         }
+        val items = lines.map(::agendaLineText)
         // The topics come after the promises, without the private ones (contract 21.21).
         val shown = topics.filter { it.id !in hiddenTopics }.map { it.title.trim() }
         val title = "1:1 with ${name.trim()}" // i18n-ignore: text for other people (contract 21.21), not the app's language
         val topicLines = if (shown.isEmpty()) emptyList() else listOf("", "Topics") + shown.map { "- $it" }
         val text = (listOf(title, "") + items.map { "- $it" } + topicLines).joinToString("\n")
-        return Agenda(items, text)
+        return Agenda(items, text, lines)
     }
+
+    /** An agenda line in English, as the shared text writes it (21.19, text for other people). */
+    // i18n-ignore-start: text for other people (21.19); the page shows RuleText.agendaLine
+    fun agendaLineText(line: AgendaLine): String = when (line.kind) {
+        AgendaLine.Kind.UNCLEAR -> UNCLEAR_ITEM
+        AgendaLine.Kind.THEIRS -> {
+            val note = when (line.due) {
+                AgendaLine.Due.OVERDUE -> " (overdue)"
+                AgendaLine.Due.TODAY -> " (due today)"
+                AgendaLine.Due.NONE -> ""
+            }
+            val missed = when (line.misses) {
+                0 -> ""
+                1 -> ", missed once"
+                else -> ", missed ${line.misses} times"
+            }
+            "${line.title}$note$missed"
+        }
+        AgendaLine.Kind.MINE -> "Mine: ${line.title}"
+        AgendaLine.Kind.DECISION -> "Decision needed: ${line.title}"
+    }
+    // i18n-ignore-end
 }

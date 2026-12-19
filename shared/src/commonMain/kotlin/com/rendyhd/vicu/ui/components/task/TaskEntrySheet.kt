@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.i18n.RuleText
 import com.rendyhd.vicu.resources.common_add
 import com.rendyhd.vicu.resources.common_clear
 import com.rendyhd.vicu.resources.common_close
@@ -9,7 +10,7 @@ import com.rendyhd.vicu.resources.entry_add_subtask
 import com.rendyhd.vicu.resources.entry_attachment_file
 import com.rendyhd.vicu.resources.entry_attachments
 import com.rendyhd.vicu.resources.entry_chip_date_block
-import com.rendyhd.vicu.resources.entry_chip_priority
+import com.rendyhd.vicu.resources.picker_priority_title
 import com.rendyhd.vicu.resources.entry_chip_project
 import com.rendyhd.vicu.resources.entry_chip_remind
 import com.rendyhd.vicu.resources.entry_chip_template
@@ -178,7 +179,6 @@ import com.rendyhd.vicu.ui.screens.taskentry.FieldSource
 import com.rendyhd.vicu.ui.screens.taskentry.TaskEntryViewModel
 import com.rendyhd.vicu.ui.screens.taskentry.entryLabelsWords
 import com.rendyhd.vicu.ui.screens.taskentry.entryProjectChipLabel
-import com.rendyhd.vicu.ui.screens.taskentry.entryRemindWords
 import com.rendyhd.vicu.ui.screens.taskentry.resolveEntryFields
 import com.rendyhd.vicu.ui.theme.VicuMotion
 import com.rendyhd.vicu.util.DateContext
@@ -549,8 +549,8 @@ fun TaskEntrySheet(
     } else {
         null
     }
-    val placeWords = state.placeReminder?.let { entryPlaceLabel(it.place.name, it.trigger).text() }
-    val remindWords = entryRemindWords(state.reminders, placeWords, dateFormat)
+    val placeWords = state.placeReminder?.let { entryPlaceLabel(it.place.name, it.trigger) }
+    val remindWords = RuleText.reminderSummary(state.reminders, dateFormat, placeWords)?.text()
     val priorityWords = priorityNameText(fields.priority)
     val pickedLabels = state.allLabels.filter { it.id in state.selectedLabelIds }.map { it.title }
     val parsedLabels = parseResult?.labels.orEmpty()
@@ -559,7 +559,7 @@ fun TaskEntrySheet(
     val projectWords = entryProjectChipLabel(fields, projectTitle, state.title, parseResult).text()
     val repeatWords = if (fields.recurrence.isRecurring) {
         fields.recurrence.pattern?.let { patternLabel(it, dateFormat).text() }
-            ?: DateUtils.formatRecurrence(fields.recurrence.repeatAfter, fields.recurrence.repeatMode)
+            ?: RuleText.recurrence(fields.recurrence).text()
     } else {
         null
     }
@@ -852,7 +852,7 @@ fun TaskEntrySheet(
                                 val rows = listOfNotNull(
                                     Triple(EntryTray.WHEN, Icons.Outlined.CalendarMonth, stringResource(Res.string.entry_chip_when) to dateWords),
                                     Triple(EntryTray.REMIND, Icons.Outlined.Notifications, stringResource(Res.string.entry_chip_remind) to remindWords),
-                                    Triple(EntryTray.PRIORITY, Icons.Outlined.Flag, stringResource(Res.string.entry_chip_priority) to priorityWords),
+                                    Triple(EntryTray.PRIORITY, Icons.Outlined.Flag, stringResource(Res.string.picker_priority_title) to priorityWords),
                                     Triple(EntryTray.TAGS, Icons.AutoMirrored.Outlined.Label, stringResource(Res.string.entry_chips_labels) to labelWords),
                                     Triple(EntryTray.REPEAT, Icons.Outlined.Repeat, stringResource(Res.string.entry_chips_repeat) to repeatWords),
                                     Triple(EntryTray.PROJECT, Icons.Outlined.Folder, stringResource(Res.string.entry_chip_project) to projectWords),
@@ -901,7 +901,7 @@ fun TaskEntrySheet(
                                         tokenRect = { tokenRectOf(TokenType.PLACE) },
                                     )
                                     EntryChip.PRIORITY -> TaskEntryChip(
-                                        label = priorityWords ?: stringResource(Res.string.entry_chip_priority),
+                                        label = priorityWords ?: stringResource(Res.string.picker_priority_title),
                                         icon = Icons.Outlined.Flag,
                                         onClick = { toggleTray(EntryTray.PRIORITY) },
                                         selected = tray == EntryTray.PRIORITY,

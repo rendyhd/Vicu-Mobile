@@ -79,13 +79,16 @@ object WhenLogic {
     }
 
     /**
+     // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
      * Today, Tomorrow, This weekend (the coming Saturday) and Next week (the Monday in next week,
      * [DueDates.nextWeekDay]), from [today].
      */
     fun quickChoices(today: LocalDate, weekStart: WeekStart = WeekStart.DEFAULT): List<WhenQuickChoice> = listOf(
         WhenQuickChoice(WhenQuickChoice.Id.TODAY, "Today", today),
         WhenQuickChoice(WhenQuickChoice.Id.TOMORROW, "Tomorrow", today.plus(1, DateTimeUnit.DAY)),
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         WhenQuickChoice(WhenQuickChoice.Id.WEEKEND, "This weekend", comingSaturday(today)),
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
         WhenQuickChoice(WhenQuickChoice.Id.NEXT_WEEK, "Next week", DueDates.nextWeekDay(today, weekStart)),
     )
 

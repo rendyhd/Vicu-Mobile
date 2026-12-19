@@ -144,6 +144,7 @@ class IosBackgroundTasks(
             val result = try {
                 work()
             } catch (e: CancellationException) {
+                // i18n-ignore: a line of the background log
                 activityLog.record("$name: stopped by iOS")
                 finish(false)
                 throw e

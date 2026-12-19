@@ -37,7 +37,7 @@ internal const val STEP_CHOOSE = 1
 internal const val STEP_ARRANGE = 2
 internal const val STEP_READY = 3
 
-/** A leftover the person decided: it stays in the list, saying what happened. */
+/** A leftover the person decided: it stays in the list where it was, saying what happened. [task] is the task as it was before the action. */
 data class HandledLeftover(val task: Task, val label: UiText)
 
 /** One row of the Leftovers step. */
@@ -339,7 +339,13 @@ internal fun planMyDayState(
         asking = active && answers.loading,
         failure = failure,
         hasAnswer = answer != null,
-        leftoverRows = leftoverRows(groups.leftovers, choices.handled, leftoverSuggestions.mapValues { it.value.action to it.value.reason }),
+        leftoverRows = leftoverRows(
+            groups.leftovers,
+            choices.handled,
+            leftoverSuggestions.mapValues { it.value.action to it.value.reason },
+            now,
+            zone,
+        ),
         suggestedLeftovers = groups.leftovers.mapNotNull { task ->
             leftoverSuggestions[task.id]?.takeIf { task.id !in choices.handled }?.let { task to it.action }
         },
@@ -397,15 +403,15 @@ private fun leftoverRows(
     leftovers: List<Task>,
     handled: Map<Long, HandledLeftover>,
     suggestions: Map<Long, Pair<LeftoverAction, String>>,
+    now: Instant,
+    zone: TimeZone,
 ): List<LeftoverRow> {
-    val present = leftovers.mapTo(HashSet()) { it.id }
-    val rows = leftovers.map { task ->
+    // An action takes a task off the queue; its row stays where it was and says what happened (14.10).
+    return PlanDay.leftoverRows(leftovers, handled.values.map { it.task }, now, zone).map { task ->
         val label = handled[task.id]?.label
         val suggestion = suggestions[task.id]?.takeIf { label == null }
         LeftoverRow(task, label, suggestion?.first, suggestion?.second)
     }
-    // An action takes a task off the queue; its row stays and says what happened.
-    return rows + handled.filterKeys { it !in present }.values.map { LeftoverRow(it.task, it.label, null, null) }
 }
 
 /** The tasks the timeline draws: the day's, with the draft's blocks laid over them. */

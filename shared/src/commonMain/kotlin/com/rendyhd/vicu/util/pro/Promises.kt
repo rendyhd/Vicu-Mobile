@@ -305,6 +305,7 @@ object Promises {
         }.map { it.id }.sorted()
 
     /** The confirm task of decision 31: "Confirm with Jan: <what>". */
+    // i18n-ignore: a task title written to the server (contract 28.3)
     fun confirmTitle(personName: String, what: String): String = "Confirm with ${personName.trim()}: ${what.trim()}"
 
     /** The person name and the promise of a confirm task's title, or null when it is not one. */

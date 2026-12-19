@@ -1,5 +1,8 @@
 package com.rendyhd.vicu.ui.screens.ask
 
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,7 +42,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun AskAgenda(
     items: List<AgendaItem>,
-    starters: List<String>,
+    starters: List<UiText>,
     enabled: Boolean,
     onItem: (String) -> Unit,
     onStarter: (String) -> Unit,
@@ -60,7 +63,9 @@ internal fun AskAgenda(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             ) {
-                for (text in starters) {
+                for (starter in starters) {
+                    // Sent as it is shown, in the language shown (assistant contract 5.7).
+                    val text = starter.text()
                     SuggestionChip(onClick = { onStarter(text) }, enabled = enabled, label = { Text(text) })
                 }
             }
@@ -82,8 +87,8 @@ private fun AgendaRow(item: AgendaItem, onClick: () -> Unit) {
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(item.title, style = MaterialTheme.typography.bodyLarge)
-            item.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Text(RuleText.agendaTitle(item).text(), style = MaterialTheme.typography.bodyLarge)
+            RuleText.agendaDetail(item)?.let { Text(it.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         item.count?.let {
             Text(it.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 8.dp))

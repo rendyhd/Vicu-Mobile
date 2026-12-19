@@ -9,6 +9,14 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.common_list_join
+import com.rendyhd.vicu.resources.notify_summary_afternoon
+import com.rendyhd.vicu.resources.notify_summary_daily
+import com.rendyhd.vicu.resources.notify_summary_overdue
+import com.rendyhd.vicu.resources.notify_summary_today
+import com.rendyhd.vicu.resources.notify_summary_tomorrow
 
 /**
  * The rules of the daily summary notification, pure so they run the same in tests and workers.
@@ -25,7 +33,8 @@ object DailySummary {
     const val SLOT_AFTERNOON = "afternoon"
 
     /** The notification title of [slot]'s summary. */
-    fun heading(slot: String): String = if (slot == SLOT_AFTERNOON) "Afternoon Summary" else "Daily Summary"
+    fun heading(slot: String): UiText =
+        UiText.Res(if (slot == SLOT_AFTERNOON) Res.string.notify_summary_afternoon else Res.string.notify_summary_daily)
 
     /** What the summary reports; a category the user switched off is 0. */
     data class Counts(val overdue: Int, val dueToday: Int, val dueTomorrow: Int) {
@@ -45,12 +54,12 @@ object DailySummary {
         startOfDayAfterTomorrow = DueDates.startOfDay(today.plus(2, DateTimeUnit.DAY), zone).toString(),
     )
 
-    /** "2 overdue, 3 today, 1 tomorrow": only the categories that have tasks. */
-    fun headline(counts: Counts): String = buildList {
-        if (counts.overdue > 0) add("${counts.overdue} overdue")
-        if (counts.dueToday > 0) add("${counts.dueToday} today")
-        if (counts.dueTomorrow > 0) add("${counts.dueTomorrow} tomorrow")
-    }.joinToString(", ")
+    /** "2 overdue, 3 today, 1 tomorrow": only the categories that have tasks; empty without any. */
+    fun headline(counts: Counts): UiText = buildList<UiText> {
+        if (counts.overdue > 0) add(UiText.Plural(Res.plurals.notify_summary_overdue, counts.overdue))
+        if (counts.dueToday > 0) add(UiText.Plural(Res.plurals.notify_summary_today, counts.dueToday))
+        if (counts.dueTomorrow > 0) add(UiText.Plural(Res.plurals.notify_summary_tomorrow, counts.dueTomorrow))
+    }.reduceOrNull { list, next -> UiText.Res(Res.string.common_list_join, list, next) } ?: UiText.Raw("")
 
     /**
      * The next local wall-clock [hour]:[minute] strictly after [after]. Computed from the calendar

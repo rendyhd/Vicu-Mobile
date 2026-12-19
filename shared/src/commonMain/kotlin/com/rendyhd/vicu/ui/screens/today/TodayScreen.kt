@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.today
 
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.compose.foundation.lazy.itemsIndexed
 import com.rendyhd.vicu.ui.screens.shared.RowDrag
 import com.rendyhd.vicu.ui.screens.shared.rememberRowDrag
@@ -160,7 +161,7 @@ fun TodayScreen(
         routinesOpened -> routinePlan.rows
         else -> routinePlan.visible
     }
-    val routineLine = routinePlan.lineText?.takeIf { !state.routinesFolded }
+    val routineLine = routinePlan.line?.takeIf { !state.routinesFolded }?.let { RuleText.todayRoutinesLine(it).text() }
 
     // The routines are read apart from the tasks and can come in after them. LazyColumn keeps the
     // first visible row where it is, so a list still at its top would then start at the first

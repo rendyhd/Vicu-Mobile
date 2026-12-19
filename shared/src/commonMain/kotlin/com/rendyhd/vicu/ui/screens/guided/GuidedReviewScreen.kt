@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.guided
 
+import com.rendyhd.vicu.i18n.parts
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -229,7 +231,7 @@ private fun ReviewPage(
         Column(Modifier.widthIn(max = 640.dp).align(Alignment.CenterHorizontally)) {
             Text(state.path, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             Text(
-                listOfNotNull(state.lastReviewed?.text(), state.health?.line).joinToString(" · "),
+                listOfNotNull(state.lastReviewed, state.health?.let(RuleText::healthLine)).takeIf { it.isNotEmpty() }?.let { parts(it).text() }.orEmpty(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),

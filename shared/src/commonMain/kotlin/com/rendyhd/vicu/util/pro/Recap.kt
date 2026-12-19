@@ -8,12 +8,13 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
+// i18n-ignore: the recap is text for other people (contract 21.19)
 enum class RecapSection(val key: String, val title: String) {
     DELIVERED("delivered", "Delivered"),
     AGREED("agreed", "Agreed"),
     CHANGED("changed", "Changed"),
     OPEN("open", "Open"),
-    MINE("mine", "I owe"),
+    MINE("mine", "I owe"), // i18n-ignore: text for other people (21.19)
 }
 
 data class RecapScope(

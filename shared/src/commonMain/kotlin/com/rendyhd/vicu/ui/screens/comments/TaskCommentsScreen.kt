@@ -150,6 +150,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import com.rendyhd.vicu.ui.components.collab.visibleToText
+import com.rendyhd.vicu.i18n.text
 
 /** How often the composer looks whether the clipboard holds an image. Asking shows no paste notice. */
 private const val CLIPBOARD_CHECK_MS = 1_000L
@@ -383,7 +384,7 @@ fun TaskCommentsScreen(
                             CircularProgressIndicator(modifier = Modifier.size(24.dp))
                         }
                         ThreadEntry.Empty -> Text(
-                            text = state.error?.let { stringResource(Res.string.comments_read_failed, it) } ?: stringResource(Res.string.comments_empty),
+                            text = state.error?.let { stringResource(Res.string.comments_read_failed, it.text()) } ?: stringResource(Res.string.comments_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp),

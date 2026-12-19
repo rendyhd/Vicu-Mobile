@@ -78,6 +78,7 @@ actual object AuthDebugLog {
 
     actual fun logError(event: String, error: Throwable) {
         if (!enabled) return
+        // i18n-ignore: a log line
         record("ERROR $event | ${error::class.simpleName}: ${error.message}")
     }
 

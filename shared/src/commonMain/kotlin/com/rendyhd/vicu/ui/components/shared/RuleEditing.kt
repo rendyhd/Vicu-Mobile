@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.ui.components.shared
 
 import com.rendyhd.vicu.util.CustomListRule
+import com.rendyhd.vicu.i18n.RuleText
 import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.resources.Res
 import com.rendyhd.vicu.resources.custom_list_rule_no_label
@@ -44,8 +45,8 @@ object RuleEditing {
     sealed interface Saved {
         data class Rule(val text: String?) : Saved
         /**
-         * Why the rule cannot be saved. The parser's own reasons ([CustomListRule.RuleError]) are
-         * the desktop's English words and come as they are.
+         * Why the rule cannot be saved, in the language shown: the parser's reasons
+         * ([CustomListRule.RuleProblem]) through [RuleText.ruleProblem], a name that is not there.
          */
         data class Problem(val message: UiText) : Saved
     }
@@ -54,7 +55,7 @@ object RuleEditing {
     fun fromDisplay(text: String, labels: List<Named>, projects: List<Named>): Saved {
         if (text.isBlank()) return Saved.Rule(null)
         val parsed = CustomListRule.parse(text)
-        if (parsed is CustomListRule.Parsed.Error) return Saved.Problem(UiText.Raw(parsed.error.message))
+        if (parsed is CustomListRule.Parsed.Error) return Saved.Problem(RuleText.ruleProblem(parsed.error.problem))
         val replacements = mutableListOf<Triple<Int, Int, String>>()
         for (term in CustomListRule.terms(text)) {
             if (term.field !in ID_FIELDS || term.op == CustomListRule.Op.LIKE) continue
@@ -72,7 +73,7 @@ object RuleEditing {
             replacements += Triple(term.valueStart, term.valueEnd, ids.joinToString(", "))
         }
         val rule = rewrite(text, replacements).trim()
-        CustomListRule.validate(rule)?.let { return Saved.Problem(UiText.Raw(it.message)) }
+        CustomListRule.validate(rule)?.let { return Saved.Problem(RuleText.ruleProblem(it.problem)) }
         return Saved.Rule(rule)
     }
 

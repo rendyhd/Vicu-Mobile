@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.setup
 
+import com.rendyhd.vicu.i18n.CatalogEnglish
 import com.rendyhd.vicu.auth.LoginHarness
 import com.rendyhd.vicu.auth.OidcBrowserSignIn
 import com.rendyhd.vicu.auth.OidcHandler
@@ -95,7 +96,7 @@ class SetupViewModelOidcTest {
         vm.handleOidcCallback(null, null, "access_denied")
         awaitUntil { vm.uiState.value.step == SetupStep.OidcBrowser }
 
-        assertEquals(UiText.Raw("OIDC error: access_denied"), vm.uiState.value.error)
+        assertEquals("OIDC error: access_denied", vm.uiState.value.error?.let(CatalogEnglish::render))
         assertFalse(vm.uiState.value.passkeyPrompted, "chosen by the user, not after a passkey prompt")
         h.close()
     }

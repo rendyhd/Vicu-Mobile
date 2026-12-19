@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.components.task
 
+import com.rendyhd.vicu.i18n.RuleText
 import com.rendyhd.vicu.i18n.text
 import com.rendyhd.vicu.resources.common_add
 import com.rendyhd.vicu.resources.common_cancel
@@ -351,7 +352,7 @@ internal fun RemindTrayContent(
         if (others.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 others.forEach { (index, reminder) ->
-                    val text = ReminderFormat.format(reminder, fmt)
+                    val text = RuleText.reminder(reminder, fmt).text()
                     PresetChip(
                         label = text,
                         selected = true,

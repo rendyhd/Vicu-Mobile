@@ -120,7 +120,6 @@
     <string name="notes_reading">正在读取…</string>
     <!-- %1$s is why. -->
     <string name="notes_failed">无法读取：%1$s</string>
-    <string name="notes_retry">重试</string>
     <string name="notes_reading_progress">正在读取第 %1$d/%2$d 页…</string>
     <!-- %1$s is a model’s name. -->
     <string name="notes_read_by">图片由 %1$s 读取。</string>
@@ -135,7 +134,6 @@
     <string name="notes_discard_title">丢弃这些笔记？</string>
     <string name="notes_discard_text">这些页面以及由它们生成的计划都会丢失。</string>
     <string name="notes_keep">保留</string>
-    <string name="notes_close">关闭</string>
     <string name="notes_too_many_pages">最多 %1$d 页，其余页面已忽略。</string>
     <!-- %1$s is a file’s name. -->
     <string name="notes_more_pdf_pages">%1$s：仅添加了前几页。</string>
@@ -174,7 +172,6 @@
     <string name="notes_plan_from">第 %1$d 页：%2$s</string>
     <string name="notes_plan_decisions">决议</string>
     <string name="notes_plan_questions">待定问题</string>
-    <string name="notes_plan_copy">复制</string>
     <string name="notes_plan_copied">已复制</string>
     <string name="notes_plan_to_log">保存到 Pro 日志</string>
     <string name="notes_plan_back_to_pages">返回页面</string>
@@ -586,7 +583,6 @@
     <!-- Button that saves a time of day in its editor. -->
     <string name="when_choices_save">保存</string>
     <!-- Button that closes the time of day editor without saving. -->
-    <string name="when_choices_cancel">取消</string>
     <!-- Back button of the When choices settings screen. -->
     <string name="when_choices_back">返回</string>
     <!-- Note under the quick-add chip presets when the pinned chips match no preset. -->
@@ -2799,7 +2795,6 @@
     <!-- Name of the Remind chip in the new-task sheet while no reminder is set. -->
     <string name="entry_chip_remind">提醒</string>
     <!-- Name of the Priority chip in the new-task sheet while no priority is set. -->
-    <string name="entry_chip_priority">优先级</string>
     <!-- Name of the Project chip in the new-task sheet (the fallback when the project is unknown). -->
     <string name="entry_chip_project">项目</string>
     <!-- Name of the Template chip in the new-task sheet. -->
@@ -2959,7 +2954,6 @@
     <!-- Name of the chip in the editor's Add row that attaches a file. -->
     <string name="editor_add_file">文件</string>
     <!-- Small word before the chips of the properties a task does not have yet, in the task editor. -->
-    <string name="editor_add_label">添加</string>
     <!-- Screen reader labels of the chips in the editor's Add row, one per property the task does not have yet. -->
     <string name="editor_add_description_when">添加时间</string>
     <string name="editor_add_description_priority">添加优先级</string>
@@ -3219,7 +3213,6 @@
     <string name="custom_list_sort_created">创建时间</string>
     <string name="custom_list_sort_updated">更新时间</string>
     <string name="custom_list_sort_done_at">完成时间</string>
-    <string name="custom_list_sort_priority">优先级</string>
     <string name="custom_list_sort_percent_done">进度</string>
     <string name="custom_list_sort_title">标题</string>
     <string name="custom_list_sort_done">完成状态</string>
@@ -3460,7 +3453,6 @@
     <!-- Task order choice. -->
     <string name="shared_order_manual">手动</string>
     <!-- Task order choice. -->
-    <string name="shared_order_priority">优先级</string>
     <!-- Task order choice. -->
     <string name="shared_order_title">标题</string>
     <!-- Task order choice. -->
@@ -3494,7 +3486,6 @@
     <!-- Name of what Copy titles puts on the clipboard. -->
     <string name="selection_titles_clip">任务标题</string>
     <!-- Selection menu: remove the selected tasks. -->
-    <string name="selection_remove">移除</string>
     <!-- Question when completing tasks that have open subtasks. -->
     <string name="selection_complete_title">要完成任务及子任务吗？</string>
     <!-- Question when completing tasks that have open subtasks. %1$d is how many. -->
@@ -3730,15 +3721,10 @@
     <!-- Draft card: priority choice. -->
     <string name="assistant_priority_none">无优先级</string>
     <!-- Draft card: priority choice. -->
-    <string name="assistant_priority_low">低</string>
     <!-- Draft card: priority choice. -->
-    <string name="assistant_priority_medium">中</string>
     <!-- Draft card: priority choice. -->
-    <string name="assistant_priority_high">高</string>
     <!-- Draft card: priority choice. -->
-    <string name="assistant_priority_urgent">紧急</string>
     <!-- Draft card: the priority chip when none is set. -->
-    <string name="assistant_priority">优先级</string>
     <!-- Draft card: button and placeholder for the notes of a draft task. -->
     <string name="assistant_add_notes">添加备注</string>
     <!-- Draft card: the date chip when there is no date, and the choice that removes it. -->
@@ -3918,7 +3904,6 @@
     <!-- Search filter chip and sheet title. -->
     <string name="search_filter_labels">标签</string>
     <!-- Search filter chip and sheet title. -->
-    <string name="search_filter_priority">优先级</string>
     <!-- Screen reader label of the X on a chosen filter. %1$s is the filter name, like Date. -->
     <string name="search_filter_clear">清除%1$s筛选条件</string>
     <!-- Search filter, Date: title of the calendar while the first day is chosen. -->
@@ -4653,7 +4638,6 @@
     <!-- Label of the clipboard entry that holds the redirect address. -->
     <string name="setup_redirect_clip_label">重定向 URL</string>
     <!-- Button that copies the redirect address. -->
-    <string name="setup_copy">复制</string>
     <!-- The copy button right after copying. -->
     <string name="setup_copied">已复制</string>
     <!-- Button that signs in through the browser with a provider. %1$s is the provider name. -->

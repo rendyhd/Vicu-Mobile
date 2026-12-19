@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.plan
 
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -131,7 +134,9 @@ internal fun PlanDrawer(
     val tasksToPlanDesc = stringResource(Res.string.plan_drawer_tasks_to_plan)
 
     Surface(
-        modifier = modifier.fillMaxHeight(),
+        // Without 'imePadding', the keyboard would cover the lower part of the drawer, including the
+        // planned and free totals pinned under the task list.
+        modifier = modifier.fillMaxHeight().imePadding(),
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 8.dp,
     ) {
@@ -312,7 +317,8 @@ private fun SourcePicker(
             onDismissRequest = { open = false },
             modifier = Modifier.widthIn(min = 208.dp),
         ) {
-            PlanSource.lists(dayLabel).forEach { (source, label) ->
+            RuleText.planSourceLists(dayLabel).forEach { (source, name) ->
+                val label = name.text()
                 val current = state.source == source
                 DropdownMenuItem(
                     text = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },

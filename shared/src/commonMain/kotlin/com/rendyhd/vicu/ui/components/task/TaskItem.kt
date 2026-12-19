@@ -326,7 +326,7 @@ fun TaskItem(
                                 if (proRow.next) ProTintChip(stringResource(Res.string.task_row_pro_next))
                                 if (proRow.reason != null && !proRow.theirs) {
                                     Text(
-                                        text = proRow.reason,
+                                        text = proRow.reason.text(),
                                         modifier = Modifier.widthIn(max = 200.dp),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -336,7 +336,7 @@ fun TaskItem(
                                 }
                                 proRow.promiseText?.let { text ->
                                     Text(
-                                        text = text,
+                                        text = text.text(),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,

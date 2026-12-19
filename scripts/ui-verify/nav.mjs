@@ -1,12 +1,26 @@
 // Navigation helpers shared by shots.mjs and a11y.mjs. All positions come from the screen size and
 // the UI dump, never from fixed pixels, so they hold on another AVD.
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import * as d from './droid.mjs'
 
 export const sc = d.screen()
 export const dp = (px) => px / sc.scale
 export const px = (dpValue) => Math.round(dpValue * sc.scale)
 
-const BOTTOM = ['Inbox', 'Today', 'Upcoming', 'Anytime']
+// The bottom bar's names in every language the app has, read from the catalogs: the language
+// check (language.mjs) runs a part in Dutch.
+const BOTTOM = bottomBarNames()
+
+function bottomBarNames() {
+  const resources = new URL('../../shared/src/commonMain/composeResources/', import.meta.url)
+  const names = new Set(['Inbox', 'Today', 'Upcoming', 'Anytime'])
+  for (const folder of readdirSync(resources).filter((f) => f.startsWith('values'))) {
+    const file = new URL(`${folder}/strings.xml`, resources)
+    if (!existsSync(file)) continue
+    for (const m of readFileSync(file, 'utf8').matchAll(/<string name="nav_(?:inbox|today|upcoming|anytime)">([^<]+)<\/string>/g)) names.add(m[1])
+  }
+  return [...names]
+}
 const inBottomBar = (n) => n.cy > sc.height * 0.9
 
 export const drawerOpen = (nodes) => nodes.some((n) => n['content-desc'] === 'Close navigation menu')

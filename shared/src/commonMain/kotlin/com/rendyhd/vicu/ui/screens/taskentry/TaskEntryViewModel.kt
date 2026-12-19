@@ -76,6 +76,7 @@ import com.rendyhd.vicu.resources.entry_needs_always
 import com.rendyhd.vicu.resources.entry_person_not_made
 import com.rendyhd.vicu.resources.entry_person_not_made_because
 import com.rendyhd.vicu.resources.entry_pro_off
+import com.rendyhd.vicu.i18n.AppSentences
 
 
 data class TaskEntryUiState(
@@ -939,7 +940,7 @@ class TaskEntryViewModel(
                 }
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(isSaving = false, error = e.message?.let(UiText::Raw) ?: UiText.Res(Res.string.task_entry_save_failed))
+                    it.copy(isSaving = false, error = e.message?.let(AppSentences::shown) ?: UiText.Res(Res.string.task_entry_save_failed))
                 }
             }
         }
@@ -950,11 +951,11 @@ class TaskEntryViewModel(
      * do. It names the project only when that is not the one the sheet opened with.
      */
     private fun confirmCreated(created: Task, state: TaskEntryUiState, filesWaiting: Int = 0) {
-        val elsewhere = TextTaskCreator.elsewhereName(created.projectId, entryProjectId, state.inboxProjectId, state.allProjects)
+        val elsewhere = TextTaskCreator.elsewhereText(created.projectId, entryProjectId, state.inboxProjectId, state.allProjects)
         val confirmation = TextTaskCreator.notice(elsewhere)
         // The confirmation is a phrase without a full stop; the files get a sentence of their own.
-        val text = if (filesWaiting > 0) "$confirmation. ${WaitingUploadText.queuedCount(filesWaiting)}" else confirmation
-        appMessages.post(UiText.Raw(text), UiText.Res(Res.string.common_undo), openTaskId = created.id) {
+        val text = TextTaskCreator.withNote(confirmation, WaitingUploadText.queuedCount(filesWaiting).takeIf { filesWaiting > 0 })
+        appMessages.post(text, UiText.Res(Res.string.common_undo), openTaskId = created.id) {
             viewModelScope.launch { appMessages.postIfRefused(taskRepository.delete(created.id), Res.string.refused_undo_task) }
         }
     }
@@ -990,7 +991,7 @@ class TaskEntryViewModel(
                 is AttachResult.Uploaded -> mapping[uuid] = uploadResult.attachment.id
                 // Kept for later: it goes to the end of the notes once uploaded.
                 is AttachResult.Queued -> Unit
-                is AttachResult.Refused -> appMessages.post(uploadResult.message)
+                is AttachResult.Refused -> appMessages.post(uploadResult.shown)
             }
         }
         // A placeholder never reaches the server's notes: the uploaded ones become images, the
@@ -1007,7 +1008,7 @@ class TaskEntryViewModel(
             for (uri in uris) {
                 // Too large or unreadable files are reported, so one bad file does not hide the rest.
                 val result = attachmentRepository.attachPicked(taskId, uri)
-                if (result is AttachResult.Refused) appMessages.post(result.message)
+                if (result is AttachResult.Refused) appMessages.post(result.shown)
             }
             if (taskId > 0) attachmentRepository.refreshForTask(taskId)
         }

@@ -57,11 +57,22 @@ private val WEEKS = mapOf(
     "first" to 1, "1st" to 1, "second" to 2, "2nd" to 2, "third" to 3, "3rd" to 3, "fourth" to 4, "4th" to 4, "last" to -1,
 )
 private val WEEKDAY_PREFIXES = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
-private val WEEKDAY_RE = Regex("""\b(?:$WEEKDAY_NAMES)\b""", RegexOption.IGNORE_CASE)
+private val WEEKDAY_RE = Regex(WEEKDAY_NAMES, RegexOption.IGNORE_CASE)
 private val WORKING_DAY_RE = Regex(WORKING_DAY, RegexOption.IGNORE_CASE)
 
 private fun weekdayOfWord(word: String): Int = WEEKDAY_PREFIXES.indexOf(word.take(3).lowercase())
-private fun weekdaysIn(list: String): List<Int> = WEEKDAY_RE.findAll(list).map { weekdayOfWord(it.value) }.distinct().sorted().toList()
+
+private fun weekdaysIn(list: String): List<Int> =
+    WEEKDAY_RE.findAll(list)
+        .filter { match ->
+            val before = list.getOrNull(match.range.first - 1)
+            val after = list.getOrNull(match.range.last + 1)
+            (before == null || !isUnicodeWordChar(before)) && (after == null || !isUnicodeWordChar(after))
+        }
+        .map { weekdayOfWord(it.value) }
+        .distinct()
+        .sorted()
+        .toList()
 
 /** "first monday", "last working day", or null ("second working day" is nothing). */
 private fun nthDay(ordinal: String, day: String, every: Int): RepeatPattern? {

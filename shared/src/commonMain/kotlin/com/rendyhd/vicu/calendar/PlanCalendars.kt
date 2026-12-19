@@ -36,6 +36,10 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.serialization.json.JsonElement
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.plan_events_title
+import com.rendyhd.vicu.resources.plan_calendar_unknown
 
 /** A phone calendar with this device's choices applied. */
 data class PlanCalendar(
@@ -67,8 +71,10 @@ data class PlanCalendarDays(
     fun colorOf(calendarId: String): String =
         if (calendarId == PlanEvents.MY_EVENTS_CALENDAR_ID) PlanEvents.MY_EVENTS_COLOR else calendars[calendarId]?.color ?: PlanEvents.MY_EVENTS_COLOR
 
-    fun nameOf(calendarId: String): String =
-        if (calendarId == PlanEvents.MY_EVENTS_CALENDAR_ID) "Your events" else calendars[calendarId]?.name ?: "A calendar"
+    fun nameOf(calendarId: String): UiText = when {
+        calendarId == PlanEvents.MY_EVENTS_CALENDAR_ID -> UiText.Res(Res.string.plan_events_title)
+        else -> calendars[calendarId]?.name?.let(UiText::Raw) ?: UiText.Res(Res.string.plan_calendar_unknown)
+    }
 
     fun ownEvent(id: String?): ListedEvent? = id?.let { ownEvents.firstOrNull { e -> e.id == it } }
 }

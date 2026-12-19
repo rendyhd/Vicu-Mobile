@@ -38,6 +38,7 @@ class PhotonPlaceSearch(
         }
     }
 
+    // i18n-ignore: the attribution the service asks for, word for word
     override val attribution: String = "Search by Photon · © OpenStreetMap contributors"
 
     override suspend fun search(query: String, near: GeoPoint?): List<PlaceSuggestion> {

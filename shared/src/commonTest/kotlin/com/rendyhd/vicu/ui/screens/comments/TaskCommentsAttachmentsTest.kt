@@ -279,7 +279,7 @@ class TaskCommentsAttachmentsTest {
     fun `the viewer hears about a save itself`() = runTest {
         val rig = rig()
         rig.attachments.attachments.value = listOf(shot)
-        rig.files.saveMessage = "Saved to Downloads"
+        rig.files.saveMessage = UiText.Raw("Saved to Downloads")
         runCurrent()
 
         var heard: UiText? = null

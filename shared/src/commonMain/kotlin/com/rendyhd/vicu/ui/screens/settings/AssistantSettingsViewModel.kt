@@ -39,6 +39,7 @@ import com.rendyhd.vicu.resources.settings_assistant_no_tool
 import com.rendyhd.vicu.resources.settings_assistant_not_tested
 import com.rendyhd.vicu.resources.settings_assistant_wifi
 import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.i18n.AppSentences
 
 /** A feature waiting for the consent sheet before it is switched on (section 7.1). */
 enum class AssistantFeature { DICTATION, ASK, TALK }
@@ -233,7 +234,7 @@ class AssistantSettingsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: LlmException) {
-                local.update { it.copy(loadingModels = false, modelsError = e.message?.let { UiText.Raw(it) }) }
+                local.update { it.copy(loadingModels = false, modelsError = e.message?.let(AppSentences::shown)) }
             }
         }
     }
@@ -300,7 +301,7 @@ class AssistantSettingsViewModel(
         }
         val s = store.current()
         // The test's own words say best why it failed (no key, no connection, a refused request).
-        val why = local.value.test?.problems?.firstOrNull()?.let { UiText.Raw(it) }
+        val why = local.value.test?.problems?.firstOrNull()?.let(AppSentences::shown)
         val problem = when {
             !on -> null
             model.isBlank() -> UiText.Res(Res.string.settings_assistant_choose_model_first_dot)
@@ -344,7 +345,7 @@ class AssistantSettingsViewModel(
         val spec = SpeechModelSpec.byId(id) ?: return
         viewModelScope.launch {
             if (!speechModels.canDownloadNow(store.current().allowMobileData)) {
-                local.update { it.copy(message = UiText.Res(Res.string.settings_assistant_wifi, spec.label)) }
+                local.update { it.copy(message = UiText.Res(Res.string.settings_assistant_wifi, spec.shownLabel)) }
                 return@launch
             }
             speechModels.download(spec)

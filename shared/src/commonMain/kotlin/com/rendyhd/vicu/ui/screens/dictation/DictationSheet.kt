@@ -300,7 +300,7 @@ private fun PhaseBody(ui: DictationUi, micUi: DictationMicUi, controller: Dictat
         }
         DictationPhase.FAILED, DictationPhase.EMPTY -> Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text(
-                if (ui.phase == DictationPhase.EMPTY) stringResource(Res.string.dictation_no_tasks) else ui.error ?: stringResource(Res.string.dictation_no_answer),
+                if (ui.phase == DictationPhase.EMPTY) stringResource(Res.string.dictation_no_tasks) else ui.error?.text() ?: stringResource(Res.string.dictation_no_answer),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(

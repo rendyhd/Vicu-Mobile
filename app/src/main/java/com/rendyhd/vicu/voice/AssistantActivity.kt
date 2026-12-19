@@ -427,7 +427,7 @@ private suspend fun addAssistantTask(
 ): AssistantAdd {
     val format = DateDisplayFormat.system(DateFormat.is24HourFormat(appContext))
     return when (val result = creator.create(text, format)) {
-        is TextTaskCreator.Result.Failed -> AssistantAdd.Failed(UiText.Raw(result.message))
+        is TextTaskCreator.Result.Failed -> AssistantAdd.Failed(result.message)
         is TextTaskCreator.Result.Created -> {
             val task = result.task
             val inbox = authManager.getInboxProjectId()
@@ -456,7 +456,7 @@ private fun whenOf(task: Task, format: DateDisplayFormat, dayClock: DayClock): P
         DateDisplay.formatDue(DateContext.CHIP, task.dueDate, day.date, day.zone, format)
     }
     if (chip.isBlank()) return null to null
-    return chip to DateDisplay.midSentence(chip)
+    return chip to DateDisplay.midSentence(chip, format.words)
 }
 
 /** A recording that "hears" [words] after a moment and then pauses: the debug stand-in of [scriptedWords]. */

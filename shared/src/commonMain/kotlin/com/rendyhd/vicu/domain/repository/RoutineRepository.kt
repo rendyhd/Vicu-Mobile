@@ -9,6 +9,9 @@ import com.rendyhd.vicu.domain.model.RoutinePersonalSettings
 import com.rendyhd.vicu.util.NetworkResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.error_routine_sharing_unavailable
 
 data class RoutineParseIssue(
     val taskId: Long,
@@ -92,11 +95,11 @@ interface RoutineRepository {
      * only.
      */
     suspend fun share(routineId: String, projectId: Long): NetworkResult<Routine> =
-        NetworkResult.Error("Sharing routines is not available")
+        NetworkResult.Error("Sharing routines is not available", text = UiText.Res(Res.string.error_routine_sharing_unavailable))
 
     /** Makes the routine private again and moves it back to the Inbox. Owner only, online only. */
     suspend fun stopSharing(routineId: String): NetworkResult<Routine> =
-        NetworkResult.Error("Sharing routines is not available")
+        NetworkResult.Error("Sharing routines is not available", text = UiText.Res(Res.string.error_routine_sharing_unavailable))
 
     /** Turns this account's reminders of a shared routine on or off, on every device of the account. */
     suspend fun setRemindersEnabled(routineId: String, enabled: Boolean) {}

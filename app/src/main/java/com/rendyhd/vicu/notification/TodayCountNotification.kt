@@ -16,6 +16,7 @@ import com.rendyhd.vicu.ui.navigation.ViewTarget
 import com.rendyhd.vicu.util.TodayBadge
 import com.rendyhd.vicu.widget.AppIconCount
 import kotlin.time.Instant
+import com.rendyhd.vicu.i18n.load
 
 /**
  * The count on the app icon on Android ([TodayBadge], "Count on app icon" in Settings,
@@ -39,7 +40,7 @@ class TodayCountNotification(
         if (midnight == null) cancelMidnight() else scheduleMidnight(midnight)
     }
 
-    private fun show(count: Int) {
+    private suspend fun show(count: Int) {
         val manager = NotificationManagerCompat.from(context)
         val step = TodayBadge.androidStep(count, showing = showingNumber(), dismissed = dismissedNumber())
         when (step) {
@@ -59,9 +60,9 @@ class TodayCountNotification(
         }
     }
 
-    private fun build(count: Int) = NotificationCompat.Builder(context, NotificationChannelManager.CHANNEL_TODAY_COUNT)
+    private suspend fun build(count: Int) = NotificationCompat.Builder(context, NotificationChannelManager.CHANNEL_TODAY_COUNT)
         .setSmallIcon(R.drawable.ic_notification)
-        .setContentTitle(TodayBadge.title(count))
+        .setContentTitle(TodayBadge.title(count).load())
         .setNumber(count)
         .setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL)
         .setPriority(NotificationCompat.PRIORITY_LOW)

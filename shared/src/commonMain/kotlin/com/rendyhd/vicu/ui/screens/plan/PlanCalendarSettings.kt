@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.ui.screens.plan
 
+import com.rendyhd.vicu.i18n.text
+import com.rendyhd.vicu.i18n.RuleText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -148,7 +150,7 @@ internal fun PlanEventsSection(
                 Column(Modifier.weight(1f)) {
                     Text(event.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        stringResource(Res.string.plan_two_parts, time, PlanEvents.repeatText(event.repeat)),
+                        stringResource(Res.string.plan_two_parts, time, RuleText.eventRepeat(event.repeat, LocalDateFormat.current).text()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

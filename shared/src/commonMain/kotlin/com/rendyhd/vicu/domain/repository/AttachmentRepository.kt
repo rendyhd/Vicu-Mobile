@@ -4,6 +4,7 @@ import com.rendyhd.vicu.domain.model.Attachment
 import com.rendyhd.vicu.domain.model.WaitingUpload
 import com.rendyhd.vicu.util.NetworkResult
 import kotlinx.coroutines.flow.Flow
+import com.rendyhd.vicu.i18n.UiText
 
 /** What adding a picked file to a task did. */
 sealed interface AttachResult {
@@ -12,8 +13,13 @@ sealed interface AttachResult {
     /** The server could not be reached: the file is kept on the device and uploads later. */
     data class Queued(val fileName: String) : AttachResult
 
-    /** The file cannot be attached (too large, unreadable, refused by the server). */
-    data class Refused(val message: String) : AttachResult
+    /**
+     * The file cannot be attached (too large, unreadable, refused by the server). [message] is
+     * English or the server's own; a screen shows [shown].
+     */
+    data class Refused(val message: String, val text: UiText? = null) : AttachResult {
+        val shown: UiText get() = text ?: UiText.Raw(message)
+    }
 }
 
 /** A waiting upload the user removed, kept for the snackbar's Undo ([AttachmentRepository.restoreWaiting]). */

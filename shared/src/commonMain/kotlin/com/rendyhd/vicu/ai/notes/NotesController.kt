@@ -63,6 +63,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import com.rendyhd.vicu.i18n.AppSentences
 
 /** What the notes sheet shows besides the session itself. */
 data class NotesUi(
@@ -374,6 +375,7 @@ class NotesController(
 
     private suspend fun readOne(model: String, page: NotesSourcePage, n: Int, total: Int, title: String) {
         val outcome = try {
+            // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
             val bytes = page.imagePath?.let { files.readImage(it) } ?: throw LlmException(LlmException.Kind.BAD_ANSWER, "The picture is gone.")
             Result.success(service.readPage(model, bytes, n, total, title))
         } catch (e: CancellationException) {
@@ -514,7 +516,7 @@ class NotesController(
                 throw e
             } catch (e: Exception) {
                 ui { it.copy(updating = false) }
-                messages.post((e as? LlmException)?.message ?: e.toString())
+                messages.post(AppSentences.shown((e as? LlmException)?.message ?: e.toString()))
             }
         }
     }

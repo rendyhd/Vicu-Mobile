@@ -3,7 +3,9 @@ package com.rendyhd.vicu.ui.screens.plan
 import com.rendyhd.vicu.calendar.CalendarPrefsStore
 import com.rendyhd.vicu.i18n.UiText
 import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.plan_day_done
 import com.rendyhd.vicu.resources.plan_day_moved_today
+import com.rendyhd.vicu.resources.plan_day_moved_tomorrow
 import com.rendyhd.vicu.resources.plan_day_no_suggestions
 import com.rendyhd.vicu.calendar.NoDeviceCalendars
 import com.rendyhd.vicu.calendar.PlanCalendars
@@ -240,6 +242,30 @@ class PlanMyDayViewModelTest {
         assertTrue(noDate(written.startDate))
         assertTrue(noDate(written.endDate))
         assertEquals(UiText.Res(Res.string.plan_day_moved_today), rig.vm.uiState.value.leftoverRows.single().handled)
+    }
+
+    @Test
+    fun `a handled leftover keeps its place in the list`() = runTest {
+        val rig = Rig(this)
+        rig.tasks.put(task(1, due = dateOnly(LocalDate(2026, 10, 2))))
+        rig.tasks.put(task(2, due = dateOnly(LocalDate(2026, 10, 3))))
+        rig.tasks.put(task(3, due = dateOnly(LocalDate(2026, 10, 4))))
+        rig.tasks.put(task(4, due = dateOnly(LocalDate(2026, 10, 5))))
+        rig.open(this)
+        assertEquals(listOf(1L, 2L, 3L, 4L), rig.vm.uiState.value.leftoverRows.map { it.task.id })
+
+        rig.vm.doLeftover(rig.last(2), LeftoverAction.TOMORROW)
+        rig.vm.doLeftover(rig.last(1), LeftoverAction.DONE)
+        runCurrent()
+
+        // Both left the queue: the rows stand where they stood, each saying what happened.
+        assertEquals(dateOnly(tomorrow), rig.last(2).dueDate)
+        val rows = rig.vm.uiState.value.leftoverRows
+        assertEquals(listOf(1L, 2L, 3L, 4L), rows.map { it.task.id })
+        assertEquals(
+            listOf(UiText.Res(Res.string.plan_day_done), UiText.Res(Res.string.plan_day_moved_tomorrow), null, null),
+            rows.map { it.handled },
+        )
     }
 
     @Test

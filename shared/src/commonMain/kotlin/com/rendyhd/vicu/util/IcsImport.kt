@@ -64,6 +64,7 @@ object IcsImport {
     const val IMPORT_WINDOW_DAYS = 365
 
     /** The title of an event without a SUMMARY. */
+    // i18n-ignore: written into synced Events, or the rule's English shown through the catalog
     const val UNTITLED_EVENT = "(No title)"
 
     private const val MAX_OCCURRENCES = 20_000
@@ -292,6 +293,7 @@ object IcsImport {
     fun summary(preview: IcsImportPreview): String {
         fun count(n: Int, what: String) = if (n == 1) "1 $what event" else "$n $what events"
         return when {
+            // i18n-ignore: written into synced Events, or the rule's English shown through the catalog
             preview.events.isEmpty() -> "No events to import"
             preview.repeating == 0 -> count(preview.single, "single")
             preview.single == 0 -> count(preview.repeating, "repeating")

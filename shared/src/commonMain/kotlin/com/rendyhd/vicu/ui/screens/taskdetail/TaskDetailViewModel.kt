@@ -949,7 +949,7 @@ class TaskDetailViewModel(
             }
             // Posted to the app-wide snackbar: the editor may have been closed by now.
             when (result) {
-                is AttachResult.Refused -> appMessages.post(result.message)
+                is AttachResult.Refused -> appMessages.post(result.shown)
                 is AttachResult.Queued -> appMessages.post(WaitingUploadText.queued(result.fileName))
                 is AttachResult.Uploaded -> announceAttached(result.attachment.fileName)
             }
@@ -1015,7 +1015,7 @@ class TaskDetailViewModel(
                 }
                 is AttachResult.Refused -> {
                     _uiState.update { it.copy(isUploadingImage = false) }
-                    appMessages.post(result.message)
+                    appMessages.post(result.shown)
                 }
                 is AttachResult.Queued -> {
                     _uiState.update { it.copy(isUploadingImage = false) }
@@ -1038,7 +1038,7 @@ class TaskDetailViewModel(
             val result = attachmentRepository.delete(task.id, attachmentId)
             _uiState.update { it.copy(deletingAttachmentIds = it.deletingAttachmentIds - attachmentId) }
             if (result is NetworkResult.Error) {
-                appMessages.post(UiText.Res(Res.string.editor_attachment_delete_failed, result.message))
+                appMessages.post(UiText.Res(Res.string.editor_attachment_delete_failed, result.shown))
             }
         }
     }
@@ -1062,7 +1062,7 @@ class TaskDetailViewModel(
     private fun withCachedAttachment(
         attachment: Attachment,
         report: ((UiText) -> Unit)? = null,
-        present: suspend (String) -> String?,
+        present: suspend (String) -> UiText?,
     ) {
         if (attachment.id in _uiState.value.downloadingAttachmentIds) return
         _uiState.update { it.copy(downloadingAttachmentIds = it.downloadingAttachmentIds + attachment.id) }
@@ -1070,7 +1070,7 @@ class TaskDetailViewModel(
             val result = attachmentRepository.downloadToCache(attachment)
             _uiState.update { it.copy(downloadingAttachmentIds = it.downloadingAttachmentIds - attachment.id) }
             val message = when (result) {
-                is NetworkResult.Success -> present(result.data)?.let(UiText::Raw)
+                is NetworkResult.Success -> present(result.data)
                 is NetworkResult.Error -> UiText.Res(Res.string.attachment_download_failed, attachment.fileName, result.shown)
                 else -> null
             } ?: return@launch
@@ -1128,7 +1128,7 @@ class TaskDetailViewModel(
                         openTaskId = copy.copy.id.takeUnless { shown },
                     ) { undoDuplicate(copy, source.id) }
                 }
-                is NetworkResult.Error -> appMessages.post(UiText.Res(Res.string.editor_duplicate_failed, result.message))
+                is NetworkResult.Error -> appMessages.post(UiText.Res(Res.string.editor_duplicate_failed, result.shown))
                 is NetworkResult.Loading -> Unit
             }
         }
@@ -1512,7 +1512,7 @@ class TaskDetailViewModel(
                     ) { viewModelScope.launch { appMessages.postIfRefused(duplicator.remove(listOf(copy)), Res.string.refused_undo_duplicate) } }
                     placeAfter(copy.copy.id, subtask.id)
                 }
-                is NetworkResult.Error -> appMessages.post(UiText.Res(Res.string.editor_duplicate_failed, result.message))
+                is NetworkResult.Error -> appMessages.post(UiText.Res(Res.string.editor_duplicate_failed, result.shown))
                 is NetworkResult.Loading -> Unit
             }
         }
@@ -1824,7 +1824,7 @@ class TaskDetailViewModel(
                 if (request.movedProject) {
                     // Vikunja does not move subtasks with their parent: move the whole subtree.
                     when (val moved = taskRepository.moveDescendantsToProject(taskToSave.id, taskToSave.projectId)) {
-                        is NetworkResult.Error -> appMessages.post(moved.message)
+                        is NetworkResult.Error -> appMessages.post(moved.shown)
                         else -> {}
                     }
                 }
@@ -1856,7 +1856,7 @@ class TaskDetailViewModel(
                             is NetworkResult.Success -> createResult.data.id
                             is NetworkResult.Error -> {
                                 Logger.w(TAG, "Auto-create label '$labelName' failed: ${createResult.message}")
-                                appMessages.post(UiText.Res(Res.string.editor_label_create_failed, labelName, createResult.message))
+                                appMessages.post(UiText.Res(Res.string.editor_label_create_failed, labelName, createResult.shown))
                                 null
                             }
                             is NetworkResult.Loading -> null
@@ -1865,7 +1865,7 @@ class TaskDetailViewModel(
                     if (labelId != null) {
                         when (val addResult = labelRepository.addToTask(displayed.id, labelId)) {
                             is NetworkResult.Error ->
-                                appMessages.post(UiText.Res(Res.string.editor_label_add_failed, labelName, addResult.message))
+                                appMessages.post(UiText.Res(Res.string.editor_label_add_failed, labelName, addResult.shown))
                             else -> {}
                         }
                     }
@@ -1879,7 +1879,7 @@ class TaskDetailViewModel(
                 // The editor may be closed by now, so this goes to the app-level message channel.
                 // The editor still holds the edits (the baseline did not move while the save ran), so
                 // the next edit, the stop save or the closing save tries again.
-                appMessages.post(UiText.Res(Res.string.editor_save_failed, request.base.title, result.message))
+                appMessages.post(UiText.Res(Res.string.editor_save_failed, request.base.title, result.shown))
             }
             else -> {}
         }

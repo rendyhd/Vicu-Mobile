@@ -42,7 +42,9 @@ sealed class PlanSource(val key: String) {
         fun lists(dayLabel: String): List<Pair<PlanSource, String>> = listOf(
             Day to dayLabel,
             Inbox to "Inbox",
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             NextSeven to "Next 7 days",
+            // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
             NoDate to "No date",
         )
 

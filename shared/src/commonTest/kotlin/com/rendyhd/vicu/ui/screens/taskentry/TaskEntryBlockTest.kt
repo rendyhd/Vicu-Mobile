@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.screens.taskentry
 
+import com.rendyhd.vicu.i18n.CatalogEnglish
 import com.rendyhd.vicu.data.mapper.TaskMapper
 import com.rendyhd.vicu.data.remote.createApiJson
 import com.rendyhd.vicu.domain.model.Task
@@ -81,11 +82,11 @@ class TaskEntryBlockTest {
         val format = DateDisplayFormat("en-GB", hour12 = false)
         assertEquals(
             "Added “Call”, tomorrow, 15:00–15:30",
-            TextTaskCreator.confirmation("Call", dateOnly, null, day, format, block = parsed("Call tomorrow at 3pm for 30m").block),
+            CatalogEnglish.render(TextTaskCreator.confirmation("Call", dateOnly, null, day, format, block = parsed("Call tomorrow at 3pm for 30m").block)),
         )
         assertEquals(
             "Added “Call”, 15:00–15:30",
-            TextTaskCreator.confirmation("Call", dateOnly, null, day, format, block = parsed("Call at 3pm for 30m").block),
+            CatalogEnglish.render(TextTaskCreator.confirmation("Call", dateOnly, null, day, format, block = parsed("Call at 3pm for 30m").block)),
         )
     }
 }

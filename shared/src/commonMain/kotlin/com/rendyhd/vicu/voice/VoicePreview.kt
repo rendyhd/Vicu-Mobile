@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.voice
 
+import com.rendyhd.vicu.i18n.RuleText
 import com.rendyhd.vicu.data.repository.ProCapture
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.location.SavedPlace
@@ -88,7 +89,7 @@ fun voicePreview(
         }
         if (fields.recurrenceSource == FieldSource.TEXT) {
             val words = fields.recurrence.pattern?.let { patternLabel(it, format) }
-                ?: UiText.Raw(DateUtils.formatRecurrence(fields.recurrence.repeatAfter, fields.recurrence.repeatMode))
+                ?: RuleText.recurrence(fields.recurrence)
             add(VoicePill(TokenType.RECURRENCE, words))
         }
         // "When I get home" for a saved place: the location reminder the task gets.

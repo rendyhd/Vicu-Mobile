@@ -42,6 +42,7 @@ class VikunjaApiException(
     message
         ?: problem?.detail?.takeIf { it.isNotBlank() }
         ?: problem?.title?.takeIf { it.isNotBlank() }
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         ?: "Vikunja request failed (HTTP $httpStatus)",
 ) {
     companion object {

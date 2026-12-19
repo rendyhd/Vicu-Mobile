@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import com.rendyhd.vicu.R
+import com.rendyhd.vicu.i18n.load
 
 /**
  * Adds a task by voice without opening the app (the Quick add widget's mic, the task list widget's
@@ -169,7 +170,7 @@ class VoiceAddActivity : ComponentActivity() {
             val message = when (val added = creator.create(text, format)) {
                 is TextTaskCreator.Result.Created -> added.confirmation
                 is TextTaskCreator.Result.Failed -> added.message
-            }
+            }.load()
             toast(app, message)
         }
 

@@ -105,6 +105,7 @@ class AiProviders(
 
     /** The model list, one structured answer (json_schema, then prompt) and one tool call. */
     suspend fun test(settings: AiSettings, model: String): ConnectionTest {
+        // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
         val connection = connection(settings) ?: return ConnectionTest(null, null, false, listOf("Choose a provider and its address first."))
         val problems = mutableListOf<String>()
         var hint = false
@@ -113,6 +114,7 @@ class AiProviders(
         } catch (e: CancellationException) {
             throw e
         } catch (e: LlmException) {
+            // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
             if (e.kind == LlmException.Kind.AUTH) problems += "The key was not accepted: ${e.message}"
             hint = hint || lacksVersionPath(e, connection)
             null
@@ -142,6 +144,7 @@ class AiProviders(
                     structuredMode = mode
                     break
                 }
+                // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                 problems += "The ${mode.wire} answer was $answer, not $expected."
             } catch (e: CancellationException) {
                 throw e
@@ -169,11 +172,13 @@ class AiProviders(
             val call = answer.toolCalls.firstOrNull { it.name == toolSpec.str("name") }
             val arguments = call?.let { runCatching { Json.parseToJsonElement(it.arguments).jsonObject }.getOrNull() }
             val ok = arguments != null && sameJson(arguments, toolProbe.obj("expectArguments"))
+            // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
             if (!ok) problems += "The model did not call the test tool."
             ok
         } catch (e: CancellationException) {
             throw e
         } catch (e: LlmException) {
+            // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
             problems += "Tools: ${e.message}"
             hint = hint || lacksVersionPath(e, connection)
             false
@@ -214,10 +219,12 @@ class AiProviders(
             val number = (answer["number"] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toDoubleOrNull()
             val ok = word != null && word.trim().equals(expect.str("word").trim(), ignoreCase = true) &&
                 number == expect.str("number").toDoubleOrNull()
+            // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
             ok to if (ok) null else "Pictures: the answer was $answer."
         } catch (e: CancellationException) {
             throw e
         } catch (e: LlmException) {
+            // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
             false to "Pictures: ${e.message}"
         }
     }

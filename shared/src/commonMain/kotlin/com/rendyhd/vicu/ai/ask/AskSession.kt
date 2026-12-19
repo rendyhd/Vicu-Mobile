@@ -13,6 +13,12 @@ import com.rendyhd.vicu.ai.provider.LlmException
 import com.rendyhd.vicu.ai.provider.ToolCall
 import com.rendyhd.vicu.ai.provider.ToolResult
 import com.rendyhd.vicu.domain.model.Task
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.ask_looking
+import com.rendyhd.vicu.resources.ask_set_up_first
+import com.rendyhd.vicu.resources.ask_went_wrong
+import com.rendyhd.vicu.resources.dictation_no_answer
 import com.rendyhd.vicu.util.SystemTimeSource
 import com.rendyhd.vicu.util.TimeSource
 import kotlinx.coroutines.CancellationException
@@ -34,6 +40,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
+import com.rendyhd.vicu.i18n.AppSentences
 
 /** The list the user is in when they ask (section 5.1). */
 data class AskList(
@@ -61,14 +68,14 @@ data class AskState(
     val streaming: String = "",
     val busy: Boolean = false,
     /** What the assistant is doing between answers ("Looking at your tasks"). */
-    val activity: String? = null,
+    val activity: UiText? = null,
     val pending: PendingProposal? = null,
     /**
      * A card the user wrote past (section 6.1): its call was answered declined and the words went on,
      * but the card stays and can still be applied until a new card comes.
      */
     val lingering: PendingProposal? = null,
-    val error: String? = null,
+    val error: UiText? = null,
     /** The person stopped the last turn; the next one clears it. */
     val stopped: Boolean = false,
 )
@@ -210,7 +217,7 @@ class AskSession(
         val s = settings.current()
         val connection = providers.connection(s)
         if (connection == null || !s.askReady) {
-            _state.update { it.copy(error = "Set up Ask in the assistant settings first.") }
+            _state.update { it.copy(error = UiText.Res(Res.string.ask_set_up_first)) }
             return
         }
         _state.update { it.copy(busy = true, error = null, stopped = false, streaming = "") }
@@ -237,6 +244,7 @@ class AskSession(
                         is ChatEvent.Finished -> finished = event
                     }
                 }
+                // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                 val answer = finished?.message ?: throw LlmException(LlmException.Kind.BAD_ANSWER, "The answer ended early.")
                 val calls = if (final) emptyList() else answer.toolCalls
                 update { it.copy(messages = it.messages + answer.copy(toolCalls = calls).let { a -> if (final) a.copy(raw = null) else a }) }
@@ -253,9 +261,9 @@ class AskSession(
         } catch (e: CancellationException) {
             throw e
         } catch (e: LlmException) {
-            _state.update { it.copy(error = e.message ?: "The model did not answer.") }
+            _state.update { it.copy(error = e.message?.let(AppSentences::shown) ?: UiText.Res(Res.string.dictation_no_answer)) }
         } catch (e: Exception) {
-            _state.update { it.copy(error = e.message ?: "Something went wrong.") }
+            _state.update { it.copy(error = e.message?.let(AppSentences::shown) ?: UiText.Res(Res.string.ask_went_wrong)) }
         } finally {
             _state.update { it.copy(busy = false, streaming = "", activity = null, pending = null) }
             store.save(conversation)
@@ -372,7 +380,7 @@ class AskSession(
 
     companion object {
         const val ASK_MAX_TOKENS = 16_000
-        const val ACTIVITY_LOOKING = "Looking at your tasks"
+        val ACTIVITY_LOOKING: UiText = UiText.Res(Res.string.ask_looking)
 
         /** The messages a request sends: the last 40, starting at a user message (section 5.1). */
         fun window(messages: List<ChatMessage>): List<ChatMessage> =

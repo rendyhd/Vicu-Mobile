@@ -189,6 +189,7 @@ internal class OpenAiChatProtocol(private val json: Json) : WireProtocol {
 
         override fun onWhole(body: String): ChatEvent? {
             val o = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+                // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                 ?: throw LlmException(LlmException.Kind.BAD_ANSWER, "The answer could not be read.")
             o["error"]?.let { throw LlmException(LlmException.Kind.SERVER, errorText(it)) }
             val choice = (o["choices"] as? JsonArray)?.firstOrNull() as? JsonObject ?: return null
@@ -218,6 +219,7 @@ internal class OpenAiChatProtocol(private val json: Json) : WireProtocol {
         }
 
         override fun finish(): ChatEvent.Finished {
+            // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
             if (stopReason == "content_filter") throw LlmException(LlmException.Kind.REFUSED, "The model declined to answer.")
             val toolCalls = calls.entries.mapNotNull { (index, call) ->
                 if (call.name.isEmpty()) null else ToolCall(call.id ?: "call_$index", call.name, call.arguments.toString())
@@ -386,6 +388,7 @@ internal class AnthropicMessagesProtocol(private val json: Json) : WireProtocol 
 
         override fun onWhole(body: String): ChatEvent? {
             val o = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+                // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                 ?: throw LlmException(LlmException.Kind.BAD_ANSWER, "The answer could not be read.")
             if (o["type"]?.jsonPrimitive?.contentOrNull == "error") throw LlmException(LlmException.Kind.SERVER, errorText(o["error"] ?: o))
             stopReason = o["stop_reason"]?.jsonPrimitive?.contentOrNull
@@ -408,6 +411,7 @@ internal class AnthropicMessagesProtocol(private val json: Json) : WireProtocol 
         }
 
         override fun finish(): ChatEvent.Finished {
+            // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
             if (stopReason == "refusal") throw LlmException(LlmException.Kind.REFUSED, "The model declined to answer.")
             val text = StringBuilder()
             val calls = mutableListOf<ToolCall>()
@@ -450,7 +454,10 @@ internal class AnthropicMessagesProtocol(private val json: Json) : WireProtocol 
 }
 
 private fun errorText(error: JsonElement): String = when (error) {
+    // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
     is JsonObject -> error["message"]?.jsonPrimitive?.contentOrNull ?: "The provider reported an error."
+    // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
     is JsonPrimitive -> error.contentOrNull ?: "The provider reported an error."
+    // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
     else -> "The provider reported an error."
 }

@@ -19,6 +19,14 @@ import io.ktor.utils.io.jvm.javaio.toByteReadChannel
 import kotlinx.coroutines.Dispatchers
 import java.io.File
 import java.util.UUID
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.files_gone
+import com.rendyhd.vicu.resources.files_no_app_to_open
+import com.rendyhd.vicu.resources.files_no_app_to_receive
+import com.rendyhd.vicu.resources.files_save_to_downloads_failed
+import com.rendyhd.vicu.resources.files_saved_to_downloads
+import com.rendyhd.vicu.resources.files_save_failed
 
 object FileUtils {
 
@@ -107,7 +115,7 @@ object FileUtils {
         try {
             partial.outputStream().use { content.copyTo(it) }
             target.delete()
-            if (!partial.renameTo(target)) throw java.io.IOException("Could not save ${target.name}")
+            if (!partial.renameTo(target)) throw java.io.IOException("Could not save ${target.name}") // i18n-ignore: an exception for the log; callers say their own sentence
         } catch (e: Throwable) {
             partial.delete()
             throw e
@@ -116,8 +124,8 @@ object FileUtils {
     }
 
     /** Opens [path] (a file in the attachment cache) in another app. */
-    fun openFile(context: Context, path: String, mimeType: String?): String? {
-        val uri = uriFor(context, path) ?: return "The file is no longer available"
+    fun openFile(context: Context, path: String, mimeType: String?): UiText? {
+        val uri = uriFor(context, path) ?: return UiText.Res(Res.string.files_gone)
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, plainType(mimeType) ?: "*/*")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -125,13 +133,13 @@ object FileUtils {
             context.startActivity(intent)
             null
         } catch (_: ActivityNotFoundException) {
-            "No app on this device can open this kind of file. Try sharing it instead."
+            UiText.Res(Res.string.files_no_app_to_open)
         }
     }
 
     /** Offers [path] (a file in the attachment cache) to other apps. */
-    fun shareFile(context: Context, path: String, mimeType: String?): String? {
-        val uri = uriFor(context, path) ?: return "The file is no longer available"
+    fun shareFile(context: Context, path: String, mimeType: String?): UiText? {
+        val uri = uriFor(context, path) ?: return UiText.Res(Res.string.files_gone)
         val send = Intent(Intent.ACTION_SEND)
             .setType(plainType(mimeType) ?: "*/*")
             .putExtra(Intent.EXTRA_STREAM, uri)
@@ -143,7 +151,7 @@ object FileUtils {
             context.startActivity(chooser)
             null
         } catch (_: ActivityNotFoundException) {
-            "No app on this device can receive this file"
+            UiText.Res(Res.string.files_no_app_to_receive)
         }
     }
 
@@ -153,9 +161,9 @@ object FileUtils {
      * gets a number added by the system. Returns the message for the user.
      */
     @RequiresApi(Build.VERSION_CODES.Q)
-    fun saveToDownloads(context: Context, path: String, fileName: String, mimeType: String?): String {
+    fun saveToDownloads(context: Context, path: String, fileName: String, mimeType: String?): UiText {
         val source = File(path)
-        if (!source.isFile) return "The file is no longer available"
+        if (!source.isFile) return UiText.Res(Res.string.files_gone)
         val type = plainType(mimeType)
             ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(source.extension.lowercase())
             ?: "application/octet-stream"
@@ -168,15 +176,15 @@ object FileUtils {
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            ?: return "Could not save \"$fileName\" to Downloads"
+            ?: return UiText.Res(Res.string.files_save_to_downloads_failed, fileName)
         return try {
             val out = resolver.openOutputStream(uri) ?: error("no output stream")
             out.use { stream -> source.inputStream().use { it.copyTo(stream) } }
             resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
-            "Saved \"$fileName\" to Downloads"
+            UiText.Res(Res.string.files_saved_to_downloads, fileName)
         } catch (e: Exception) {
             resolver.delete(uri, null, null)
-            "Could not save \"$fileName\": ${e.message}"
+            UiText.Res(Res.string.files_save_failed, fileName, e.message.orEmpty())
         }
     }
 

@@ -4,6 +4,11 @@ import com.rendyhd.vicu.data.local.dao.TaskDao
 import com.rendyhd.vicu.util.ClockDay
 import com.rendyhd.vicu.util.DailySummary
 import com.rendyhd.vicu.util.TimeBlocks
+import com.rendyhd.vicu.i18n.UiText
+import com.rendyhd.vicu.resources.Res
+import com.rendyhd.vicu.resources.notify_summary_more_today
+import com.rendyhd.vicu.resources.notify_summary_overdue_line
+import com.rendyhd.vicu.resources.notify_summary_tomorrow_line
 
 /** What a daily summary notification contains. */
 data class DailySummaryContent(
@@ -15,12 +20,12 @@ data class DailySummaryContent(
      * The lines of the expanded notification: today's titles, how many more are due today, then
      * the overdue and tomorrow counts.
      */
-    fun lines(): List<String> = buildList {
-        addAll(dueTodayTitles)
+    fun lines(): List<UiText> = buildList {
+        dueTodayTitles.forEach { add(UiText.Raw(it)) }
         val remaining = counts.dueToday - dueTodayTitles.size
-        if (remaining > 0) add("+$remaining more today")
-        if (counts.overdue > 0) add("${counts.overdue} overdue tasks need attention")
-        if (counts.dueTomorrow > 0) add("${counts.dueTomorrow} due tomorrow")
+        if (remaining > 0) add(UiText.Plural(Res.plurals.notify_summary_more_today, remaining))
+        if (counts.overdue > 0) add(UiText.Plural(Res.plurals.notify_summary_overdue_line, counts.overdue))
+        if (counts.dueTomorrow > 0) add(UiText.Plural(Res.plurals.notify_summary_tomorrow_line, counts.dueTomorrow))
     }
 }
 

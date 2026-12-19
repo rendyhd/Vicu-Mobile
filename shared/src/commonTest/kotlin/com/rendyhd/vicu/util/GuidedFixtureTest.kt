@@ -1,5 +1,7 @@
 package com.rendyhd.vicu.util
 
+import com.rendyhd.vicu.i18n.RuleText
+import com.rendyhd.vicu.i18n.CatalogEnglish
 import com.rendyhd.vicu.domain.model.Project
 import com.rendyhd.vicu.domain.model.Task
 import kotlinx.datetime.TimeZone
@@ -191,6 +193,8 @@ class GuidedFixtureTest {
                 val h = Guided.health(world, v.project)
                 val actual = Health(v.project, h.open, h.untouched, h.overdue, h.scheduled, h.lastDoneDays, h.untouchedIds, h.firstOpen, h.line)
                 assertEquals(v, actual, "project ${v.project} in $zone")
+                // The line the app shows is written from the catalog (section 28); its English is the vector's.
+                assertEquals(v.line, CatalogEnglish.render(RuleText.healthLine(h)), "catalog line of ${v.project} in $zone")
             }
         }
     }
@@ -212,12 +216,17 @@ class GuidedFixtureTest {
             for (v in block.agenda) {
                 val actual = Guided.agenda(world, v.weeklyReviewLast).map { Item(it.id, it.count, it.detail) }
                 assertEquals(v.expect, actual, "${v.name} in $zone")
+                val written = Guided.agenda(world, v.weeklyReviewLast).map { Item(it.id, it.count, RuleText.agendaDetail(it)?.let(CatalogEnglish::render)) }
+                assertEquals(v.expect, written, "catalog details of ${v.name} in $zone")
             }
         }
     }
 
     @Test
     fun ago() {
-        for (v in block.ago) assertEquals(v.expect, Guided.ago(v.days), "${v.days} days")
+        for (v in block.ago) {
+            assertEquals(v.expect, Guided.ago(v.days), "${v.days} days")
+            assertEquals(v.expect, CatalogEnglish.render(RuleText.ago(v.days)), "catalog: ${v.days} days")
+        }
     }
 }

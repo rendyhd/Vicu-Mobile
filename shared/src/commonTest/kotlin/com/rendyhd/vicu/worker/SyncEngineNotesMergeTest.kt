@@ -122,7 +122,7 @@ class SyncEngineNotesMergeTest {
 
         val merged = "<p>Theirs</p>${NotesMerge.DIVIDER}<p>Mine</p>"
         assertEquals(listOf(JsonObject(mapOf("description" to JsonPrimitive(merged)))), server.patches)
-        assertEquals(listOf(NotesMerge.MERGED_MESSAGE), messages.posted())
+        assertEquals(listOf(NotesMerge.MERGED_MESSAGE.name), messages.posted())
         h.close()
     }
 
@@ -197,7 +197,7 @@ class SyncEngineNotesMergeTest {
         // The occurrence was completed elsewhere: only the merged notes go.
         val merged = "<p>Theirs</p>${NotesMerge.DIVIDER}<p>Mine</p>"
         assertEquals(listOf(JsonObject(mapOf("description" to JsonPrimitive(merged)))), server.patches)
-        assertEquals(listOf(NotesMerge.MERGED_MESSAGE), messages.posted())
+        assertEquals(listOf(NotesMerge.MERGED_MESSAGE.name), messages.posted())
         h.close()
     }
 }

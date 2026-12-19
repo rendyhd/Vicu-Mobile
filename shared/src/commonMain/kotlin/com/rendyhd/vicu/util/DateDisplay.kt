@@ -12,10 +12,47 @@ data class DateDisplayFormat(
     val localeTag: String,
     /** True for the 12-hour clock ("3:00 PM"), false for the 24-hour clock ("15:00"). */
     val hour12: Boolean,
+    /**
+     * The date words in the language the app is shown in (contract 28.2). English unless the app
+     * filled [DateWords.current]; a screen passes the words it read from the catalog.
+     */
+    val words: DateWords = DateWords.current,
 ) {
     companion object {
         /** The device locale with the device's 12/24 hour setting ([is24Hour]). */
         fun system(is24Hour: Boolean): DateDisplayFormat = DateDisplayFormat(deviceLocaleTag(), hour12 = !is24Hour)
+    }
+}
+
+/**
+ // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
+ * The words of a relative day (contract 8.2): "Today", "Yesterday", "Tomorrow" and "{n} days ago"
+ * for n from 2 to 6, the only counts a row uses. The rules write them from here; their English is
+ * [ENGLISH], which the vectors pin, and the app writes the language shown from its catalog
+ * (`i18n/RuleText.kt`, `rememberDateWords`, `loadDateWords`).
+ */
+data class DateWords(
+    val today: String,
+    val yesterday: String,
+    val tomorrow: String,
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
+    /** "{n} days ago" for n = 2 to 6, in that order. */
+    val daysAgoTexts: List<String>,
+) {
+    // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
+    fun daysAgo(n: Int): String = daysAgoTexts.getOrNull(n - 2) ?: ENGLISH.daysAgoTexts.getOrNull(n - 2) ?: "$n days ago"
+
+    companion object {
+        // i18n-ignore: the rule's English, pinned by the fixture; screens show the catalog text (RuleText)
+        val ENGLISH = DateWords("Today", "Yesterday", "Tomorrow", (2..6).map { "$it days ago" })
+
+        /**
+         * The words of the language the app is shown in, for code that is not on a screen (widgets,
+         * the assistant button, the widget snapshot): the app sets it at start and when the
+         * language changes. English until then, and in unit tests.
+         */
+        @kotlin.concurrent.Volatile
+        var current: DateWords = ENGLISH
     }
 }
 
@@ -122,11 +159,6 @@ object DateDisplay {
     /** English regions that write the month first; every other English locale follows en-GB. */
     private val MONTH_FIRST_REGIONS = setOf("US", "CA", "PH")
 
-    private const val TODAY = "Today"
-    private const val YESTERDAY = "Yesterday"
-    private const val TOMORROW = "Tomorrow"
-    private fun daysAgo(n: Int) = "$n days ago"
-
     /** Patterns and names for one locale. */
     private class Phrases(val pattern: Pattern, val names: Names)
 
@@ -194,21 +226,21 @@ object DateDisplay {
     private fun Phrases.withTime(day: String, value: LocalDateTime, dateOnly: Boolean, fmt: DateDisplayFormat) =
         if (dateOnly) day else "$day, ${time(value, fmt.hour12)}"
 
-    private fun Phrases.rowDay(diff: Int, value: LocalDateTime, today: LocalDate): String = when {
+    private fun Phrases.rowDay(diff: Int, value: LocalDateTime, today: LocalDate, words: DateWords): String = when {
         diff <= -7 -> shortDate(value, today)
-        diff <= -2 -> daysAgo(-diff)
-        diff == -1 -> YESTERDAY
-        diff == 0 -> TODAY
-        diff == 1 -> TOMORROW
+        diff <= -2 -> words.daysAgo(-diff)
+        diff == -1 -> words.yesterday
+        diff == 0 -> words.today
+        diff == 1 -> words.tomorrow
         diff <= 6 -> weekdayShort(value)
         else -> shortDate(value, today)
     }
 
     /** Yesterday, today and tomorrow say the word and the date; any other day its weekday date. */
-    private fun Phrases.chipDay(diff: Int, value: LocalDateTime, today: LocalDate): String = when (diff) {
-        -1 -> "$YESTERDAY, ${shortDate(value, today)}"
-        0 -> "$TODAY, ${shortDate(value, today)}"
-        1 -> "$TOMORROW, ${shortDate(value, today)}"
+    private fun Phrases.chipDay(diff: Int, value: LocalDateTime, today: LocalDate, words: DateWords): String = when (diff) {
+        -1 -> "${words.yesterday}, ${shortDate(value, today)}"
+        0 -> "${words.today}, ${shortDate(value, today)}"
+        1 -> "${words.tomorrow}, ${shortDate(value, today)}"
         else -> weekdayDate(value, today)
     }
 
@@ -227,35 +259,36 @@ object DateDisplay {
     ): String {
         val p = phrasesFor(fmt.localeTag)
         val diff = today.daysUntil(value.date)
+        val w = fmt.words
         return when (context) {
-            DateContext.ROW -> p.withTime(p.rowDay(diff, value, today), value, dateOnly, fmt)
+            DateContext.ROW -> p.withTime(p.rowDay(diff, value, today, w), value, dateOnly, fmt)
             DateContext.ROW_IN_TODAY ->
                 if (diff == 0) {
                     if (dateOnly) "" else p.time(value, fmt.hour12)
                 } else {
-                    p.withTime(p.rowDay(diff, value, today), value, dateOnly, fmt)
+                    p.withTime(p.rowDay(diff, value, today, w), value, dateOnly, fmt)
                 }
             DateContext.ROW_IN_DAY_GROUP -> if (dateOnly) "" else p.time(value, fmt.hour12)
-            DateContext.CHIP -> p.withTime(p.chipDay(diff, value, today), value, dateOnly, fmt)
+            DateContext.CHIP -> p.withTime(p.chipDay(diff, value, today, w), value, dateOnly, fmt)
             DateContext.HEADER_DAY -> when {
-                diff == 0 -> TODAY
-                diff == 1 -> TOMORROW
+                diff == 0 -> w.today
+                diff == 1 -> w.tomorrow
                 diff in 2..6 -> p.weekdayDay(value)
                 else -> p.weekdayDate(value, today)
             }
             DateContext.HEADER_FULL -> p.fullDate(value, value.year != today.year)
             // A completion a little in the future (a clock that is ahead) counts as today.
             DateContext.LOGBOOK_GROUP -> when {
-                diff >= 0 -> TODAY
-                diff == -1 -> YESTERDAY
+                diff >= 0 -> w.today
+                diff == -1 -> w.yesterday
                 diff >= -6 -> p.weekdayDate(value, today)
                 else -> p.monthYear(value)
             }
             DateContext.LOGBOOK_TIME -> p.time(value, fmt.hour12)
             // A comment a little in the future counts as today.
             DateContext.COMMENT_DAY -> when {
-                diff >= 0 -> TODAY
-                diff == -1 -> YESTERDAY
+                diff >= 0 -> w.today
+                diff == -1 -> w.yesterday
                 else -> p.weekdayDate(value, today)
             }
         }
@@ -280,9 +313,12 @@ object DateDisplay {
         return format(context, instant.toLocalDateTime(zone), today, DueDates.isDateOnly(instant, zone), fmt)
     }
 
-    /** A chip phrase in the middle of a sentence ("Remind today, Nov 4"): its word in lower case. */
-    fun midSentence(phrase: String): String =
-        if (phrase.startsWith(YESTERDAY) || phrase.startsWith(TODAY) || phrase.startsWith(TOMORROW)) {
+    /**
+     * A chip phrase in the middle of a sentence ("Remind today, Nov 4"): its word in lower case.
+     * [words] are the words the phrase was written with (the format's); English words are known too.
+     */
+    fun midSentence(phrase: String, words: DateWords = DateWords.current): String =
+        if (listOf(words, DateWords.ENGLISH).any { w -> listOf(w.yesterday, w.today, w.tomorrow).any { it.isNotEmpty() && phrase.startsWith(it) } }) {
             phrase.replaceFirstChar { it.lowercase() }
         } else {
             phrase
@@ -299,6 +335,13 @@ object DateDisplay {
     /** The full weekday of a day ("Tuesday"); used by the repeat picker hints and summary. */
     fun formatWeekdayLong(date: LocalDate, fmt: DateDisplayFormat): String =
         phrasesFor(fmt.localeTag).names.weekdaysLong[date.dayOfWeek.ordinal]
+
+    /** The full month and day without a year ("November 10", "10 November"); an Event's yearly repeat. */
+    fun formatMonthDayLong(date: LocalDate, fmt: DateDisplayFormat): String {
+        val p = phrasesFor(fmt.localeTag)
+        val template = if (p.pattern.dayMonth.startsWith("{MMM}")) "{MMMM} {d}" else "{d} {MMMM}"
+        return fill(template, date.atTime(0, 0), p.names)
+    }
 
     /** The short month and day without a year ("Dec 1", "1 dec"); used by the repeat picker's yearly hint. */
     fun formatMonthDayNoYear(date: LocalDate, fmt: DateDisplayFormat): String =
@@ -340,7 +383,7 @@ object DateDisplay {
     fun formatBlockRow(start: LocalDateTime, end: LocalDateTime, today: LocalDate, fmt: DateDisplayFormat): String {
         val range = formatBlockRange(start, end, fmt)
         val diff = today.daysUntil(start.date)
-        return if (diff == 0) range else "${phrasesFor(fmt.localeTag).rowDay(diff, start, today)}, $range"
+        return if (diff == 0) range else "${phrasesFor(fmt.localeTag).rowDay(diff, start, today, fmt.words)}, $range"
     }
 
     /** The short date with its year of a stored instant, read in [zone]; empty for no date. */
