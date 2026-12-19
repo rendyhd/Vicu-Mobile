@@ -3,9 +3,10 @@ name: Build Release APK and AAB
 # A published GitHub release builds the signed APK (attached to the release, for sideloading) and
 # the signed AAB (attached as well, and sent to Google Play when PLAY_SERVICE_ACCOUNT_JSON is set),
 # both from the same commit, version.properties and upload key, so GitHub and Play stay aligned.
-# Play: the repository variable PLAY_TRACK picks the track (default internal) and PLAY_RELEASE_STATUS
-# the release status (default draft, which a Play app that was never published requires; set it
-# to completed once the app is live to roll out without opening the Play Console).
+# Play: a full GitHub release goes to production, a release marked pre-release to the closed test
+# (the repository variable PLAY_TRACK, default alpha). PLAY_RELEASE_STATUS is the release status on
+# either track (default draft; completed rolls out once Google's review passes, without opening the
+# Play Console).
 
 on:
   release:
@@ -74,6 +75,6 @@ jobs:
           packageName: com.rendyhd.vicu
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
           releaseName: ${{ github.event.release.tag_name }}
-          track: ${{ vars.PLAY_TRACK || 'internal' }}
+          track: ${{ github.event.release.prerelease && (vars.PLAY_TRACK || 'alpha') || 'production' }}
           status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
           mappingFile: app/build/outputs/mapping/release/mapping.txt
