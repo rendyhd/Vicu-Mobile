@@ -38,6 +38,7 @@ import com.rendyhd.vicu.ui.screens.shared.NoCompletionToast
 import com.rendyhd.vicu.domain.repository.CollaborationRepository
 import com.rendyhd.vicu.domain.repository.CustomListRepository
 import com.rendyhd.vicu.domain.repository.customListSource
+import com.rendyhd.vicu.util.BlockedTasks
 import com.rendyhd.vicu.util.CustomListContext
 import com.rendyhd.vicu.util.CustomListFilterBuilder
 import com.rendyhd.vicu.util.ProjectCategoryState
@@ -195,19 +196,34 @@ class CustomListViewModel(
                                 val listContext = readHere.contextFor(context, customList.filter.comments)
                                     .copy(weekStart = day.weekStart, projects = scopeProjects)
                                 val projectOrders = ProjectOrders.of(orders, projects)
-                                val arranged = CustomListFilterBuilder.arrangedTasks(
-                                    tasks, customList.filter, day.date, day.zone, activeIds, listContext, now = time.now(), orders = projectOrders,
-                                )
-                                arranged.tasks to GatheredOrder(ListSort.of(customList.filter), projectOrders, arranged.moved)
+                                val sorted = CustomListFilterBuilder.arrangedTasks(
+                                    tasks, customList.filter.copy(blockersFirst = false), day.date, day.zone, activeIds, listContext, now = time.now(), orders = projectOrders,
+                                ).tasks
+                                val doneById = if (customList.filter.blockersFirst) {
+                                    buildMap {
+                                        for (t in tasks) put(t.id, t.done)
+                                        putAll(listContext.taskDone)
+                                    }
+                                } else {
+                                    emptyMap()
+                                }
+                                Triple(sorted, projectOrders, doneById)
                             },
                             proWorld?.listState(ProListKeys.customList(listId)) ?: flowOf(ProListState.OFF),
                             workMode.stateOrOff(),
-                        ) { (matching, order), pro, work ->
+                        ) { (matching, projectOrders, doneById), pro, work ->
                             // The mode applies after the list's own conditions, before Pro's view and the count (contract 22.4).
                             val visible = work.filter(matching)
                             // With Pro off the filter keeps every task (contract 21.1, O1).
                             val viewed = pro.filter(visible)
-                            CustomListShown(customList, completions.merge(viewed.tasks), order, pro.view, viewed.hidden)
+                            // Blockers first runs on the rows actually shown (3.6), so hidden tasks never move a blocker or lock dragging.
+                            val arranged = if (customList.filter.blockersFirst) {
+                                BlockedTasks.blockersFirst(viewed.tasks) { doneById[it] }
+                            } else {
+                                com.rendyhd.vicu.util.BlockersFirst(viewed.tasks, emptySet())
+                            }
+                            val order = GatheredOrder(ListSort.of(customList.filter), projectOrders, arranged.moved)
+                            CustomListShown(customList, completions.merge(arranged.tasks), order, pro.view, viewed.hidden)
                         }
                     }
                 }

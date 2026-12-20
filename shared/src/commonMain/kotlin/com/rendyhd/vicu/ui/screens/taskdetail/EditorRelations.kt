@@ -27,8 +27,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.resources.Res
@@ -159,7 +162,22 @@ internal fun RelationTaskRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle != null) {
-                    Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    val dueShown = due?.takeIf { it.isNotBlank() && !done }
+                    if (dueShown != null && subtitleColor != mutedColor && project != null) {
+                        val styled = buildAnnotatedString {
+                            withStyle(SpanStyle(color = mutedColor)) {
+                                append(project)
+                                append(" · ")
+                            }
+                            withStyle(SpanStyle(color = subtitleColor)) {
+                                append(dueShown)
+                            }
+                        }
+                        Text(text = styled, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    } else {
+                        Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }

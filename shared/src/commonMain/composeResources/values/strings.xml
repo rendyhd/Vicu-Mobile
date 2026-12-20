@@ -3159,6 +3159,8 @@
     <string name="picker_relation_loop_blocked">Waits on this task, so it cannot block it</string>
     <!-- Add relation sheet, Blocking: a task the task being edited waits on, so it cannot wait on it as well. -->
     <string name="picker_relation_loop_blocking">Blocks this task, so it cannot wait on it</string>
+    <!-- Add relation sheet: non-queued relation kinds need both tasks to have synced to the server first. -->
+    <string name="picker_relation_offline_needs_sync">Wait until this task syncs to add this relation.</string>
     <!-- Add relation sheet: nothing matches what was typed. -->
     <string name="picker_relation_no_matches">No task matches.</string>
     <!-- Add relation sheet: nothing typed and the project has no other open task. -->

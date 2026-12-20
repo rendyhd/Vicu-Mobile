@@ -277,17 +277,19 @@ class TaskDetailViewModel(
     private val _relationSearchQuery = MutableStateFlow("")
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-    val relationSearchResults: StateFlow<List<Task>> = _relationSearchQuery
-        .debounce(250)
-        .flatMapLatest { q ->
+    val relationSearchResults: StateFlow<List<Task>> = combine(
+        _relationSearchQuery.debounce(250),
+        _uiState.map { it.task?.let { t -> t.id to t.projectId } }.distinctUntilChanged(),
+    ) { q, taskScope -> q to taskScope }
+        .flatMapLatest { (q, taskScope) ->
             if (q.isBlank()) {
                 // Nothing typed: the open tasks of the task's own project (the add sheet's suggestions).
-                val open = _uiState.value.task
-                if (open == null) {
+                if (taskScope == null) {
                     flowOf(emptyList())
                 } else {
+                    val (taskId, projectId) = taskScope
                     taskRepository.getAllOpenTasksFlat().map { tasks ->
-                        tasks.filter { it.projectId == open.projectId && it.id != open.id && !HiddenTasks.isHidden(it.description) }
+                        tasks.filter { it.projectId == projectId && it.id != taskId && !HiddenTasks.isHidden(it.description) }
                             .sortedWith(compareBy({ it.position }, { it.id }))
                             .take(RELATION_SUGGESTIONS)
                     }

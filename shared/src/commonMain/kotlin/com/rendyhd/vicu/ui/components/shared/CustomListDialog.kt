@@ -982,9 +982,10 @@ fun CustomListDialog(
                 Text(stringResource(Res.string.custom_list_blocked), style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(4.dp))
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    val selectedBlocked = if (blocked == "show") "" else blocked
                     BLOCKED_OPTIONS.forEachIndexed { index, (value, optionLabel) ->
                         SegmentedButton(
-                            selected = blocked == value,
+                            selected = selectedBlocked == value,
                             onClick = { blocked = value },
                             shape = SegmentedButtonDefaults.itemShape(index = index, count = BLOCKED_OPTIONS.size),
                         ) {

@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.ui.components.picker
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +65,7 @@ import com.rendyhd.vicu.resources.picker_relation_kind_related
 import com.rendyhd.vicu.resources.picker_relation_kind_subtask
 import com.rendyhd.vicu.resources.picker_relation_loop_blocked
 import com.rendyhd.vicu.resources.picker_relation_loop_blocking
+import com.rendyhd.vicu.resources.picker_relation_offline_needs_sync
 import com.rendyhd.vicu.resources.picker_relation_no_matches
 import com.rendyhd.vicu.resources.picker_relation_no_tasks
 import com.rendyhd.vicu.resources.picker_relation_open_in
@@ -238,20 +240,22 @@ fun RelationAddSheet(
 @Composable
 private fun CandidateRow(task: Task, candidate: Task, kind: String, projectTitle: String?, onPick: () -> Unit) {
     val refusal = RelationPicking.refusal(task, candidate.id, kind)
+    val needsSync = refusal == null && kind != RelationKind.BLOCKED && kind != RelationKind.BLOCKING && (task.id < 0L || candidate.id < 0L)
     val day = LocalClockDay.current
     val due = DateDisplay.formatDue(DateContext.CHIP, candidate.dueDate, day.date, day.zone, LocalDateFormat.current)
-    val subtitle = when (refusal) {
-        RelationPicking.Refusal.ALREADY -> when (kind) {
+    val subtitle = when {
+        refusal == RelationPicking.Refusal.ALREADY -> when (kind) {
             RelationKind.BLOCKED -> stringResource(Res.string.picker_relation_already_blocks, task.title)
             RelationKind.BLOCKING -> stringResource(Res.string.picker_relation_already_waits, task.title)
             else -> stringResource(Res.string.picker_relation_already_added)
         }
-        RelationPicking.Refusal.LOOP -> stringResource(
+        refusal == RelationPicking.Refusal.LOOP -> stringResource(
             if (kind == RelationKind.BLOCKED) Res.string.picker_relation_loop_blocked else Res.string.picker_relation_loop_blocking,
         )
+        needsSync -> stringResource(Res.string.picker_relation_offline_needs_sync)
         else -> relationResultSubtitle(projectTitle, candidate.done, stringResource(Res.string.picker_relation_done), due)
     }
-    val enabled = refusal == null
+    val enabled = refusal == null && !needsSync
     val description = listOfNotNull(candidate.title, subtitle).joinToString(", ")
     Row(
         modifier = Modifier
@@ -266,11 +270,20 @@ private fun CandidateRow(task: Task, candidate: Task, kind: String, projectTitle
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(20.dp)
-                .border(2.dp, if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant, CircleShape),
-        )
+        if (candidate.done) {
+            Box(
+                modifier = Modifier.size(20.dp).background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.surface)
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(20.dp)
+                    .border(2.dp, if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant, CircleShape),
+            )
+        }
         Column(modifier = Modifier.weight(1f).then(if (enabled) Modifier else Modifier.alpha(0.6f))) {
             Text(
                 text = candidate.title,

@@ -359,6 +359,7 @@ class AskSnapshot(
                         projects = projects.map { StandaloneProject(it.id, it.parentProjectId.takeIf { p -> p > 0L }, it.isArchived) },
                         projectCategories = projectCategories,
                         inboxProjectId = inboxId,
+                        taskDone = tasks.associate { it.id to it.done },
                     ),
                     orders = orders,
                 )

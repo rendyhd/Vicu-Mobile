@@ -249,6 +249,11 @@ class TaskWidgetStates(
                     // The same source and evaluator as the list screen: every task (done ones when
                     // the list includes them), not a capped sample, filtered and sorted the same.
                     // The collaboration conditions read the members and signals stored on the device.
+                    val doneStates = if (customList.filter.readsDoneStates) {
+                        taskDao.observeDoneStates().first().associate { it.id to it.done }
+                    } else {
+                        emptyMap()
+                    }
                     val context = (if (customList.filter.hasCollaborationCondition || customList.filter.hasReminderCondition) collaborationContext() else CustomListContext.NONE)
                         .copy(
                             weekStart = weekStart(),
@@ -256,6 +261,7 @@ class TaskWidgetStates(
                             projects = scopeProjects,
                             projectCategories = projectCategories,
                             inboxProjectId = inboxId.takeIf { it > 0L },
+                            taskDone = doneStates,
                         )
                     taskRepository.customListTasks(customList.filter, day.date, day.zone, activeProjectIds, context, time.now(), projectOrders)
                 }

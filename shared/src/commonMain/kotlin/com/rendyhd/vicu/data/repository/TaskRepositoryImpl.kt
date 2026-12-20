@@ -81,6 +81,7 @@ import com.rendyhd.vicu.resources.network_task_gone_here
 import com.rendyhd.vicu.resources.network_unreachable
 import com.rendyhd.vicu.util.failureOf
 import com.rendyhd.vicu.resources.error_create_relation
+import com.rendyhd.vicu.resources.picker_relation_offline_needs_sync
 import com.rendyhd.vicu.resources.error_create_subtask
 import com.rendyhd.vicu.resources.error_create_task
 import com.rendyhd.vicu.resources.error_delete_relation
@@ -1266,6 +1267,12 @@ class TaskRepositoryImpl(
         @Suppress("NAME_SHADOWING")
         val otherTaskId = currentId(otherTaskId)
         if (queuesRelation(relationKind)) return writeQueuedRelation(taskId, otherTaskId, relationKind, add = true)
+        if (taskId < 0L || otherTaskId < 0L) {
+            return NetworkResult.Error(
+                message = "Wait until this task syncs to add this relation.", // i18n-ignore: user sees shown
+                text = UiText.Res(Res.string.picker_relation_offline_needs_sync),
+            )
+        }
         return try {
             api.createRelation(
                 taskId,
@@ -1283,7 +1290,7 @@ class TaskRepositoryImpl(
             }
             val baseEntity = taskDao.getByIdSync(taskId)
             if (otherDto != null && baseEntity != null) {
-                taskDao.upsert(with(taskMapper) { baseEntity.withRelatedTaskAdded(relationKind, otherDto) })
+                taskDao.upsertUnlessDeleted(with(taskMapper) { baseEntity.withRelatedTaskAdded(relationKind, otherDto) }, pendingActionDao)
             } else {
                 storeUnlessProtected(api.getTask(taskId))
             }
@@ -1303,10 +1310,16 @@ class TaskRepositoryImpl(
         @Suppress("NAME_SHADOWING")
         val otherTaskId = currentId(otherTaskId)
         if (queuesRelation(relationKind)) return writeQueuedRelation(taskId, otherTaskId, relationKind, add = false)
+        if (taskId < 0L || otherTaskId < 0L) {
+            return NetworkResult.Error(
+                message = "Wait until this task syncs to add this relation.", // i18n-ignore: user sees shown
+                text = UiText.Res(Res.string.picker_relation_offline_needs_sync),
+            )
+        }
         return try {
             api.deleteRelation(taskId, relationKind, otherTaskId)
             taskDao.getByIdSync(taskId)?.let { base ->
-                taskDao.upsert(with(taskMapper) { base.withRelatedTaskRemoved(relationKind, otherTaskId) })
+                taskDao.upsertUnlessDeleted(with(taskMapper) { base.withRelatedTaskRemoved(relationKind, otherTaskId) }, pendingActionDao)
             }
             try {
                 storeUnlessProtected(api.getTask(otherTaskId))
