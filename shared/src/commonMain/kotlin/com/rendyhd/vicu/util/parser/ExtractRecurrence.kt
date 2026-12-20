@@ -192,7 +192,7 @@ fun extractRecurrence(
 
     // "every monday", "every mon": weekly. Only the word "every" is consumed here.
     val weekdayRe = Regex(
-        """(?:^|(?<=\s))every(\s+)($WEEKDAY_NAMES)(?=\s|$)""",
+        """(?:^|(?<=\s))every(\s+)($WEEKDAY_NAMES)(?=\s|$|[.,!?;)](?=\s|$))""",
         RegexOption.IGNORE_CASE,
     )
     for (match in weekdayRe.findAll(input)) {

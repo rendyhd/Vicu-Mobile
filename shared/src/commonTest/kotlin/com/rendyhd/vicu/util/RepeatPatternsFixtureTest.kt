@@ -169,4 +169,14 @@ class RepeatPatternsFixtureTest {
         assertEquals(-3L, RepeatPatterns.taskIdOf("repeat_pattern.-3"))
         for (key in listOf("repeat_pattern.", "repeat_pattern.0", "repeat_pattern.4x", "repeat_rule.4")) assertNull(RepeatPatterns.taskIdOf(key), key)
     }
+
+    @Test
+    fun `weekly completion on legacy midnight date-only does not skip today`() {
+        for (zone in zones) {
+            val mondayMidnight = local("2026-10-05T00:00:00", zone)
+            val tuesdayMorning = local("2026-10-06T09:00:00", zone)
+            val next = RepeatPatterns.nextDue(RepeatPatterns.WEEKDAYS, mondayMidnight, tuesdayMorning, zone)
+            assertEquals(local("2026-10-06T23:59:59", zone), next, zone.toString())
+        }
+    }
 }

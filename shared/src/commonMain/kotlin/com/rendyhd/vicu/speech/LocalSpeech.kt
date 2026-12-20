@@ -192,6 +192,8 @@ class LocalSpeechSession(
 
         if (stopRequested || cancelled) {
             audio.close()
+            done.complete("")
+            _events.close()
             return true
         }
         // Start recording before launching model loading so GPU/CPU/IO work does not delay AudioRecord.
@@ -223,6 +225,8 @@ class LocalSpeechSession(
             AssistantDiagnostics.note("recorder_failed (${recStartMs}ms)")
             audio.close()
             _state.update { it.copy(error = it.error ?: "The microphone could not be used.") }
+            done.complete("")
+            _events.close()
             return false
         }
         AssistantDiagnostics.note("recorder_started (${recStartMs}ms)")

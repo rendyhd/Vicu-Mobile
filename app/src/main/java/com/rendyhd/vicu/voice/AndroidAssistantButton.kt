@@ -45,7 +45,10 @@ class AndroidAssistantButton(
 
     /** Withdraws [launch] only if it is still the current one (a new activity may have attached already). */
     fun detachBluetooth(launch: () -> Unit) {
-        if (bluetoothLauncher === launch) bluetoothLauncher = null
+        if (bluetoothLauncher === launch) {
+            bluetoothLauncher = null
+            pendingBluetoothPermission = null
+        }
     }
 
     fun markBluetoothAsked() {

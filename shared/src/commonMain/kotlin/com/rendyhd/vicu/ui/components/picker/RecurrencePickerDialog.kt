@@ -256,7 +256,7 @@ fun RecurrencePickerSheet(
                     proEnabled = proEnabled,
                     repeatRule = repeatRule,
                     onPickPreset = { preset ->
-                        onSave(presetChange(preset, dueDate, current, clockDay.date, clockDay.zone), repeatRule)
+                        onSave(presetChange(preset, dueDate, current, clockDay.date, clockDay.zone), null)
                         onDismiss()
                     },
                     onOpenCustom = {

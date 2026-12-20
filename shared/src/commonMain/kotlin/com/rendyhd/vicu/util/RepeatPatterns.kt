@@ -225,7 +225,11 @@ object RepeatPatterns {
 
     /** The due date a completion at [now] leads to (section 27.4). */
     fun nextDue(pattern: RepeatPattern, due: Instant, now: Instant, zone: TimeZone): Instant {
-        fun step(from: Instant) = onLocalDay(from, nextDay(pattern, DueDates.localDateOf(from, zone)), zone)
+        val dateOnly = DueDates.isDateOnly(due, zone)
+        fun step(from: Instant): Instant {
+            val day = nextDay(pattern, DueDates.localDateOf(from, zone))
+            return if (dateOnly) DueDates.dateOnlyDue(day, zone) else onLocalDay(from, day, zone)
+        }
         var next = step(due)
         if (pattern is RepeatPattern.Weekly) while (next <= now) next = step(next)
         return next

@@ -213,7 +213,11 @@ class ProLedgerRepository(
         if (promise == null && estimateMinutes == null) return false
         return change { ledger, deviceId, nowMs ->
             var next = ledger
-            if (promise != null) next = LedgerRules.setRecord(next, "promises", taskId.toString(), promise, deviceId, nowMs)
+            if (promise != null) {
+                val existing = next.value("promises", taskId)
+                val merged = if (existing != null) JsonObject(existing + promise) else promise
+                next = LedgerRules.setRecord(next, "promises", taskId.toString(), merged, deviceId, nowMs)
+            }
             if (estimateMinutes != null) next = LedgerRules.setEstimate(next, taskId, estimateMinutes.coerceIn(0, 1440), nowMs)
             next
         }
@@ -239,9 +243,17 @@ class ProLedgerRepository(
             val deviceId = state.deviceId
             val nowMs = now()
             var next = LedgerRules.remapTaskId(current, from, to)
-            // The record under its new id is a change of its own, and the temporary id gets a
-            // tombstone, so a copy synced before the replay cannot bring the old key back.
-            next.value("promises", to)?.let { next = LedgerRules.setRecord(next, "promises", to.toString(), it, deviceId, nowMs) }
+            // Every record rewritten with the real id gets a fresh revision, and the temporary
+            // promise key gets a tombstone, so a copy synced before the replay cannot revert it.
+            for (collection in listOf("promises", "escalations", "log")) {
+                for ((id, record) in next.records(collection)) {
+                    if (record != current.records(collection)[id]) {
+                        next.value(collection, id)?.let {
+                            next = LedgerRules.setRecord(next, collection, id, it, deviceId, nowMs)
+                        }
+                    }
+                }
+            }
             if (current.records("promises").containsKey(from.toString())) {
                 next = LedgerRules.setRecord(next, "promises", from.toString(), null, deviceId, nowMs)
             }

@@ -112,7 +112,7 @@ object TaskSendCheck {
             }
             if (turnsRepeatOff) {
                 out = JsonObject(out - RepeatRules.REPEAT_OFF.keys)
-            } else {
+            } else if (!server.done) {
                 RepeatPatterns.completion(task, pattern, time.now(), time.zone())?.let { dates ->
                     out = JsonObject(RepeatCompletion.withoutCompletion(out) + dates)
                 }

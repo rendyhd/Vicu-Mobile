@@ -97,6 +97,8 @@ internal data class PlanSessionData(
     /** The day's request: its blocks (done ones included), and what is due on it. */
     val dayTasks: List<Task>,
     val open: List<Task>,
+    /** All open tasks (standalone projects included), so a ticked standalone task stays known after switching Add more. */
+    val allOpen: List<Task> = open,
     /** The Inbox's open tasks in the Inbox's order. */
     val inbox: List<Task>,
     /** The open tasks of the project picked in Add more, in its order. */
@@ -291,7 +293,7 @@ internal fun planMyDayState(
 
     val byId = HashMap<Long, Task>()
     // A tick counts wherever its task is now, so every list a tick can come from is here.
-    for (list in listOf(unscheduled, pickedOpen, addMore, inbox, comingUp, groups.leftovers, onDay)) for (task in list) byId[task.id] = task
+    for (list in listOf(data.allOpen.filter(data::canChange), unscheduled, pickedOpen, addMore, inbox, comingUp, groups.leftovers, onDay)) for (task in list) byId[task.id] = task
 
     val ticked = choices.picked ?: onDay.mapTo(LinkedHashSet()) { it.id }
     val chosen = ticked.mapNotNull { byId[it] }.filter { !it.done }

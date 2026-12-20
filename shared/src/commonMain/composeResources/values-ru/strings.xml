@@ -67,7 +67,7 @@
     <string name="nav_review">Обзор</string>
     <!-- The message after tasks were completed. %1$d is how many. -->
     <plurals name="completion_toast">
-        <item quantity="one">Выполнено</item>
+        <item quantity="one">Выполнено: %1$d</item>
         <item quantity="few">Выполнено: %1$d</item>
         <item quantity="many">Выполнено: %1$d</item>
         <item quantity="other">Выполнено: %1$d</item>
@@ -296,7 +296,7 @@
     <string name="pro_group_no_session">Сессий пока нет. Счётчики начнутся после первой.</string>
     <!-- How the group's actions went over its last sessions, in counts. %1$d is how many sessions, %2$d on time, %3$d all of them, %4$d late, %5$d open past their date. -->
     <plurals name="pro_group_reliability">
-        <item quantity="one">Последняя сессия: %2$d из %3$d вовремя, %4$d с опозданием, %5$d после срока.</item>
+        <item quantity="one">За %1$d сессию: %2$d из %3$d вовремя, %4$d с опозданием, %5$d после срока.</item>
         <item quantity="few">Последние %1$d сессии: %2$d из %3$d вовремя, %4$d с опозданием, %5$d после срока.</item>
         <item quantity="many">Последние %1$d сессий: %2$d из %3$d вовремя, %4$d с опозданием, %5$d после срока.</item>
         <item quantity="other">Последние %1$d сессии: %2$d из %3$d вовремя, %4$d с опозданием, %5$d после срока.</item>
@@ -921,7 +921,7 @@
     <string name="settings_import_kept">В любом случае сохраняются значок, место, виджеты и остальные условия списка.</string>
     <!-- Settings, Projects, Custom Lists, import of saved filters: a checkbox in that question; %1$d is how many questions are left. -->
     <plurals name="settings_import_same_for_others">
-        <item quantity="one">Так же для оставшегося</item>
+        <item quantity="one">Так же для оставшихся: %1$d</item>
         <item quantity="few">Так же для оставшихся %1$d</item>
         <item quantity="many">Так же для оставшихся %1$d</item>
         <item quantity="other">Так же для оставшихся %1$d</item>
@@ -2331,21 +2331,21 @@
     <string name="picker_repeat_summary_every_years">каждые %1$d г.</string>
     <!-- Summary completion interval for days. -->
     <plurals name="picker_repeat_summary_completion_day">
-        <item quantity="one">1 день</item>
+        <item quantity="one">%1$d день</item>
         <item quantity="few">%1$d дня</item>
         <item quantity="many">%1$d дней</item>
         <item quantity="other">%1$d дня</item>
     </plurals>
     <!-- Summary completion interval for weeks. -->
     <plurals name="picker_repeat_summary_completion_week">
-        <item quantity="one">1 неделя</item>
+        <item quantity="one">%1$d неделя</item>
         <item quantity="few">%1$d недели</item>
         <item quantity="many">%1$d недель</item>
         <item quantity="other">%1$d недели</item>
     </plurals>
     <!-- Summary completion interval for years. -->
     <plurals name="picker_repeat_summary_completion_year">
-        <item quantity="one">1 год</item>
+        <item quantity="one">%1$d год</item>
         <item quantity="few">%1$d года</item>
         <item quantity="many">%1$d лет</item>
         <item quantity="other">%1$d года</item>
@@ -2737,7 +2737,7 @@
     <string name="task_delete_all">Удалить все</string>
     <!-- Text of the question before a task with open subtasks is completed. %1$d is how many subtasks are open. -->
     <plurals name="task_complete_confirm_body">
-        <item quantity="one">Одна подзадача ещё открыта. При выполнении задачи она тоже будет выполнена.</item>
+        <item quantity="one">Ещё открыта %1$d подзадача. При выполнении задачи подзадачи тоже будут выполнены.</item>
         <item quantity="few">Ещё открыто %1$d подзадачи. При выполнении задачи они тоже будут выполнены.</item>
         <item quantity="many">Ещё открыто %1$d подзадач. При выполнении задачи они тоже будут выполнены.</item>
         <item quantity="other">Ещё открыто %1$d подзадачи. При выполнении задачи они тоже будут выполнены.</item>
@@ -2923,28 +2923,28 @@
     <string name="entry_chip_requester">Обещано %1$s</string>
     <!-- Chip for a repeat read from the typed text. %1$d is the number of days. -->
     <plurals name="entry_chip_every_day">
-        <item quantity="one">Каждый день</item>
+        <item quantity="one">Раз в %1$d день</item>
         <item quantity="few">Каждые %1$d дня</item>
         <item quantity="many">Каждые %1$d дней</item>
         <item quantity="other">Каждые %1$d дня</item>
     </plurals>
     <!-- Chip for a repeat read from the typed text. %1$d is the number of weeks. -->
     <plurals name="entry_chip_every_week">
-        <item quantity="one">Каждую неделю</item>
+        <item quantity="one">Раз в %1$d неделю</item>
         <item quantity="few">Каждые %1$d недели</item>
         <item quantity="many">Каждые %1$d недель</item>
         <item quantity="other">Каждые %1$d недели</item>
     </plurals>
     <!-- Chip for a repeat read from the typed text. %1$d is the number of months. -->
     <plurals name="entry_chip_every_month">
-        <item quantity="one">Каждый месяц</item>
+        <item quantity="one">Раз в %1$d месяц</item>
         <item quantity="few">Каждые %1$d месяца</item>
         <item quantity="many">Каждые %1$d месяцев</item>
         <item quantity="other">Каждые %1$d месяца</item>
     </plurals>
     <!-- Chip for a repeat read from the typed text. %1$d is the number of years. -->
     <plurals name="entry_chip_every_year">
-        <item quantity="one">Каждый год</item>
+        <item quantity="one">Раз в %1$d год</item>
         <item quantity="few">Каждые %1$d года</item>
         <item quantity="many">Каждые %1$d лет</item>
         <item quantity="other">Каждые %1$d года</item>
@@ -3133,14 +3133,14 @@
     <string name="task_attach_in_project">в проекте «%1$s»</string>
     <!-- Message after tasks went under another task. %1$d is how many, %2$s the parent's title. -->
     <plurals name="task_attach_moved">
-        <item quantity="one">Перемещено под «%2$s»</item>
+        <item quantity="one">Перемещена %1$d задача под «%2$s»</item>
         <item quantity="few">Перемещено %1$d задачи под «%2$s»</item>
         <item quantity="many">Перемещено %1$d задач под «%2$s»</item>
         <item quantity="other">Перемещено %1$d задачи под «%2$s»</item>
     </plurals>
     <!-- Message after tasks went under a task of another project. %1$d is how many, %2$s the parent's title, %3$s its project. -->
     <plurals name="task_attach_moved_to_project">
-        <item quantity="one">Перемещено под «%2$s» в проект «%3$s»</item>
+        <item quantity="one">Перемещена %1$d задача под «%2$s» в проект «%3$s»</item>
         <item quantity="few">Перемещено %1$d задачи под «%2$s» в проект «%3$s»</item>
         <item quantity="many">Перемещено %1$d задач под «%2$s» в проект «%3$s»</item>
         <item quantity="other">Перемещено %1$d задачи под «%2$s» в проект «%3$s»</item>
@@ -3774,28 +3774,28 @@
     <string name="assistant_remove_draft">Удалить «%1$s»</string>
     <!-- Draft card chip: the task repeats. %1$d is the interval. -->
     <plurals name="assistant_repeat_day">
-        <item quantity="one">Каждый день</item>
+        <item quantity="one">Раз в %1$d день</item>
         <item quantity="few">Каждые %1$d дня</item>
         <item quantity="many">Каждые %1$d дней</item>
         <item quantity="other">Каждые %1$d дня</item>
     </plurals>
     <!-- Draft card chip: the task repeats. %1$d is the interval. -->
     <plurals name="assistant_repeat_week">
-        <item quantity="one">Каждую неделю</item>
+        <item quantity="one">Раз в %1$d неделю</item>
         <item quantity="few">Каждые %1$d недели</item>
         <item quantity="many">Каждые %1$d недель</item>
         <item quantity="other">Каждые %1$d недели</item>
     </plurals>
     <!-- Draft card chip: the task repeats. %1$d is the interval. -->
     <plurals name="assistant_repeat_month">
-        <item quantity="one">Каждый месяц</item>
+        <item quantity="one">Раз в %1$d месяц</item>
         <item quantity="few">Каждые %1$d месяца</item>
         <item quantity="many">Каждые %1$d месяцев</item>
         <item quantity="other">Каждые %1$d месяца</item>
     </plurals>
     <!-- Draft card chip: the task repeats. %1$d is the interval. -->
     <plurals name="assistant_repeat_year">
-        <item quantity="one">Каждый год</item>
+        <item quantity="one">Раз в %1$d год</item>
         <item quantity="few">Каждые %1$d года</item>
         <item quantity="many">Каждые %1$d лет</item>
         <item quantity="other">Каждые %1$d года</item>
@@ -4564,7 +4564,7 @@
     <string name="routines_daily">Ежедневно</string>
     <!-- Chip: repeat every week or every few weeks. The quantity is the number of weeks. -->
     <plurals name="routines_every_weeks">
-        <item quantity="one">Каждую неделю</item>
+        <item quantity="one">Раз в %1$d неделю</item>
         <item quantity="few">Каждые %1$d недели</item>
         <item quantity="many">Каждые %1$d недель</item>
         <item quantity="other">Каждые %1$d недели</item>
@@ -4713,7 +4713,7 @@
     <string name="setup_discard_title">Отбросить несинхронизированные изменения?</string>
     <!-- Body of that dialog. The quantity is the number of changes that never reached the server. -->
     <plurals name="setup_discard_text">
-        <item quantity="one">Вы входите в другой аккаунт, не тот, что использовался на этом устройстве. Одно изменение из него не дошло до сервера и будет отброшено.</item>
+        <item quantity="one">Вы входите в другой аккаунт, не тот, что использовался на этом устройстве. %1$d изменение из него не дошло до сервера и будет отброшено.</item>
         <item quantity="few">Вы входите в другой аккаунт, не тот, что использовался на этом устройстве. %1$d изменения из него не дошли до сервера и будут отброшены.</item>
         <item quantity="many">Вы входите в другой аккаунт, не тот, что использовался на этом устройстве. %1$d изменений из него не дошли до сервера и будут отброшены.</item>
         <item quantity="other">Вы входите в другой аккаунт, не тот, что использовался на этом устройстве. %1$d изменения из него не дошли до сервера и будут отброшены.</item>
@@ -5256,7 +5256,7 @@
     <string name="dictation_legend_plan">Пунктир показывает, что Vicu предположила. Нажмите на название или чип, чтобы изменить, или скажите либо введите изменение ниже и нажмите «Обновить».</string>
     <!-- Button that adds the checked tasks. %1$d is the number. -->
     <plurals name="dictation_add_tasks">
-        <item quantity="one">Добавить задачу</item>
+        <item quantity="one">Добавить %1$d задачу</item>
         <item quantity="few">Добавить %1$d задачи</item>
         <item quantity="many">Добавить %1$d задач</item>
         <item quantity="other">Добавить %1$d задачи</item>

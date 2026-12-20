@@ -180,17 +180,21 @@ class PlanMyDayViewModel(
     private data class Lists(
         val day: Pair<LocalDate, List<Task>>,
         val open: List<Task>,
+        val allOpen: List<Task>,
         val inbox: Pair<Long?, List<Task>>,
         val picked: List<Task>,
     )
 
+    private val allOpenList = taskRepository.getAllOpenTasksFlat().inWorkMode(workMode)
+
     private val lists = combine(
         dayList,
-        taskRepository.getAllOpenTasksFlat().withoutStandalone(standaloneProjects).inWorkMode(workMode),
+        allOpenList.withoutStandalone(standaloneProjects),
+        allOpenList,
         inboxList,
         pickedList,
-    ) { d, open, inbox, picked ->
-        Lists(d, open, inbox, picked)
+    ) { d, open, allOpen, inbox, picked ->
+        Lists(d, open, allOpen, inbox, picked)
     }
 
     /** What is stored now. A new collector reads Room again, which is how the request sees a fresh read. */
@@ -210,6 +214,7 @@ class PlanMyDayViewModel(
             zone = share.third.zone,
             dayTasks = l.day.second,
             open = l.open,
+            allOpen = l.allOpen,
             inbox = l.inbox.second,
             picked = l.picked,
             projects = share.first,

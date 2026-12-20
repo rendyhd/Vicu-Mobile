@@ -241,7 +241,12 @@ private fun movedDueFor(pattern: RepeatPattern, dueDate: String, today: LocalDat
     val at = DateUtils.parseIsoDate(dueDate) ?: return DueDates.dateOnlyDue(RepeatPatterns.firstDay(pattern, today), zone).toString()
     val due = DueDates.localDateOf(at, zone)
     val first = RepeatPatterns.firstDay(pattern, due)
-    return if (first == due) null else RepeatPatterns.onLocalDay(at, first, zone).toString()
+    if (first == due) return null
+    return if (DueDates.isDateOnly(at, zone)) {
+        DueDates.dateOnlyDue(first, zone).toString()
+    } else {
+        RepeatPatterns.onLocalDay(at, first, zone).toString()
+    }
 }
 
 fun recurrenceForPreset(

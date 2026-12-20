@@ -1,6 +1,7 @@
 package com.rendyhd.vicu.ui.screens.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -131,6 +132,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 // Without 'imePadding', the keyboard would cover the lower fields of the long
                 // Assistant tab. With it, the focused field scrolls up above the keyboard.
                 .imePadding(),

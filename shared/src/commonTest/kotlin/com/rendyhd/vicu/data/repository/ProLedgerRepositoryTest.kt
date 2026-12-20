@@ -266,4 +266,31 @@ class ProLedgerRepositoryTest {
         assertNotNull(carrier.value("promises", 43))
         assertNotNull(rig.repo.readArchive()["promises"]?.get("42"))
     }
+
+    @Test
+    fun `recordCapture merges into an existing promise instead of wiping prior fields`() = runTest {
+        val rig = rig(proOn = false)
+        val existing = JsonObject(
+            promise(7, verdict("v1", "2026-11-10T09:00:00Z", "not_yet")) + mapOf(
+                "words" to JsonPrimitive("Send revised quote"),
+                "done_when" to JsonPrimitive("Signed PDF received"),
+                "check_on" to JsonPrimitive("2026-11-12"),
+            ),
+        )
+        rig.repo.setRecord("promises", "42", existing)
+
+        rig.repo.recordCapture(
+            42,
+            JsonObject(mapOf("dir" to JsonPrimitive("theirs"), "person" to JsonPrimitive(9))),
+            estimateMinutes = 30,
+        )
+
+        val updated = assertNotNull(rig.repo.current().value("promises", 42))
+        assertEquals(JsonPrimitive(9), updated["person"])
+        assertEquals(JsonPrimitive("Send revised quote"), updated["words"])
+        assertEquals(JsonPrimitive("Signed PDF received"), updated["done_when"])
+        assertEquals(JsonPrimitive("2026-11-12"), updated["check_on"])
+        assertEquals(1, (updated["verdicts"] as JsonArray).size)
+        assertEquals(30, rig.repo.current().estimateOf(42))
+    }
 }
