@@ -2,6 +2,7 @@ package com.rendyhd.vicu.util.pro
 
 import com.rendyhd.vicu.domain.model.Task
 import com.rendyhd.vicu.domain.model.TaskOrderSettings
+import com.rendyhd.vicu.util.BlockedTasks
 import com.rendyhd.vicu.util.HiddenTasks
 import com.rendyhd.vicu.util.sortProjectTasks
 import kotlin.time.Instant
@@ -60,69 +61,6 @@ object Availability {
 
     private fun blockedBy(task: Task): List<Task> = task.relatedTasks["blocked"].orEmpty()
 
-    /** The edges inside a strongly connected component of the blocked-by graph (and self loops), as `from>to`. */
-    private fun loops(edges: Map<Long, List<Long>>): Set<String> {
-        // Iterative Tarjan; an edge inside one component is a loop edge.
-        var index = 0
-        val indices = HashMap<Long, Int>()
-        val lowlinks = HashMap<Long, Int>()
-        val onStack = HashSet<Long>()
-        val stack = ArrayList<Long>()
-        val component = HashMap<Long, Int>()
-        var componentId = 0
-
-        class Frame(val node: Long, var next: Int)
-
-        for (root in edges.keys) {
-            if (root in indices) continue
-            val work = ArrayList<Frame>()
-            work.add(Frame(root, 0))
-            indices[root] = index
-            lowlinks[root] = index++
-            stack.add(root)
-            onStack.add(root)
-            while (work.isNotEmpty()) {
-                val frame = work.last()
-                val targets = edges[frame.node].orEmpty()
-                if (frame.next < targets.size) {
-                    val target = targets[frame.next++]
-                    if (target !in edges) continue
-                    if (target !in indices) {
-                        indices[target] = index
-                        lowlinks[target] = index++
-                        stack.add(target)
-                        onStack.add(target)
-                        work.add(Frame(target, 0))
-                    } else if (target in onStack) {
-                        lowlinks[frame.node] = minOf(lowlinks.getValue(frame.node), indices.getValue(target))
-                    }
-                    continue
-                }
-                work.removeAt(work.lastIndex)
-                if (work.isNotEmpty()) {
-                    val parent = work.last().node
-                    lowlinks[parent] = minOf(lowlinks.getValue(parent), lowlinks.getValue(frame.node))
-                }
-                if (lowlinks[frame.node] == indices[frame.node]) {
-                    var member: Long
-                    do {
-                        member = stack.removeAt(stack.lastIndex)
-                        onStack.remove(member)
-                        component[member] = componentId
-                    } while (member != frame.node)
-                    componentId++
-                }
-            }
-        }
-        val loopEdges = HashSet<String>()
-        for ((from, targets) in edges) {
-            for (to in targets) {
-                if (to in edges && component[from] == component[to]) loopEdges.add("$from>$to")
-            }
-        }
-        return loopEdges
-    }
-
     /**
      * Builds the context once; `of(task)` then answers in constant time per task (plus its
      * blockers). [tasks] is every open task the device knows (done ones may be given too; they never
@@ -169,7 +107,7 @@ object Availability {
         }
         val edges = LinkedHashMap<Long, List<Long>>()
         for (task in open.values) edges[task.id] = blockedBy(task).filter(::isOpenBlocker).map { it.id }
-        val loopEdges = loops(edges)
+        val loopEdges = BlockedTasks.loopEdges(edges)
         val cycles = mutableSetOf<Long>()
         for (edge in loopEdges) for (id in edge.split('>')) cycles.add(id.toLong())
 

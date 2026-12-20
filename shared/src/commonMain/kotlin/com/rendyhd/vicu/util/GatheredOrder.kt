@@ -49,6 +49,8 @@ data class ProjectOrders(
 data class GatheredOrder(
     val sort: ListSort = ListSort.NONE,
     val projects: ProjectOrders = ProjectOrders(),
+    /** Rows Blockers first placed above the row they block (section 3.6): they trade places with none. */
+    val moved: Set<Long> = emptySet(),
 ) {
     /** `position` as a key only means something within a project, so the keys after it are not used. */
     private val ownKeys: List<ListSortKey> = sort.keys.takeWhile { it.sortBy != POSITION }
@@ -85,7 +87,8 @@ data class GatheredOrder(
 
     /** Whether the rows [a] and [b] can trade places by hand. A done task has no place in its project's list. */
     fun canTrade(a: Task, b: Task): Boolean =
-        !byPositionDescending && !a.done && !b.done && tieInProject(a, b) && canTradePlaces(a, b, dropOrder(a.projectId))
+        !byPositionDescending && !a.done && !b.done && a.id !in moved && b.id !in moved &&
+            tieInProject(a, b) && canTradePlaces(a, b, dropOrder(a.projectId))
 
     /** The order a drop in [projectId]'s own list is planned by ([planDropInProject]). */
     fun dropOrder(projectId: Long): TaskOrder =

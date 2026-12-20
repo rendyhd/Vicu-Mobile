@@ -17,12 +17,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -121,6 +123,13 @@ import com.rendyhd.vicu.resources.custom_list_include_done
 import com.rendyhd.vicu.resources.custom_list_include_overdue
 import com.rendyhd.vicu.resources.custom_list_include_subprojects
 import com.rendyhd.vicu.resources.custom_list_include_today
+import com.rendyhd.vicu.resources.custom_list_blocked
+import com.rendyhd.vicu.resources.custom_list_blocked_hide
+import com.rendyhd.vicu.resources.custom_list_blocked_note
+import com.rendyhd.vicu.resources.custom_list_blocked_only
+import com.rendyhd.vicu.resources.custom_list_blocked_show
+import com.rendyhd.vicu.resources.custom_list_blockers_first
+import com.rendyhd.vicu.resources.custom_list_blockers_first_note
 import com.rendyhd.vicu.resources.custom_list_labels
 import com.rendyhd.vicu.resources.custom_list_labels_all
 import com.rendyhd.vicu.resources.custom_list_labels_selected
@@ -161,7 +170,8 @@ import com.rendyhd.vicu.resources.custom_list_sort_due_date
 import com.rendyhd.vicu.resources.custom_list_sort_end_date
 import com.rendyhd.vicu.resources.custom_list_sort_id
 import com.rendyhd.vicu.resources.custom_list_sort_percent_done
-import com.rendyhd.vicu.resources.custom_list_sort_position
+import com.rendyhd.vicu.resources.custom_list_sort_project_order
+import com.rendyhd.vicu.resources.custom_list_sort_project_order_note
 import com.rendyhd.vicu.resources.custom_list_sort_reminder
 import com.rendyhd.vicu.resources.picker_priority_title
 import com.rendyhd.vicu.resources.custom_list_sort_start_date
@@ -209,8 +219,20 @@ internal val SORT_BY_CHOICES: List<Pair<String, UiText>> = listOf(
     "title" to UiText.Res(Res.string.custom_list_sort_title),
     "done" to UiText.Res(Res.string.custom_list_sort_done),
     "id" to UiText.Res(Res.string.custom_list_sort_id),
-    "position" to UiText.Res(Res.string.custom_list_sort_position),
+    "position" to UiText.Res(Res.string.custom_list_sort_project_order),
     "reminder" to UiText.Res(Res.string.custom_list_sort_reminder),
+)
+
+/** What a sort choice does, where its name alone does not say it (cross-app semantics 3.6). */
+internal val SORT_BY_NOTES: Map<String, UiText> = mapOf(
+    "position" to UiText.Res(Res.string.custom_list_sort_project_order_note),
+)
+
+/** The blocked condition (cross-app semantics 3.2): absent is Show. */
+internal val BLOCKED_OPTIONS = listOf(
+    "" to UiText.Res(Res.string.custom_list_blocked_show),
+    "hide" to UiText.Res(Res.string.custom_list_blocked_hide),
+    "only" to UiText.Res(Res.string.custom_list_blocked_only),
 )
 
 /** The two orders of [sortBy], named for the field ("Soonest first", "A to Z"), in the catalog. */
@@ -380,6 +402,9 @@ fun CustomListDialog(
     var assigned by remember { mutableStateOf(customList?.filter?.assigned.orEmpty()) }
     var comments by remember { mutableStateOf(customList?.filter?.comments.orEmpty()) }
     var reminder by remember { mutableStateOf(customList?.filter?.reminder.orEmpty()) }
+    // A value from a newer app is kept until one of these is picked.
+    var blocked by remember { mutableStateOf(customList?.filter?.blocked.orEmpty()) }
+    var blockersFirst by remember { mutableStateOf(customList?.filter?.blockersFirst ?: false) }
     var sharedOnly by remember { mutableStateOf(customList?.filter?.sharedOnly ?: false) }
     // The collaboration conditions only mean something once a project is shared; a list that
     // already has one (synced from another device) shows them so they can be changed.
@@ -815,6 +840,7 @@ fun CustomListDialog(
                         sortBy = it
                         if (thenBy == it) thenBy = ""
                     },
+                    notes = SORT_BY_NOTES,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 DropdownSelector(
@@ -831,6 +857,7 @@ fun CustomListDialog(
                     options = thenByOptions(sortBy, thenBy),
                     selected = thenBy,
                     onSelect = { thenBy = it },
+                    notes = SORT_BY_NOTES,
                 )
                 if (thenBy.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -841,6 +868,15 @@ fun CustomListDialog(
                         onSelect = { thenOrder = it },
                     )
                 }
+
+                // Blockers first (cross-app semantics 3.6): after every sort key.
+                Spacer(modifier = Modifier.height(8.dp))
+                SwitchWithNote(
+                    title = stringResource(Res.string.custom_list_blockers_first),
+                    note = stringResource(Res.string.custom_list_blockers_first_note),
+                    checked = blockersFirst,
+                    onCheckedChange = { blockersFirst = it },
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider()
@@ -941,6 +977,28 @@ fun CustomListDialog(
                     Switch(checked = includeDone, onCheckedChange = { includeDone = it })
                 }
 
+                // Blocked tasks (cross-app semantics 3.2 and 3.10): Show, Hide or Only.
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(stringResource(Res.string.custom_list_blocked), style = MaterialTheme.typography.bodyMedium)
+                Spacer(modifier = Modifier.height(4.dp))
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    BLOCKED_OPTIONS.forEachIndexed { index, (value, optionLabel) ->
+                        SegmentedButton(
+                            selected = blocked == value,
+                            onClick = { blocked = value },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = BLOCKED_OPTIONS.size),
+                        ) {
+                            Text(optionLabel.text())
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(Res.string.custom_list_blocked_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
@@ -998,6 +1056,8 @@ fun CustomListDialog(
                                     sharedOnly = sharedOnly,
                                     changedWithinDays = changedWithinDays.takeIf { it >= 1 },
                                     reminder = reminder.ifEmpty { null },
+                                    blocked = blocked.ifEmpty { null },
+                                    blockersFirst = blockersFirst,
                                     rule = (savedRule as? RuleEditing.Saved.Rule)?.text,
                                     ruleIncludeNulls = ruleIncludeNulls && rule.text.isNotBlank(),
                                     thenBy = if (thenBy.isEmpty()) emptyList()
@@ -1055,9 +1115,12 @@ private fun DropdownSelector(
     options: List<Pair<String, UiText>>,
     selected: String,
     onSelect: (String) -> Unit,
+    /** A line under an option that needs one, in the menu and under the field while it is picked. */
+    notes: Map<String, UiText> = emptyMap(),
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selectedLabel = options.find { it.first == selected }?.second?.text() ?: selected
+    val selectedNote = notes[selected]?.text()
 
     Text(
         text = label,
@@ -1075,6 +1138,7 @@ private fun DropdownSelector(
             onValueChange = {},
             readOnly = true,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            supportingText = selectedNote?.let { note -> { Text(note) } },
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
@@ -1084,8 +1148,22 @@ private fun DropdownSelector(
             onDismissRequest = { expanded = false },
         ) {
             options.forEach { (value, displayLabel) ->
+                val note = notes[value]
                 DropdownMenuItem(
-                    text = { Text(displayLabel.text()) },
+                    text = {
+                        if (note == null) {
+                            Text(displayLabel.text())
+                        } else {
+                            Column {
+                                Text(displayLabel.text())
+                                Text(
+                                    text = note.text(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    },
                     onClick = {
                         onSelect(value)
                         expanded = false
@@ -1142,5 +1220,23 @@ private fun AddToProjectSelector(
                 )
             }
         }
+    }
+}
+
+/** A switch with its title and a line under it saying what it does. */
+@Composable
+private fun SwitchWithNote(title: String, note: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }

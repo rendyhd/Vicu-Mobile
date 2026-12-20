@@ -85,6 +85,10 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE isMetadata = 0")
     fun getAllTasksFlow(): Flow<List<TaskEntity>>
 
+    /** Whether each task the phone holds is done, for blocked tasks (cross-app semantics 3.10). */
+    @Query("SELECT id, done FROM tasks WHERE isMetadata = 0")
+    fun observeDoneStates(): Flow<List<TaskDoneRow>>
+
     /** Open and done task counts per project, for the drawer's progress rings (see [PROJECT_TALLIES_SQL]). */
     @Query(PROJECT_TALLIES_SQL)
     fun observeProjectTallies(): Flow<List<ProjectTallyRow>>

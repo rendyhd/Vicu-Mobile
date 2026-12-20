@@ -20,6 +20,7 @@ import com.rendyhd.vicu.domain.model.SyncedPrefKeys
 import com.rendyhd.vicu.util.pro.AreaProject
 import com.rendyhd.vicu.util.pro.Availability
 import com.rendyhd.vicu.util.pro.AvailabilityContext
+import com.rendyhd.vicu.util.pro.AvailabilityReason
 import com.rendyhd.vicu.util.pro.AvailabilityView
 import com.rendyhd.vicu.util.pro.FollowUpLine
 import com.rendyhd.vicu.util.pro.FollowUps
@@ -295,6 +296,8 @@ class ProWorld internal constructor(
             hasPromise = promise != null,
             requester = if (open) requesterName(promise) else null,
             hasPerson = personId != null,
+            saysAfter = availability != null && !availability.available &&
+                availability.reasons.firstOrNull() == AvailabilityReason.AFTER,
         )
     }
 
@@ -353,6 +356,8 @@ data class ProRow(
     val requester: String? = null,
     /** False for your own action without a person ("Yours"). */
     val hasPerson: Boolean = true,
+    /** The reason is After (21.2): it names the blocker, so the row leaves out the Blocked mark (3.10). */
+    val saysAfter: Boolean = false,
 ) {
     /**
      * "From Jan", "From Jan, for Leadership team", "For Jan", "Yours" or "Yours, for Leadership

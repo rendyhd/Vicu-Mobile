@@ -21,6 +21,7 @@ enum class GroupBy(val key: String) {
 enum class RowField(val key: String) {
     PROJECT("project"),
     LABELS("labels"),
+    BLOCKED("blocked"),
     DUE("due"),
     START("start"),
     ESTIMATE("estimate"),

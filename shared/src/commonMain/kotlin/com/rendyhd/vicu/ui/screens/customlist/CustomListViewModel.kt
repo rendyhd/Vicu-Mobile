@@ -183,16 +183,22 @@ class CustomListViewModel(
                                 combine(projectRepository.getAll(), rows.settings) { projects, orders -> projects to orders },
                                 completions.state,
                                 dayClock.day,
-                                collabContext,
+                                // The blocked condition and Blockers first read what the phone's copies say is done (3.10).
+                                if (customList.filter.readsDoneStates) {
+                                    combine(collabContext, taskRepository.taskDoneStates()) { context, done -> context.copy(taskDone = done) }
+                                } else {
+                                    collabContext
+                                },
                             ) { tasks, (projects, orders), _, day, context ->
                                 val activeIds = projects.mapTo(mutableSetOf()) { it.id }
                                 val scopeProjects = projects.map { StandaloneProject(it.id, it.parentProjectId.takeIf { p -> p > 0L }, it.isArchived) }
                                 val listContext = readHere.contextFor(context, customList.filter.comments)
                                     .copy(weekStart = day.weekStart, projects = scopeProjects)
                                 val projectOrders = ProjectOrders.of(orders, projects)
-                                CustomListFilterBuilder.visibleTasks(
+                                val arranged = CustomListFilterBuilder.arrangedTasks(
                                     tasks, customList.filter, day.date, day.zone, activeIds, listContext, now = time.now(), orders = projectOrders,
-                                ) to GatheredOrder(ListSort.of(customList.filter), projectOrders)
+                                )
+                                arranged.tasks to GatheredOrder(ListSort.of(customList.filter), projectOrders, arranged.moved)
                             },
                             proWorld?.listState(ProListKeys.customList(listId)) ?: flowOf(ProListState.OFF),
                             workMode.stateOrOff(),

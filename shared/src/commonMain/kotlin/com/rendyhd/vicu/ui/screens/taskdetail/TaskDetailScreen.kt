@@ -51,8 +51,10 @@ import com.rendyhd.vicu.resources.editor_pro_start_date
 import com.rendyhd.vicu.resources.editor_pro_starts
 import com.rendyhd.vicu.resources.editor_pro_waits_on
 import com.rendyhd.vicu.resources.editor_pro_waits_on_nothing
+import com.rendyhd.vicu.resources.editor_add_description_relation
+import com.rendyhd.vicu.resources.editor_relation
 import com.rendyhd.vicu.resources.editor_relations
-import com.rendyhd.vicu.resources.editor_remove_relation
+import com.rendyhd.vicu.resources.editor_relations_tasks
 import com.rendyhd.vicu.resources.editor_reopen
 import com.rendyhd.vicu.resources.editor_row_none_never
 import com.rendyhd.vicu.resources.editor_save_named
@@ -240,7 +242,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.rendyhd.vicu.ui.components.picker.relationKindText
 import org.jetbrains.compose.resources.StringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -265,6 +266,7 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Timer
 import com.rendyhd.vicu.data.repository.ProWorld
 import com.rendyhd.vicu.ui.components.pro.LocalPro
+import com.rendyhd.vicu.util.RelationPicking
 import com.rendyhd.vicu.ui.components.pro.ProAfterSheet
 import com.rendyhd.vicu.ui.components.pro.ProEstimateSheet
 import com.rendyhd.vicu.ui.components.pro.ProPromiseSheet
@@ -282,7 +284,7 @@ import androidx.compose.material3.LocalContentColor
 import com.rendyhd.vicu.ui.components.picker.LabelPickerDialog
 import com.rendyhd.vicu.ui.components.picker.PriorityPickerDialog
 import com.rendyhd.vicu.ui.components.picker.ProjectPickerDialog
-import com.rendyhd.vicu.ui.components.picker.RelationTaskPickerDialog
+import com.rendyhd.vicu.ui.components.picker.RelationAddSheet
 import com.rendyhd.vicu.ui.components.picker.SubtaskParentPicker
 import com.rendyhd.vicu.ui.components.picker.ReminderPickerDialog
 import com.rendyhd.vicu.ui.components.picker.RecurrencePickerSheet
@@ -404,6 +406,19 @@ fun TaskDetailScreen(
     var subtaskMenuFor by remember { mutableStateOf<Long?>(null) }
     val collabUi = LocalCollab.current
     var showRelationPicker by remember { mutableStateOf(false) }
+    // The kind the add sheet starts on: Blocked by, or the kind of the heading whose + opened it.
+    var relationAddKind by remember { mutableStateOf(com.rendyhd.vicu.util.RelationKind.BLOCKED) }
+    val openRelationAdd: (String) -> Unit = { kind ->
+        relationAddKind = kind
+        viewModel.setRelationSearchQuery("")
+        showRelationPicker = true
+    }
+    // The relations the editor lists (3.10): by kind, without Blocked by while Pro's After holds it.
+    val proAfterField = LocalPro.current.world.availabilityOn
+    val relationGroups = remember(state.relations, proAfterField) {
+        RelationPicking.groups(state.relations, leaveOut = if (proAfterField) setOf(com.rendyhd.vicu.util.RelationKind.BLOCKED) else emptySet())
+    }
+    val relationCount = relationGroups.sumOf { it.second.size }
     var showParentPicker by remember { mutableStateOf(false) }
     // The property whose presets are open in place ("date", "priority", "reminder", "repeat").
     var openRow by rememberSaveable(taskId) { mutableStateOf<String?>(null) }
@@ -627,10 +642,7 @@ fun TaskDetailScreen(
                     onDragStopped = { velocity -> releasePull(velocity) },
                 ),
                 onClose = dismissEditor,
-                onAddRelation = {
-                    viewModel.setRelationSearchQuery("")
-                    showRelationPicker = true
-                },
+                onAddRelation = { openRelationAdd(com.rendyhd.vicu.util.RelationKind.BLOCKED) },
                 onDelete = viewModel::requestDeleteTask,
                 onDuplicate = {
                     descriptionEditorController.flush()
@@ -993,6 +1005,23 @@ fun TaskDetailScreen(
                             value = subtaskProgressLabel(doneSubtasks, totalSubtasks).text(),
                             description = stringResource(Res.string.editor_subtasks_description, doneSubtasks, totalSubtasks),
                             onClick = openSubtasks,
+                        )
+                    },
+                    EditorEntry(
+                        "relations",
+                        set = relationCount > 0,
+                        addLabel = Res.string.editor_relation,
+                        addDescription = Res.string.editor_add_description_relation,
+                        addIcon = Icons.Outlined.Link,
+                        onAdd = { openRelationAdd(com.rendyhd.vicu.util.RelationKind.BLOCKED) },
+                    ) {
+                        val count = pluralStringResource(Res.plurals.editor_relations_tasks, relationCount, relationCount)
+                        PropertyRow(
+                            icon = Icons.Outlined.Link,
+                            name = stringResource(Res.string.editor_relations),
+                            value = count,
+                            description = stringResource(Res.string.entry_row_description, stringResource(Res.string.editor_relations), count),
+                            onClick = { openRelationAdd(com.rendyhd.vicu.util.RelationKind.BLOCKED) },
                         )
                     },
                     EditorEntry("reminder", set = hasReminder, addLabel = Res.string.entry_chip_remind, addDescription = Res.string.editor_add_description_remind, addIcon = Icons.Outlined.Notifications, onAdd = { toggle("reminder") }) {
@@ -1412,8 +1441,8 @@ fun TaskDetailScreen(
                 }
             }
 
-            // Relations
-            if (state.relations.isNotEmpty()) {
+            // Relations (cross-app semantics 3.10): by kind, each kind the sheet offers with its own +.
+            if (relationGroups.isNotEmpty()) {
                 item(key = "divider_relations") {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                     Text(
@@ -1421,48 +1450,29 @@ fun TaskDetailScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
                 }
-                state.relations.forEach { (kind, tasks) ->
+                relationGroups.forEach { (kind, tasks) ->
                     item(key = "relation_header_$kind") {
-                        Text(
-                            text = relationKindText(kind),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 8.dp),
+                        RelationGroupHeader(
+                            kind = kind,
+                            onAdd = if (kind in RelationPicking.KINDS) ({ openRelationAdd(kind) }) else null,
                         )
                     }
                     items(tasks, key = { "relation_${kind}_${it.id}" }, contentType = { "relation" }) { related ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp),
-                        ) {
-                            Text(
-                                text = related.title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (kind != com.rendyhd.vicu.util.RelationKind.PARENTTASK) {
-                                IconButton(onClick = { viewModel.removeRelation(kind, related.id) }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = stringResource(Res.string.editor_remove_relation),
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            } else if (viewModel.canAttachSubtask) {
-                                // Remove from parent (cross-app semantics 24.4): the task stays where it is.
-                                IconButton(onClick = { viewModel.removeFromParent(related.id) }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = stringResource(Res.string.task_attach_remove_from_parent),
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            }
+                        val onRemove: (() -> Unit)? = when {
+                            kind != com.rendyhd.vicu.util.RelationKind.PARENTTASK -> ({ viewModel.removeRelation(kind, related.id) })
+                            // Remove from parent (cross-app semantics 24.4): the task stays where it is.
+                            viewModel.canAttachSubtask -> ({ viewModel.removeFromParent(related.id) })
+                            else -> null
                         }
+                        RelationTaskRow(
+                            related = related,
+                            ownProjectId = state.task?.projectId,
+                            projectTitleOf = { id -> state.allProjects.firstOrNull { it.id == id }?.title },
+                            onOpen = { onOpenTask(related.id) },
+                            onRemove = onRemove,
+                            removeIsFromParent = kind == com.rendyhd.vicu.util.RelationKind.PARENTTASK,
+                        )
                     }
                 }
             }
@@ -1891,16 +1901,21 @@ fun TaskDetailScreen(
 
     if (showRelationPicker) {
         val projectTitles = remember(state.allProjects) { state.allProjects.associate { it.id to it.title } }
-        RelationTaskPickerDialog(
-            searchResults = relationSearchResults.filter { it.id != state.task?.id },
-            projectTitleOf = projectTitles::get,
-            onQueryChange = { viewModel.setRelationSearchQuery(it) },
-            onConfirm = { otherId, kind ->
-                viewModel.addRelation(otherId, kind)
-                showRelationPicker = false
-            },
-            onDismiss = { showRelationPicker = false },
-        )
+        val editing = state.task
+        if (editing != null) {
+            RelationAddSheet(
+                task = editing,
+                candidates = relationSearchResults,
+                initialKind = relationAddKind,
+                projectTitleOf = projectTitles::get,
+                onQueryChange = { viewModel.setRelationSearchQuery(it) },
+                onPick = { otherId, kind ->
+                    viewModel.addRelation(otherId, kind)
+                    showRelationPicker = false
+                },
+                onDismiss = { showRelationPicker = false },
+            )
+        }
     }
 }
 

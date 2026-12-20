@@ -1,5 +1,6 @@
 package com.rendyhd.vicu.domain.model
 
+import com.rendyhd.vicu.util.BlockedCondition
 import com.rendyhd.vicu.util.pro.ProListFilter
 import kotlinx.serialization.Serializable
 
@@ -84,12 +85,19 @@ data class CustomListFilter(
      * string, from a newer app, is kept and is no condition either.
      */
     val reminder: String? = null,
+    /**
+     * "hide" or "only" the blocked tasks (cross-app semantics 3.2 and 3.10); null is no condition.
+     * Another string, from a newer app, is kept and is no condition either.
+     */
+    val blocked: String? = null,
     /** A condition in Vikunja's filter language (cross-app semantics 3.5); null or blank is none. */
     val rule: String? = null,
     /** Whether the rule's terms also match a task without a value for their field. */
     val ruleIncludeNulls: Boolean = false,
     /** Sort keys after [sortBy] and [orderBy] (cross-app semantics 3.6). */
     val thenBy: List<ListSortKey> = emptyList(),
+    /** Whether each open blocker that is a row moves up to just above the row it blocks (cross-app semantics 3.6). */
+    val blockersFirst: Boolean = false,
     /** Pro's conditions and display choices (cross-app semantics 3.8); evaluated Pro on or off. */
     val pro: ProListFilter = ProListFilter.NONE,
 ) {
@@ -109,6 +117,12 @@ data class CustomListFilter(
     /** Whether a condition reads the location reminders. */
     val hasReminderCondition: Boolean get() = reminder in REMINDER_VALUES
 
+    /** The `blocked` condition this version knows, else null (no condition). */
+    val blockedCondition: BlockedCondition? get() = BlockedCondition.read(blocked)
+
+    /** Whether the list reads which tasks are done besides its own rows (section 3.10). */
+    val readsDoneStates: Boolean get() = blockedCondition != null || blockersFirst
+
     /** Whether the list needs comment counts or unread marks. */
     val needsCommentSignals: Boolean get() = comments in COMMENTS_VALUES
 
@@ -121,5 +135,8 @@ data class CustomListFilter(
 
         /** The [reminder] values this version knows, in the order the editor offers them. */
         val REMINDER_VALUES: List<String> = listOf("any", "none")
+
+        /** The [blocked] values this version knows, in the order the editor offers them. */
+        val BLOCKED_VALUES: List<String> = BlockedCondition.entries.map { it.key }
     }
 }

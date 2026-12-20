@@ -50,6 +50,12 @@ interface TaskRepository {
     fun getAllOpenTasksFlat(): Flow<List<Task>>
     fun getAllTasksFlat(): Flow<List<Task>>
 
+    /**
+     * Whether each task this device holds is done, by id (hidden tasks left out): what blocked
+     * tasks read of a blocker (cross-app semantics 3.10). A task the device does not hold is absent.
+     */
+    fun taskDoneStates(): Flow<Map<Long, Boolean>> = flowOf(emptyMap())
+
     suspend fun create(task: Task): NetworkResult<Task>
 
     /**

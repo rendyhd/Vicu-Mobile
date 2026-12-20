@@ -64,6 +64,8 @@ import com.rendyhd.vicu.util.ImageTokens
 import com.rendyhd.vicu.util.Collaboration
 import com.rendyhd.vicu.util.Permission
 import com.rendyhd.vicu.util.RelationKind
+import com.rendyhd.vicu.util.RelationPicking
+import com.rendyhd.vicu.util.HiddenTasks
 import com.rendyhd.vicu.util.SubtaskOrder
 import com.rendyhd.vicu.util.SubtaskOrder.SubtaskDoneSetting
 import com.rendyhd.vicu.util.SubtaskOrder.SubtaskOrderPlan
@@ -278,8 +280,21 @@ class TaskDetailViewModel(
     val relationSearchResults: StateFlow<List<Task>> = _relationSearchQuery
         .debounce(250)
         .flatMapLatest { q ->
-            if (q.isBlank()) flowOf(emptyList())
-            else taskRepository.searchTasks(q)
+            if (q.isBlank()) {
+                // Nothing typed: the open tasks of the task's own project (the add sheet's suggestions).
+                val open = _uiState.value.task
+                if (open == null) {
+                    flowOf(emptyList())
+                } else {
+                    taskRepository.getAllOpenTasksFlat().map { tasks ->
+                        tasks.filter { it.projectId == open.projectId && it.id != open.id && !HiddenTasks.isHidden(it.description) }
+                            .sortedWith(compareBy({ it.position }, { it.id }))
+                            .take(RELATION_SUGGESTIONS)
+                    }
+                }
+            } else {
+                taskRepository.searchTasks(q).map { tasks -> tasks.filter { !HiddenTasks.isHidden(it.description) } }
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -803,8 +818,10 @@ class TaskDetailViewModel(
 
     fun addRelation(otherTaskId: Long, relationKind: String) {
         val task = _uiState.value.task ?: return
+        if (RelationPicking.refusal(task, otherTaskId, relationKind) != null) return
+        val write = RelationPicking.write(task.id, relationKind, otherTaskId)
         viewModelScope.launch {
-            when (val result = taskRepository.createRelation(task.id, otherTaskId, relationKind)) {
+            when (val result = taskRepository.createRelation(write.taskId, write.otherId, write.kind)) {
                 is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> {}
             }
@@ -813,8 +830,9 @@ class TaskDetailViewModel(
 
     fun removeRelation(relationKind: String, otherTaskId: Long) {
         val task = _uiState.value.task ?: return
+        val write = RelationPicking.write(task.id, relationKind, otherTaskId)
         viewModelScope.launch {
-            when (val result = taskRepository.deleteRelation(task.id, relationKind, otherTaskId)) {
+            when (val result = taskRepository.deleteRelation(write.taskId, write.kind, write.otherId)) {
                 is NetworkResult.Error -> _uiState.update { it.copy(error = result.shown) }
                 else -> {}
             }
@@ -1949,3 +1967,6 @@ class TaskDetailViewModel(
         _uiState.update { it.copy(error = null) }
     }
 }
+
+/** How many open tasks of the project the add-relation sheet suggests before anything is typed. */
+private const val RELATION_SUGGESTIONS = 30

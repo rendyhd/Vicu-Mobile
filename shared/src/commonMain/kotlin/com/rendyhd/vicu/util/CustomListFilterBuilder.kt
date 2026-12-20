@@ -38,6 +38,11 @@ data class CustomListContext(
     val projectCategories: ProjectCategoryState = ProjectCategoryState.EMPTY,
     /** The Inbox project id (never in a category; its children are top-level; section 13.2). */
     val inboxProjectId: Long? = null,
+    /**
+     * What this device's own copies say about tasks being done, by id (section 3.10): read by the
+     * `blocked` condition and Blockers first. A task the evaluator is given counts too.
+     */
+    val taskDone: Map<Long, Boolean> = emptyMap(),
 ) {
     companion object {
         val NONE = CustomListContext()
@@ -117,7 +122,14 @@ object CustomListFilterBuilder {
         zone: TimeZone,
         context: CustomListContext = CustomListContext.NONE,
         now: Instant? = null,
-    ): Boolean = matchesForm(task, filter, today, zone, context) && ruleOf(filter, today, zone, now, context.weekStart)(task)
+    ): Boolean = matchesForm(task, filter, today, zone, context, context.taskDone::get) &&
+        ruleOf(filter, today, zone, now, context.weekStart)(task)
+
+    /** Whether a task is done by the device's copies (section 3.10): [context] first, then [tasks]; null when neither has it. */
+    private fun doneLookup(tasks: List<Task>, context: CustomListContext): (Long) -> Boolean? {
+        val given by lazy { tasks.associate { it.id to it.done } }
+        return { id -> context.taskDone[id] ?: given[id] }
+    }
 
     /** The list's rule as a predicate at [now] (section 3.5): every task when there is none. */
     private fun ruleOf(
@@ -169,6 +181,7 @@ object CustomListFilterBuilder {
         today: LocalDate,
         zone: TimeZone,
         context: CustomListContext,
+        doneOf: (Long) -> Boolean?,
     ): Boolean {
         if (!filter.includeDone && task.done) return false
         if (filter.excludeSubtasks && isSubtask(task)) return false
@@ -215,6 +228,8 @@ object CustomListFilterBuilder {
             "any" -> if (!hasAnyReminder(task, context)) return false
             "none" -> if (hasAnyReminder(task, context)) return false
         }
+
+        if (!BlockedTasks.matches(task, filter.blockedCondition, doneOf)) return false
 
         if (!matchesActivity(task, filter, today, zone, context)) return false
 
@@ -277,7 +292,8 @@ object CustomListFilterBuilder {
         now: Instant? = null,
     ): List<Task> {
         val rule = ruleOf(filter, today, zone, now, context.weekStart)
-        return tasks.filter { matchesForm(it, filter, today, zone, context) && rule(it) }
+        val doneOf = doneLookup(tasks, context)
+        return tasks.filter { matchesForm(it, filter, today, zone, context, doneOf) && rule(it) }
     }
 
     /**
@@ -296,11 +312,29 @@ object CustomListFilterBuilder {
         context: CustomListContext = CustomListContext.NONE,
         now: Instant? = null,
         orders: ProjectOrders = ProjectOrders(),
-    ): List<Task> = GatheredOrder(ListSort.of(filter), orders).sorted(
-        applyClientSideFilters(tasks, filter, today, zone, context, now)
-            .filter { it.projectId in activeProjectIds }
-            .withoutNestedSubtasks(hideChildrenOfCompletedParents = false),
-    )
+    ): List<Task> = arrangedTasks(tasks, filter, today, zone, activeProjectIds, context, now, orders).tasks
+
+    /**
+     * [visibleTasks] with the rows Blockers first moved (section 3.6), which a drag may not move;
+     * none when the list does not use it.
+     */
+    fun arrangedTasks(
+        tasks: List<Task>,
+        filter: CustomListFilter,
+        today: LocalDate,
+        zone: TimeZone,
+        activeProjectIds: Set<Long>,
+        context: CustomListContext = CustomListContext.NONE,
+        now: Instant? = null,
+        orders: ProjectOrders = ProjectOrders(),
+    ): BlockersFirst {
+        val sorted = GatheredOrder(ListSort.of(filter), orders).sorted(
+            applyClientSideFilters(tasks, filter, today, zone, context, now)
+                .filter { it.projectId in activeProjectIds }
+                .withoutNestedSubtasks(hideChildrenOfCompletedParents = false),
+        )
+        return if (filter.blockersFirst) BlockedTasks.blockersFirst(sorted, doneLookup(tasks, context)) else BlockersFirst(sorted, emptySet())
+    }
 
     // --- Server filter --------------------------------------------------------------------
 

@@ -3072,8 +3072,6 @@
     <string name="editor_subtask_added_by">Добавлено: %1$s</string>
     <!-- Small heading above the related tasks in the task editor. -->
     <string name="editor_relations">Связи</string>
-    <!-- Screen reader label of the button that removes a relation to another task. -->
-    <string name="editor_remove_relation">Убрать связь</string>
     <!-- Spoken action for tapping an attached picture in the task editor. %1$s is the file name. -->
     <string name="editor_view_named">Открыть %1$s</string>
     <!-- Spoken action for tapping an attached file in the task editor. %1$s is the file name. -->
@@ -3269,7 +3267,6 @@
     <string name="custom_list_sort_title">Название</string>
     <string name="custom_list_sort_done">Выполнено</string>
     <string name="custom_list_sort_id">Порядок создания</string>
-    <string name="custom_list_sort_position">Позиция</string>
     <!-- List editor: a sort choice, by each task's earliest reminder time. -->
     <string name="custom_list_sort_reminder">Напоминание</string>
     <!-- List editor, Order: the two directions of a date field. -->

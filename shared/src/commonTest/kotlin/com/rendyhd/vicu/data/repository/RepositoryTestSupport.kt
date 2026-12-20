@@ -9,6 +9,7 @@ import com.rendyhd.vicu.data.local.dao.StoredPosition
 import com.rendyhd.vicu.data.local.dao.MetadataTaskRef
 import com.rendyhd.vicu.data.local.dao.ProjectTallyRow
 import com.rendyhd.vicu.data.local.dao.TaskDao
+import com.rendyhd.vicu.data.local.dao.TaskDoneRow
 import com.rendyhd.vicu.data.local.entity.PendingActionEntity
 import com.rendyhd.vicu.data.local.entity.ProjectEntity
 import com.rendyhd.vicu.data.local.entity.TaskEntity
@@ -143,6 +144,8 @@ class FakeTaskDao(initial: List<TaskEntity> = emptyList()) : TaskDao {
     override suspend fun getAllOpenTasksSync(): List<TaskEntity> =
         lock.withLock { rows.values.filter { !it.done && !it.isMetadata } }
     override fun getAllTasksFlow(): Flow<List<TaskEntity>> = flow { emit(lock.withLock { rows.values.toList() }) }
+    override fun observeDoneStates(): Flow<List<TaskDoneRow>> =
+        flow { emit(lock.withLock { rows.values.filter { !it.isMetadata }.map { TaskDoneRow(it.id, it.done) } }) }
     /** The SQL is `description LIKE '%<!-- vicu-routine:%'`: main carriers and archive parts alike. */
     private fun List<TaskEntity>.routineMetadata() = filter { it.description.contains("<!-- vicu-routine:") }
 

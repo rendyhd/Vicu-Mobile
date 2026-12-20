@@ -104,6 +104,7 @@ import com.rendyhd.vicu.ui.components.pro.PromiseWords
 import com.rendyhd.vicu.ui.components.pro.ProTintChip
 import com.rendyhd.vicu.ui.components.pro.VerdictSheet
 import com.rendyhd.vicu.domain.model.toCollabUser
+import com.rendyhd.vicu.util.BlockedTasks
 import com.rendyhd.vicu.util.Collaboration
 import com.rendyhd.vicu.util.DateContext
 import com.rendyhd.vicu.util.DateUtils
@@ -226,7 +227,13 @@ fun TaskItem(
             },
             context = view.dateContext,
         )
-        val hasMeta = metaProject != null || metaLabels.isNotEmpty() || parentTitle != null ||
+        // Blocked by open tasks (cross-app semantics 3.10), with or without Pro; a Pro row that says
+        // "After" already names the blocker.
+        val doneStates = LocalTaskDoneStates.current
+        val blockedCount = remember(task.relatedTasks, task.done, doneStates) {
+            BlockedTasks.count(task) { doneStates[it] }
+        }.takeIf { proRow?.saysAfter != true } ?: 0
+        val hasMeta = metaProject != null || metaLabels.isNotEmpty() || parentTitle != null || blockedCount > 0 ||
             subtaskCount > 0 || hasNotes || isRepeating || task.attachments.isNotEmpty() || commentCount > 0 || proMeta
         // Line 1 is the title, level with the checkbox; line 2 is the meta line, when there is one.
         // The checklist is the row's expand control when subtasks expand inline, and the comment
@@ -374,6 +381,7 @@ fun TaskItem(
                                 )
                             }
                         }
+                        if (blockedCount > 0) BlockedMark(blockedCount)
                         if (subtaskCount > 0) {
                             val progressDescription = pluralStringResource(Res.plurals.task_row_subtasks_done, subtaskCount, completedSubtasks, subtaskCount)
                             Row(

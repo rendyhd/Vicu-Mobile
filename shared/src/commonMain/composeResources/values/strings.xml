@@ -2914,6 +2914,11 @@
         <item quantity="one">%1$d of %2$d subtask completed</item>
         <item quantity="other">%1$d of %2$d subtasks completed</item>
     </plurals>
+    <!-- Screen reader label of the Blocked mark on a task row: the circle with a line through it and the number of open tasks the task waits on. -->
+    <plurals name="task_row_blocked">
+        <item quantity="one">Blocked by %1$d open task</item>
+        <item quantity="other">Blocked by %1$d open tasks</item>
+    </plurals>
     <!-- Screen reader label of the small notes icon on a task row. -->
     <string name="task_row_has_notes">Has notes</string>
     <!-- Screen reader label of the small repeat icon on a task row. -->
@@ -3099,8 +3104,65 @@
     <string name="editor_subtask_added_by">Added by %1$s</string>
     <!-- Small heading above the related tasks in the task editor. -->
     <string name="editor_relations">Relations</string>
-    <!-- Screen reader label of the button that removes a relation to another task. -->
-    <string name="editor_remove_relation">Remove relation</string>
+    <!-- The Relations row in the task editor: how many tasks the task is related to. -->
+    <plurals name="editor_relations_tasks">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
+    <!-- Screen reader label of the chip in the editor's Add row that adds a relation to another task. -->
+    <string name="editor_add_description_relation">Add relation</string>
+    <!-- Name of the chip in the editor's Add row that adds a relation to another task. -->
+    <string name="editor_relation">Relation</string>
+    <!-- Screen reader label of the + after the Blocked by heading in the editor's relations. -->
+    <string name="editor_relation_add_blocked">Add a task this one waits on</string>
+    <!-- Screen reader label of the + after the Blocking heading in the editor's relations. -->
+    <string name="editor_relation_add_blocking">Add a task that waits on this one</string>
+    <!-- Screen reader label of the + after the Related heading in the editor's relations. -->
+    <string name="editor_relation_add_related">Add a related task</string>
+    <!-- Screen reader label of the + after the Precedes heading in the editor's relations. -->
+    <string name="editor_relation_add_precedes">Add a task this one comes before</string>
+    <!-- Screen reader label of the + after the Follows heading in the editor's relations. -->
+    <string name="editor_relation_add_follows">Add a task this one comes after</string>
+    <!-- Screen reader label of the + after the Duplicate of heading in the editor's relations. -->
+    <string name="editor_relation_add_duplicateof">Add the task this one duplicates</string>
+    <!-- Screen reader label of the + after the Duplicates heading in the editor's relations. -->
+    <string name="editor_relation_add_duplicates">Add a duplicate of this task</string>
+    <!-- Screen reader label of a related task in the editor that opens it; the task is still open. -->
+    <string name="editor_relation_open_open">Open %1$s, open</string>
+    <!-- Screen reader label of a related task in the editor that opens it; the task is done. -->
+    <string name="editor_relation_open_done">Open %1$s, done</string>
+    <!-- Screen reader label of the X that removes the relation to the task named. -->
+    <string name="editor_relation_remove">Remove the relation to %1$s</string>
+    <!-- Add relation sheet, Blocked by: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_blocked">%1$s waits until the task you pick is done.</string>
+    <!-- Add relation sheet, Blocking: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_blocking">The task you pick waits until %1$s is done.</string>
+    <!-- Add relation sheet, Related: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_related">%1$s and the task you pick are related.</string>
+    <!-- Add relation sheet, Precedes: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_precedes">%1$s comes before the task you pick.</string>
+    <!-- Add relation sheet, Follows: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_follows">%1$s comes after the task you pick.</string>
+    <!-- Add relation sheet, Duplicate of: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_duplicateof">%1$s is a duplicate of the task you pick.</string>
+    <!-- Add relation sheet, Duplicates: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_duplicates">The task you pick is a duplicate of %1$s.</string>
+    <!-- Add relation sheet: heading above the suggestions before anything is typed. %1$s is the project. -->
+    <string name="picker_relation_open_in">Open tasks in %1$s</string>
+    <!-- Add relation sheet, Blocked by: a task that already blocks the task being edited (%1$s). -->
+    <string name="picker_relation_already_blocks">Already blocks %1$s</string>
+    <!-- Add relation sheet, Blocking: a task that already waits on the task being edited (%1$s). -->
+    <string name="picker_relation_already_waits">Already waits on %1$s</string>
+    <!-- Add relation sheet: a task that already has the chosen relation. -->
+    <string name="picker_relation_already_added">Already added</string>
+    <!-- Add relation sheet, Blocked by: a task that waits on the task being edited, so it cannot block it as well. -->
+    <string name="picker_relation_loop_blocked">Waits on this task, so it cannot block it</string>
+    <!-- Add relation sheet, Blocking: a task the task being edited waits on, so it cannot wait on it as well. -->
+    <string name="picker_relation_loop_blocking">Blocks this task, so it cannot wait on it</string>
+    <!-- Add relation sheet: nothing matches what was typed. -->
+    <string name="picker_relation_no_matches">No task matches.</string>
+    <!-- Add relation sheet: nothing typed and the project has no other open task. -->
+    <string name="picker_relation_no_tasks">No other open tasks in this project.</string>
     <!-- Spoken action for tapping an attached picture in the task editor. %1$s is the file name. -->
     <string name="editor_view_named">View %1$s</string>
     <!-- Spoken action for tapping an attached file in the task editor. %1$s is the file name. -->
@@ -3287,7 +3349,10 @@
     <string name="custom_list_sort_title">Title</string>
     <string name="custom_list_sort_done">Done</string>
     <string name="custom_list_sort_id">Order created</string>
-    <string name="custom_list_sort_position">Position</string>
+    <!-- List editor: a sort choice, by project (projects by name) and then each project's own task order. -->
+    <string name="custom_list_sort_project_order">Project order</string>
+    <!-- List editor: the line under the Project order sort choice, saying what it does. -->
+    <string name="custom_list_sort_project_order_note">Projects by name, then each project's own order</string>
     <!-- List editor: a sort choice, by each task's earliest reminder time. -->
     <string name="custom_list_sort_reminder">Reminder</string>
     <!-- List editor, Order: the two directions of a date field. -->
@@ -3408,6 +3473,10 @@
     <string name="custom_list_order">Order</string>
     <!-- List editor: label of the second sort field. -->
     <string name="custom_list_then_by">Then by</string>
+    <!-- List editor: switch in the sort section that moves a task up to just above the task it blocks. -->
+    <string name="custom_list_blockers_first">Blockers first</string>
+    <!-- List editor: the line under the Blockers first switch. -->
+    <string name="custom_list_blockers_first_note">A task that blocks another one in this list moves up to just above it.</string>
     <!-- List editor: label of the second sort order. -->
     <string name="custom_list_then_order">Then order</string>
     <!-- List editor: heading above the label filter. -->
@@ -3427,6 +3496,16 @@
     <string name="custom_list_project_unavailable">Unavailable project (uses Inbox)</string>
     <!-- List editor: switch. -->
     <string name="custom_list_include_done">Include completed</string>
+    <!-- List editor: label of the choice whether the list shows, hides or only shows tasks that wait on an open task. -->
+    <string name="custom_list_blocked">Blocked tasks</string>
+    <!-- List editor, Blocked tasks: the list shows them like any other task. -->
+    <string name="custom_list_blocked_show">Show</string>
+    <!-- List editor, Blocked tasks: the list leaves them out. -->
+    <string name="custom_list_blocked_hide">Hide</string>
+    <!-- List editor, Blocked tasks: the list shows nothing but them. -->
+    <string name="custom_list_blocked_only">Only</string>
+    <!-- List editor: the line under the Blocked tasks choice. -->
+    <string name="custom_list_blocked_note">A task is blocked while a task it waits on is still open.</string>
     <!-- List editor: switch. -->
     <string name="custom_list_exclude_subtasks">Exclude subtasks</string>
     <!-- List editor: switch. -->

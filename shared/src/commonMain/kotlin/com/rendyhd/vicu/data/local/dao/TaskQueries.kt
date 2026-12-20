@@ -95,6 +95,9 @@ internal const val PROJECT_TALLIES_SQL = """
 /** One row of [PROJECT_TALLIES_SQL]. */
 data class ProjectTallyRow(val projectId: Long, val open: Int, val doneOnPhone: Int)
 
+/** A task the phone holds and whether it is done, as [TaskDao.observeDoneStates] returns it. */
+data class TaskDoneRow(val id: Long, val done: Boolean)
+
 /** A hidden carrier or archive task the phone holds, and the project it lives in. */
 data class MetadataTaskRef(val id: Long, val projectId: Long)
 

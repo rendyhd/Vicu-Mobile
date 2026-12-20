@@ -619,6 +619,11 @@ class TaskRepositoryImpl(
             entities.toTasks()
         }.flowOn(mappingDispatcher)
 
+    override fun taskDoneStates(): Flow<Map<Long, Boolean>> =
+        taskDao.observeDoneStates().distinctUntilChanged().map { rows ->
+            rows.associate { it.id to it.done }
+        }.distinctUntilChanged().flowOn(mappingDispatcher)
+
     /**
      * Where a new task's row goes: behind every row of its list. The server puts a new task first and
      * its answer states no position, and moving the task to the end ([ListPositioner]) takes a moment
@@ -1320,9 +1325,9 @@ class TaskRepositoryImpl(
      * 24) while Pro is on, and a `subtask` relation always does (making a task a subtask and taking
      * it out again, contract 24.5). With Pro off every other relation is sent as before.
      */
-    private suspend fun queuesRelation(kind: String): Boolean =
-        kind == RelationKind.SUBTASK ||
-            (kind == RelationKind.BLOCKED && behaviorPrefsStore.getPrefs().first().isProEnabled())
+    /** Subtasks (section 24) and blocked by (3.10; Blocking is written as Blocked by on the other task) go through the queue. */
+    private fun queuesRelation(kind: String): Boolean =
+        kind == RelationKind.SUBTASK || kind == RelationKind.BLOCKED
 
     /** Shows the relation on the local rows at once: [taskId]'s side, and the server's inverse on the other's. */
     private suspend fun setRelationLocally(taskId: Long, otherTaskId: Long, kind: String, add: Boolean) {

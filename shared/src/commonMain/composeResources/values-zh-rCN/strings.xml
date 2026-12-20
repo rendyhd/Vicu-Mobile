@@ -2906,8 +2906,6 @@
     <string name="editor_subtask_added_by">由 %1$s 添加</string>
     <!-- Small heading above the related tasks in the task editor. -->
     <string name="editor_relations">关联</string>
-    <!-- Screen reader label of the button that removes a relation to another task. -->
-    <string name="editor_remove_relation">移除关联</string>
     <!-- Spoken action for tapping an attached picture in the task editor. %1$s is the file name. -->
     <string name="editor_view_named">查看 %1$s</string>
     <!-- Spoken action for tapping an attached file in the task editor. %1$s is the file name. -->
@@ -3090,7 +3088,6 @@
     <string name="custom_list_sort_title">标题</string>
     <string name="custom_list_sort_done">完成状态</string>
     <string name="custom_list_sort_id">创建先后</string>
-    <string name="custom_list_sort_position">手动排序位置</string>
     <!-- List editor: a sort choice, by each task's earliest reminder time. -->
     <string name="custom_list_sort_reminder">提醒时间</string>
     <!-- List editor, Order: the two directions of a date field. -->

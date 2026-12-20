@@ -112,6 +112,7 @@ import com.rendyhd.vicu.ui.theme.LocalVicuColors
 import com.rendyhd.vicu.domain.repository.QuickDue
 import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.ui.components.picker.ProjectPickerDialog
+import com.rendyhd.vicu.ui.components.task.LocalTaskDoneStates
 import com.rendyhd.vicu.ui.components.task.DeleteTaskDialog
 import com.rendyhd.vicu.ui.components.task.LocalTaskRowActions
 import com.rendyhd.vicu.util.descendantsDepthFirst
@@ -767,6 +768,8 @@ fun VicuApp(
     val proActions: ProActions = koinInject()
     val proWorld by proWorldSource.world.collectAsStateWithLifecycle()
     val proUi = remember(proWorld, proActions) { ProUi(proWorld, proActions) }
+    // What the rows' Blocked mark reads of the tasks they wait on (cross-app semantics 3.10).
+    val taskDoneStates by remember(taskRepository) { taskRepository.taskDoneStates() }.collectAsStateWithLifecycle(emptyMap())
     val projectProgress by drawerViewModel.projectProgress.collectAsStateWithLifecycle()
     val projectOpenCounts by drawerViewModel.projectOpenCounts.collectAsStateWithLifecycle()
     val fabAlignStart by drawerViewModel.fabAlignStart.collectAsStateWithLifecycle()
@@ -872,6 +875,7 @@ fun VicuApp(
         LocalTaskRowActions provides taskRowActions,
         LocalCollab provides collabUi,
         LocalPro provides proUi,
+        LocalTaskDoneStates provides taskDoneStates,
         LocalHiddenWorkLabelId provides hiddenWorkLabelId,
         LocalProjectCategories provides drawerUiState.pickerCategories,
         LocalOpenAsk provides openAsk,
