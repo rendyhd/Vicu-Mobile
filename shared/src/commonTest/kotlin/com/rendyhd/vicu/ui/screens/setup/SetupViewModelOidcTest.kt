@@ -53,7 +53,7 @@ class SetupViewModelOidcTest {
         authManager = authManager,
         baseUrlHolder = baseUrlHolder,
         passwordLoginHandler = PasswordLoginHandler { api },
-        oidcHandler = OidcHandler { api },
+        oidcHandler = OidcHandler({ api }, tokenStorage = storage),
         accountSession = accountSession,
         platformAuthHooks = hooks,
         syncStaleness = fixture.staleness,
@@ -133,6 +133,66 @@ class SetupViewModelOidcTest {
 
         assertEquals(OidcSignInMode.WebView, vm.uiState.value.oidcMode)
         assertFalse(vm.uiState.value.passkeyPrompted)
+        h.close()
+    }
+
+    @Test
+    fun `remembers browser sign-in mode on re-authentication for the same server`() = runTest {
+        val h = LoginHarness { request ->
+            when {
+                request.url.encodedPath.endsWith("/info") -> respond(
+                    """{"version":"v2.4.0","auth":{"local":{"enabled":true},"openid_connect":{"enabled":true,"providers":[{"key":"pocketid","name":"Pocket ID","auth_url":"https://id.example.com/authorize","client_id":"client-1","scope":"openid profile email"}]}}}""",
+                    HttpStatusCode.OK,
+                    com.rendyhd.vicu.auth.authTestJsonHeaders,
+                )
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+        h.storage.storeVikunjaUrl("https://tasks.example.com")
+        h.storage.storeProviderKey("pocketid")
+        h.storage.storeOidcSignInMode(OidcSignInMode.Browser)
+
+        val vm = h.viewModel()
+        vm.updateServerUrl("https://tasks.example.com")
+        vm.discoverServer()
+        awaitUntil { !vm.uiState.value.isLoading && vm.uiState.value.step != SetupStep.ServerUrl }
+
+        assertEquals(SetupStep.OidcBrowser, vm.uiState.value.step)
+        assertEquals(OidcSignInMode.Browser, vm.uiState.value.oidcMode)
+        assertEquals("pocketid", vm.uiState.value.selectedProvider?.key)
+        assertFalse(vm.uiState.value.passkeyPrompted)
+        h.close()
+    }
+
+    @Test
+    fun `recovers an in-flight browser sign-in after SetupViewModel is recreated`() = runTest {
+        val projectsPage = """{"items":[{"id":5,"title":"Inbox"}],"total":1,"page":1,"per_page":100,"total_pages":1}"""
+        val h = LoginHarness { request ->
+            val path = request.url.encodedPath
+            when {
+                path.endsWith("/auth/openid/pocketid/callback") -> respond(
+                    """{"token":"jwt-after-death"}""",
+                    HttpStatusCode.OK,
+                    com.rendyhd.vicu.auth.authTestJsonHeaders,
+                )
+                path.endsWith("/user") -> com.rendyhd.vicu.auth.LoginHarness.run { userJson(7) }
+                path.endsWith("/projects") -> respond(projectsPage, HttpStatusCode.OK, com.rendyhd.vicu.auth.authTestJsonHeaders)
+                else -> respond("", HttpStatusCode.NotFound)
+            }
+        }
+        val beforeDeath = h.viewModel()
+        beforeDeath.updateServerUrl("https://tasks.example.com")
+        beforeDeath.showOidcBrowser(provider)
+        val params = assertNotNull(beforeDeath.getOidcAuthParams())
+        awaitUntil { h.storage.getPendingOidc() != null }
+
+        // Fresh ViewModel with no in-memory selectedProvider (simulating Android process death).
+        val afterDeath = h.viewModel()
+        afterDeath.handleOidcCallback("code-1", params.state, null)
+        awaitUntil { afterDeath.uiState.value.step == SetupStep.ProjectSelection }
+
+        assertEquals(OidcSignInMode.Browser, h.storage.getOidcSignInMode())
+        assertEquals("pocketid", h.storage.getProviderKey())
         h.close()
     }
 }

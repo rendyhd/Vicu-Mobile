@@ -234,6 +234,15 @@ class IosKeychainTokenStorage internal constructor(
 
     override suspend fun getProviderKey(): String? = values().providerKey
 
+    override suspend fun storeOidcSignInMode(mode: OidcSignInMode) = update { it.copy(oidcSignInMode = mode.name) }
+
+    override suspend fun getOidcSignInMode(): OidcSignInMode =
+        if (values().oidcSignInMode == OidcSignInMode.Browser.name) OidcSignInMode.Browser else OidcSignInMode.WebView
+
+    override suspend fun storePendingOidc(pending: PendingOidcState?) = update { it.copy(pendingOidc = pending) }
+
+    override suspend fun getPendingOidc(): PendingOidcState? = values().pendingOidc
+
     override suspend fun storeVikunjaUrl(url: String) = update { it.copy(vikunjaUrl = url) }
 
     override suspend fun getVikunjaUrl(): String? = values().vikunjaUrl

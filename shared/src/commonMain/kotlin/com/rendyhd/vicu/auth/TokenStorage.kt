@@ -40,6 +40,14 @@ interface TokenStorage {
     suspend fun storeProviderKey(key: String)
     suspend fun getProviderKey(): String?
 
+    /** Whether the last OIDC sign-in ran in the in-app web view or in the system browser. */
+    suspend fun storeOidcSignInMode(mode: OidcSignInMode)
+    suspend fun getOidcSignInMode(): OidcSignInMode
+
+    /** Short-lived in-flight OIDC state persisted so Android process death does not drop `state`. */
+    suspend fun storePendingOidc(pending: PendingOidcState?)
+    suspend fun getPendingOidc(): PendingOidcState?
+
     suspend fun storeVikunjaUrl(url: String)
     suspend fun getVikunjaUrl(): String?
     val vikunjaUrlFlow: Flow<String?>

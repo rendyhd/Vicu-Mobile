@@ -19,20 +19,32 @@ import kotlin.test.assertTrue
 
 class AuthManagerBackupTokenTest {
 
-    private val routesJson = """{"tasks":{"read_all":{"path":"/tasks","method":"GET"}}}"""
+    private val routesJson = """{
+        "tasks":{"read_all":{"path":"/tasks","method":"GET"},"position":{"path":"/tasks/:id/position","method":"PUT"},"create_bulk":{"path":"/projects/:id/tasks/bulk","method":"POST"}},
+        "projects":{"read_all":{"path":"/projects","method":"GET"},"backgrounds_upload":{"path":"/projects/:id/backgrounds/upload","method":"PUT"}},
+        "other":{"user":{"path":"/user","method":"GET"},"export":{"path":"/export","method":"POST"}},
+        "admin":{"users":{"path":"/admin/users","method":"GET"}},
+        "projects_shares":{"create":{"path":"/projects/:id/shares","method":"POST"}},
+        "webhooks":{"create":{"path":"/webhooks","method":"POST"}},
+        "caldav":{"access":{"path":"/dav/*","method":"ANY"}}
+    }"""
 
     private fun HttpRequestData.bodyText(): String = (body as TextContent).text
 
     @Test
-    fun `backup token title carries the install id and the token id is stored`() = runTest {
+    fun `backup token title carries the install id, narrows permissions, and stores its token id`() = runTest {
         var createdTitle: String? = null
+        var createdPermissions: Map<String, List<String>>? = null
         val h = authHarness(backgroundScope, InMemoryTokenStorage(installId = "a1b2c3")) { request ->
             when {
                 request.method == HttpMethod.Get && request.url.encodedPath == "/routes" ->
                     respondJson(routesJson)
                 request.method == HttpMethod.Post && request.url.encodedPath == "/tokens" -> {
-                    createdTitle = Json.parseToJsonElement(request.bodyText())
-                        .jsonObject["title"]?.jsonPrimitive?.content
+                    val bodyObj = Json.parseToJsonElement(request.bodyText()).jsonObject
+                    createdTitle = bodyObj["title"]?.jsonPrimitive?.content
+                    createdPermissions = bodyObj["permissions"]?.jsonObject?.mapValues { (_, v) ->
+                        (v as kotlinx.serialization.json.JsonArray).map { it.jsonPrimitive.content }
+                    }
                     respondJson("""{"id":7,"token":"tk_new"}""", HttpStatusCode.Created)
                 }
                 request.method == HttpMethod.Get && request.url.encodedPath == "/tokens" ->
@@ -44,6 +56,14 @@ class AuthManagerBackupTokenTest {
         assertTrue(h.manager.createBackupApiToken())
 
         assertEquals("Vicu — Pixel 8 [a1b2c3]", createdTitle)
+        assertEquals(
+            mapOf(
+                "tasks" to listOf("read_all", "position"),
+                "projects" to listOf("read_all"),
+                "other" to listOf("user"),
+            ),
+            createdPermissions,
+        )
         assertEquals("tk_new", h.storage.getApiToken())
         assertEquals(7L, h.storage.getBackupApiTokenId())
     }

@@ -9,7 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import com.rendyhd.vicu.auth.OidcBrowserSignIn
 import com.rendyhd.vicu.auth.OidcHandler
+import com.rendyhd.vicu.auth.OidcRedirectOutcome
 import com.rendyhd.vicu.auth.OidcSignInMode
+import com.rendyhd.vicu.auth.OidcUrl
 import kotlinx.cinterop.ObjCAction
 import kotlinx.cinterop.readValue
 import platform.AuthenticationServices.ASPresentationAnchor
@@ -21,8 +23,6 @@ import platform.CoreGraphics.CGRectZero
 import platform.Foundation.NSError
 import platform.Foundation.NSSelectorFromString
 import platform.Foundation.NSURL
-import platform.Foundation.NSURLComponents
-import platform.Foundation.NSURLQueryItem
 import platform.Foundation.NSURLRequest
 import platform.UIKit.UIBarButtonItem
 import platform.UIKit.UIBarButtonSystemItem
@@ -86,18 +86,11 @@ actual fun rememberOidcLauncher(
 /** The script message handler the passkey guard posts to (an ObjC subclass cannot hold it). */
 private const val PASSKEY_HANDLER = "vicuPasskey"
 
-/** The OIDC answer in a redirect URL, as (code, state, error). */
-private fun redirectResult(url: String): Triple<String?, String?, String?> {
-    val query = NSURLComponents.componentsWithString(url)?.queryItems
-        ?.filterIsInstance<NSURLQueryItem>()
-        ?.associate { it.name to it.value }
-        .orEmpty()
-    val error = query["error"]
-    return when {
-        error != null -> Triple(null, null, query["error_description"] ?: error)
-        query["code"] != null -> Triple(query["code"], query["state"], null)
-        else -> Triple(null, null, null)
-    }
+/** Maps a parsed redirect outcome to `(code, state, error)` for [rememberOidcLauncher]. */
+private fun outcomeToResult(outcome: OidcRedirectOutcome): Triple<String?, String?, String?> = when (outcome) {
+    is OidcRedirectOutcome.Code -> Triple(outcome.code, outcome.state, null)
+    is OidcRedirectOutcome.Error -> Triple(null, null, outcome.message)
+    OidcRedirectOutcome.Ignore -> Triple(null, null, null)
 }
 
 /**
@@ -125,7 +118,13 @@ private object BrowserSignIn {
                     anchor = null
                     when {
                         callback != null -> {
-                            val (code, state, failure) = redirectResult(callback.absoluteString.orEmpty())
+                            val outcome = OidcUrl.interpretRedirect(
+                                candidateUrl = callback.absoluteString.orEmpty(),
+                                expectedRedirectUri = OidcBrowserSignIn.REDIRECT_URI,
+                                expectedState = params.state,
+                                requireStateMatch = false,
+                            )
+                            val (code, state, failure) = outcomeToResult(outcome)
                             onFinish(code, state, failure)
                         }
                         error != null && error.domain == ASWebAuthenticationSessionErrorDomain &&
@@ -177,7 +176,7 @@ private class OidcWebViewController(
                     "window.webkit.messageHandlers.$PASSKEY_HANDLER.postMessage('passkey')",
                 ),
                 injectionTime = WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart,
-                forMainFrameOnly = true,
+                forMainFrameOnly = false,
             ),
         )
         content.addScriptMessageHandler(
@@ -217,12 +216,18 @@ private class OidcWebViewController(
         decisionHandler: (WKNavigationActionPolicy) -> Unit,
     ) {
         val url = decidePolicyForNavigationAction.request.URL?.absoluteString.orEmpty()
-        if (!url.startsWith(params.redirectUri)) {
+        val outcome = OidcUrl.interpretRedirect(
+            candidateUrl = url,
+            expectedRedirectUri = params.redirectUri,
+            expectedState = params.state,
+            requireStateMatch = false,
+        )
+        if (outcome is OidcRedirectOutcome.Ignore) {
             decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyAllow)
             return
         }
         decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyCancel)
-        val (code, state, error) = redirectResult(url)
+        val (code, state, error) = outcomeToResult(outcome)
         finish(code, state, error)
     }
 

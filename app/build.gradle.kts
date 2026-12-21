@@ -123,6 +123,7 @@ dependencies {
     implementation(project(":shared"))
     // AndroidX Core
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.webkit)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.activity.compose)
 

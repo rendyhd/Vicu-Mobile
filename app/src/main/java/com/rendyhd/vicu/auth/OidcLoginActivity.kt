@@ -3,7 +3,6 @@ package com.rendyhd.vicu.auth
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.webkit.ConsoleMessage
@@ -13,6 +12,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
 /**
  * WebView-based OIDC login screen.
@@ -22,8 +23,9 @@ import androidx.activity.ComponentActivity
  * — exactly how the desktop Vicu app works with its BrowserWindow.
  *
  * The WebView has no WebAuthn, so a provider that signs in with a passkey (Pocket ID) cannot be
- * completed here: every page gets [OidcBrowserSignIn.passkeyGuardScript], and a passkey request
- * ends the activity with [OidcBrowserSignIn.PASSKEY_UNAVAILABLE] so setup offers the browser.
+ * completed here: every page gets [OidcBrowserSignIn.passkeyGuardScript] at document-start when
+ * WebView supports it (with onPageStarted/onPageFinished as fallback), and a passkey request ends
+ * the activity with [OidcBrowserSignIn.PASSKEY_UNAVAILABLE] so setup offers the browser.
  */
 class OidcLoginActivity : ComponentActivity() {
 
@@ -41,6 +43,7 @@ class OidcLoginActivity : ComponentActivity() {
     }
 
     private var expectedState: String? = null
+    private var webView: WebView? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,12 +59,16 @@ class OidcLoginActivity : ComponentActivity() {
             return
         }
 
-        val webView = WebView(this).apply {
+        val view = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                WebViewCompat.addDocumentStartJavaScript(this, PASSKEY_GUARD, setOf("*"))
+            }
 
             webChromeClient = object : WebChromeClient() {
                 override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
@@ -77,8 +84,7 @@ class OidcLoginActivity : ComponentActivity() {
                 }
             }
             webViewClient = object : WebViewClient() {
-                // Twice, since a script run when a page starts may land before its document
-                // exists; the guard installs itself once per page.
+                // Fallback for older WebViews without DOCUMENT_START_SCRIPT; the guard is idempotent.
                 override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                     view.evaluateJavascript(PASSKEY_GUARD, null)
                 }
@@ -91,37 +97,46 @@ class OidcLoginActivity : ComponentActivity() {
                     view: WebView,
                     request: WebResourceRequest,
                 ): Boolean {
-                    val url = request.url.toString()
-                    if (url.startsWith(redirectPrefix)) {
-                        handleRedirect(request.url)
-                        return true
-                    }
-                    return false
+                    val outcome = OidcUrl.interpretRedirect(
+                        candidateUrl = request.url.toString(),
+                        expectedRedirectUri = redirectPrefix,
+                        expectedState = expectedState,
+                        requireStateMatch = false,
+                    )
+                    if (outcome is OidcRedirectOutcome.Ignore) return false
+                    handleOutcome(outcome)
+                    return true
                 }
             }
         }
 
-        setContentView(webView)
-        webView.loadUrl(authUrl)
+        webView = view
+        setContentView(view)
+        view.loadUrl(authUrl)
     }
 
-    private fun handleRedirect(uri: Uri) {
-        val error = uri.getQueryParameter("error")
-        if (error != null) {
-            val desc = uri.getQueryParameter("error_description") ?: error
-            setResult(Activity.RESULT_CANCELED, Intent().putExtra(EXTRA_ERROR, desc))
-        } else {
-            val code = uri.getQueryParameter("code")
-            val state = uri.getQueryParameter("state")
-            if (code != null) {
+    override fun onDestroy() {
+        webView?.apply {
+            stopLoading()
+            destroy()
+        }
+        webView = null
+        super.onDestroy()
+    }
+
+    private fun handleOutcome(outcome: OidcRedirectOutcome) {
+        when (outcome) {
+            OidcRedirectOutcome.Ignore -> return
+            is OidcRedirectOutcome.Error -> {
+                setResult(Activity.RESULT_CANCELED, Intent().putExtra(EXTRA_ERROR, outcome.message))
+            }
+            is OidcRedirectOutcome.Code -> {
                 setResult(
                     Activity.RESULT_OK,
                     Intent()
-                        .putExtra(EXTRA_CODE, code)
-                        .putExtra(EXTRA_STATE, state),
+                        .putExtra(EXTRA_CODE, outcome.code)
+                        .putExtra(EXTRA_STATE, outcome.state),
                 )
-            } else {
-                setResult(Activity.RESULT_CANCELED)
             }
         }
         finish()

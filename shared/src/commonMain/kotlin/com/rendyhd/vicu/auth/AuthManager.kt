@@ -293,6 +293,7 @@ class AuthManager(
         vikunjaUrl: String,
         providerKey: String? = null,
         refreshToken: String? = null,
+        oidcSignInMode: OidcSignInMode? = null,
     ) {
         val expiry = parseJwtExpiry(jwt)
         Logger.d("LOGIN_SUCCESS", "method=$authMethod hasRefresh=${refreshToken != null}")
@@ -301,6 +302,9 @@ class AuthManager(
         tokenStorage.storeVikunjaUrl(vikunjaUrl)
         if (providerKey != null) {
             tokenStorage.storeProviderKey(providerKey)
+        }
+        if (oidcSignInMode != null) {
+            tokenStorage.storeOidcSignInMode(oidcSignInMode)
         }
         if (refreshToken != null) {
             tokenStorage.storeRefreshToken(refreshToken)
@@ -349,6 +353,10 @@ class AuthManager(
     }
 
     suspend fun getVikunjaUrl(): String? = tokenStorage.getVikunjaUrl()
+
+    suspend fun getProviderKey(): String? = tokenStorage.getProviderKey()
+
+    suspend fun getOidcSignInMode(): OidcSignInMode = tokenStorage.getOidcSignInMode()
 
     suspend fun getInboxProjectId(): Long? = tokenStorage.getInboxProjectId()
 
@@ -519,9 +527,7 @@ class AuthManager(
             val title = ApiTokenTitle.build(deviceTokenTitle(), installId)
             Logger.d(TAG, "fetching /routes for permissions map")
             val routes = apiServiceProvider().getApiTokenRoutes()
-            val permissions: Map<String, List<String>> = routes.mapValues { (_, routeMap) ->
-                routeMap.keys.toList()
-            }
+            val permissions: Map<String, List<String>> = BackupTokenPermissions.select(routes)
             if (permissions.isEmpty()) {
                 Logger.w(TAG, "Routes endpoint returned no groups — cannot build permissions")
                 return false

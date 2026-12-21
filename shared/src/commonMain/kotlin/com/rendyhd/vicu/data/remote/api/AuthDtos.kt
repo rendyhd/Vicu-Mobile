@@ -31,6 +31,7 @@ data class OidcProviderDto(
     @SerialName("auth_url") val authUrl: String = "",
     @SerialName("logout_url") val logoutUrl: String = "",
     @SerialName("client_id") val clientId: String = "",
+    val scope: String = "",
 )
 
 @Serializable

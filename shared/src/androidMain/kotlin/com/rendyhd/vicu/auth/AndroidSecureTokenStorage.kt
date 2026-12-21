@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
 import java.security.KeyStore
 import java.util.Base64
 
@@ -36,12 +37,16 @@ class AndroidSecureTokenStorage(
         val SERVER_IS_V2 = stringPreferencesKey("server_is_v2")
         val AUTH_METHOD = stringPreferencesKey("auth_method")
         val PROVIDER_KEY = stringPreferencesKey("provider_key")
+        val OIDC_SIGN_IN_MODE = stringPreferencesKey("oidc_sign_in_mode")
+        val PENDING_OIDC = stringPreferencesKey("pending_oidc")
         val VIKUNJA_URL = stringPreferencesKey("vikunja_url")
         val INBOX_PROJECT_ID = longPreferencesKey("inbox_project_id")
         val USER_ID = longPreferencesKey("user_id")
         val BACKUP_TOKEN_ID = longPreferencesKey("backup_api_token_id")
         val INSTALL_ID = stringPreferencesKey("install_id")
     }
+
+    private val pendingJson = Json { ignoreUnknownKeys = true }
 
     companion object {
         private const val TAG = "SecureTokenStorage"
@@ -237,6 +242,38 @@ class AndroidSecureTokenStorage(
     override suspend fun getProviderKey(): String? {
         val prefs = context.authDataStore.data.first()
         return prefs[Keys.PROVIDER_KEY]
+    }
+
+    override suspend fun storeOidcSignInMode(mode: OidcSignInMode) {
+        context.authDataStore.edit { prefs ->
+            prefs[Keys.OIDC_SIGN_IN_MODE] = mode.name
+        }
+    }
+
+    override suspend fun getOidcSignInMode(): OidcSignInMode {
+        val prefs = context.authDataStore.data.first()
+        return if (prefs[Keys.OIDC_SIGN_IN_MODE] == OidcSignInMode.Browser.name) {
+            OidcSignInMode.Browser
+        } else {
+            OidcSignInMode.WebView
+        }
+    }
+
+    override suspend fun storePendingOidc(pending: PendingOidcState?) {
+        context.authDataStore.edit { prefs ->
+            if (pending == null) {
+                prefs.remove(Keys.PENDING_OIDC)
+            } else {
+                prefs[Keys.PENDING_OIDC] = pendingJson.encodeToString(PendingOidcState.serializer(), pending)
+            }
+        }
+    }
+
+    override suspend fun getPendingOidc(): PendingOidcState? {
+        val raw = context.authDataStore.data.first()[Keys.PENDING_OIDC] ?: return null
+        return runCatching {
+            pendingJson.decodeFromString(PendingOidcState.serializer(), raw)
+        }.getOrNull()
     }
 
     // Vikunja URL

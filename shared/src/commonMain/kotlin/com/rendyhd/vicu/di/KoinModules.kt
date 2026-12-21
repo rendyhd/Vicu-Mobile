@@ -675,7 +675,9 @@ val commonModule = module {
     }
     single {
         OidcHandler(
-            apiServiceProvider = { get() }
+            apiServiceProvider = { get() },
+            tokenStorage = get(),
+            time = get(),
         )
     }
     single {

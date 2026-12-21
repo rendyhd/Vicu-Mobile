@@ -21,10 +21,15 @@ class OidcBrowserActivity : ComponentActivity() {
 
     private var browserOpened = false
     private var leftForBrowser = false
+    private var expectedState: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         browserOpened = savedInstanceState?.getBoolean(KEY_OPENED) ?: false
+        leftForBrowser = savedInstanceState?.getBoolean(KEY_LEFT_FOR_BROWSER) ?: false
+        expectedState = savedInstanceState?.getString(KEY_EXPECTED_STATE)
+            ?: intent.getStringExtra(OidcLoginActivity.EXTRA_EXPECTED_STATE)
+        if (expectedState != null) activeExpectedState = expectedState
         if (handleRedirect(intent)) return
         if (browserOpened) return
 
@@ -67,49 +72,100 @@ class OidcBrowserActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_OPENED, browserOpened)
+        outState.putBoolean(KEY_LEFT_FOR_BROWSER, leftForBrowser)
+        outState.putString(KEY_EXPECTED_STATE, expectedState)
     }
 
-    /** True when [intent] carried the redirect, which then ends the activity. */
+    override fun onDestroy() {
+        if (isFinishing && activeExpectedState == expectedState) {
+            activeExpectedState = null
+        }
+        super.onDestroy()
+    }
+
+    /** True when [intent] carried a valid redirect for this login, which then ends the activity. */
     private fun handleRedirect(intent: Intent?): Boolean {
         val uri = intent?.data ?: return false
-        if (!uri.toString().startsWith(OidcBrowserSignIn.REDIRECT_URI)) return false
-        val error = uri.getQueryParameter("error")
-        val result = if (error != null) {
-            Intent().putExtra(OidcLoginActivity.EXTRA_ERROR, uri.getQueryParameter("error_description") ?: error)
-        } else {
-            Intent()
-                .putExtra(OidcLoginActivity.EXTRA_CODE, uri.getQueryParameter("code"))
-                .putExtra(OidcLoginActivity.EXTRA_STATE, uri.getQueryParameter("state"))
+        return when (
+            val outcome = OidcUrl.interpretRedirect(
+                candidateUrl = uri.toString(),
+                expectedRedirectUri = OidcBrowserSignIn.REDIRECT_URI,
+                expectedState = expectedState,
+                requireStateMatch = true,
+            )
+        ) {
+            OidcRedirectOutcome.Ignore -> false
+            is OidcRedirectOutcome.Error -> {
+                finishWith(Activity.RESULT_CANCELED, Intent().putExtra(OidcLoginActivity.EXTRA_ERROR, outcome.message))
+                true
+            }
+            is OidcRedirectOutcome.Code -> {
+                val result = Intent()
+                    .putExtra(OidcLoginActivity.EXTRA_CODE, outcome.code)
+                    .putExtra(OidcLoginActivity.EXTRA_STATE, outcome.state)
+                finishWith(Activity.RESULT_OK, result)
+                true
+            }
         }
-        finishWith(if (error == null && uri.getQueryParameter("code") != null) Activity.RESULT_OK else Activity.RESULT_CANCELED, result)
-        return true
     }
 
     private fun finishWith(resultCode: Int, data: Intent) {
+        if (activeExpectedState == expectedState) activeExpectedState = null
         setResult(resultCode, data)
         finish()
     }
 
-    private companion object {
+    internal companion object {
         const val KEY_OPENED = "browser_opened"
+        const val KEY_LEFT_FOR_BROWSER = "left_for_browser"
+        const val KEY_EXPECTED_STATE = "expected_state"
         const val EXTRA_CUSTOM_TABS_SESSION = "android.support.customtabs.extra.SESSION"
+
+        @Volatile
+        private var activeExpectedState: String? = null
+
+        /**
+         * True when [uri] matches [OidcBrowserSignIn.REDIRECT_URI] and (while a browser login is
+         * live in this process) carries the active `state`. Keeps an unsolicited or spoofed
+         * `com.rendyhd.vicu:/oidc-callback?error=...` intent from dismissing Chrome Custom Tabs
+         * and cancelling an in-progress passkey sign-in.
+         */
+        fun shouldForwardRedirect(uri: Uri?): Boolean {
+            val raw = uri?.toString() ?: return false
+            val state = activeExpectedState
+            return if (state != null) {
+                OidcUrl.interpretRedirect(
+                    candidateUrl = raw,
+                    expectedRedirectUri = OidcBrowserSignIn.REDIRECT_URI,
+                    expectedState = state,
+                    requireStateMatch = true,
+                ) !is OidcRedirectOutcome.Ignore
+            } else {
+                OidcUrl.interpretRedirect(
+                    candidateUrl = raw,
+                    expectedRedirectUri = OidcBrowserSignIn.REDIRECT_URI,
+                ) !is OidcRedirectOutcome.Ignore
+            }
+        }
     }
 }
 
 /**
  * Receives the browser's redirect to [OidcBrowserSignIn.REDIRECT_URI] and hands it to the waiting
  * [OidcBrowserActivity]; the only exported part of the browser sign-in. Anything can open this
- * address, so it carries no authority: the code is only used when its `state` is the one the
- * sign-in started with (OidcHandler).
+ * address, so unsolicited redirects without the active `state` are ignored here without closing
+ * the browser above [OidcBrowserActivity].
  */
 class OidcRedirectActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        startActivity(
-            Intent(this, OidcBrowserActivity::class.java)
-                .setData(intent?.data)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-        )
+        if (OidcBrowserActivity.shouldForwardRedirect(intent?.data)) {
+            startActivity(
+                Intent(this, OidcBrowserActivity::class.java)
+                    .setData(intent?.data)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            )
+        }
         finish()
     }
 }

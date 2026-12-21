@@ -172,13 +172,28 @@ class SetupViewModel(
                 val info = apiService.getServerInfo()
                 if (!isSupportedVikunjaVersion(info.version)) throw UnsupportedServerVersion(info.version)
                 authManager.storeServerIsV2(true)
+                val providers = if (info.auth.openidConnect.enabled) info.auth.openidConnect.providers.orEmpty() else emptyList()
+                val storedUrl = authManager.getVikunjaUrl()?.trim()?.trimEnd('/')
+                val reuseBrowserOidc = providers.isNotEmpty() &&
+                    storedUrl != null &&
+                    storedUrl.equals(normalized.trimEnd('/'), ignoreCase = true) &&
+                    authManager.getOidcSignInMode() == OidcSignInMode.Browser
+                val preferredProvider = if (reuseBrowserOidc) {
+                    val lastKey = authManager.getProviderKey()
+                    providers.firstOrNull { it.key == lastKey } ?: providers.first()
+                } else {
+                    null
+                }
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         serverUrl = normalized,
                         localAuthEnabled = info.auth.local.enabled,
-                        oidcProviders = if (info.auth.openidConnect.enabled) info.auth.openidConnect.providers.orEmpty() else emptyList(),
-                        step = SetupStep.AuthMethodPicker,
+                        oidcProviders = providers,
+                        selectedProvider = preferredProvider ?: it.selectedProvider,
+                        oidcMode = if (reuseBrowserOidc) OidcSignInMode.Browser else OidcSignInMode.WebView,
+                        passkeyPrompted = false,
+                        step = if (reuseBrowserOidc) SetupStep.OidcBrowser else SetupStep.AuthMethodPicker,
                     )
                 }
             } catch (e: CancellationException) {
@@ -243,7 +258,9 @@ class SetupViewModel(
         val provider = state.selectedProvider ?: return null
         return try {
             _uiState.update { it.copy(step = SetupStep.OidcInProgress, error = null) }
-            oidcHandler.prepareAuthParams(provider, state.serverUrl, state.oidcMode)
+            val params = oidcHandler.prepareAuthParams(provider, state.serverUrl, state.oidcMode)
+            viewModelScope.launch { oidcHandler.persistPending() }
+            params
         } catch (e: Exception) {
             _uiState.update { it.copy(error = UiText.Res(Res.string.setup_error_oidc_start, e.message.orEmpty()), step = oidcStartStep(it)) }
             null
@@ -267,11 +284,29 @@ class SetupViewModel(
         state: String?,
         error: String?,
     ) {
-        val provider = _uiState.value.selectedProvider ?: return
-        val url = _uiState.value.serverUrl
-        val totpPasscode = _uiState.value.totpPasscode.takeIf(::isTotpPasscodeComplete)
-
         viewModelScope.launch {
+            var provider = _uiState.value.selectedProvider
+            var url = _uiState.value.serverUrl
+            var mode = _uiState.value.oidcMode
+            // After Android process death while Chrome Custom Tabs / a passkey manager was open,
+            // SetupViewModel is recreated without selectedProvider; restore it from the persisted
+            // pending OIDC attempt so the callback completes cleanly.
+            if (provider == null) {
+                val restored = oidcHandler.peekPending() ?: return@launch
+                provider = restored.provider
+                url = restored.serverUrl
+                mode = restored.mode
+                baseUrlHolder.baseUrl = url
+                _uiState.update {
+                    it.copy(
+                        serverUrl = url,
+                        selectedProvider = provider,
+                        oidcMode = mode,
+                    )
+                }
+            }
+            val totpPasscode = _uiState.value.totpPasscode.takeIf(::isTotpPasscodeComplete)
+
             _uiState.update { it.copy(isLoading = true, error = null) }
             when (val result = oidcHandler.handleCallbackResult(code, state, error, provider, url, totpPasscode)) {
                 is OidcResult.Success -> verifyAndSignIn(
@@ -280,7 +315,7 @@ class SetupViewModel(
                     failure = Res.string.setup_error_verify,
                     createBackupToken = true,
                 ) {
-                    authManager.onLoginSuccess(result.token, "oidc", url, provider.key, result.refreshToken)
+                    authManager.onLoginSuccess(result.token, "oidc", url, provider.key, result.refreshToken, mode)
                 }
                 is OidcResult.NeedsTOTP -> {
                     _uiState.update {

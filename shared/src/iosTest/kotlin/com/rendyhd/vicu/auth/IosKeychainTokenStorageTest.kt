@@ -223,17 +223,22 @@ class IosKeychainTokenStorageTest {
         storage.storeVikunjaUrl("https://vikunja.test")
         storage.storeAuthMethod("oidc")
         storage.storeProviderKey("authentik")
+        storage.storeOidcSignInMode(OidcSignInMode.Browser)
         storage.storeJwt("jwt-1", 1_900_000_000)
         storage.storeRefreshToken("refresh-1")
         storage.storeBackupApiToken("tk_backup", 1_950_000_000, 77)
         storage.storeInboxProjectId(12)
         storage.storeUserId(5)
 
+        assertEquals(OidcSignInMode.Browser, storage().getOidcSignInMode())
+
         storage.clear()
 
         assertNull(storage.getVikunjaUrl())
         assertNull(storage.getAuthMethod())
         assertNull(storage.getProviderKey())
+        assertEquals(OidcSignInMode.WebView, storage.getOidcSignInMode())
+        assertNull(storage.getPendingOidc())
         assertNull(storage.getJwt())
         assertNull(storage.getRefreshToken())
         assertNull(storage.getApiToken())

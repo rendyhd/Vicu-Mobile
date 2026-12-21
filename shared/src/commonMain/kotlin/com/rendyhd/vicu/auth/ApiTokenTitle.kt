@@ -42,3 +42,40 @@ internal object ApiTokenTitle {
 
     private fun suffix(installId: String): String = "[$installId]"
 }
+
+/**
+ * Vikunja route groups and permissions Vicu actually uses (review finding S-18). Intersecting
+ * `/api/v2/routes` against this allowlist keeps the backup API token narrow — excluding admin,
+ * webhooks, teams, public link shares (`projects_shares`), CalDAV, feeds, MCP, notifications,
+ * reactions, time entries, buckets, backgrounds, plugins, and unrelated `other` routes.
+ */
+internal object BackupTokenPermissions {
+    private val allowlist: Map<String, Set<String>> = mapOf(
+        "tasks" to setOf(
+            "read_all", "read_one", "create", "update", "delete",
+            "position", "position_update", "position_create",
+            "read", "read_update", "read_create",
+        ),
+        "projects" to setOf("read_all", "read_one", "create", "update", "delete", "users_search"),
+        "projects_views" to setOf("read_all", "read_one"),
+        "projects_views_tasks" to setOf("read_all"),
+        "projects_users" to setOf("read_all", "create", "update", "delete"),
+        "projects_teams" to setOf("read_all"),
+        "labels" to setOf("read_all", "read_one", "create", "update", "delete"),
+        "tasks_labels" to setOf("read_all", "create", "delete"),
+        "tasks_relations" to setOf("read_all", "create", "delete"),
+        "tasks_attachments" to setOf("read_all", "read_one", "create", "delete"),
+        "tasks_comments" to setOf("read_all", "read_one", "create", "update", "delete"),
+        "tasks_assignees" to setOf("read_all", "create", "delete"),
+        "filters" to setOf("read_all", "read_one"),
+        "other" to setOf("user", "users", "avatar"),
+    )
+
+    fun select(routes: Map<String, Map<String, *>>): Map<String, List<String>> = buildMap {
+        for ((group, methods) in routes) {
+            val allowed = allowlist[group] ?: continue
+            val keys = methods.keys.filter { it in allowed }
+            if (keys.isNotEmpty()) put(group, keys)
+        }
+    }
+}

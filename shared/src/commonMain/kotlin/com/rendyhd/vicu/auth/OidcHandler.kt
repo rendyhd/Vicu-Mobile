@@ -4,6 +4,8 @@ import com.rendyhd.vicu.data.remote.api.OidcCallbackDto
 import com.rendyhd.vicu.data.remote.api.OidcProviderDto
 import com.rendyhd.vicu.data.remote.api.VikunjaApiService
 import com.rendyhd.vicu.data.remote.api.VikunjaProblemDto
+import com.rendyhd.vicu.util.SystemTimeSource
+import com.rendyhd.vicu.util.TimeSource
 import kotlin.concurrent.Volatile
 
 sealed class OidcResult {
@@ -17,17 +19,17 @@ sealed class OidcResult {
 
 class OidcHandler(
     private val apiServiceProvider: () -> VikunjaApiService,
+    private val tokenStorage: TokenStorage? = null,
+    private val time: TimeSource = SystemTimeSource,
 ) {
-    companion object {
-        private const val SCOPE = "openid email profile"
-    }
-
+    /** Keeps trailing-lambda callers `OidcHandler { api }` unambiguous alongside defaulted args. */
+    constructor(apiServiceProvider: () -> VikunjaApiService) : this(
+        apiServiceProvider = apiServiceProvider,
+        tokenStorage = null,
+        time = SystemTimeSource,
+    )
     @Volatile
-    private var pendingState: String? = null
-
-    /** The redirect the pending code is issued for; Vikunja exchanges the code with it. */
-    @Volatile
-    private var pendingRedirectUri: String? = null
+    private var pending: PendingOidcState? = null
 
     data class AuthParams(
         val authUrl: String,
@@ -46,17 +48,42 @@ class OidcHandler(
             OidcSignInMode.Browser -> OidcBrowserSignIn.REDIRECT_URI
         }
         val state = generateStateValue()
-        pendingState = state
-        pendingRedirectUri = redirectUri
-
-        val authUrl = "${provider.authUrl}" +
-            "?client_id=${encodeUrl(provider.clientId)}" +
-            "&redirect_uri=${encodeUrl(redirectUri)}" +
-            "&response_type=code" +
-            "&state=$state" +
-            "&scope=${encodeUrl(SCOPE)}"
-
+        val authUrl = OidcUrl.buildAuthorizationUrl(provider, redirectUri, state)
+        pending = PendingOidcState(
+            state = state,
+            redirectUri = redirectUri,
+            provider = provider,
+            serverUrl = vikunjaUrl,
+            mode = mode,
+            createdAtMs = time.now().toEpochMilliseconds(),
+        )
         return AuthParams(authUrl, redirectUri, state, mode)
+    }
+
+    /** Persists the current in-flight OIDC attempt so Android process death does not drop `state`. */
+    suspend fun persistPending() {
+        tokenStorage?.storePendingOidc(pending)
+    }
+
+    /** Returns the active in-flight OIDC attempt (from memory, or restored from storage if fresh). */
+    suspend fun peekPending(): PendingOidcState? {
+        val now = time.now().toEpochMilliseconds()
+        val current = pending
+        if (current != null && now - current.createdAtMs <= OidcUrl.PENDING_OIDC_TTL_MS) {
+            return current
+        }
+        val stored = tokenStorage?.getPendingOidc() ?: return null
+        if (now - stored.createdAtMs > OidcUrl.PENDING_OIDC_TTL_MS) {
+            tokenStorage.storePendingOidc(null)
+            return null
+        }
+        pending = stored
+        return stored
+    }
+
+    private suspend fun clearPending() {
+        pending = null
+        tokenStorage?.storePendingOidc(null)
     }
 
     private fun vikunjaCallback(vikunjaUrl: String, provider: OidcProviderDto): String =
@@ -72,35 +99,35 @@ class OidcHandler(
     ): OidcResult {
         return try {
             if (error == OidcBrowserSignIn.PASSKEY_UNAVAILABLE) {
-                pendingState = null
+                clearPending()
                 return OidcResult.PasskeyUnavailable
             }
             if (error != null) {
-                pendingState = null
+                clearPending()
                 // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                 return OidcResult.Error("OIDC error: $error")
             }
 
             if (code.isNullOrBlank()) {
-                pendingState = null
+                clearPending()
                 // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                 return OidcResult.Error("No authorization code received")
             }
 
-            val expectedState = pendingState
-            pendingState = null
+            val activePending = peekPending()
+            clearPending()
 
+            val expectedState = activePending?.state
             if (expectedState == null || returnedState != expectedState) {
                 // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
                 return OidcResult.Error("OIDC state mismatch — possible CSRF attack")
             }
 
-            val redirectUri = pendingRedirectUri ?: vikunjaCallback(vikunjaUrl, provider)
-
+            val redirectUri = activePending.redirectUri
             val callbackDto = OidcCallbackDto(
                 code = code,
                 redirectUrl = redirectUri,
-                scope = SCOPE,
+                scope = OidcUrl.effectiveScope(provider),
                 totpPasscode = totpPasscode.orEmpty(),
             )
 
@@ -125,7 +152,7 @@ class OidcHandler(
                 OidcResult.Success(tokenResponse.token, refreshToken)
             }
         } catch (e: Exception) {
-            pendingState = null
+            clearPending()
             // i18n-ignore: kept English for logs and classifiers; shown through AppSentences in the language shown
             OidcResult.Error("OIDC callback failed: ${e.message}")
         }

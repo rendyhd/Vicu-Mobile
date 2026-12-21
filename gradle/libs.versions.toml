@@ -25,6 +25,7 @@ cascade = "1.9.0"
 koin = "4.2.2"
 reorderable = "2.4.3"
 coreKtx = "1.16.0"
+webkit = "1.12.1"
 playServicesLocation = "21.3.0"
 mlkitDocumentScanner = "16.0.0"
 lifecycleRuntime = "2.9.0"
@@ -36,6 +37,7 @@ espressoCore = "3.7.0"
 [libraries]
 # AndroidX Core
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 play-services-mlkit-document-scanner = { group = "com.google.android.gms", name = "play-services-mlkit-document-scanner", version.ref = "mlkitDocumentScanner" }
 androidx-lifecycle-runtime = { group = "androidx.lifecycle", name = "lifecycle-runtime", version.ref = "lifecycleRuntime" }

@@ -44,6 +44,8 @@ class InMemoryTokenStorage(
     private var serverIsV2: Boolean = false
     private val authMethod = MutableStateFlow<String?>(null)
     private var providerKey: String? = null
+    private var oidcSignInMode: OidcSignInMode = OidcSignInMode.WebView
+    private var pendingOidc: PendingOidcState? = null
     private val vikunjaUrl = MutableStateFlow<String?>(null)
     private val inboxProjectId = MutableStateFlow<Long?>(null)
     private var userId: Long? = initialUserId
@@ -100,6 +102,18 @@ class InMemoryTokenStorage(
 
     override suspend fun getProviderKey(): String? = providerKey
 
+    override suspend fun storeOidcSignInMode(mode: OidcSignInMode) {
+        oidcSignInMode = mode
+    }
+
+    override suspend fun getOidcSignInMode(): OidcSignInMode = oidcSignInMode
+
+    override suspend fun storePendingOidc(pending: PendingOidcState?) {
+        pendingOidc = pending
+    }
+
+    override suspend fun getPendingOidc(): PendingOidcState? = pendingOidc
+
     override suspend fun storeVikunjaUrl(url: String) {
         vikunjaUrl.value = url
     }
@@ -134,6 +148,8 @@ class InMemoryTokenStorage(
         serverIsV2 = false
         authMethod.value = null
         providerKey = null
+        oidcSignInMode = OidcSignInMode.WebView
+        pendingOidc = null
         vikunjaUrl.value = null
         inboxProjectId.value = null
         userId = null

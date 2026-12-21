@@ -9,6 +9,8 @@ internal data class SessionValues(
     val vikunjaUrl: String? = null,
     val authMethod: String? = null,
     val providerKey: String? = null,
+    val oidcSignInMode: String? = null,
+    val pendingOidc: PendingOidcState? = null,
     val serverIsV2: Boolean = false,
     val userId: Long? = null,
     val inboxProjectId: Long? = null,
