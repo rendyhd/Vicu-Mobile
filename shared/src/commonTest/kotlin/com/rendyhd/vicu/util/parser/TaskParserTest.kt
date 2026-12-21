@@ -76,7 +76,7 @@ class TaskParserTest {
     }
 
     @Test
-    fun `extracts a Cyrillic label at the start of the input with digits, underscores and hyphens`() {
+    fun `extracts a Cyrillic label at the start of the input with digits and underscores and hyphens`() {
         val r = TaskParser.parse("@работа_2 важно-срочно @важно-срочно", todoist)
         assertEquals(listOf("работа_2", "важно-срочно"), r.labels)
         assertEquals("важно-срочно", r.title)

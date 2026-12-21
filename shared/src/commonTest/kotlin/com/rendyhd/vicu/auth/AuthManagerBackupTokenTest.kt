@@ -32,7 +32,7 @@ class AuthManagerBackupTokenTest {
     private fun HttpRequestData.bodyText(): String = (body as TextContent).text
 
     @Test
-    fun `backup token title carries the install id, narrows permissions, and stores its token id`() = runTest {
+    fun `backup token title carries the install id and narrows permissions and stores its token id`() = runTest {
         var createdTitle: String? = null
         var createdPermissions: Map<String, List<String>>? = null
         val h = authHarness(backgroundScope, InMemoryTokenStorage(installId = "a1b2c3")) { request ->

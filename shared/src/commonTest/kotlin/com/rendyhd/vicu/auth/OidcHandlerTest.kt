@@ -94,7 +94,7 @@ class OidcHandlerTest {
     }
 
     @Test
-    fun `forwards provider scope verbatim, preserves existing query params, and rejects non-http auth URLs`() = runTest {
+    fun `forwards provider scope verbatim and preserves existing query params and rejects non-http auth URLs`() = runTest {
         val customProvider = provider.copy(
             authUrl = "https://id.example.com/authorize?tenant=acme&state=attacker&response_type=token",
             scope = "openid profile email groups",

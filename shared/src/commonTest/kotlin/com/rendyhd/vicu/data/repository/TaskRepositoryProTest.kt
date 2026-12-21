@@ -26,7 +26,7 @@ class TaskRepositoryProTest {
     private suspend fun prefs(proOn: Boolean) = BehaviorPrefsStore(InMemoryPreferencesDataStore()).also { it.setProEnabled(proOn) }
 
     @Test
-    fun `with Pro off blocked by is queued too, and another kind is sent as before`() = runTest {
+    fun `with Pro off blocked by is queued too and another kind is sent as before`() = runTest {
         val h = TaskRepositoryHarness(
             taskDao = FakeTaskDao(listOf(row(5, "Review"), row(6, "Draft"))),
             behaviorPrefsStore = prefs(proOn = false),
