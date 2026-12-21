@@ -2855,6 +2855,10 @@
     <plurals name="task_row_subtasks_done">
         <item quantity="other">已完成 %1$d/%2$d 个子任务</item>
     </plurals>
+    <!-- Screen reader label of the Blocked mark on a task row: the circle with a line through it and the number of open tasks the task waits on. -->
+    <plurals name="task_row_blocked">
+        <item quantity="other">被 %1$d 项未完成的任务阻塞</item>
+    </plurals>
     <!-- Screen reader label of the small notes icon on a task row. -->
     <string name="task_row_has_notes">有备注</string>
     <!-- Screen reader label of the small repeat icon on a task row. -->
@@ -3033,6 +3037,66 @@
     <string name="editor_subtask_added_by">由 %1$s 添加</string>
     <!-- Small heading above the related tasks in the task editor. -->
     <string name="editor_relations">关联</string>
+    <!-- The Relations row in the task editor: how many tasks the task is related to. -->
+    <plurals name="editor_relations_tasks">
+        <item quantity="other">%1$d 项任务</item>
+    </plurals>
+    <!-- Screen reader label of the chip in the editor's Add row that adds a relation to another task. -->
+    <string name="editor_add_description_relation">添加关联</string>
+    <!-- Name of the chip in the editor's Add row that adds a relation to another task. -->
+    <string name="editor_relation">关联</string>
+    <!-- Screen reader label of the + after the Blocked by heading in the editor's relations. -->
+    <string name="editor_relation_add_blocked">添加此任务要等待的任务</string>
+    <!-- Screen reader label of the + after the Blocking heading in the editor's relations. -->
+    <string name="editor_relation_add_blocking">添加需等待此任务的任务</string>
+    <!-- Screen reader label of the + after the Related heading in the editor's relations. -->
+    <string name="editor_relation_add_related">添加相关任务</string>
+    <!-- Screen reader label of the + after the Precedes heading in the editor's relations. -->
+    <string name="editor_relation_add_precedes">添加排在此任务之后的任务</string>
+    <!-- Screen reader label of the + after the Follows heading in the editor's relations. -->
+    <string name="editor_relation_add_follows">添加排在此任务之前的任务</string>
+    <!-- Screen reader label of the + after the Duplicate of heading in the editor's relations. -->
+    <string name="editor_relation_add_duplicateof">添加此任务副本所复制的原任务</string>
+    <!-- Screen reader label of the + after the Duplicates heading in the editor's relations. -->
+    <string name="editor_relation_add_duplicates">添加此任务的副本</string>
+    <!-- Screen reader label of a related task in the editor that opens it; the task is still open. -->
+    <string name="editor_relation_open_open">打开未完成任务 %1$s</string>
+    <!-- Screen reader label of a related task in the editor that opens it; the task is done. -->
+    <string name="editor_relation_open_done">打开已完成任务 %1$s</string>
+    <!-- Screen reader label of the X that removes the relation to the task named. -->
+    <string name="editor_relation_remove">移除与 %1$s 的关联</string>
+    <!-- Add relation sheet, Blocked by: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_blocked">%1$s 会等待你选择的任务完成。</string>
+    <!-- Add relation sheet, Blocking: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_blocking">你选择的任务会等待 %1$s 完成。</string>
+    <!-- Add relation sheet, Related: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_related">%1$s 和你选择的任务相关。</string>
+    <!-- Add relation sheet, Precedes: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_precedes">%1$s 排在你选择的任务之前。</string>
+    <!-- Add relation sheet, Follows: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_follows">%1$s 排在你选择的任务之后。</string>
+    <!-- Add relation sheet, Duplicate of: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_duplicateof">%1$s 是你选择的任务的副本。</string>
+    <!-- Add relation sheet, Duplicates: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_duplicates">你选择的任务是 %1$s 的副本。</string>
+    <!-- Add relation sheet: heading above the suggestions before anything is typed. %1$s is the project. -->
+    <string name="picker_relation_open_in">%1$s 中的未完成任务</string>
+    <!-- Add relation sheet, Blocked by: a task that already blocks the task being edited (%1$s). -->
+    <string name="picker_relation_already_blocks">已经阻塞了 %1$s</string>
+    <!-- Add relation sheet, Blocking: a task that already waits on the task being edited (%1$s). -->
+    <string name="picker_relation_already_waits">已经在等待 %1$s</string>
+    <!-- Add relation sheet: a task that already has the chosen relation. -->
+    <string name="picker_relation_already_added">已添加</string>
+    <!-- Add relation sheet, Blocked by: a task that waits on the task being edited, so it cannot block it as well. -->
+    <string name="picker_relation_loop_blocked">它已经在等待此任务，因此不能再阻塞此任务。</string>
+    <!-- Add relation sheet, Blocking: a task the task being edited waits on, so it cannot wait on it as well. -->
+    <string name="picker_relation_loop_blocking">它已经在阻塞此任务，因此不能再等待此任务。</string>
+    <!-- Add relation sheet: non-queued relation kinds need both tasks to have synced to the server first. -->
+    <string name="picker_relation_offline_needs_sync">等这项任务同步后再添加关联。</string>
+    <!-- Add relation sheet: nothing matches what was typed. -->
+    <string name="picker_relation_no_matches">没有匹配的任务。</string>
+    <!-- Add relation sheet: nothing typed and the project has no other open task. -->
+    <string name="picker_relation_no_tasks">此项目中没有其他未完成任务。</string>
     <!-- Spoken action for tapping an attached picture in the task editor. %1$s is the file name. -->
     <string name="editor_view_named">查看 %1$s</string>
     <!-- Spoken action for tapping an attached file in the task editor. %1$s is the file name. -->
@@ -3215,6 +3279,10 @@
     <string name="custom_list_sort_title">标题</string>
     <string name="custom_list_sort_done">完成状态</string>
     <string name="custom_list_sort_id">创建先后</string>
+    <!-- List editor: a sort choice, by project (projects by name) and then each project's own task order. -->
+    <string name="custom_list_sort_project_order">项目排列顺序</string>
+    <!-- List editor: the line under the Project order sort choice, saying what it does. -->
+    <string name="custom_list_sort_project_order_note">先按项目名称排列，再按各项目自身的顺序排列。</string>
     <!-- List editor: a sort choice, by each task's earliest reminder time. -->
     <string name="custom_list_sort_reminder">提醒时间</string>
     <!-- List editor, Order: the two directions of a date field. -->
@@ -3331,6 +3399,10 @@
     <string name="custom_list_order">排序方向</string>
     <!-- List editor: label of the second sort field. -->
     <string name="custom_list_then_by">次要排序依据</string>
+    <!-- List editor: switch in the sort section that moves a task up to just above the task it blocks. -->
+    <string name="custom_list_blockers_first">阻塞项优先</string>
+    <!-- List editor: the line under the Blockers first switch. -->
+    <string name="custom_list_blockers_first_note">如果列表中的一项任务阻塞了另一项任务，它会排到被它阻塞的任务的正上方。</string>
     <!-- List editor: label of the second sort order. -->
     <string name="custom_list_then_order">次要排序方向</string>
     <!-- List editor: heading above the label filter. -->
@@ -3349,6 +3421,16 @@
     <string name="custom_list_project_unavailable">项目不可用（将使用“待整理”）</string>
     <!-- List editor: switch. -->
     <string name="custom_list_include_done">包含已完成</string>
+    <!-- List editor: label of the choice whether the list shows, hides or only shows tasks that wait on an open task. -->
+    <string name="custom_list_blocked">被阻塞的任务</string>
+    <!-- List editor, Blocked tasks: the list shows them like any other task. -->
+    <string name="custom_list_blocked_show">显示</string>
+    <!-- List editor, Blocked tasks: the list leaves them out. -->
+    <string name="custom_list_blocked_hide">隐藏</string>
+    <!-- List editor, Blocked tasks: the list shows nothing but them. -->
+    <string name="custom_list_blocked_only">仅显示被阻塞任务</string>
+    <!-- List editor: the line under the Blocked tasks choice. -->
+    <string name="custom_list_blocked_note">当一项任务等待的另一项任务尚未完成时，该任务就是被阻塞的。</string>
     <!-- List editor: switch. -->
     <string name="custom_list_exclude_subtasks">排除子任务</string>
     <!-- List editor: switch. -->
@@ -5513,7 +5595,7 @@
     <!-- Settings, Input, Assistant button: opens the system's Default apps screen. -->
     <string name="settings_assistant_button_change">更改</string>
     <!-- Settings, Input, Assistant button: the voice button of a Bluetooth headset. -->
-    <string name="settings_assistant_button_headset">耳机的语音键</string>
+    <string name="settings_assistant_button_headset">耳机的语音助手键</string>
     <!-- Settings, Input, Assistant button: Vicu answers the headset's voice button. -->
     <string name="settings_assistant_button_headset_vicu">Vicu 会响应，锁屏时也行哦</string>
     <!-- Settings, Input, Assistant button: another app answers the headset's voice button. %1$s is its name. -->
@@ -5522,8 +5604,14 @@
     <string name="settings_assistant_button_headset_not_chosen">尚未选择。请点“设置”并选择 Vicu，再选“始终”。</string>
     <!-- Settings, Input, Assistant button: button that makes the phone ask which app answers the headset's voice button. -->
     <string name="settings_assistant_button_set_up">设置</string>
+    <!-- Settings, Input, Assistant button: note under Headset button on Android 12+ when Nearby devices is not allowed yet. -->
+    <string name="settings_assistant_button_bt_needed">请允许“使用附近的设备”，Vicu 才能使用蓝牙耳机的麦克风。</string>
+    <!-- Settings, Input, Assistant button: note under Headset button on Android 12+ when Nearby devices was refused. -->
+    <string name="settings_assistant_button_bt_denied">请在应用设置中允许“使用附近的设备”，Vicu 才能使用蓝牙耳机的麦克风。</string>
+    <!-- Settings, Input, Assistant button: asks Android 12+ for Nearby devices permission from Settings. -->
+    <string name="settings_assistant_button_allow_bt">允许使用附近的设备</string>
     <!-- Settings, Input, Assistant button: heading of the choice of what a press does. -->
-    <string name="settings_assistant_button_pressed">按下助手键时</string>
+    <string name="settings_assistant_button_pressed">按下语音助手键时</string>
     <!-- Settings, Input, Assistant button: a press adds a task by voice. -->
     <string name="settings_assistant_button_add">添加任务</string>
     <!-- Settings, Input, Assistant button: under Add a task. -->
@@ -5558,6 +5646,14 @@
     <string name="settings_assistant_button_read_back">朗读已添加的任务</string>
     <!-- Settings, Input, Assistant button: under Read the task back. -->
     <string name="settings_assistant_button_read_back_description">仅会通过耳机播放</string>
+    <!-- Settings, Input, Assistant button: row that opens timing and audio routing diagnostics. -->
+    <string name="settings_assistant_button_diagnostics">诊断信息</string>
+    <!-- Settings, Input, Assistant button: under Diagnostics. -->
+    <string name="settings_assistant_button_diagnostics_description">最近的按键记录、耗时和音频路由（不含说话内容或任务信息）</string>
+    <!-- Settings, Input, Assistant button: title of the diagnostics dialog. -->
+    <string name="settings_assistant_button_diagnostics_title">语音助手键诊断信息</string>
+    <!-- Settings, Input, Assistant button: clipboard label when copying diagnostics. -->
+    <string name="settings_assistant_button_diagnostics_copy_label">语音助手键诊断信息</string>
     <!-- Two short parts of one line side by side with a dot between, such as a project's health ("7 open · 1 overdue") or a routine's history ("3 in a row · 12 of 13 in the last 30 days"). -->
     <string name="common_parts">%1$s · %2$s</string>
     <!-- Two names of a list, such as weekdays ("Monday, Wednesday"); used again for longer lists. -->
