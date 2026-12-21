@@ -20,17 +20,11 @@
 | Platform | Get it |
 |----------|--------|
 | **iPhone and iPad** (iOS 17 or later) | [App Store](https://apps.apple.com/us/app/vicu-tasks/id6824149978) |
-| **Android** 8 or later | Google Play beta (below), [APK](https://github.com/rendyhd/Vicu-Mobile/releases/latest) or [Obtainium](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/rendyhd/Vicu-Mobile) |
+| **Android** 8 or later | [Google Play](https://play.google.com/store/apps/details?id=com.rendyhd.vicu), [APK](https://github.com/rendyhd/Vicu-Mobile/releases/latest) or [Obtainium](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/rendyhd/Vicu-Mobile) |
 | **Windows, macOS, Linux** | [Vicu for desktop](https://github.com/rendyhd/Vicu#get-vicu) |
 | **A browser** | [Vicu web](https://github.com/rendyhd/Vicu#vicu-in-a-browser), a container you host yourself |
 
-To join the Google Play beta:
-
-1. Join the [vicu-beta Google Group](https://groups.google.com/g/vicu-beta) with the Google account on your phone.
-2. [Become a tester](https://play.google.com/apps/testing/com.rendyhd.vicu).
-3. Install Vicu from [Google Play](https://play.google.com/store/apps/details?id=com.rendyhd.vicu).
-
-The Play version and the APK are the same signed build, so you can switch without losing data.
+The Play version and the APK are the same signed build, so you can switch without losing data. To get pre-releases from Google Play, join the [vicu-beta Google Group](https://groups.google.com/g/vicu-beta) with the Google account on your phone, then [become a tester](https://play.google.com/apps/testing/com.rendyhd.vicu).
 
 You need a Vikunja server, version **2.4.0 or newer**: your own or [Vikunja Cloud](https://vikunja.cloud/). Enter its address, sign in with a password, single sign-on or an API token, and pick your Inbox. For passkeys, see [Getting started](https://vicutodo.app/guide/getting-started/).
 
