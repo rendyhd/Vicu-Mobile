@@ -22,6 +22,8 @@ private const val LENGTH = """(?:(\d+)\s*$HOURS(?:\s*(\d+)\s*$MINUTES)?|(\d+)\s*
 private const val OTHER_UNIT = """\d+\s*(?:days?|nights?|weeks?|months?|years?)"""
 private val FOR_PHRASE_RE =
     Regex("""(?:^|(?<=\s))for\s+(?:$LENGTH|$OTHER_UNIT)(?=[\s.,!?;)]|$)""", RegexOption.IGNORE_CASE)
+private val ZH_FOR_PHRASE_RE =
+    Regex("""(?:持续|时长|共|为期)\s*(?:(半)个?小时|(\d+)\s*个?小时(?:(半)|(?:\s*(\d+)\s*分钟?))?|(\d+)\s*分钟)""")
 
 internal fun findForPhrases(input: String, consumed: List<IntRange>): ForPhrases {
     val hidden = mutableListOf<IntRange>()
@@ -34,6 +36,30 @@ internal fun findForPhrases(input: String, consumed: List<IntRange>): ForPhrases
         if (length != null) continue
         val minutes = minutesOf(match.groupValues[1], match.groupValues[2], match.groupValues[3]) ?: continue
         if (minutes in 1..TimeBlocks.MAX_BLOCK_MINUTES) length = ForLength(start, end, minutes.toInt())
+    }
+    if (hasCjk(input)) {
+        for (match in ZH_FOR_PHRASE_RE.findAll(input)) {
+            val start = match.range.first
+            val end = match.range.last + 1
+            if (consumed.any { start < it.last + 1 && end > it.first }) continue
+            hidden += start until end
+            if (length != null) continue
+            val minutes = when {
+                match.groupValues[1].isNotEmpty() -> 30L
+                match.groupValues[5].isNotEmpty() -> match.groupValues[5].toLongOrNull()
+                match.groupValues[2].isNotEmpty() -> {
+                    val h = match.groupValues[2].toLongOrNull()
+                    val m = when {
+                        match.groupValues[3].isNotEmpty() -> 30L
+                        match.groupValues[4].isNotEmpty() -> match.groupValues[4].toLongOrNull()
+                        else -> 0L
+                    }
+                    if (h == null || m == null || h > TimeBlocks.MAX_BLOCK_MINUTES) null else h * 60 + m
+                }
+                else -> null
+            } ?: continue
+            if (minutes in 1..TimeBlocks.MAX_BLOCK_MINUTES) length = ForLength(start, end, minutes.toInt())
+        }
     }
     return ForPhrases(hidden, length)
 }

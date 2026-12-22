@@ -12,6 +12,10 @@ private val WORD_PRIORITIES = mapOf(
     "medium" to 2,
     "med" to 2,
     "low" to 1,
+    "紧急" to 4,
+    "高" to 3,
+    "中" to 2,
+    "低" to 1,
 )
 
 // Todoist inverts: p1 = highest urgency → Vikunja 4
@@ -24,13 +28,16 @@ fun extractPriority(
 ): PriorityResult {
     val tokens = mutableListOf<ParsedToken>()
 
-    // Word-based priority: !urgent, !critical, !high, !medium, !med, !low (both modes)
-    val wordRe = Regex("""(?:^|(?<=\s))!(urgent|critical|high|medium|med|low)(?=\s|$)""", RegexOption.IGNORE_CASE)
+    // Word-based priority: !urgent/!high/!med/!low and Chinese !紧急/!高/!中/!低 (both modes, half or full-width !)
+    val wordRe = Regex(
+        """(?:^|(?<=[\s\u4E00-\u9FFF]))[!！](?:(urgent|critical|high|medium|med|low)(?=\s|$)|(紧急|高|中|低)(?=[\s.,!?;:()，。！？；：（）#@＃＠*+＊＋]|$))""",
+        RegexOption.IGNORE_CASE,
+    )
     for (match in wordRe.findAll(input)) {
         val start = match.range.first
         val end = match.range.last + 1
         if (consumed.any { start < it.last + 1 && end > it.first }) continue
-        val word = match.groupValues[1].lowercase()
+        val word = match.groupValues[1].ifEmpty { match.groupValues[2] }.lowercase()
         val priority = WORD_PRIORITIES[word] ?: continue
         consumed.add(start until end)
         tokens.add(
@@ -67,8 +74,8 @@ fun extractPriority(
             return PriorityResult(priority, tokens)
         }
     } else {
-        // Vikunja: !1-!4 with word boundary
-        val re = Regex("""(?:^|(?<=\s))!([1-4])(?=\s|$)""")
+        // Vikunja: !1-!4 (half or full-width !) with boundary
+        val re = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF]))[!！]([1-4])(?=[\s.,!?;:()，。！？；：（）#@＃＠*+＊＋]|$)""")
         for (match in re.findAll(input)) {
             val start = match.range.first
             val end = match.range.last + 1

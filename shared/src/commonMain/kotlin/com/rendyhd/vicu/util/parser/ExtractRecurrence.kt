@@ -2,6 +2,7 @@ package com.rendyhd.vicu.util.parser
 
 import com.rendyhd.vicu.util.RepeatPattern
 import com.rendyhd.vicu.util.RepeatPatterns
+import kotlinx.datetime.isoDayNumber
 
 /**
  * [weekday] is the region of the weekday word of "every monday". The recurrence token covers only
@@ -113,6 +114,33 @@ private val PATTERN_PHRASES = listOf(
     },
 )
 
+private val ZH_UNIT_MAP = mapOf(
+    "天" to RecurrenceUnit.DAY,
+    "周" to RecurrenceUnit.WEEK,
+    "星期" to RecurrenceUnit.WEEK,
+    "个星期" to RecurrenceUnit.WEEK,
+    "礼拜" to RecurrenceUnit.WEEK,
+    "个礼拜" to RecurrenceUnit.WEEK,
+    "月" to RecurrenceUnit.MONTH,
+    "个月" to RecurrenceUnit.MONTH,
+    "年" to RecurrenceUnit.YEAR,
+)
+
+private val ZH_PATTERN_PHRASES = listOf(
+    PhraseRule("""每个?工作日""") { RepeatPatterns.WEEKDAYS },
+    PhraseRule("""每(?:周|星期|礼拜)([一二三四五六日天](?:[、,，和与及](?:周|星期|礼拜)?[一二三四五六日天])+)""") { m ->
+        val days = m.groupValues[1].mapNotNull { ch ->
+            ZH_WEEKDAY_MAP[ch]?.isoDayNumber?.let { if (it == 7) 0 else it }
+        }.distinct().sorted()
+        days.takeIf { it.size > 1 }?.let { RepeatPattern.Weekly(1, it) }
+    },
+    PhraseRule("""每(?:(\d{1,2})个|个)?月(?:(最后一天)|(\d{1,2})[日号])""") { m ->
+        val every = m.groupValues[1].ifEmpty { "1" }.toInt()
+        val date = if (m.groupValues[2].isNotEmpty()) -1 else m.groupValues[3].toInt()
+        RepeatPattern.MonthlyDate(every, date)
+    },
+)
+
 private fun findPatternPhrase(input: String, consumed: List<IntRange>): PatternPhrase? {
     for (rule in PATTERN_PHRASES) {
         for (match in rule.regex.findAll(input)) {
@@ -120,6 +148,15 @@ private fun findPatternPhrase(input: String, consumed: List<IntRange>): PatternP
             // Read back from its stored form, which refuses "every 0 weeks" and "the 32nd".
             val pattern = rule.read(match)?.let { RepeatPatterns.read(RepeatPatterns.write(it)) } ?: continue
             return PatternPhrase(pattern, match.range)
+        }
+    }
+    if (hasCjk(input)) {
+        for (rule in ZH_PATTERN_PHRASES) {
+            for (match in rule.regex.findAll(input)) {
+                if (consumed.any { match.range.first <= it.last && match.range.last >= it.first }) continue
+                val pattern = rule.read(match)?.let { RepeatPatterns.read(RepeatPatterns.write(it)) } ?: continue
+                return PatternPhrase(pattern, match.range)
+            }
         }
     }
     return null
@@ -237,6 +274,70 @@ fun extractRecurrence(
             ),
         )
         return RecurrenceResult(recurrence, tokens)
+    }
+
+    // Chinese recurrence: 每周X (single weekday anchor), 每N天/周/个月/年, 每天/每周/每两周/每月/每年.
+    // Intentionally excludes 每日 to avoid false positives in compound nouns like 每日坚果.
+    if (hasCjk(input)) {
+        val zhWeekdayRe = Regex("""每((?:周|星期|礼拜)[一二三四五六日天])""")
+        for (match in zhWeekdayRe.findAll(input)) {
+            val start = match.range.first
+            val everyEnd = start + 1
+            val weekdayStart = everyEnd
+            val weekdayEnd = match.range.last + 1
+            if (consumed.any { start < it.last + 1 && weekdayEnd > it.first }) continue
+            val recurrence = ParsedRecurrence(1, RecurrenceUnit.WEEK)
+            consumed.add(start until everyEnd)
+            tokens.add(
+                ParsedToken(
+                    type = TokenType.RECURRENCE,
+                    start = start,
+                    end = everyEnd,
+                    value = recurrence,
+                    raw = input.substring(start, everyEnd),
+                ),
+            )
+            return RecurrenceResult(recurrence, tokens, weekday = weekdayStart until weekdayEnd)
+        }
+
+        val zhEveryRe = Regex(
+            """每(?:隔一(天|周|星期|礼拜|个月|月|年)|(\d+|一|二|两|三|四|五|六|七|八|九|十)(天|周|个?星期|个?礼拜|个月|年)|(天|周|星期|礼拜|个月|月|年))""",
+        )
+        for (match in zhEveryRe.findAll(input)) {
+            val start = match.range.first
+            val end = match.range.last + 1
+            if (consumed.any { start < it.last + 1 && end > it.first }) continue
+            val interval: Int
+            val unitRaw: String
+            when {
+                match.groupValues[1].isNotEmpty() -> {
+                    interval = 2
+                    unitRaw = match.groupValues[1]
+                }
+                match.groupValues[2].isNotEmpty() -> {
+                    interval = parseZhNumber(match.groupValues[2]) ?: continue
+                    unitRaw = match.groupValues[3]
+                }
+                else -> {
+                    interval = 1
+                    unitRaw = match.groupValues[4]
+                }
+            }
+            if (interval < 1) continue
+            val unit = ZH_UNIT_MAP[unitRaw] ?: continue
+            val recurrence = ParsedRecurrence(interval, unit)
+            consumed.add(start until end)
+            tokens.add(
+                ParsedToken(
+                    type = TokenType.RECURRENCE,
+                    start = start,
+                    end = end,
+                    value = recurrence,
+                    raw = match.value,
+                ),
+            )
+            return RecurrenceResult(recurrence, tokens)
+        }
     }
 
     return RecurrenceResult(null, tokens)

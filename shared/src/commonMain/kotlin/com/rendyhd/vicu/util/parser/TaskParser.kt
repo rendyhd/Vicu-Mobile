@@ -314,9 +314,10 @@ object TaskParser {
     ): DateResult {
         val today = options.reference.date
         val range = phrase.range
-        val day = range.last + 1 - TODAY.length..range.last
+        val marker = if (hasCjk(input.substring(range))) "今天" else TODAY
+        val day = range.last + 1 - marker.length..range.last
         val others = consumed.map { if (it == range) range.first until day.first else it }.toMutableList()
-        val read = extractDate(input.replaceRange(day, TODAY), others, options.copy(prefer = day))
+        val read = extractDate(input.replaceRange(day, marker), others, options.copy(prefer = day))
         val first = RepeatPatterns.firstDay(phrase.pattern, today)
         val time = read.dueDate?.time
         if (!read.hasTime || time == null) return DateResult(LocalDateTime(first, DueDates.DATE_ONLY_TIME), emptyList(), hasTime = false)
@@ -353,14 +354,14 @@ object TaskParser {
             BangForm.TRAILING, BangForm.STANDALONE -> rawInput.indices.lastOrNull(free)
             BangForm.NONE -> null // unreachable: the caller checked bang.dueDate
         }
-        if (bangIndex != null && rawInput[bangIndex] == '!') {
+        if (bangIndex != null && (rawInput[bangIndex] == '!' || rawInput[bangIndex] == '！')) {
             result.tokens.add(
                 ParsedToken(
                     type = TokenType.DATE,
                     start = bangIndex,
                     end = bangIndex + 1,
                     value = bang.dueDate,
-                    raw = "!",
+                    raw = rawInput[bangIndex].toString(),
                 ),
             )
         }

@@ -105,10 +105,42 @@ fun extractDate(
 
     // A time of day's name on its own ("morning run") is a word of the title (section 5.6).
     val usable = phrases.filter { (!options.skipTimeOnly || it.namesDate) && !it.isBareName }
+    val zhUsable = extractZhDatePhrases(working, remaining, consumed, options)
+        .filter { !options.skipTimeOnly || it.namesDate }
+
     val prefer = options.prefer
-    val chosen = prefer?.let { region -> usable.firstOrNull { it.start <= region.last && it.end > region.first } }
-        ?: usable.firstOrNull()
-        ?: return DateResult(null, emptyList())
+    val preferredEn = prefer?.let { region -> usable.firstOrNull { it.start <= region.last && it.end > region.first } }
+    val preferredZh = prefer?.let { region -> zhUsable.firstOrNull { it.start <= region.last && it.end > region.first } }
+
+    val enCandidate = preferredEn ?: usable.firstOrNull()
+    val zhCandidate = preferredZh ?: zhUsable.firstOrNull()
+
+    val pickZh = when {
+        preferredZh != null && preferredEn == null -> true
+        preferredEn != null && preferredZh == null -> false
+        zhCandidate != null && enCandidate == null -> true
+        enCandidate != null && zhCandidate == null -> false
+        zhCandidate != null && enCandidate != null ->
+            zhCandidate.start < enCandidate.start || (zhCandidate.start == enCandidate.start && zhCandidate.end > enCandidate.end)
+        else -> return DateResult(null, emptyList())
+    }
+
+    if (pickZh) {
+        val zh = zhCandidate!!
+        val tokens = withoutHidden(zh.start, zh.end, options.hidden, input).map { piece ->
+            consumed.add(piece)
+            ParsedToken(
+                type = TokenType.DATE,
+                start = piece.first,
+                end = piece.last + 1,
+                value = zh.dateTime,
+                raw = input.substring(piece.first, piece.last + 1),
+            )
+        }
+        return DateResult(zh.dateTime, tokens, hasTime = zh.hasTime)
+    }
+
+    val chosen = enCandidate!!
 
     val resolved = resolve(chosen, options)
 
@@ -173,23 +205,24 @@ fun extractBangToday(input: String, reference: LocalDateTime = systemNow()): Ban
     val trimmed = input.trim()
     val today = reference.date.dateOnly()
 
-    // Standalone `!`
-    if (trimmed == "!") {
+    // Standalone `!` or full-width `！`
+    if (trimmed == "!" || trimmed == "！") {
         return BangTodayResult("", today, BangForm.STANDALONE)
     }
 
-    // Trailing `!` at end of string
-    val trailingMatch = Regex("""^(.+?)\s*!$""").find(trimmed)
+    // Trailing `!` or `！` at end of string
+    val trailingMatch = Regex("""^(.+?)\s*[!！]$""").find(trimmed)
     if (trailingMatch != null) {
         return BangTodayResult(trailingMatch.groupValues[1].trim(), today, BangForm.TRAILING)
     }
 
-    // Leading `!` at start, but NOT if followed by a priority token
-    val leadingMatch = Regex("""^!\s*(.+)$""").find(trimmed)
+    // Leading `!` or `！` at start, but NOT if followed by a priority token
+    val leadingMatch = Regex("""^[!！]\s*(.+)$""").find(trimmed)
     if (leadingMatch != null) {
         val rest = leadingMatch.groupValues[1]
-        val isPriorityToken = Regex("""^[1-4](?:\s|$)""").containsMatchIn(rest) ||
-            Regex("""^(?:urgent|critical|high|medium|med|low)(?:\s|$)""", RegexOption.IGNORE_CASE).containsMatchIn(rest)
+        val isPriorityToken = Regex("""^[1-4](?:[\s.,!?;:()，。！？；：（）#@＃＠*+＊＋]|$)""").containsMatchIn(rest) ||
+            Regex("""^(?:urgent|critical|high|medium|med|low)(?:\s|$)""", RegexOption.IGNORE_CASE).containsMatchIn(rest) ||
+            Regex("""^(?:紧急|高|中|低)(?:[\s.,!?;:()，。！？；：（）#@＃＠*+＊＋]|$)""").containsMatchIn(rest)
         if (!isPriorityToken) {
             return BangTodayResult(rest.trim(), today, BangForm.LEADING)
         }
