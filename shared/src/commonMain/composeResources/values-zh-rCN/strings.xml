@@ -771,6 +771,72 @@
     <string name="settings_tab_input">输入与操作</string>
     <!-- Settings: the name of the fifth tab (the AI assistant). -->
     <string name="settings_tab_assistant">AI 助手</string>
+    <!-- Settings, About (issue 123): the last tab of Settings. -->
+    <string name="settings_tab_about">关于</string>
+    <!-- Said by a screen reader after the About tab's name when a new version is waiting. -->
+    <string name="about_tab_new_version">有新版本可用</string>
+    <!-- Under the app's name: the version and the build number, such as "Version 3.0.2 (60)". -->
+    <string name="about_version">版本 %1$s（%2$s）</string>
+    <string name="about_version_no_build">版本 %1$s</string>
+    <!-- Where this copy of Vicu was installed from. -->
+    <string name="about_source_github">安装自 GitHub</string>
+    <string name="about_source_play">安装自 Google Play</string>
+    <string name="about_source_app_store">安装自 App Store</string>
+    <string name="about_source_testflight">安装自 TestFlight</string>
+    <string name="about_source_test">测试版本</string>
+    <string name="about_updates">更新</string>
+    <string name="about_up_to_date">Vicu 已是最新版本</string>
+    <string name="about_not_checked">Vicu 尚未检查更新</string>
+    <string name="about_checking">正在检查更新...</string>
+    <string name="about_check_failed">无法访问 GitHub，请稍后再试。</string>
+    <!-- When the last check reached GitHub, such as "Checked today 9:41". -->
+    <string name="about_checked_at">上次检查：%1$s</string>
+    <string name="about_check_now">立即检查</string>
+    <string name="about_auto_check">有新版本时通知我</string>
+    <string name="about_auto_check_description">每天在 GitHub 上检查一次并展示更新通知</string>
+    <!-- The update card's title and the app-wide message announcing it, such as "Vicu 3.0.3 is available". -->
+    <string name="about_update_available">Vicu %1$s 已发布</string>
+    <string name="about_update_you_have">你当前使用的是 %1$s。</string>
+    <!-- Such as "You have 3.0.2. Released Tuesday, December 16." -->
+    <string name="about_update_you_have_released">你当前使用的是 %1$s。发布于 %2$s。</string>
+    <string name="about_read_full_notes">阅读完整更新说明</string>
+    <string name="about_download_update">下载更新</string>
+    <string name="about_skip_version">跳过此版本</string>
+    <string name="about_skipped">你已跳过此版本。下一个版本发布时 Vicu 会通知你。</string>
+    <string name="about_download_note">安装包的下载会在浏览器中进行</string>
+    <string name="about_store_play_title">Google Play 能自动更新 Vicu</string>
+    <string name="about_store_play_text">新版本会通过 Google Play 推送，可能比 GitHub 稍晚一些。Vicu 不会自行检查更新。</string>
+    <string name="about_store_play_button">在 Google Play 中打开</string>
+    <string name="about_store_app_store_title">App Store 能自动更新 Vicu</string>
+    <string name="about_store_app_store_text">新版本会通过 App Store 推送，可能比 GitHub 稍晚一些。Vicu 不会自行检查更新。</string>
+    <string name="about_store_app_store_button">在 App Store 中打开</string>
+    <string name="about_store_testflight_title">TestFlight 能自动更新 Vicu</string>
+    <string name="about_store_testflight_text">新的测试版本会通过 TestFlight 推送。Vicu 不会自行检查更新。</string>
+    <string name="about_store_testflight_button">打开 TestFlight</string>
+    <string name="about_test_build_title">这是一个测试版本</string>
+    <string name="about_test_build_text">测试版本不会检查更新。从 GitHub、Google Play 或 App Store 安装的正式版本才会检查。</string>
+    <!-- A section heading, such as "What's new in 3.0.2". -->
+    <string name="about_whats_new_in">%1$s 的更新内容</string>
+    <!-- Such as "Released Tuesday, December 9". -->
+    <string name="about_released">发布于 %1$s</string>
+    <!-- Opens the full release notes of a version, such as "All 8 changes in 3.0.2". -->
+    <plurals name="about_all_changes">
+        <item quantity="other">查看 %2$s 中的全部 %1$d 项更新内容</item>
+    </plurals>
+    <!-- Opens the list of every release on GitHub. -->
+    <string name="about_all_release_notes">全部已发布版本的说明</string>
+    <string name="about_help">帮助与详细信息</string>
+    <string name="about_server">服务器信息</string>
+    <!-- The server's Vikunja version, such as "Vikunja 2.4.1". -->
+    <string name="about_server_version">Vikunja %1$s</string>
+    <string name="about_copy_details">复制用于反馈问题的详细信息</string>
+    <string name="about_copy_details_description">版本、安装来源、手机信息以及 Vikunja 版本</string>
+    <string name="about_details_copied">详细信息已复制</string>
+    <string name="about_report_problem">反馈问题或提出新功能</string>
+    <string name="about_source_code">代码开源仓库</string>
+    <string name="about_privacy_policy">隐私政策</string>
+    <!-- The action of the message that announces a new version; opens Settings, About. -->
+    <string name="about_notice_action">查看更新内容</string>
     <!-- Settings, General, Preferences, Week starts on: the title of the setting. -->
     <string name="settings_week_start_title">每周起始日</string>
     <!-- Settings, General, Preferences, Week starts on: the text under the title. -->
@@ -1263,12 +1329,30 @@
     <string name="settings_bottom_bar_title">底部栏</string>
     <!-- Settings, General: Bottom Bar: the text under the title. -->
     <string name="settings_bottom_bar_description">自定义后 3 个栏位。“待整理”始终固定在第一位。</string>
+    <!-- Settings, General: Bottom Bar: the text under the title when the second row is on. -->
+    <string name="settings_bottom_bar_description_two_rows">自定义扩展后底部栏的后 6 个栏位。“待整理”始终会固定在第一位。</string>
     <!-- Settings, General: Bottom Bar: a switch. -->
     <string name="settings_bottom_bar_colors">为智能列表启用彩色图标</string>
     <!-- Settings, General: Bottom Bar: under that switch. -->
     <string name="settings_bottom_bar_colors_description">以各自的颜色显示“待整理”、“今日”、“即将到来”和“全部待办”的图标</string>
     <!-- Settings, General: Bottom Bar: a button. -->
     <string name="settings_bottom_bar_reset">恢复默认</string>
+    <!-- Settings, General: Bottom Bar: a switch that adds a second set of three slots to the bar. -->
+    <string name="settings_bottom_bar_second_row">扩展底部栏</string>
+    <!-- Settings, General: Bottom Bar: under that switch. -->
+    <string name="settings_bottom_bar_second_row_description">给底部栏新增 3 个栏位，滑动底部栏或长按“待整理”即可看到</string>
+    <!-- Settings, General: Bottom Bar: a button that lists the first row's slots below it. -->
+    <string name="settings_bottom_bar_first_row_tab">前三个</string>
+    <!-- Settings, General: Bottom Bar: a button that lists the second row's slots below it. -->
+    <string name="settings_bottom_bar_second_row_tab">后三个</string>
+    <!-- The bottom bar: the message shown once, when the bar first has a second row. -->
+    <string name="bottom_bar_swipe_hint">滑动底部栏可以看到后三个栏位</string>
+    <!-- The bottom bar: the button of that message, which closes it. -->
+    <string name="bottom_bar_got_it">知道了</string>
+    <!-- The bottom bar: what TalkBack offers on Inbox (its long-press action) to bring up the second row. -->
+    <string name="bottom_bar_show_second_row">显示后三个栏位</string>
+    <!-- The bottom bar: the same action while the second row shows. -->
+    <string name="bottom_bar_show_first_row">显示前三个栏位</string>
     <!-- Settings, General: Plan: the section title. -->
     <string name="settings_plan_title">计划</string>
     <!-- Settings, General: Plan: a switch. -->
@@ -1403,6 +1487,10 @@
     <string name="settings_display_count">显示任务数量</string>
     <!-- Settings, Projects: Display: under that switch. -->
     <string name="settings_display_count_description">在侧边栏的项目旁显示未完成任务数量</string>
+    <!-- Settings, Projects: Display: a switch shown when Show task count is on. -->
+    <string name="settings_display_count_include_subprojects">计入子项目中的任务数量</string>
+    <!-- Settings, Projects: Display: under that switch. -->
+    <string name="settings_display_count_include_subprojects_description">统计每个父项目时，也计入其子项目的未完成任务</string>
     <!-- Settings, Projects: Display: a switch; while on, a project's list and the Inbox end with a row that lists its completed tasks. -->
     <string name="settings_show_done_title">显示已完成任务</string>
     <!-- Settings, Projects: Display: under that switch. -->
@@ -1431,6 +1519,19 @@
     </plurals>
     <!-- Settings, Projects: Labels: the header of the list. -->
     <string name="settings_labels_title">标签</string>
+    <!-- Settings, Projects: Labels: row that opens the label sort picker. -->
+    <string name="settings_labels_sort">标签排序</string>
+    <!-- Settings, Projects: Labels: shown under the sort row when Manual is chosen. -->
+    <string name="settings_labels_hint_manual">长按标签可拖动排序。</string>
+    <!-- Settings, Projects: Labels: title of the label sort dialog. -->
+    <string name="settings_dialog_label_order">标签排序</string>
+    <!-- Label order choices (Settings, Projects, Labels). -->
+    <string name="shared_label_order_title">从 A 到 Z</string>
+    <string name="shared_label_order_title_desc">从 Z 到 A</string>
+    <string name="shared_label_order_newest">最新在前</string>
+    <string name="shared_label_order_oldest">最旧在前</string>
+    <string name="shared_label_order_manual">手动</string>
+    <string name="shared_label_order_note">适用于侧边栏、设置和标签选择器。这会同步至所有设备。</string>
     <!-- Settings, Projects: Labels: shown when there is none. -->
     <string name="settings_labels_empty">暂无标签</string>
     <!-- Settings, Projects: Custom Lists: the header of the list. -->
@@ -1927,6 +2028,32 @@
     <string name="plan_day_no_suggestions">无 AI 建议：%1$s</string>
     <!-- Plan my day, Choose: said when the assistant failed without saying why. -->
     <string name="plan_day_no_suggestions_silent">无 AI 建议：模型没有应答。</string>
+    <!-- Plan my day, Choose: heading above ticked tasks that are in no group above and not on the list shown under Add more. -->
+    <string name="plan_day_added">已勾选</string>
+    <!-- Plan my day, Choose: heading of the last part, where more tasks can be found and ticked. -->
+    <string name="plan_day_add_more">添加更多任务</string>
+    <!-- Plan my day, Choose: the find field under Add more; it searches the titles of every open task. -->
+    <string name="plan_day_find">查找任意未完成任务</string>
+    <!-- Plan my day, Choose: under the find field, how many open tasks it found. -->
+    <plurals name="plan_day_found">
+        <item quantity="other">所有项目中匹配到 %1$d 项未完成任务。</item>
+    </plurals>
+    <!-- Plan my day, Choose: under the find field when nothing matches. -->
+    <string name="plan_day_nothing_found">没有匹配的未完成任务。</string>
+    <!-- Plan my day, Choose: on a found task that is already in a group above; %1$s is the group, e.g. "Coming up" or "Today". -->
+    <string name="plan_day_found_in">已在上方的“%1$s”中</string>
+    <!-- Plan my day, Choose: shown when the list picked under Add more has nothing that is not already above. -->
+    <string name="plan_day_nothing_more">这里没有其他未完成任务。</string>
+    <!-- Plan my day, Choose: button under Add more; %1$d is how many more it shows (at most 10), %2$d how many are not shown yet. The quantity follows %2$d. -->
+    <plurals name="plan_day_show_more">
+        <item quantity="other">再显示 %1$d 项 · 还剩 %2$d 项</item>
+    </plurals>
+    <!-- Plan my day, Choose: chip under Add more that lists the open tasks without a due date. -->
+    <string name="plan_day_list_no_date">无日期</string>
+    <!-- Plan my day, Choose: chip under Add more that lists the open tasks due in the seven days after the day planned. -->
+    <string name="plan_day_list_next_seven">未来 7 天</string>
+    <!-- Plan my day, Choose: chip under Add more that opens the project picker while no project is picked. -->
+    <string name="plan_day_list_project">选择项目</string>
     <!-- Plan my day, Choose: the item that clears the project picked. -->
     <string name="plan_day_none">无</string>
     <!-- Plan my day, Arrange: choice that lays the draft out in the assistant's order. -->
@@ -1982,7 +2109,7 @@
     <!-- Plan, snackbar: a task was planned and its due date moved with it; %1$s is the new day, %2$s the day it was due before. -->
     <string name="plan_msg_planned_for">已安排在 %1$s。截止日期已从 %2$s 移到这一天</string>
     <!-- Plan, snackbar: a task cannot be made because no Inbox project is chosen. -->
-    <string name="plan_msg_choose_inbox">请先在设置中选择“待整理”项目。</string>
+    <string name="plan_msg_choose_inbox">请先在设置中指定用作“待整理”的项目。</string>
     <!-- Plan, snackbar: a task was made on the timeline and went to the Inbox. -->
     <string name="plan_msg_added_inbox">已添加到“待整理”</string>
     <!-- Plan, snackbar: an Event was made. -->
@@ -2254,7 +2381,7 @@
     <!-- Date choice of a monthly repeat: the last day of the month, whatever its date. -->
     <string name="picker_repeat_last_day">最后一天</string>
     <!-- Note under the dates 29, 30 and 31 of a monthly repeat. -->
-    <string name="picker_repeat_shorter_month">天数较少的月份按最后一天计算。</string>
+    <string name="picker_repeat_shorter_month">天数较少的月份会按最后一天计算。</string>
     <!-- Which weekday of the month: the first one. -->
     <string name="picker_repeat_first">第一个</string>
     <!-- Which weekday of the month: the second one. -->
@@ -2268,7 +2395,7 @@
     <!-- Note under the working day choices of a monthly repeat. -->
     <string name="picker_repeat_working_day_note">周一至周五，不会跳过法定节假日。</string>
     <!-- Subtitle for the disabled Completion option when the repeat has set days. -->
-    <string name="picker_repeat_anchor_not_set_days">选定日期时不可用</string>
+    <string name="picker_repeat_anchor_not_set_days">指定重复日时不可用</string>
     <!-- The next dates of the repeat under its summary. %1$s is a list like "Thu, Dec 31 · Fri, Jan 29". -->
     <string name="picker_repeat_next">接下来：%1$s</string>
     <!-- Note when the due date is not one of the repeat's days. %1$s is a date like "Mon, Jan 4". -->
@@ -2728,6 +2855,10 @@
     <plurals name="task_row_subtasks_done">
         <item quantity="other">已完成 %1$d/%2$d 个子任务</item>
     </plurals>
+    <!-- Screen reader label of the Blocked mark on a task row: the circle with a line through it and the number of open tasks the task waits on. -->
+    <plurals name="task_row_blocked">
+        <item quantity="other">被 %1$d 项未完成的任务阻塞</item>
+    </plurals>
     <!-- Screen reader label of the small notes icon on a task row. -->
     <string name="task_row_has_notes">有备注</string>
     <!-- Screen reader label of the small repeat icon on a task row. -->
@@ -2906,6 +3037,66 @@
     <string name="editor_subtask_added_by">由 %1$s 添加</string>
     <!-- Small heading above the related tasks in the task editor. -->
     <string name="editor_relations">关联</string>
+    <!-- The Relations row in the task editor: how many tasks the task is related to. -->
+    <plurals name="editor_relations_tasks">
+        <item quantity="other">%1$d 项任务</item>
+    </plurals>
+    <!-- Screen reader label of the chip in the editor's Add row that adds a relation to another task. -->
+    <string name="editor_add_description_relation">添加关联</string>
+    <!-- Name of the chip in the editor's Add row that adds a relation to another task. -->
+    <string name="editor_relation">关联</string>
+    <!-- Screen reader label of the + after the Blocked by heading in the editor's relations. -->
+    <string name="editor_relation_add_blocked">添加此任务要等待的任务</string>
+    <!-- Screen reader label of the + after the Blocking heading in the editor's relations. -->
+    <string name="editor_relation_add_blocking">添加需等待此任务的任务</string>
+    <!-- Screen reader label of the + after the Related heading in the editor's relations. -->
+    <string name="editor_relation_add_related">添加相关任务</string>
+    <!-- Screen reader label of the + after the Precedes heading in the editor's relations. -->
+    <string name="editor_relation_add_precedes">添加排在此任务之后的任务</string>
+    <!-- Screen reader label of the + after the Follows heading in the editor's relations. -->
+    <string name="editor_relation_add_follows">添加排在此任务之前的任务</string>
+    <!-- Screen reader label of the + after the Duplicate of heading in the editor's relations. -->
+    <string name="editor_relation_add_duplicateof">添加此任务副本所复制的原任务</string>
+    <!-- Screen reader label of the + after the Duplicates heading in the editor's relations. -->
+    <string name="editor_relation_add_duplicates">添加此任务的副本</string>
+    <!-- Screen reader label of a related task in the editor that opens it; the task is still open. -->
+    <string name="editor_relation_open_open">打开未完成任务 %1$s</string>
+    <!-- Screen reader label of a related task in the editor that opens it; the task is done. -->
+    <string name="editor_relation_open_done">打开已完成任务 %1$s</string>
+    <!-- Screen reader label of the X that removes the relation to the task named. -->
+    <string name="editor_relation_remove">移除与 %1$s 的关联</string>
+    <!-- Add relation sheet, Blocked by: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_blocked">%1$s 会等待你选择的任务完成。</string>
+    <!-- Add relation sheet, Blocking: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_blocking">你选择的任务会等待 %1$s 完成。</string>
+    <!-- Add relation sheet, Related: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_related">%1$s 和你选择的任务相关。</string>
+    <!-- Add relation sheet, Precedes: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_precedes">%1$s 排在你选择的任务之前。</string>
+    <!-- Add relation sheet, Follows: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_follows">%1$s 排在你选择的任务之后。</string>
+    <!-- Add relation sheet, Duplicate of: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_duplicateof">%1$s 是你选择的任务的副本。</string>
+    <!-- Add relation sheet, Duplicates: what picking a task does. %1$s is the task being edited. -->
+    <string name="picker_relation_says_duplicates">你选择的任务是 %1$s 的副本。</string>
+    <!-- Add relation sheet: heading above the suggestions before anything is typed. %1$s is the project. -->
+    <string name="picker_relation_open_in">%1$s 中的未完成任务</string>
+    <!-- Add relation sheet, Blocked by: a task that already blocks the task being edited (%1$s). -->
+    <string name="picker_relation_already_blocks">已经阻塞了 %1$s</string>
+    <!-- Add relation sheet, Blocking: a task that already waits on the task being edited (%1$s). -->
+    <string name="picker_relation_already_waits">已经在等待 %1$s</string>
+    <!-- Add relation sheet: a task that already has the chosen relation. -->
+    <string name="picker_relation_already_added">已添加</string>
+    <!-- Add relation sheet, Blocked by: a task that waits on the task being edited, so it cannot block it as well. -->
+    <string name="picker_relation_loop_blocked">它已经在等待此任务，因此不能再阻塞此任务。</string>
+    <!-- Add relation sheet, Blocking: a task the task being edited waits on, so it cannot wait on it as well. -->
+    <string name="picker_relation_loop_blocking">它已经在阻塞此任务，因此不能再等待此任务。</string>
+    <!-- Add relation sheet: non-queued relation kinds need both tasks to have synced to the server first. -->
+    <string name="picker_relation_offline_needs_sync">等这项任务同步后再添加关联。</string>
+    <!-- Add relation sheet: nothing matches what was typed. -->
+    <string name="picker_relation_no_matches">没有匹配的任务。</string>
+    <!-- Add relation sheet: nothing typed and the project has no other open task. -->
+    <string name="picker_relation_no_tasks">此项目中没有其他未完成任务。</string>
     <!-- Spoken action for tapping an attached picture in the task editor. %1$s is the file name. -->
     <string name="editor_view_named">查看 %1$s</string>
     <!-- Spoken action for tapping an attached file in the task editor. %1$s is the file name. -->
@@ -3088,6 +3279,10 @@
     <string name="custom_list_sort_title">标题</string>
     <string name="custom_list_sort_done">完成状态</string>
     <string name="custom_list_sort_id">创建先后</string>
+    <!-- List editor: a sort choice, by project (projects by name) and then each project's own task order. -->
+    <string name="custom_list_sort_project_order">项目排列顺序</string>
+    <!-- List editor: the line under the Project order sort choice, saying what it does. -->
+    <string name="custom_list_sort_project_order_note">先按项目名称排列，再按各项目自身的顺序排列。</string>
     <!-- List editor: a sort choice, by each task's earliest reminder time. -->
     <string name="custom_list_sort_reminder">提醒时间</string>
     <!-- List editor, Order: the two directions of a date field. -->
@@ -3204,6 +3399,10 @@
     <string name="custom_list_order">排序方向</string>
     <!-- List editor: label of the second sort field. -->
     <string name="custom_list_then_by">次要排序依据</string>
+    <!-- List editor: switch in the sort section that moves a task up to just above the task it blocks. -->
+    <string name="custom_list_blockers_first">阻塞项优先</string>
+    <!-- List editor: the line under the Blockers first switch. -->
+    <string name="custom_list_blockers_first_note">如果列表中的一项任务阻塞了另一项任务，它会排到被它阻塞的任务的正上方。</string>
     <!-- List editor: label of the second sort order. -->
     <string name="custom_list_then_order">次要排序方向</string>
     <!-- List editor: heading above the label filter. -->
@@ -3222,6 +3421,16 @@
     <string name="custom_list_project_unavailable">项目不可用（将使用“待整理”）</string>
     <!-- List editor: switch. -->
     <string name="custom_list_include_done">包含已完成</string>
+    <!-- List editor: label of the choice whether the list shows, hides or only shows tasks that wait on an open task. -->
+    <string name="custom_list_blocked">被阻塞的任务</string>
+    <!-- List editor, Blocked tasks: the list shows them like any other task. -->
+    <string name="custom_list_blocked_show">显示</string>
+    <!-- List editor, Blocked tasks: the list leaves them out. -->
+    <string name="custom_list_blocked_hide">隐藏</string>
+    <!-- List editor, Blocked tasks: the list shows nothing but them. -->
+    <string name="custom_list_blocked_only">仅显示被阻塞任务</string>
+    <!-- List editor: the line under the Blocked tasks choice. -->
+    <string name="custom_list_blocked_note">当一项任务等待的另一项任务尚未完成时，该任务就是被阻塞的。</string>
     <!-- List editor: switch. -->
     <string name="custom_list_exclude_subtasks">排除子任务</string>
     <!-- List editor: switch. -->
@@ -3314,6 +3523,8 @@
     <string name="shared_sort_tasks">任务排序</string>
     <!-- Task order dialog: follow the default order. %1$s is the name of that order. -->
     <string name="shared_order_default">默认（%1$s）</string>
+    <!-- Task order dialog: note under the choices. -->
+    <string name="shared_order_drag_note">选“手动”时，所有任务都能拖动。选“截止日期优先，其余按拖动顺序”时，截止日期相同的任务以及没有截止日期的任务都可以拖动。</string>
     <!-- Task order choice. -->
     <string name="shared_order_due_date_first">截止日期优先，其余按拖动顺序</string>
     <!-- Task order choice. -->
@@ -3676,7 +3887,7 @@
     <!-- Inbox: shown when the chosen Inbox project is archived. -->
     <string name="inbox_archived">你的“待整理”项目已归档。请在设置中选择一个活跃的项目作为“待整理”。</string>
     <!-- Inbox: shown when no Inbox project is chosen. -->
-    <string name="inbox_none_selected">未选择“待整理”项目。请在设置中选择一个。</string>
+    <string name="inbox_none_selected">未指定作为“待整理”的项目。请在设置中选择一个。</string>
     <!-- Upcoming: title of the empty state. -->
     <string name="upcoming_empty">暂无即将到来的任务</string>
     <!-- Upcoming: text under the empty state title. -->
@@ -4809,6 +5020,12 @@
     <string name="ask_thinking">思考中</string>
     <!-- Shown after the person pressed Stop. -->
     <string name="ask_stopped">已停止。</string>
+    <!-- Shown while the assistant reads the person's tasks to answer. -->
+    <string name="ask_looking">正在查看你的任务</string>
+    <!-- Ask could not start: no provider or model is set up for it. -->
+    <string name="ask_set_up_first">请先在“设置 > AI 助手”中对“提问”进行配置。</string>
+    <!-- Ask failed and there is no reason to show. -->
+    <string name="ask_went_wrong">出了点问题。</string>
     <!-- Title of the question before a proposal that changes many tasks is applied. %1$d is the number of tasks. -->
     <plurals name="ask_confirm_big_title">
         <item quantity="other">要更改 %1$d 项任务吗？</item>
@@ -4928,6 +5145,15 @@
     <!-- When the model found nothing, or did not answer. -->
     <string name="dictation_no_tasks">模型在你的话中未找到任务。</string>
     <string name="dictation_no_answer">模型未响应。</string>
+    <!-- What the sheet says about words kept from last time, which can be sent again: a brain dump, or a dictation. -->
+    <string name="dictation_kept_not_organized">这份思绪倾泻还没有整理。</string>
+    <string name="dictation_kept_not_turned">这段听写还没有被转换成任务。</string>
+    <!-- Messages when a change to the plan, or to the drafts, failed and there is no reason to show. -->
+    <string name="dictation_plan_not_changed">无法更改计划。</string>
+    <string name="dictation_drafts_not_changed">无法更改草稿。</string>
+    <!-- Messages when a new project of a brain dump could not be created, so nothing was added. %1$s is the project's name, %2$s the reason. -->
+    <string name="dictation_project_not_created">无法创建项目“%1$s”。没有添加任何内容。</string>
+    <string name="dictation_project_not_created_reason">无法创建项目“%1$s”（%2$s）。没有添加任何内容。</string>
     <!-- Note under a failure: what was kept. -->
     <string name="dictation_kept_dump">你的思绪倾泻已保留：可以重试，或返回修改和补充。</string>
     <string name="dictation_kept_said">你说的话会保留下来：可以重试，也可以整段作为一条任务添加，按快速添加的方式解析。</string>
@@ -5346,4 +5572,806 @@
     </plurals>
     <!-- Snackbar when Uncheck all finds no completed tasks. -->
     <string name="project_uncheck_all_none">没有可取消勾选的已完成任务</string>
+    <!-- Assistant button card (Vicu as the phone's assistant): title after a task was added. %1$s is "Inbox" or the project's name. -->
+    <string name="assistant_added_to">已添加到 %1$s</string>
+    <!-- Assistant button card: under "Didn't catch that" or a failure. -->
+    <string name="assistant_nothing_added">未添加任何内容。</string>
+    <!-- Assistant button: read aloud through headphones after an add. %1$s is the task's title. -->
+    <string name="assistant_read_back">已添加：%1$s</string>
+    <!-- Assistant button: read aloud through headphones after an add. %1$s is the task's title, %2$s its date, as "tomorrow 9:00". -->
+    <string name="assistant_read_back_due">已添加：%1$s，%2$s</string>
+    <!-- Assistant button: toast after unlocking when Over the lock screen is on, explaining no local speech model is installed. -->
+    <string name="assistant_unlock_needs_model">要在锁屏时添加任务，请在“设置 &gt; AI 助手”中下载语音识别模型。</string>
+    <!-- Assistant button: toast after unlocking when Over the lock screen is on, explaining microphone access is needed. -->
+    <string name="assistant_unlock_needs_mic">要在锁屏时添加任务，请允许 Vicu 在使用应用期间使用麦克风。</string>
+    <!-- Assistant button: toast after unlocking when Over the lock screen is on, explaining on-device speech is unavailable on this device. -->
+    <string name="assistant_unlock_local_unavailable">锁屏时添加任务需要本地语音识别，但此设备不支持。</string>
+    <!-- Settings, Input: section for Vicu as the phone's digital assistant app (Android). -->
+    <string name="settings_assistant_button">系统语音助手集成</string>
+    <!-- Settings, Input, Assistant button: the system role. Below it the name of the app that holds it. -->
+    <string name="settings_assistant_button_app">系统语音助手应用</string>
+    <!-- Settings, Input, Assistant button: no app holds the digital assistant role. -->
+    <string name="settings_assistant_button_app_none">无</string>
+    <!-- Settings, Input, Assistant button: opens the system's Default apps screen. -->
+    <string name="settings_assistant_button_change">更改</string>
+    <!-- Settings, Input, Assistant button: the voice button of a Bluetooth headset. -->
+    <string name="settings_assistant_button_headset">耳机的语音助手键</string>
+    <!-- Settings, Input, Assistant button: Vicu answers the headset's voice button. -->
+    <string name="settings_assistant_button_headset_vicu">Vicu 会响应，锁屏时也行哦</string>
+    <!-- Settings, Input, Assistant button: another app answers the headset's voice button. %1$s is its name. -->
+    <string name="settings_assistant_button_headset_other">由 %1$s 响应。请点“更改”，在“默认打开”中清除它的默认设置，然后回来再设置为 Vicu。</string>
+    <!-- Settings, Input, Assistant button: the phone asks each time which app answers the headset's voice button. -->
+    <string name="settings_assistant_button_headset_not_chosen">尚未选择。请点“设置”并选择 Vicu，再选“始终”。</string>
+    <!-- Settings, Input, Assistant button: button that makes the phone ask which app answers the headset's voice button. -->
+    <string name="settings_assistant_button_set_up">设置</string>
+    <!-- Settings, Input, Assistant button: note under Headset button on Android 12+ when Nearby devices is not allowed yet. -->
+    <string name="settings_assistant_button_bt_needed">请允许“使用附近的设备”，Vicu 才能使用蓝牙耳机的麦克风。</string>
+    <!-- Settings, Input, Assistant button: note under Headset button on Android 12+ when Nearby devices was refused. -->
+    <string name="settings_assistant_button_bt_denied">请在应用设置中允许“使用附近的设备”，Vicu 才能使用蓝牙耳机的麦克风。</string>
+    <!-- Settings, Input, Assistant button: asks Android 12+ for Nearby devices permission from Settings. -->
+    <string name="settings_assistant_button_allow_bt">允许使用附近的设备</string>
+    <!-- Settings, Input, Assistant button: heading of the choice of what a press does. -->
+    <string name="settings_assistant_button_pressed">按下语音助手键时</string>
+    <!-- Settings, Input, Assistant button: a press adds a task by voice. -->
+    <string name="settings_assistant_button_add">添加任务</string>
+    <!-- Settings, Input, Assistant button: under Add a task. -->
+    <string name="settings_assistant_button_add_description">说出来，Vicu 就能添加任务</string>
+    <!-- Settings, Input, Assistant button: a press opens Ask with the microphone on. -->
+    <string name="settings_assistant_button_talk">与 AI 对话</string>
+    <!-- Settings, Input, Assistant button: under Talk to Ask. -->
+    <string name="settings_assistant_button_talk_description">解锁时可用。锁屏时只会添加任务</string>
+    <!-- Settings, Input, Assistant button: switch for adding a task without unlocking. -->
+    <string name="settings_assistant_button_lock">锁屏时也可用</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen. -->
+    <string name="settings_assistant_button_lock_description">无需解锁即可添加任务。</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when on-device speech cannot run on this phone. -->
+    <string name="settings_assistant_button_lock_no_local_speech">需要本地语音识别，但此设备不支持。手机需要先解锁。</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when no speech model is on the phone. -->
+    <string name="settings_assistant_button_lock_needs_model">需要手机上有语音识别模型。没有指定模型时，需要先解锁手机。</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when the microphone was not allowed yet. -->
+    <string name="settings_assistant_button_lock_needs_mic">请允许 Vicu 在使用应用期间使用麦克风，否则手机需要先解锁。</string>
+    <!-- Settings, Input, Assistant button: under Over the lock screen, when the microphone was refused or revoked. -->
+    <string name="settings_assistant_button_lock_mic_denied">请在应用设置中允许 Vicu 在使用应用期间使用麦克风，否则手机需要先解锁。</string>
+    <!-- Settings, Input, Assistant button: opens Settings, Assistant, where speech models are downloaded. -->
+    <string name="settings_assistant_button_open_hearing">语音识别模型</string>
+    <!-- Settings, Input, Assistant button: asks for the microphone permission directly from Settings. -->
+    <string name="settings_assistant_button_allow_mic">允许使用麦克风</string>
+    <!-- Settings, Input, Assistant button: opens Android's App info screen for Vicu to allow the microphone. -->
+    <string name="settings_assistant_button_open_app_settings">打开应用设置</string>
+    <!-- Settings, Input, Assistant button: switch for the tones at the start and the end. -->
+    <string name="settings_assistant_button_tones">提示音</string>
+    <!-- Settings, Input, Assistant button: switch for the buzz at the start and the end. -->
+    <string name="settings_assistant_button_vibrate">振动</string>
+    <!-- Settings, Input, Assistant button: switch for reading the added task aloud. -->
+    <string name="settings_assistant_button_read_back">朗读已添加的任务</string>
+    <!-- Settings, Input, Assistant button: under Read the task back. -->
+    <string name="settings_assistant_button_read_back_description">仅会通过耳机播放</string>
+    <!-- Settings, Input, Assistant button: row that opens timing and audio routing diagnostics. -->
+    <string name="settings_assistant_button_diagnostics">诊断信息</string>
+    <!-- Settings, Input, Assistant button: under Diagnostics. -->
+    <string name="settings_assistant_button_diagnostics_description">最近的按键记录、耗时和音频路由（不含说话内容或任务信息）</string>
+    <!-- Settings, Input, Assistant button: title of the diagnostics dialog. -->
+    <string name="settings_assistant_button_diagnostics_title">语音助手键诊断信息</string>
+    <!-- Settings, Input, Assistant button: clipboard label when copying diagnostics. -->
+    <string name="settings_assistant_button_diagnostics_copy_label">语音助手键诊断信息</string>
+    <!-- Two short parts of one line side by side with a dot between, such as a project's health ("7 open · 1 overdue") or a routine's history ("3 in a row · 12 of 13 in the last 30 days"). -->
+    <string name="common_parts">%1$s · %2$s</string>
+    <!-- Two names of a list, such as weekdays ("Monday, Wednesday"); used again for longer lists. -->
+    <string name="common_list_join">%1$s、%2$s</string>
+    <!-- A date word on rows, chips and headers: the day it is. -->
+    <string name="date_word_today">今天</string>
+    <!-- A date word on rows, chips and headers: the day before today. -->
+    <string name="date_word_yesterday">昨天</string>
+    <!-- A date word on rows, chips and headers: the day after today. -->
+    <string name="date_word_tomorrow">明天</string>
+    <!-- A date word on a task row: a day 2 to 6 days back. %1$d is the number of days. -->
+    <plurals name="date_word_days_ago">
+        <item quantity="other">%1$d 天前</item>
+    </plurals>
+    <!-- How long ago, inside a sentence such as "Reviewed today" or "last done today". -->
+    <string name="guided_ago_today">今天</string>
+    <!-- How long ago, inside a sentence such as "Reviewed yesterday". -->
+    <string name="guided_ago_yesterday">昨天</string>
+    <!-- How long ago, inside a sentence such as "Reviewed 3 days ago". %1$d is the number of days. -->
+    <plurals name="guided_ago_days">
+        <item quantity="other">%1$d 天前</item>
+    </plurals>
+    <!-- How long ago, inside a sentence such as "Reviewed 3 weeks ago". %1$d is the number of weeks. -->
+    <plurals name="guided_ago_weeks">
+        <item quantity="other">%1$d 周前</item>
+    </plurals>
+    <!-- How long ago, inside a sentence such as "Reviewed 3 months ago". %1$d is the number of months. -->
+    <plurals name="guided_ago_months">
+        <item quantity="other">%1$d 个月前</item>
+    </plurals>
+    <!-- How long ago, inside a sentence such as "Reviewed 2 years ago". %1$d is the number of years. -->
+    <plurals name="guided_ago_years">
+        <item quantity="other">%1$d 年前</item>
+    </plurals>
+    <!-- On a card of a guided session: when the task was made. %1$s is how long ago ("3 weeks ago"). -->
+    <string name="guided_added">%1$s添加</string>
+    <!-- Part of a project's health line in the project review: the project has no open task. -->
+    <string name="guided_health_no_open">没有未完成的任务</string>
+    <!-- Part of a project's health line: how many tasks are open. -->
+    <plurals name="guided_health_open">
+        <item quantity="other">%1$d 项未完成</item>
+    </plurals>
+    <!-- Part of a project's health line: %1$d tasks nobody changed for %2$d days or more. -->
+    <plurals name="guided_health_untouched">
+        <item quantity="other">%1$d 项已搁置 %2$d+ 天</item>
+    </plurals>
+    <!-- Part of a project's health line: how many tasks are overdue. -->
+    <plurals name="guided_health_overdue">
+        <item quantity="other">%1$d 项已逾期</item>
+    </plurals>
+    <!-- Part of a project's health line: no open task has a due date from today on. -->
+    <string name="guided_health_nothing_scheduled">没有安排</string>
+    <!-- Part of a project's health line: when a task was last completed. %1$s is how long ago ("3 days ago"). -->
+    <string name="guided_health_last_done">上次完成：%1$s</string>
+    <!-- A step of the weekly review: say or type what is on your mind. -->
+    <string name="guided_step_title_mind">有什么事挂在心上？</string>
+    <!-- A step of the weekly review: the tasks done in the last 7 days. -->
+    <string name="guided_step_title_done">回顾</string>
+    <!-- A step of the weekly review: the overdue tasks. -->
+    <string name="guided_step_title_overdue">已逾期</string>
+    <!-- A step of the weekly review: the tasks due in the next two weeks. -->
+    <string name="guided_step_title_upcoming">展望</string>
+    <!-- An item of Ask's agenda that opens the weekly review. -->
+    <string name="guided_agenda_weekly">每周回顾</string>
+    <!-- Under "Sort the Inbox" in Ask's agenda: how many Inbox tasks are older than a week. -->
+    <plurals name="guided_agenda_waiting">
+        <item quantity="other">%1$d 项已滞留超过一周</item>
+    </plurals>
+    <!-- A question offered in an empty Ask conversation opened from Today; tapping it sends it as written here. -->
+    <string name="ask_starter_today_1">今天我应该先做点什么？</string>
+    <!-- A question offered in an empty Ask conversation opened from Today; tapping it sends it as written here. -->
+    <string name="ask_starter_today_2">今天的安排太满了，哪些可以缓一缓？</string>
+    <!-- A question offered in an empty Ask conversation opened from Upcoming; tapping it sends it as written here. -->
+    <string name="ask_starter_upcoming_1">这周接下来有什么任务？</string>
+    <!-- A question offered in an empty Ask conversation opened from Upcoming; tapping it sends it as written here. -->
+    <string name="ask_starter_upcoming_2">有哪天安排得太满了吗？</string>
+    <!-- A question offered in an empty Ask conversation opened from the Inbox; tapping it sends it as written here. -->
+    <string name="ask_starter_inbox_1">“待整理”（Inbox）里有哪些任务几分钟内就能做完？</string>
+    <!-- A question offered in an empty Ask conversation opened from the Inbox; tapping it sends it as written here. -->
+    <string name="ask_starter_inbox_2">“待整理”（Inbox）里哪些任务应该归到一起？</string>
+    <!-- A question offered in an empty Ask conversation opened from a project; tapping it sends it as written here. -->
+    <string name="ask_starter_project_1">这个项目中下一步该做什么？</string>
+    <!-- A question offered in an empty Ask conversation opened from a project; tapping it sends it as written here. -->
+    <string name="ask_starter_project_2">这个项目里有什么卡住了？</string>
+    <!-- A question offered in an empty Ask conversation opened from another list; tapping it sends it as written here. -->
+    <string name="ask_starter_other_1">有哪些任务逾期了？</string>
+    <!-- A question offered in an empty Ask conversation opened from another list; tapping it sends it as written here. -->
+    <string name="ask_starter_other_2">这周我完成了哪些任务？</string>
+    <!-- How an Event repeats: it does not. -->
+    <string name="plan_event_repeat_none">不重复</string>
+    <!-- How an Event repeats: every day. -->
+    <string name="plan_event_repeat_daily">每天</string>
+    <!-- How an Event repeats: every %1$d days (2 or more). -->
+    <plurals name="plan_event_repeat_daily_every">
+        <item quantity="other">每 %1$d 天</item>
+    </plurals>
+    <!-- How an Event repeats: Monday to Friday. -->
+    <string name="plan_event_repeat_weekdays">每个工作日</string>
+    <!-- How an Event repeats: every week on the days %1$s ("Tuesday", "Monday, Wednesday"). -->
+    <string name="plan_event_repeat_weekly">每个%1$s</string>
+    <!-- How an Event repeats: every %1$d weeks (2 or more) on the days %2$s ("Tuesday", "Monday, Wednesday"). -->
+    <plurals name="plan_event_repeat_weekly_every">
+        <item quantity="other">每 %1$d 周的%2$s</item>
+    </plurals>
+    <!-- How an Event repeats: every month on a day; %1$s is the day with its article ("the 10th", "the second Tuesday"). -->
+    <string name="plan_event_repeat_monthly">每月%1$s</string>
+    <!-- How an Event repeats: every %1$d months (2 or more) on a day; %2$s is the day with its article ("the 15th", "the first Monday"). -->
+    <plurals name="plan_event_repeat_monthly_every">
+        <item quantity="other">每 %1$d 个月的%2$s</item>
+    </plurals>
+    <!-- How an Event repeats: every year. -->
+    <string name="plan_event_repeat_yearly">每年</string>
+    <!-- How an Event repeats: every %1$d years (2 or more). -->
+    <plurals name="plan_event_repeat_yearly_every">
+        <item quantity="other">每 %1$d 年</item>
+    </plurals>
+    <!-- A repeat choice for an Event: every year on its date; %1$s is the month and day ("November 10"). -->
+    <string name="plan_event_repeat_yearly_on">每年%1$s</string>
+    <!-- How a task repeats, on its chip: every month. -->
+    <string name="recurrence_label_every_month">每月</string>
+    <!-- How a task repeats, on its chip: every year. -->
+    <string name="recurrence_label_every_year">每年</string>
+    <!-- How a task repeats, on its chip: every %1$d years (2 or more). -->
+    <plurals name="recurrence_label_every_years">
+        <item quantity="other">每 %1$d 年</item>
+    </plurals>
+    <!-- How a task repeats, on its chip: every week. -->
+    <string name="recurrence_label_every_week">每周</string>
+    <!-- How a task repeats, on its chip: every %1$d weeks (2 or more). -->
+    <plurals name="recurrence_label_every_weeks">
+        <item quantity="other">每 %1$d 周</item>
+    </plurals>
+    <!-- How a task repeats, on its chip: every day. -->
+    <string name="recurrence_label_every_day">每天</string>
+    <!-- How a task repeats, on its chip: every %1$d days (2 or more). -->
+    <plurals name="recurrence_label_every_days">
+        <item quantity="other">每 %1$d 天</item>
+    </plurals>
+    <!-- How a task repeats, on its chip: every hour. -->
+    <string name="recurrence_label_every_hour">每小时</string>
+    <!-- How a task repeats, on its chip: every %1$d hours (2 or more). -->
+    <plurals name="recurrence_label_every_hours">
+        <item quantity="other">每 %1$d 小时</item>
+    </plurals>
+    <!-- How a task repeats, on its chip: every %1$d seconds. -->
+    <plurals name="recurrence_label_every_seconds">
+        <item quantity="other">每 %1$d 秒</item>
+    </plurals>
+    <!-- How a task repeats, counted from when it is completed. %1$s is the interval ("Every week"). -->
+    <string name="recurrence_label_from_completion">完成后%1$s</string>
+    <!-- The line above a routine's month in its history when nothing was done or expected yet. -->
+    <string name="routines_trend_no_history">暂无历史记录</string>
+    <!-- A routine's history: the run of days in a row it was done (2 or more). -->
+    <plurals name="routines_trend_in_a_row">
+        <item quantity="other">连续 %1$d 天</item>
+    </plurals>
+    <!-- A routine's history: %1$d times done of %2$d expected in the last %3$d days. The plural follows %3$d. -->
+    <plurals name="routines_trend_of_expected">
+        <item quantity="other">最近 %3$d 天已完成 %1$d/%2$d 次</item>
+    </plurals>
+    <!-- A routine repeated after completion: not done in the last %1$d days. -->
+    <plurals name="routines_trend_not_done">
+        <item quantity="other">最近 %1$d 天未完成</item>
+    </plurals>
+    <!-- A routine repeated after completion: done %1$d times in the last %2$d days. The plural follows %1$d. -->
+    <plurals name="routines_trend_done_times">
+        <item quantity="other">最近 %2$d 天已完成 %1$d 次</item>
+    </plurals>
+    <!-- The line under the routines on Today: %1$d more routines later today, none due now. -->
+    <plurals name="today_routines_later">
+        <item quantity="other">今天稍后还有 %1$d 项</item>
+    </plurals>
+    <!-- The line under the routines on Today: shows %1$d more routines that are due now. -->
+    <plurals name="today_routines_show_more">
+        <item quantity="other">再显示 %1$d 项</item>
+    </plurals>
+    <!-- Importing a calendar file: it holds nothing to import. -->
+    <string name="plan_import_summary_none">没有可导入的日程</string>
+    <!-- Importing a calendar file: how many single events it holds. -->
+    <plurals name="plan_import_summary_single">
+        <item quantity="other">%1$d 个非重复日程</item>
+    </plurals>
+    <!-- Importing a calendar file: how many repeating events it holds. -->
+    <plurals name="plan_import_summary_repeating">
+        <item quantity="other">%1$d 个重复日程</item>
+    </plurals>
+    <!-- Importing a calendar file: both kinds. %1$s is the repeating events ("3 repeating events"), %2$s the single ones ("12 single events"). -->
+    <string name="plan_import_summary_both">%1$s和 %2$s</string>
+    <!-- A reminder at the task's due time. -->
+    <string name="reminder_label_at_due">截止时</string>
+    <!-- A reminder at the task's start. -->
+    <string name="reminder_label_at_start">开始时</string>
+    <!-- A reminder at the task's end. -->
+    <string name="reminder_label_at_end">结束时</string>
+    <!-- A reminder at a date of the task Vicu does not know; %1$s is that date's field name. -->
+    <string name="reminder_label_at_named">在 %1$s 时</string>
+    <!-- A length of time in a reminder ("2 days before"). -->
+    <plurals name="reminder_label_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <!-- A length of time in a reminder ("2 hours before"). -->
+    <plurals name="reminder_label_hours">
+        <item quantity="other">%1$d 小时</item>
+    </plurals>
+    <!-- A length of time in a reminder ("15 minutes before"). -->
+    <plurals name="reminder_label_minutes">
+        <item quantity="other">%1$d 分钟</item>
+    </plurals>
+    <!-- A length of time in a reminder ("30 seconds before"). -->
+    <plurals name="reminder_label_seconds">
+        <item quantity="other">%1$d 秒</item>
+    </plurals>
+    <!-- A reminder some time before the due date; %1$s is the length ("15 minutes"). -->
+    <string name="reminder_label_before_due">截止前 %1$s</string>
+    <!-- A reminder some time after the due date; %1$s is the length ("15 minutes"). -->
+    <string name="reminder_label_after_due">截止后 %1$s</string>
+    <!-- A reminder some time before the task's start; %1$s is the length ("1 day"). -->
+    <string name="reminder_label_before_start">开始前 %1$s</string>
+    <!-- A reminder some time after the task's start; %1$s is the length ("1 day"). -->
+    <string name="reminder_label_after_start">开始后 %1$s</string>
+    <!-- A reminder some time before the task's end; %1$s is the length ("1 day"). -->
+    <string name="reminder_label_before_end">结束前 %1$s</string>
+    <!-- A reminder some time after the task's end; %1$s is the length ("1 day"). -->
+    <string name="reminder_label_after_end">结束后 %1$s</string>
+    <!-- A reminder some time before a date of the task Vicu does not know; %1$s is the length, %2$s the field name. -->
+    <string name="reminder_label_before_named">%2$s前 %1$s</string>
+    <!-- A reminder some time after a date of the task Vicu does not know; %1$s is the length, %2$s the field name. -->
+    <string name="reminder_label_after_named">%2$s后 %1$s</string>
+    <!-- A task with several reminders, on its row and in the editor. -->
+    <plurals name="reminder_label_count">
+        <item quantity="other">%1$d 个提醒</item>
+    </plurals>
+    <!-- What a screen reader says for a project's progress ring: %1$d tasks done of %2$d. -->
+    <string name="project_progress_label">已完成 %1$d/%2$d</string>
+    <!-- The name of a task's link to an Obsidian note when the note's name is not known. -->
+    <string name="task_link_obsidian_note">Obsidian 笔记</string>
+    <!-- ===== Why a custom list's rule does not read (the list editor, under the rule field) (为什么自定义列表的规则无法解析（列表编辑器，规则字段下方）) ===== -->
+    <!-- "&&" and "||" are the rule's joins (and, or) and stay as they are; so do field names such as created_by. -->
+    <string name="custom_list_rule_missing_close">有一组缺少右括号。</string>
+    <string name="custom_list_rule_ends_after_join">规则以 &amp;&amp; 或 || 结尾。</string>
+    <string name="custom_list_rule_close_without_open">右括号缺少对应的左括号。</string>
+    <string name="custom_list_rule_empty_group">有一组是空的。</string>
+    <string name="custom_list_rule_group_ends_after_join">有一组以 &amp;&amp; 或 || 结尾。</string>
+    <string name="custom_list_rule_expected_join">此处应为 &amp;&amp; 或 ||。</string>
+    <string name="custom_list_rule_starts_with_join">规则以 &amp;&amp; 或 || 开头。</string>
+    <!-- Two joins (&& or ||) one after the other. -->
+    <string name="custom_list_rule_two_joins">&amp;&amp; 或 || 连续出现了。</string>
+    <string name="custom_list_rule_expected_field">此处应为字段名。</string>
+    <string name="custom_list_rule_missing_quote">带引号的值缺少右引号。</string>
+    <string name="custom_list_rule_too_many_groups">规则中嵌套的组过多。</string>
+    <string name="custom_list_rule_too_long">规则太长了。</string>
+    <string name="custom_list_rule_too_many_business_days">规则中按工作日加减的天数合计过多。</string>
+    <!-- "like" is the rule's operator and stays as it is; so do assignees and created_by. -->
+    <string name="custom_list_rule_like_fields">“like”只能用于文本、assignees 和 created_by。</string>
+    <!-- The operators stay as they are. -->
+    <string name="custom_list_rule_creator_operators">created_by 可使用 =、!=、in、not in 或 like。</string>
+    <!-- %1$s is the field name the person typed. -->
+    <string name="custom_list_rule_expected_operator">“%1$s”后面应为一个运算符。</string>
+    <!-- %1$s is a field Vikunja knows but Vicu cannot check. -->
+    <string name="custom_list_rule_unsupported_field">Vicu 无法校验“%1$s”。</string>
+    <!-- %1$s is the field and its operator as typed ("due_date &lt;"). -->
+    <string name="custom_list_rule_needs_value">“%1$s”需要一个值。</string>
+    <!-- %1$s is what the person typed as a field name. -->
+    <string name="custom_list_rule_unknown_field">“%1$s”不是有效的字段名。</string>
+    <!-- %1$s is what the person typed as a field name, %2$s the field it probably should be. -->
+    <string name="custom_list_rule_unknown_field_near">“%1$s”不是有效的字段名。你是指 %2$s 吗？</string>
+    <!-- %1$s is the value the person typed; true and false are the values the rule takes and stay as they are. -->
+    <string name="custom_list_rule_not_bool">“%1$s”不是 true 或 false。</string>
+    <!-- %1$s is the value the person typed. -->
+    <string name="custom_list_rule_not_whole">“%1$s”不是整数。</string>
+    <!-- %1$s is the value the person typed. -->
+    <string name="custom_list_rule_not_number">“%1$s”不是数字。</string>
+    <!-- %1$s is the value the person typed; the two examples are written the way the rule takes them. -->
+    <string name="custom_list_rule_not_date">“%1$s”不是日期，例如 2026-10-06 或 now+7d。</string>
+    <!-- %1$s is the value the person typed. -->
+    <string name="custom_list_rule_not_value">“%1$s”不是有效的值。</string>
+    <!-- ===== Pro: what rows, sheets and a person's page say (Pro：任务行、弹层和人员页面上的文案) ===== -->
+    <!-- Verdict buttons on a promise: it was delivered. -->
+    <string name="pro_verdict_label_delivered">已交付</string>
+    <!-- Verdict button: it was delivered late. -->
+    <string name="pro_verdict_label_late">逾期</string>
+    <!-- Verdict button: it is not done yet (asks for a day to ask again). -->
+    <string name="pro_verdict_label_not_yet">尚未完成</string>
+    <!-- Verdict button: a new date was agreed. -->
+    <string name="pro_verdict_label_renegotiated">新日期</string>
+    <!-- Verdict button: the promise was dropped. -->
+    <string name="pro_verdict_label_dropped">已放弃</string>
+    <!-- Verdict: you did it yourself. -->
+    <string name="pro_verdict_label_taken_over">我自己完成的</string>
+    <!-- Why a task is not available on its row: it starts on a day; %1$s is the day ("Mon 17 Nov"). -->
+    <string name="pro_reason_starts">开始于 %1$s</string>
+    <!-- Why a task is not available: it starts later, on a day Vicu cannot name. -->
+    <string name="pro_reason_starts_later">稍后开始</string>
+    <!-- Why a task is not available: its project is on hold. -->
+    <string name="pro_reason_on_hold">搁置</string>
+    <!-- Why a task is not available: it waits (a waiting label or project). -->
+    <string name="pro_reason_waiting">等待中</string>
+    <!-- Why a task is not available: it comes after another task; %1$s is that task's title. -->
+    <string name="pro_reason_after">前置：%1$s</string>
+    <!-- Why a task is not available: it comes after a task and %2$d more; %1$s is the first task's title. -->
+    <plurals name="pro_reason_after_more">
+        <item quantity="other">前置：%1$s，另有 %2$d 项</item>
+    </plurals>
+    <!-- Why a task is not available: it comes after a task whose title is not known. -->
+    <string name="pro_reason_after_unknown">前置：另一项任务</string>
+    <!-- Why a task is not available: an earlier task of its sequential project comes first. -->
+    <string name="pro_reason_sequence">需先完成前面的任务</string>
+    <!-- Why a task is not available: it is someone else's promise. -->
+    <string name="pro_reason_theirs">对方的承诺</string>
+    <!-- The line under an Available list: how many tasks it leaves out. -->
+    <plurals name="pro_hidden_summary">
+        <item quantity="other">%1$d 项任务尚不可用。</item>
+    </plurals>
+    <!-- Who a promise is from, on its row and in the editor; %1$s is the person. -->
+    <string name="pro_promise_from">来自 %1$s</string>
+    <!-- Who a promise is from and who it was made to; %1$s is the person, %2$s the group or person it was promised to. -->
+    <string name="pro_promise_from_for">来自 %1$s，给 %2$s</string>
+    <!-- Your own promise to a person; %1$s is the person. -->
+    <string name="pro_promise_for">给 %1$s</string>
+    <!-- Your own action, not promised to a person. -->
+    <string name="pro_promise_yours">你的</string>
+    <!-- Your own action, promised to a group or person; %1$s is who it was promised to. -->
+    <string name="pro_promise_yours_for">你的，给 %1$s</string>
+    <!-- The After row in the editor: the task waits on one task; %1$s is its title. -->
+    <string name="pro_after_value_one">前置：%1$s</string>
+    <!-- The After row in the editor: the task waits on one task without a title. -->
+    <string name="pro_after_value_untitled">前置：一项任务</string>
+    <!-- The After row in the editor: the task waits on several tasks. -->
+    <plurals name="pro_after_value_many">
+        <item quantity="other">前置 %1$d 项任务</item>
+    </plurals>
+    <!-- A quick choice on the Start date sheet. -->
+    <string name="pro_start_tomorrow">明天</string>
+    <!-- A quick choice on the Start date sheet: the first day of next week. -->
+    <string name="pro_start_next_week">下周</string>
+    <!-- A quick choice on the Start date sheet. -->
+    <string name="pro_start_two_weeks">两周后</string>
+    <!-- First line of the next 1:1's agenda on a person's page. -->
+    <string name="pro_agenda_unclear">还有什么不清楚的？</string>
+    <!-- An agenda line for a promise of theirs that is overdue; %1$s is the task. -->
+    <string name="pro_agenda_overdue">%1$s（已逾期）</string>
+    <!-- An agenda line for a promise of theirs due today; %1$s is the task. -->
+    <string name="pro_agenda_due_today">%1$s（今日到期）</string>
+    <!-- An agenda line for a promise that missed its date; %1$s is the line ("Report (overdue)"), %2$d how often it was missed. -->
+    <plurals name="pro_agenda_missed">
+        <item quantity="other">%1$s，已错过 %2$d 次</item>
+    </plurals>
+    <!-- An agenda line for your own promise to the person; %1$s is the task. -->
+    <string name="pro_agenda_mine">我的：%1$s</string>
+    <!-- An agenda line for a decision the person owes you; %1$s is what is to be decided. -->
+    <string name="pro_agenda_decision">待决定：%1$s</string>
+    <!-- A person's page, the last 90 days: no promise of theirs was closed. -->
+    <string name="pro_pattern_none">最近 90 天没有已了结的承诺。</string>
+    <!-- A person's page: how many of their closed promises were kept on time; %1$d kept, %2$d closed. -->
+    <string name="pro_pattern_kept">最近 90 天按时兑现了 %1$d/%2$d 项。</string>
+    <!-- The same, with how the others went; %3$s is a list such as "1 late, 2 dropped". -->
+    <string name="pro_pattern_kept_with">最近 90 天按时兑现了 %1$d/%2$d 项，%3$s。</string>
+    <!-- A part of that list: promises kept late. -->
+    <plurals name="pro_pattern_late">
+        <item quantity="other">%1$d 项逾期</item>
+    </plurals>
+    <!-- A part of that list: promises dropped. -->
+    <plurals name="pro_pattern_dropped">
+        <item quantity="other">%1$d 项已放弃</item>
+    </plurals>
+    <!-- A part of that list: promises you did yourself. -->
+    <plurals name="pro_pattern_taken_over">
+        <item quantity="other">%1$d 项由你完成</item>
+    </plurals>
+    <!-- A person's page: they asked for a new date; %1$s is how often ("once", "twice", "3 times"). -->
+    <string name="pro_pattern_asked">曾提出改期 %1$s。</string>
+    <!-- A person's page: they missed a date; %1$s is how often. -->
+    <string name="pro_pattern_missed">曾有 %1$s未按约定日期兑现。</string>
+    <!-- A person's page: both; %1$s and %2$s are how often. -->
+    <string name="pro_pattern_asked_and_missed">曾提出改期 %1$s，也有 %2$s未按约定日期兑现。</string>
+    <!-- How often, in the lines above: one time. -->
+    <string name="pro_times_once">1 次</string>
+    <!-- How often: two times. -->
+    <string name="pro_times_twice">2 次</string>
+    <!-- How often: three times or more. -->
+    <plurals name="pro_times">
+        <item quantity="other">%1$d 次</item>
+    </plurals>
+    <!-- ===== Files waiting to upload (等待上传的文件) ===== -->
+    <!-- Snackbar after a file was kept on the phone to upload later; %1$s is the file name. -->
+    <string name="upload_waiting_queued">%1$s 将在恢复网络连接后上传</string>
+    <!-- Quick add's confirmation adds this sentence when files were kept to upload later. -->
+    <plurals name="upload_waiting_queued_count">
+        <item quantity="other">%1$d 个文件将在恢复网络连接后上传。</item>
+    </plurals>
+    <!-- Under a file the server refused; %1$s is why. -->
+    <string name="upload_waiting_failed">未上传：%1$s</string>
+    <!-- Why a file was not uploaded when the server gave no reason. -->
+    <string name="upload_waiting_refused">服务器拒绝了该文件</string>
+    <!-- Under a waiting picture that goes into the task's notes. -->
+    <string name="upload_waiting_into_notes">等待上传 · 将放入备注</string>
+    <!-- Under a waiting file; %1$s is its size ("4 MB"). -->
+    <string name="upload_waiting_status">等待上传 · %1$s</string>
+    <!-- Under a file being sent now; %1$s is its size. -->
+    <string name="upload_uploading_status">正在上传 · %1$s</string>
+    <!-- What a screen reader says for a file being sent now; %1$s is the file name. -->
+    <string name="upload_uploading_description">正在上传 %1$s</string>
+    <!-- What a screen reader says for a file the server refused; %1$s is the file name. -->
+    <string name="upload_failed_description">%1$s，未上传</string>
+    <!-- What a screen reader says for a file waiting to upload; %1$s is the file name. -->
+    <string name="upload_waiting_description">%1$s，等待上传</string>
+    <!-- ===== Adding a task by voice or from text (通过语音或文本添加任务) ===== -->
+    <!-- Snackbar after a task was added. -->
+    <string name="added_task">任务已添加</string>
+    <!-- Snackbar after a task was added to another project than the list it was added in; %1$s is the project. -->
+    <string name="added_to_project">已添加到 %1$s</string>
+    <!-- A message and a sentence after it, such as "Task added" and why this phone cannot remind at a place. -->
+    <string name="added_with_note">%1$s。%2$s</string>
+    <!-- What the voice assistant says back after adding a task; %1$s is the task's title. -->
+    <string name="added_reply">已添加“%1$s”</string>
+    <!-- The same with when it is due; %2$s is the day and time ("tomorrow, 15:00"). -->
+    <string name="added_reply_due">已添加“%1$s”，%2$s</string>
+    <!-- The same for a task added to a project; %2$s is the project. -->
+    <string name="added_reply_project">已将“%1$s”添加到 %2$s</string>
+    <!-- The same for a task added to a project with when it is due; %2$s is the project, %3$s the day and time. -->
+    <string name="added_reply_project_due">已将“%1$s”添加到 %2$s，%3$s</string>
+    <!-- The voice reply above, for a task with a reminder on arriving at a place; %1$s is the reply, %2$s the place. -->
+    <string name="added_reply_arrive">%1$s，到达 %2$s 时会提醒你</string>
+    <!-- The voice reply above, for a task with a reminder on leaving a place; %1$s is the reply, %2$s the place. -->
+    <string name="added_reply_leave">%1$s，离开 %2$s 时会提醒你</string>
+    <!-- After adding a task with a place reminder, when the place was saved on another device; %1$s is the place. -->
+    <string name="added_place_not_located">请在 Vicu 的设置中设定“%1$s”的位置，这样手机才能在那里提醒你</string>
+    <!-- After adding a task with a place reminder, when location access is not Always. -->
+    <string name="added_needs_always">请将 Vicu 的位置权限设为“始终允许”，以便在相应位置提醒你</string>
+    <!-- A voice add or a text without a task in it. -->
+    <string name="added_say_task">请说出任务内容。</string>
+    <!-- A voice add while nobody is signed in. -->
+    <string name="added_sign_in_first">请先登录 Vicu。</string>
+    <!-- A voice add before an Inbox was chosen. -->
+    <string name="added_choose_inbox">请先在 Vicu 中设置“待整理”项目。</string>
+    <!-- A voice add that failed. -->
+    <string name="added_failed">无法添加任务。</string>
+    <!-- What Siri says when adding a task failed unexpectedly. -->
+    <string name="added_failed_try_app">Vicu 无法添加该任务。请在应用内重试。</string>
+    <!-- ===== Notifications (通知) ===== -->
+    <!-- Title of a task reminder whose task has no title. -->
+    <string name="notify_task_reminder_title">任务提醒</string>
+    <!-- The text of a task reminder under the task's title. -->
+    <string name="notify_task_reminder_body">任务提醒</string>
+    <!-- A location reminder's text when arriving at a place; %1$s is the place. -->
+    <string name="notify_arriving_at">到达 %1$s 时提醒</string>
+    <!-- A location reminder's text when leaving a place; %1$s is the place. -->
+    <string name="notify_leaving">离开 %1$s 时提醒</string>
+    <!-- Title of a routine's follow-up reminder; %1$s is the routine. -->
+    <string name="notify_routine_still_time">还有时间完成: %1$s</string>
+    <!-- Text of a routine's follow-up reminder. -->
+    <string name="notify_routine_follow_up">完成后点击“完成”</string>
+    <!-- Text of a routine reminder under the routine's name. -->
+    <string name="notify_routine_reminder">例行任务提醒</string>
+    <!-- Title of the morning summary notification. -->
+    <string name="notify_summary_daily">每日摘要</string>
+    <!-- Title of the afternoon summary notification. -->
+    <string name="notify_summary_afternoon">午后摘要</string>
+    <!-- A part of the summary's short line ("2 overdue, 3 today, 1 tomorrow"): tasks overdue. -->
+    <plurals name="notify_summary_overdue">
+        <item quantity="other">%1$d 项已逾期</item>
+    </plurals>
+    <!-- A part of the summary's short line: tasks due today. -->
+    <plurals name="notify_summary_today">
+        <item quantity="other">%1$d 项今日到期</item>
+    </plurals>
+    <!-- A part of the summary's short line: tasks due tomorrow. -->
+    <plurals name="notify_summary_tomorrow">
+        <item quantity="other">%1$d 项明日到期</item>
+    </plurals>
+    <!-- A line of the expanded summary after the titles of today's tasks: how many more are due today. -->
+    <plurals name="notify_summary_more_today">
+        <item quantity="other">今天还有 %1$d 项</item>
+    </plurals>
+    <!-- A line of the expanded summary: overdue tasks. -->
+    <plurals name="notify_summary_overdue_line">
+        <item quantity="other">%1$d 项已逾期任务需要处理</item>
+    </plurals>
+    <!-- A line of the expanded summary: tasks due tomorrow. -->
+    <plurals name="notify_summary_tomorrow_line">
+        <item quantity="other">%1$d 项明日到期</item>
+    </plurals>
+    <!-- A summary set days ahead, when its numbers are not known yet (iPhone). -->
+    <string name="notify_summary_general">打开 Vicu 查看今天的任务。</string>
+    <!-- Title of Plan my day's evening notification. -->
+    <string name="notify_planner_title">规划明天</string>
+    <!-- Text of Plan my day's evening notification. -->
+    <string name="notify_planner_body">在“计划我的一天”中安排好明天。</string>
+    <!-- The notification that carries the count on the app icon (Android). -->
+    <plurals name="notify_today_count">
+        <item quantity="other">%1$d 项任务今日到期</item>
+    </plurals>
+    <!-- Title of the test notification from Settings, Notifications. -->
+    <string name="notify_test_title">测试通知</string>
+    <!-- Text of the test notification. -->
+    <string name="notify_test_body">哦耶，任务提醒运行正常啦！</string>
+    <!-- A task reminder's button (iPhone): marks the task done. -->
+    <string name="notify_action_mark_complete">标记为完成</string>
+    <!-- A task reminder's button (iPhone): reminds again in 15 minutes. -->
+    <string name="notify_action_snooze">15 分钟后提醒</string>
+    <!-- Said once after the task's notes were changed here and on another device, and both were kept. -->
+    <string name="notes_merged_message">另一台设备也修改了备注。两个版本均已保留。</string>
+    <!-- Why a routine cannot be changed: another device saved it with a newer version of Vicu. -->
+    <string name="routine_carrier_newer">此例行任务由更新版本的 Vicu 保存。请更新 Vicu 后再修改。</string>
+    <!-- Why a routine cannot be changed: its stored record does not read; %1$s is the technical reason. -->
+    <string name="routine_carrier_unreadable">此例行任务的数据无法读取，因此未作任何更改：%1$s</string>
+    <!-- The technical reason above when none is known. -->
+    <string name="routine_carrier_unknown_error">未知错误</string>
+    <!-- After the synced Inbox replaced this device's Inbox; %1$s is the project. -->
+    <string name="inbox_follows_named">你的“待整理”项目现在是 %1$s，与其他设备一致</string>
+    <!-- After the synced Inbox replaced this device's Inbox, when its name is not known yet. -->
+    <string name="inbox_follows">你的“待整理”项目现在与其他设备保持一致</string>
+    <!-- ===== Speech models (语音识别模型) ===== -->
+    <!-- A speech model's name with a note that it hears more precisely (and is larger); %1$s is the model's own name ("Whisper Turbo"). -->
+    <string name="speech_model_higher_precision">%1$s（更高精度）</string>
+    <!-- A speech model's download failed without a reason. -->
+    <string name="speech_download_failed">下载失败。</string>
+    <!-- A speech model's download failed; %1$d is the server's error code. -->
+    <string name="speech_download_failed_code">下载失败（错误 %1$d）。</string>
+    <!-- No room on the phone for a speech model; %1$s is the model. -->
+    <string name="speech_download_no_space">存储空间不足，无法下载 %1$s。</string>
+    <!-- A downloaded speech model was damaged and removed; %1$s is the model. -->
+    <string name="speech_download_check_failed">%1$s 未通过校验，已被删除。请重试。</string>
+    <!-- The name of a calendar Vicu no longer knows, in "From a calendar". -->
+    <string name="plan_calendar_unknown">某个日历</string>
+    <!-- A task widget while nobody is signed in to Vicu. -->
+    <string name="widget_signed_out">登录后查看你的任务</string>
+    <!-- A project widget whose project was archived or removed. -->
+    <string name="widget_project_unavailable">项目已归档或已移除 — 请重新配置小组件</string>
+    <!-- ===== Opening, sharing and saving files (打开、分享和保存文件) ===== -->
+    <!-- A cached attachment was removed before it could be opened, shared or saved. -->
+    <string name="files_gone">该文件已不可用</string>
+    <!-- No app on the phone opens this kind of file (Android). -->
+    <string name="files_no_app_to_open">此设备上没有应用能打开此类文件。请尝试一下分享。</string>
+    <!-- No app on the phone takes a shared file (Android). -->
+    <string name="files_no_app_to_receive">此设备上没有应用能接收此文件</string>
+    <!-- No app on the phone takes shared text (Android). -->
+    <string name="files_no_app_for_text">此设备上没有应用能接收文本</string>
+    <!-- Sharing text is not possible on this kind of device. -->
+    <string name="files_sharing_unavailable">此设备不支持分享文本</string>
+    <!-- A file was saved to the Downloads folder; %1$s is its name. -->
+    <string name="files_saved_to_downloads">已将“%1$s”保存到“Download”文件夹</string>
+    <!-- A file could not be saved to the Downloads folder; %1$s is its name. -->
+    <string name="files_save_to_downloads_failed">无法将“%1$s”保存到“Download”文件夹</string>
+    <!-- A file could not be saved; %1$s is its name, %2$s the system's reason. -->
+    <string name="files_save_failed">无法保存“%1$s”：%2$s</string>
+    <!-- iPhone: the file cannot be shown at this moment (no screen to show it over). -->
+    <string name="files_cannot_show_now">当前无法显示该文件</string>
+    <!-- iPhone: the file cannot be shared at this moment. -->
+    <string name="files_cannot_share_now">当前无法分享该文件</string>
+    <!-- iPhone: text cannot be shared at this moment. -->
+    <string name="files_text_cannot_share_now">当前无法分享该文本</string>
+    <!-- iPhone: the file cannot be saved at this moment. -->
+    <string name="files_cannot_save_now">当前无法保存该文件</string>
+    <!-- ===== Why a change did not go through (repositories) (为什么更改没有生效（存储库）) ===== -->
+    <!-- A picked file could not be read. -->
+    <string name="error_read_file">无法读取该文件</string>
+    <!-- A picked file is larger than the server takes; %1$s is its name, %2$s its size, %3$s the largest size the server takes. -->
+    <string name="error_file_too_large">“%1$s”的大小为 %2$s，但服务器只接受不超过 %3$s 的文件</string>
+    <!-- A file could not be uploaded, without a reason from the server. -->
+    <string name="error_upload_file">无法上传该文件</string>
+    <!-- A file could not be downloaded, without a reason from the server. -->
+    <string name="error_download_file">无法下载该文件</string>
+    <!-- A file could not be deleted, without a reason from the server. -->
+    <string name="error_delete_file">无法删除该文件</string>
+    <!-- The task's files could not be loaded, without a reason from the server. -->
+    <string name="error_load_files">无法加载文件</string>
+    <!-- Attaching a file needs a connection on this kind of device. -->
+    <string name="error_attach_needs_connection">需要联网才能附加文件</string>
+    <!-- A file to upload later could not be kept on the phone; %1$s is its name. -->
+    <string name="error_keep_file">无法将“%1$s”保留在此设备上</string>
+    <!-- A comment or person change on a task created offline, before the server has it. -->
+    <string name="error_task_not_on_server">该任务尚未同步到服务器</string>
+    <!-- A label could not be made, without a reason from the server. -->
+    <string name="error_create_label">无法创建标签</string>
+    <!-- A label could not be changed, without a reason from the server. -->
+    <string name="error_update_label">无法更改标签</string>
+    <!-- A label could not be deleted, without a reason from the server. -->
+    <string name="error_delete_label">无法删除标签</string>
+    <!-- A project could not be made, without a reason from the server. -->
+    <string name="error_create_project">无法创建项目</string>
+    <!-- A project could not be changed, without a reason from the server. -->
+    <string name="error_update_project">无法更改项目</string>
+    <!-- A project could not be deleted, without a reason from the server. -->
+    <string name="error_delete_project">无法删除项目</string>
+    <!-- A task could not be made, without a reason from the server. -->
+    <string name="error_create_task">无法创建任务</string>
+    <!-- A task could not be changed, without a reason from the server. -->
+    <string name="error_update_task">无法更改任务</string>
+    <!-- A task could not be ticked or unticked, without a reason from the server. -->
+    <string name="error_toggle_task">无法更改任务的完成状态</string>
+    <!-- A subtask could not be made, without a reason from the server. -->
+    <string name="error_create_subtask">无法创建子任务</string>
+    <!-- A subtask could not be changed, without a reason from the server. -->
+    <string name="error_update_subtask">无法更改子任务</string>
+    <!-- A link between two tasks (subtask, after) could not be made, without a reason from the server. -->
+    <string name="error_create_relation">无法关联这些任务</string>
+    <!-- A link between two tasks could not be removed, without a reason from the server. -->
+    <string name="error_delete_relation">无法取消这些任务的关联</string>
+    <!-- The task is not stored on this phone (it was removed meanwhile). -->
+    <string name="error_task_not_here">此任务已不在本设备上</string>
+    <!-- Duplicate failed without a reason from the server. -->
+    <string name="error_duplicate_task">无法复制该任务</string>
+    <!-- Making a task from a template failed without a reason from the server. -->
+    <string name="error_make_task">无法创建任务</string>
+    <!-- A routine needs an Inbox to be stored in. -->
+    <string name="error_routine_needs_inbox">请先指定用作“待整理”的项目，再创建例行任务</string>
+    <!-- Stopping sharing a routine moves it to the Inbox, which is not chosen. -->
+    <string name="error_routine_unshare_needs_inbox">请先指定用作“待整理”的项目，再停止共享例行任务</string>
+    <!-- The routine was removed meanwhile (on another device). -->
+    <string name="error_routine_not_found">此例行任务已不存在</string>
+    <!-- One of the routine's times was removed meanwhile. -->
+    <string name="error_routine_slot_not_found">此例行任务的这个时间已不存在</string>
+    <!-- A routine's day could not be read. -->
+    <string name="error_routine_bad_date">无法识别此例行任务的日期</string>
+    <!-- Routine changes could not be saved, without a reason from the server. -->
+    <string name="error_routine_save">无法保存例行任务</string>
+    <!-- Sharing a routine could not be changed, without a reason from the server. -->
+    <string name="error_routine_sharing">无法更改例行任务的共享设置</string>
+    <!-- This kind of setup has no shared routines (no server). -->
+    <string name="error_routine_sharing_unavailable">当前环境不支持共享例行任务</string>
+    <!-- ===== Sentences the app writes in English for its logs, shown in the language shown (应用为日志撰写的句子，按当前显示语言显示) ===== -->
+    <!-- A routine changed on the server between reading and writing several times in a row. -->
+    <string name="sentence_routine_kept_changing">此例行任务在服务器上反复变化，因此更改没有保存。请重试。</string>
+    <!-- A member of a shared routine tried something only its owner may do. -->
+    <string name="sentence_routine_owner_only">只有共享此例行任务的人才能执行该操作。</string>
+    <!-- A member who can only view a shared routine tried to tick it. -->
+    <string name="sentence_routine_read_only">你可以查看此例行任务，但不能勾选完成。</string>
+    <!-- Sharing a routine needs the server. -->
+    <string name="sentence_routine_share_needs_server">请连接你的服务器，以更改此例行任务的共享对象。</string>
+    <!-- An API token lacks a permission for comments, assignees or sharing. -->
+    <string name="sentence_token_lacks_permission">你的 API 令牌没有此权限。请在 Vikunja 中为令牌授予任务评论、任务分配和项目共享权限，或者改用密码登录。</string>
+    <!-- An API token lacks a permission for something else (attachments, relations). -->
+    <string name="sentence_token_lacks_route_permission">你的 API 令牌没有执行此操作的权限。请在 Vikunja 中为该令牌授予相应权限，或改用密码登录。</string>
+    <!-- Notify me is not possible with an API token. -->
+    <string name="sentence_token_cannot_follow">Vikunja 不允许 API 令牌订阅任务，因此用 API 令牌无法开启“有新评论时通知我”。请改用密码登录后再试。</string>
+    <!-- Something between the phone and Vikunja answered instead of Vikunja; %1$s is the HTTP status. -->
+    <string name="sentence_not_api_response">返回的内容并非来自你的 Vikunja 服务器（HTTP %1$s）。可能是网络、防火墙或代理的登录页面拦截了请求。</string>
+    <!-- Vikunja refused a request without saying why; %1$s is the HTTP status. -->
+    <string name="sentence_vikunja_failed">Vikunja 请求失败（HTTP %1$s）</string>
+    <!-- Sign-in: the identity provider sent an error; %1$s is its code. -->
+    <string name="sentence_oidc_error">OIDC 错误：%1$s</string>
+    <!-- Sign-in: the identity provider sent no code back. -->
+    <string name="sentence_oidc_no_code">未收到授权码</string>
+    <!-- Sign-in: the answer did not belong to the sign-in that was started. -->
+    <string name="sentence_oidc_state_mismatch">OIDC state 不匹配 — 可能存在 CSRF 攻击</string>
+    <!-- Sign-in: Vikunja could not exchange the code; %1$s is the HTTP status. -->
+    <string name="sentence_oidc_exchange_failed">OIDC 令牌交换失败：HTTP %1$s</string>
+    <!-- Sign-in: the server answered without a token. -->
+    <string name="sentence_empty_token">服务器没有返回登录令牌</string>
+    <!-- Sign-in: the server answered without a token. -->
+    <string name="sentence_empty_token_short">未收到登录令牌</string>
+    <!-- Sign-in: finishing the sign-in failed; %1$s is the technical reason. -->
+    <string name="sentence_oidc_callback_failed">OIDC 回调失败：%1$s</string>
+    <!-- Sign-in with a password that Vikunja did not accept. -->
+    <string name="sentence_invalid_login">用户名或密码错误</string>
+    <!-- Sign-in failed; %1$s is the HTTP status. -->
+    <string name="sentence_login_failed">登录失败：HTTP %1$s</string>
+    <!-- Sign-in could not reach the server; %1$s is the technical reason. -->
+    <string name="sentence_connection_error">连接错误：%1$s</string>
+    <!-- The assistant's model stopped answering in the middle. -->
+    <string name="sentence_llm_ended_early">回答提前中断了。</string>
+    <!-- The assistant is used before a provider is chosen. -->
+    <string name="sentence_llm_set_up_first">请先配置 AI 助手。</string>
+    <!-- A picture of a page was removed before the assistant read it. -->
+    <string name="sentence_llm_picture_gone">图片已不存在。</string>
+    <!-- The assistant's provider refused every form of the request. -->
+    <string name="sentence_llm_refused_request">服务商拒绝了该请求。</string>
+    <!-- The assistant's model took too long. -->
+    <string name="sentence_llm_timeout">模型未及时响应。</string>
+    <!-- The assistant's provider could not be reached. -->
+    <string name="sentence_llm_unreachable">无法连接到服务商。</string>
+    <!-- The assistant's provider answered something the app could not read. -->
+    <string name="sentence_llm_unreadable">无法解析回答内容。</string>
+    <!-- The assistant's model refused to answer. -->
+    <string name="sentence_llm_declined">模型拒绝回答。</string>
+    <!-- The assistant's provider reported an error without saying which. -->
+    <string name="sentence_llm_provider_error">服务商返回了一个错误。</string>
+    <!-- The assistant's provider answered with an error code; %1$s is the code. -->
+    <string name="sentence_llm_error_status">服务商返回了错误 %1$s。</string>
+    <!-- The model's answer did not have the expected shape; %1$s is the technical detail. -->
+    <string name="sentence_llm_mismatch">模型的回答不符合要求的格式：%1$s。</string>
+    <!-- A provider's error, then a hint that its typed address may lack /v1; %1$s is the error. -->
+    <string name="sentence_llm_with_version_hint">%1$s地址可能缺少版本路径，通常是 /v1。</string>
+    <!-- Under a typed assistant address in Settings. -->
+    <string name="settings_assistant_address_help">请包含版本路径（通常是 /v1），例如 http://192.168.1.10:1234/v1。</string>
+    <!-- Assistant test: no provider or address chosen. -->
+    <string name="sentence_llm_choose_provider">请先选择服务商并设置 API 地址。</string>
+    <!-- Assistant test: the key was refused; %1$s is the provider's reason. -->
+    <string name="sentence_llm_key_refused">密钥未被接受：%1$s</string>
+    <!-- Assistant test: the model did not use the test tool. -->
+    <string name="sentence_llm_no_tool_call">模型没有调用测试工具。</string>
+    <!-- Assistant test: the tool step failed; %1$s is why. -->
+    <string name="sentence_llm_tools_problem">工具：%1$s</string>
+    <!-- Assistant test: the picture step failed; %1$s is why. -->
+    <string name="sentence_llm_pictures_problem">图片：%1$s</string>
+    <!-- Assistant test: a structured answer step failed; %1$s is the technical name of the step (json_schema, prompt), %2$s why. -->
+    <string name="sentence_llm_mode_problem">%1$s：%2$s</string>
+    <!-- Assistant test: the address may lack /v1 (said alone). -->
+    <string name="sentence_llm_version_hint">地址可能缺少版本路径，通常是 /v1。</string>
+    <!-- The assistant provider for any server that speaks OpenAI's API; the other providers keep their own names. -->
+    <string name="settings_assistant_provider_other">其他（OpenAI 风格的接口）</string>
+    <!-- Routines: the archive could not be deleted with the routine. -->
+    <string name="sentence_routine_archive_not_deleted">无法删除此例行任务已归档的历史记录。请连接服务器后重试。</string>
+    <!-- Routines: the history kept only on this phone could not be uploaded. -->
+    <string name="sentence_routine_history_not_uploaded">无法上传例行任务历史</string>
+    <!-- Routines: changing a day whose history is on the server needs a connection. -->
+    <string name="sentence_routine_day_on_server">这一天的历史记录存储在你的服务器上。请连接服务器后重试。</string>
+    <!-- Routines: older history could not be moved to the archive yet. -->
+    <string name="sentence_routine_not_archived">较早的例行任务历史记录暂时无法归档，仍会保留在例行任务中。</string>
+    <!-- Routines: the history is over the size a task can hold. -->
+    <string name="sentence_routine_too_large">此例行任务的历史记录过多，无法保存。请连接服务器以便将其归档。</string>
+    <!-- Routine editor: the name is empty. -->
+    <string name="sentence_routine_needs_name">请为例行任务命名</string>
+    <!-- Routine editor: no time added. -->
+    <string name="sentence_routine_needs_time">请至少添加一个时间</string>
+    <!-- Routine editor: too many times; %1$s is the most. -->
+    <string name="sentence_routine_too_many_times">例行任务最多可以有 %1$s 个时间</string>
+    <!-- Routine editor: a reminder time outside the day. -->
+    <string name="sentence_routine_bad_reminder">提醒时间无效，应在当天范围内</string>
 </resources>
