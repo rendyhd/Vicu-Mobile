@@ -5,16 +5,27 @@ data class ProjectResult(
     val tokens: List<ParsedToken>,
 )
 
+private val FULLWIDTH_PROJECT_PREFIX = mapOf(
+    "#" to "＃",
+    "+" to "＋",
+)
+
+private fun projectPrefixPattern(prefix: String): String {
+    val escaped = Regex.escape(prefix)
+    val fw = FULLWIDTH_PROJECT_PREFIX[prefix]
+    return if (fw != null) "(?:$escaped|$fw)" else escaped
+}
+
 fun extractProject(
     input: String,
     prefix: String,
     consumed: MutableList<IntRange>,
 ): ProjectResult {
     val tokens = mutableListOf<ParsedToken>()
-    val escapedPrefix = Regex.escape(prefix)
+    val pat = projectPrefixPattern(prefix)
 
     // Quoted project: #"multi word"
-    val quotedRe = Regex("""(?:^|(?<=\s))${escapedPrefix}(["'])(.+?)\1""")
+    val quotedRe = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF，。！？；：、（）【】「」]))${pat}(["'])(.+?)\1""")
     val quotedMatch = quotedRe.find(input)
     if (quotedMatch != null) {
         val start = quotedMatch.range.first
@@ -38,7 +49,7 @@ fun extractProject(
     }
 
     // Unquoted project: #word (prefix + letter, not digit)
-    val unquotedRe = Regex("""(?:^|(?<=\s))${escapedPrefix}(\S+)""")
+    val unquotedRe = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF，。！？；：、（）【】「」]))${pat}(\S+)""")
     for (match in unquotedRe.findAll(input)) {
         val token = match.groupValues[1]
         val length = unicodeNameLength(token)

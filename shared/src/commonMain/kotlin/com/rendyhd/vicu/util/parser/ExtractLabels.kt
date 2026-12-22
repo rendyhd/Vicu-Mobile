@@ -5,6 +5,17 @@ data class LabelResult(
     val tokens: List<ParsedToken>,
 )
 
+private val FULLWIDTH_LABEL_PREFIX = mapOf(
+    "@" to "＠",
+    "*" to "＊",
+)
+
+private fun labelPrefixPattern(prefix: String): String {
+    val escaped = Regex.escape(prefix)
+    val fw = FULLWIDTH_LABEL_PREFIX[prefix]
+    return if (fw != null) "(?:$escaped|$fw)" else escaped
+}
+
 fun extractLabels(
     input: String,
     prefix: String,
@@ -13,10 +24,10 @@ fun extractLabels(
     val labels = mutableListOf<String>()
     val tokens = mutableListOf<ParsedToken>()
 
-    val escapedPrefix = Regex.escape(prefix)
+    val pat = labelPrefixPattern(prefix)
 
     // Quoted labels: @"multi word label" or @'multi word label'
-    val quotedRe = Regex("""(?:^|(?<=\s))${escapedPrefix}(["'])(.+?)\1""")
+    val quotedRe = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF，。！？；：、（）【】「」]))${pat}(["'])(.+?)\1""")
     for (match in quotedRe.findAll(input)) {
         val label = match.groupValues[2].trim()
         if (label.isNotEmpty()) {
@@ -36,8 +47,8 @@ fun extractLabels(
         }
     }
 
-    // Unquoted labels: @word (must start after whitespace or beginning of string)
-    val unquotedRe = Regex("""(?:^|(?<=\s))${escapedPrefix}(\S+)""")
+    // Unquoted labels: @word (must start after whitespace, CJK, Chinese punctuation, or start of string)
+    val unquotedRe = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF，。！？；：、（）【】「」]))${pat}(\S+)""")
     for (match in unquotedRe.findAll(input)) {
         val token = match.groupValues[1]
         val length = unicodeNameLength(token)
