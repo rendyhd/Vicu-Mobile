@@ -63,9 +63,19 @@ internal val ZH_WEEKDAY_MAP = mapOf(
     '天' to DayOfWeek.SUNDAY,
 )
 
+private const val ZH_PERIOD_PREFIX = """(凌晨|早上|早晨|上午|中午|下午|傍晚|晚上)"""
+private const val ZH_HOUR_NUM = """(?:\d{1,2}|十二|十一|十|[一二两三四五六七八九])"""
+private const val ZH_CLOCK_BODY = """($ZH_HOUR_NUM)点(?:(半)|(\d{1,2})分?|(一刻)|(三刻))?"""
+private const val ZH_OPT_FOLLOWING_TIME =
+    """(?:\s*(?:(?:$ZH_PERIOD_PREFIX\s*)?(?:${ZH_HOUR_NUM}点(?:半|\d{1,2}分?|一刻|三刻)?|\d{1,2}:\d{2})|$ZH_PERIOD_PREFIX))?"""
+
+// Past phrases, including any time/period directly attached to them (e.g. "昨天下午3点", "上周五早上9点").
 private val ZH_PAST_RE = Regex(
-    """(?:昨天晚上|昨晚|昨天|前天|去年|上个?月|上(?:周|个?星期|个?礼拜)[一二三四五六日天末]?|\d+个?(?:分钟|小时|天|周|星期|个月|月|年)[之以]?前)""",
+    """(?:(?:昨天晚上|昨晚|昨天|前天|去年|上个?月|上(?:周|个?星期|个?礼拜)[一二三四五六日天末]?)$ZH_OPT_FOLLOWING_TIME|\d+个?(?:分钟|小时|天|周|星期|个月|月|年)[之以]?前)""",
 )
+
+// Enclosed spans whose inner dates/times must stay in the title (e.g. "找小王（明天下午3点）").
+private val ENCLOSED_SPAN_RE = Regex("""\([^()]*\)|（[^（）]*）|“[^“”]*”|"[^"]*"""")
 
 private val ZH_REL_TIME_RE = Regex("""(\d+|半|一|二|两|三|四|五|六|七|八|九|十)个?(分钟|小时)[之以]?后""")
 private val ZH_REL_DATE_RE = Regex("""(\d+|一|二|两|三|四|五|六|七|八|九|十)个?(天|周|星期|个月|年)[之以]?后""")
@@ -75,11 +85,8 @@ private val ZH_NEXT_PERIOD_RE = Regex("""下(?:个?月|月|(?:周|个?星期|个
 private val ZH_YMD_RE = Regex("""(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号]""")
 private val ZH_WEEKDAY_RE = Regex("""(本|这|这个|下|下个)?(?:周|星期|礼拜)([一二三四五六日天])""")
 
-private const val ZH_PERIOD_PREFIX = """(凌晨|早上|早晨|上午|中午|下午|傍晚|晚上)"""
-private const val ZH_HOUR_NUM = """(?:\d{1,2}|十二|十一|十|[一二两三四五六七八九])"""
-
-private val ZH_CLOCK_POINT_RE = Regex("""(?:$ZH_PERIOD_PREFIX\s*)?($ZH_HOUR_NUM)点(?:(半)|(\d{1,2})分?|(一刻)|(三刻))?""")
-private val ZH_TONIGHT_CLOCK_AFTER_RE = Regex("""^\s*($ZH_HOUR_NUM)点(?:(半)|(\d{1,2})分?|(一刻)|(三刻))?""")
+private val ZH_CLOCK_POINT_RE = Regex("""(?:$ZH_PERIOD_PREFIX\s*)?$ZH_CLOCK_BODY""")
+private val ZH_CLOCK_AFTER_PREFIX_RE = Regex("""^\s*$ZH_CLOCK_BODY""")
 private val ZH_EVENING_CLOCK_LOOKAHEAD_RE = Regex("""^\s*(?:\d{1,2}|十二|十一|十|[一二两三四五六七八九])(?:点|:\d{2})""")
 private val ZH_PERIOD_COLON_RE = Regex("""$ZH_PERIOD_PREFIX\s*(\d{1,2}):(\d{2})""")
 private val ZH_COLON_AFTER_DATE_RE = Regex("""(?<!\d)(\d{1,2}):(\d{2})(?!\d)""")
@@ -91,17 +98,18 @@ private val ZH_MERGE_GAP_RE = Regex("""^[\s,，]*$""")
 
 internal fun parseZhNumber(raw: String): Int? = raw.toIntOrNull() ?: ZH_DIGIT_MAP[raw]
 
-private fun isWrappedInParens(text: String, start: Int, end: Int): Boolean {
-    val before = if (start > 0) text[start - 1] else '\u0000'
-    val after = if (end < text.length) text[end] else '\u0000'
-    return (before == '(' && after == ')') ||
-        (before == '（' && after == '）') ||
-        (before == '“' && after == '”') ||
-        (before == '"' && after == '"')
+private fun maskIgnoredSpans(text: String): String {
+    val withoutPast = ZH_PAST_RE.replace(text) { " ".repeat(it.value.length) }
+    return ENCLOSED_SPAN_RE.replace(withoutPast) { " ".repeat(it.value.length) }
 }
 
-private fun maskZhPast(text: String): String =
-    ZH_PAST_RE.replace(text) { " ".repeat(it.value.length) }
+private fun parseMinutePart(half: String, mins: String, q1: String, q3: String): Int = when {
+    half.isNotEmpty() -> 30
+    mins.isNotEmpty() -> mins.toIntOrNull() ?: -1
+    q1.isNotEmpty() -> 15
+    q3.isNotEmpty() -> 45
+    else -> 0
+}
 
 private fun parseZhClockTime(period: String, hourRaw: String, minute: Int): LocalTime? {
     val h = parseZhNumber(hourRaw) ?: return null
@@ -142,24 +150,8 @@ private fun zhPeriodDefaultTime(period: String, timesOfDay: List<TimeOfDay>): Lo
 private fun zhOverlaps(start: Int, end: Int, consumed: List<IntRange>): Boolean =
     consumed.any { start < it.last + 1 && end > it.first }
 
-internal fun extractZhDatePhrases(
-    working: String,
-    remaining: String,
-    consumed: List<IntRange>,
-    options: DateOptions,
-): List<ZhDatePhrase> {
-    if (!hasCjk(working)) return emptyList()
-
-    val reference = options.reference
-    val today = reference.date
-    val masked = maskZhPast(working)
-    val atoms = mutableListOf<ZhAtom>()
-
-    // 1. Relative times: 30分钟后, 2小时后, 半小时后
+private fun collectRelativeAtoms(masked: String, options: DateOptions, today: LocalDate, atoms: MutableList<ZhAtom>) {
     for (m in ZH_REL_TIME_RE.findAll(masked)) {
-        val start = m.range.first
-        val end = m.range.last + 1
-        if (isWrappedInParens(masked, start, end)) continue
         val amountRaw = m.groupValues[1]
         val unit = m.groupValues[2]
         val duration = if (amountRaw == "半") {
@@ -170,16 +162,12 @@ internal fun extractZhDatePhrases(
             if (unit == "小时") n.hours else n.minutes
         }
         val moment = runCatching {
-            (reference.toInstant(options.zone) + duration).toLocalDateTime(options.zone)
+            (options.reference.toInstant(options.zone) + duration).toLocalDateTime(options.zone)
         }.getOrNull() ?: continue
-        atoms += ZhAtom(ZhAtomKind.RELATIVE, start, end, moment = moment)
+        atoms += ZhAtom(ZhAtomKind.RELATIVE, m.range.first, m.range.last + 1, moment = moment)
     }
 
-    // 2. Relative dates: 3天后, 2周后, 2个月后, 1年后
     for (m in ZH_REL_DATE_RE.findAll(masked)) {
-        val start = m.range.first
-        val end = m.range.last + 1
-        if (isWrappedInParens(masked, start, end)) continue
         val n = parseZhNumber(m.groupValues[1])?.takeIf { it in 1..100_000 } ?: continue
         val date = runCatching {
             when (m.groupValues[2]) {
@@ -189,14 +177,12 @@ internal fun extractZhDatePhrases(
                 else -> today.plus(n, DateTimeUnit.YEAR)
             }
         }.getOrNull() ?: continue
-        atoms += ZhAtom(ZhAtomKind.DATE, start, end, date = date)
+        atoms += ZhAtom(ZhAtomKind.DATE, m.range.first, m.range.last + 1, date = date)
     }
+}
 
-    // 3. Explicit calendar dates: (2027年)?10月20日/号
+private fun collectCalendarAndDayAtoms(masked: String, today: LocalDate, options: DateOptions, atoms: MutableList<ZhAtom>) {
     for (m in ZH_YMD_RE.findAll(masked)) {
-        val start = m.range.first
-        val end = m.range.last + 1
-        if (isWrappedInParens(masked, start, end)) continue
         val year = m.groupValues[1].toIntOrNull()
         val month = m.groupValues[2].toIntOrNull() ?: continue
         val day = m.groupValues[3].toIntOrNull() ?: continue
@@ -208,14 +194,12 @@ internal fun extractZhDatePhrases(
             if (thisYear != null && thisYear < today) runCatching { LocalDate(today.year + 1, month, day) }.getOrNull()
             else thisYear
         } ?: continue
-        atoms += ZhAtom(ZhAtomKind.DATE, start, end, date = date)
+        atoms += ZhAtom(ZhAtomKind.DATE, m.range.first, m.range.last + 1, date = date)
     }
 
-    // 4. Relative days: 今天, 明天, 后天, 大后天 (and 今天晚上)
     for (m in ZH_DAY_RE.findAll(masked)) {
         val start = m.range.first
         val end = m.range.last + 1
-        if (isWrappedInParens(masked, start, end)) continue
         val word = m.groupValues[1]
         val offset = when (word) {
             "今天" -> 0
@@ -233,20 +217,12 @@ internal fun extractZhDatePhrases(
         atoms += ZhAtom(ZhAtomKind.DATE, start, end, date = date, fixedTime = fixedTime)
     }
 
-    // 5. 今晚 (tonight) — if followed immediately by clock hour ("今晚8点"), merge as today + evening clock
     for (m in ZH_TONIGHT_RE.findAll(masked)) {
         val start = m.range.first
         val end = m.range.last + 1
-        if (isWrappedInParens(masked, start, end)) continue
-        val clockAfter = ZH_TONIGHT_CLOCK_AFTER_RE.find(masked.substring(end))
+        val clockAfter = ZH_CLOCK_AFTER_PREFIX_RE.find(masked.substring(end))
         if (clockAfter != null) {
-            val minute = when {
-                clockAfter.groupValues[2].isNotEmpty() -> 30
-                clockAfter.groupValues[3].isNotEmpty() -> clockAfter.groupValues[3].toIntOrNull() ?: -1
-                clockAfter.groupValues[4].isNotEmpty() -> 15
-                clockAfter.groupValues[5].isNotEmpty() -> 45
-                else -> 0
-            }
+            val minute = parseMinutePart(clockAfter.groupValues[2], clockAfter.groupValues[3], clockAfter.groupValues[4], clockAfter.groupValues[5])
             val parsed = parseZhClockTime("晚上", clockAfter.groupValues[1], minute)
             if (parsed != null) {
                 atoms += ZhAtom(ZhAtomKind.DATE, start, end + clockAfter.value.length, date = today, fixedTime = parsed)
@@ -254,29 +230,29 @@ internal fun extractZhDatePhrases(
             }
         }
         val fixedTime = zhPeriodDefaultTime("晚上", options.timesOfDay)
-        if (fixedTime != null) {
-            atoms += ZhAtom(ZhAtomKind.DATE, start, end, date = today, fixedTime = fixedTime)
-        }
+        if (fixedTime != null) atoms += ZhAtom(ZhAtomKind.DATE, start, end, date = today, fixedTime = fixedTime)
     }
 
-    // 6. Relative periods: 下周, 下个月, 下月
     for (m in ZH_NEXT_PERIOD_RE.findAll(masked)) {
-        val start = m.range.first
-        val end = m.range.last + 1
-        if (isWrappedInParens(masked, start, end)) continue
         val date = if ('月' in m.value) {
             runCatching { today.plus(1, DateTimeUnit.MONTH) }.getOrNull() ?: continue
         } else {
             DueDates.nextWeekDay(today, options.weekStart)
         }
-        atoms += ZhAtom(ZhAtomKind.DATE, start, end, date = date)
+        atoms += ZhAtom(ZhAtomKind.DATE, m.range.first, m.range.last + 1, date = date)
     }
+}
 
-    // 7. Weekdays: 本周X / 这周X / 下周X / bare 周X (conservative!)
+private fun collectWeekdayAtoms(
+    masked: String,
+    remaining: String,
+    today: LocalDate,
+    options: DateOptions,
+    atoms: MutableList<ZhAtom>,
+) {
     for (m in ZH_WEEKDAY_RE.findAll(masked)) {
         val start = m.range.first
         val end = m.range.last + 1
-        if (isWrappedInParens(masked, start, end)) continue
         val prefix = m.groupValues[1]
         val target = ZH_WEEKDAY_MAP[m.groupValues[2][0]] ?: continue
 
@@ -297,40 +273,27 @@ internal fun extractZhDatePhrases(
         }
         atoms += ZhAtom(ZhAtomKind.DATE, start, end, date = date, movesWhenTimePassed = !isNext)
     }
+}
 
-    // 8. Chinese clock times: 下午3点, 下午3点半, 早上9点15分, 下午三点半
+private fun collectTimeAtoms(masked: String, timesOfDay: List<TimeOfDay>, atoms: MutableList<ZhAtom>) {
     for (m in ZH_CLOCK_POINT_RE.findAll(masked)) {
-        val start = m.range.first
-        val end = m.range.last + 1
-        if (isWrappedInParens(masked, start, end)) continue
         val period = m.groupValues[1]
         val hourRaw = m.groupValues[2]
-        val minute = when {
-            m.groupValues[3].isNotEmpty() -> 30
-            m.groupValues[4].isNotEmpty() -> m.groupValues[4].toIntOrNull() ?: -1
-            m.groupValues[5].isNotEmpty() -> 15
-            m.groupValues[6].isNotEmpty() -> 45
-            else -> 0
-        }
+        val minute = parseMinutePart(m.groupValues[3], m.groupValues[4], m.groupValues[5], m.groupValues[6])
         val isArabic = hourRaw.all { it.isDigit() }
         val hasMinutePart = m.groupValues[3].isNotEmpty() || m.groupValues[4].isNotEmpty() ||
             m.groupValues[5].isNotEmpty() || m.groupValues[6].isNotEmpty()
         if (period.isEmpty() && !isArabic && !hasMinutePart) continue
         val time = parseZhClockTime(period, hourRaw, minute) ?: continue
-        atoms += ZhAtom(ZhAtomKind.TIME, start, end, time = time)
+        atoms += ZhAtom(ZhAtomKind.TIME, m.range.first, m.range.last + 1, time = time)
     }
 
-    // 9. Chinese period + HH:MM: 下午3:30
     for (m in ZH_PERIOD_COLON_RE.findAll(masked)) {
-        val start = m.range.first
-        val end = m.range.last + 1
-        if (isWrappedInParens(masked, start, end)) continue
         val minute = m.groupValues[3].toIntOrNull() ?: continue
         val time = parseZhClockTime(m.groupValues[1], m.groupValues[2], minute) ?: continue
-        atoms += ZhAtom(ZhAtomKind.TIME, start, end, time = time)
+        atoms += ZhAtom(ZhAtomKind.TIME, m.range.first, m.range.last + 1, time = time)
     }
 
-    // 10. Bare HH:MM (only when merged after a Chinese date, e.g. 明天14:00)
     for (m in ZH_COLON_AFTER_DATE_RE.findAll(masked)) {
         val hour = m.groupValues[1].toIntOrNull() ?: continue
         val minute = m.groupValues[2].toIntOrNull() ?: continue
@@ -338,16 +301,13 @@ internal fun extractZhDatePhrases(
         atoms += ZhAtom(ZhAtomKind.TIME, m.range.first, m.range.last + 1, time = LocalTime(hour, minute), needsDate = true)
     }
 
-    // 11. Bare Chinese period word (上午/中午/下午/晚上) — only usable right after a date
     for (m in ZH_BARE_PERIOD_RE.findAll(masked)) {
-        val start = m.range.first
-        val end = m.range.last + 1
-        if (isWrappedInParens(masked, start, end)) continue
-        val time = zhPeriodDefaultTime(m.groupValues[1], options.timesOfDay) ?: continue
-        atoms += ZhAtom(ZhAtomKind.TIME, start, end, time = time, needsDate = true)
+        val time = zhPeriodDefaultTime(m.groupValues[1], timesOfDay) ?: continue
+        atoms += ZhAtom(ZhAtomKind.TIME, m.range.first, m.range.last + 1, time = time, needsDate = true)
     }
+}
 
-    // Deduplicate overlapping atoms: earlier start, then longer span
+private fun selectNonOverlapping(atoms: List<ZhAtom>, consumed: List<IntRange>): List<ZhAtom> {
     val sorted = atoms
         .filter { !zhOverlaps(it.start, it.end, consumed) }
         .sortedWith(compareBy<ZhAtom> { it.start }.thenByDescending { it.end })
@@ -359,8 +319,16 @@ internal fun extractZhDatePhrases(
             lastEnd = atom.end
         }
     }
+    return selected
+}
 
-    // Merge adjacent date + time
+private fun mergeZhAtoms(
+    selected: List<ZhAtom>,
+    working: String,
+    consumed: List<IntRange>,
+    reference: LocalDateTime,
+    today: LocalDate,
+): List<ZhDatePhrase> {
     val phrases = mutableListOf<ZhDatePhrase>()
     var i = 0
     while (i < selected.size) {
@@ -403,6 +371,26 @@ internal fun extractZhDatePhrases(
         }
         i++
     }
-
     return phrases
+}
+
+internal fun extractZhDatePhrases(
+    working: String,
+    remaining: String,
+    consumed: List<IntRange>,
+    options: DateOptions,
+): List<ZhDatePhrase> {
+    if (!hasCjk(working)) return emptyList()
+
+    val reference = options.reference
+    val today = reference.date
+    val masked = maskIgnoredSpans(working)
+    val atoms = mutableListOf<ZhAtom>()
+
+    collectRelativeAtoms(masked, options, today, atoms)
+    collectCalendarAndDayAtoms(masked, today, options, atoms)
+    collectWeekdayAtoms(masked, remaining, today, options, atoms)
+    collectTimeAtoms(masked, options.timesOfDay, atoms)
+
+    return mergeZhAtoms(selectNonOverlapping(atoms, consumed), working, consumed, reference, today)
 }

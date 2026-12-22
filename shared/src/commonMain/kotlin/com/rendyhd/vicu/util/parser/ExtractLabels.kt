@@ -27,7 +27,7 @@ fun extractLabels(
     val pat = labelPrefixPattern(prefix)
 
     // Quoted labels: @"multi word label" or @'multi word label'
-    val quotedRe = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF]))${pat}(["'])(.+?)\1""")
+    val quotedRe = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF，。！？；：、（）【】「」]))${pat}(["'])(.+?)\1""")
     for (match in quotedRe.findAll(input)) {
         val label = match.groupValues[2].trim()
         if (label.isNotEmpty()) {
@@ -47,8 +47,8 @@ fun extractLabels(
         }
     }
 
-    // Unquoted labels: @word (must start after whitespace, CJK, or beginning of string)
-    val unquotedRe = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF]))${pat}(\S+)""")
+    // Unquoted labels: @word (must start after whitespace, CJK, Chinese punctuation, or start of string)
+    val unquotedRe = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF，。！？；：、（）【】「」]))${pat}(\S+)""")
     for (match in unquotedRe.findAll(input)) {
         val token = match.groupValues[1]
         val length = unicodeNameLength(token)

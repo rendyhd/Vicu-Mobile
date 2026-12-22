@@ -25,7 +25,7 @@ fun extractProject(
     val pat = projectPrefixPattern(prefix)
 
     // Quoted project: #"multi word"
-    val quotedRe = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF]))${pat}(["'])(.+?)\1""")
+    val quotedRe = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF，。！？；：、（）【】「」]))${pat}(["'])(.+?)\1""")
     val quotedMatch = quotedRe.find(input)
     if (quotedMatch != null) {
         val start = quotedMatch.range.first
@@ -49,7 +49,7 @@ fun extractProject(
     }
 
     // Unquoted project: #word (prefix + letter, not digit)
-    val unquotedRe = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF]))${pat}(\S+)""")
+    val unquotedRe = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF，。！？；：、（）【】「」]))${pat}(\S+)""")
     for (match in unquotedRe.findAll(input)) {
         val token = match.groupValues[1]
         val length = unicodeNameLength(token)

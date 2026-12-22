@@ -30,7 +30,7 @@ fun extractPriority(
 
     // Word-based priority: !urgent/!high/!med/!low and Chinese !紧急/!高/!中/!低 (both modes, half or full-width !)
     val wordRe = Regex(
-        """(?:^|(?<=[\s\u4E00-\u9FFF]))[!！](?:(urgent|critical|high|medium|med|low)(?=\s|$)|(紧急|高|中|低)(?=[\s.,!?;:()，。！？；：（）#@＃＠*+＊＋]|$))""",
+        """(?:^|(?<=[\s\u4E00-\u9FFF，。！？；：、（）【】「」]))[!！](?:(urgent|critical|high|medium|med|low)(?=\s|$)|(紧急|高|中|低)(?=[\s.,!?;:()，。！？；：、（）#@＃＠*+＊＋]|$))""",
         RegexOption.IGNORE_CASE,
     )
     for (match in wordRe.findAll(input)) {
@@ -75,7 +75,7 @@ fun extractPriority(
         }
     } else {
         // Vikunja: !1-!4 (half or full-width !) with boundary
-        val re = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF]))[!！]([1-4])(?=[\s.,!?;:()，。！？；：（）#@＃＠*+＊＋]|$)""")
+        val re = Regex("""(?:^|(?<=[\s\u4E00-\u9FFF，。！？；：、（）【】「」]))[!！]([1-4])(?=[\s.,!?;:()，。！？；：、（）#@＃＠*+＊＋]|$)""")
         for (match in re.findAll(input)) {
             val start = match.range.first
             val end = match.range.last + 1
