@@ -85,6 +85,12 @@ interface TaskRepository {
      * just the due date whatever copy the caller saw.
      */
     suspend fun scheduleDue(taskId: Long, due: QuickDue): NetworkResult<Task>
+
+    /**
+     * Removes the due date of the stored task (a swipe set to "Clear date"). Like [setPriority] the
+     * task is re-read by id. A task without a due date is left as it is and nothing is sent.
+     */
+    suspend fun clearDue(taskId: Long): NetworkResult<Task>
     suspend fun moveToProject(taskId: Long, newProjectId: Long): NetworkResult<Unit>
     /**
      * Moves every descendant of [taskId] (subtasks, their subtasks, and so on) into

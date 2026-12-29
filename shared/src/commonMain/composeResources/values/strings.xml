@@ -2605,7 +2605,7 @@
     <string name="picker_when_time">Time</string>
     <!-- Chip in the When sheet that opens the clock to pick a time; after a custom time is chosen it shows that time instead. -->
     <string name="picker_when_custom">Custom</string>
-    <!-- Button in the When sheet that removes the date. -->
+    <!-- Button in the When sheet that removes the date; also the swipe action that does the same, in Settings, Input and behind a task row while it is being swiped. -->
     <string name="picker_when_clear">Clear date</string>
     <!-- Screen reader label of a quick day choice in the When sheet. %1$s is the choice (Today), %2$s the date it leads to. -->
     <string name="picker_when_choice_description">%1$s, %2$s</string>
@@ -2759,6 +2759,8 @@
     <string name="task_swipe_description_due_today">Make the task due today</string>
     <!-- What a swipe action does, shown under its name in Settings, Input. -->
     <string name="task_swipe_description_due_tomorrow">Make the task due tomorrow</string>
+    <!-- What a swipe action does, shown under its name in Settings, Input. -->
+    <string name="task_swipe_description_clear_date">Remove the due date from the task</string>
     <!-- What a swipe action does, shown under its name in Settings, Input. -->
     <string name="task_swipe_description_urgent">Mark the task urgent (priority 4)</string>
     <!-- What a swipe action does, shown under its name in Settings, Input. -->
