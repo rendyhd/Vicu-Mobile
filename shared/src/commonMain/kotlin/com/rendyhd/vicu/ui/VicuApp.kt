@@ -477,6 +477,8 @@ fun VicuApp(
                         SwipeAction.CHOOSE_WHEN -> whenSheetTask = taskRepository.getById(taskId).first()
                         SwipeAction.DUE_TODAY -> scheduleDue(taskId, QuickDue.TODAY)
                         SwipeAction.DUE_TOMORROW -> scheduleDue(taskId, QuickDue.TOMORROW)
+                        SwipeAction.CLEAR_DATE ->
+                            appMessages.postIfRefused(taskRepository.clearDue(taskId), Res.string.refused_schedule_task)
                         SwipeAction.URGENT ->
                             appMessages.postIfRefused(taskRepository.setPriority(taskId, 4), Res.string.refused_mark_urgent)
                         SwipeAction.MOVE -> moveSheetTask = taskRepository.getById(taskId).first()

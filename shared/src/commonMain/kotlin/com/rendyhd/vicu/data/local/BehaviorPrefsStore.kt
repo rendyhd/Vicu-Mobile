@@ -39,7 +39,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * What swiping a task row does. Each direction has its own (Settings, Gestures); a direction set
  * to [NONE] does not move.
  */
-enum class SwipeAction { COMPLETE, CHOOSE_WHEN, DUE_TODAY, DUE_TOMORROW, URGENT, MOVE, DELETE, NONE }
+enum class SwipeAction { COMPLETE, CHOOSE_WHEN, DUE_TODAY, DUE_TOMORROW, CLEAR_DATE, URGENT, MOVE, DELETE, NONE }
 
 /** Controls whether subtasks stay in task details or can expand inline in task lists. */
 enum class SubtaskDisplayMode { INSIDE_TASK, EXPANDABLE }

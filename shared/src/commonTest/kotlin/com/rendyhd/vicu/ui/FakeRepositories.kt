@@ -191,6 +191,8 @@ class FakeTaskRepository : TaskRepository {
         quickDues += taskId to due
         return NetworkResult.Error("not faked")
     }
+
+    override suspend fun clearDue(taskId: Long): NetworkResult<Task> = NetworkResult.Error("not faked")
     override suspend fun moveToProject(taskId: Long, newProjectId: Long): NetworkResult<Unit> =
         NetworkResult.Error("not faked")
 

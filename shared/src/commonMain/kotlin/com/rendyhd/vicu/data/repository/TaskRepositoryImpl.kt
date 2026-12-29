@@ -24,6 +24,7 @@ import com.rendyhd.vicu.util.StandaloneProjectsRules
 import com.rendyhd.vicu.domain.repository.QuickDue
 import com.rendyhd.vicu.domain.repository.TaskRepository
 import com.rendyhd.vicu.domain.repository.PlatformRepositoryHooks
+import com.rendyhd.vicu.util.Constants
 import com.rendyhd.vicu.util.DateUtils
 import com.rendyhd.vicu.util.HiddenTasks
 import com.rendyhd.vicu.util.DayClock
@@ -843,6 +844,13 @@ class TaskRepositoryImpl(
             QuickDue.TOMORROW -> DueDates.tomorrow(day.date, day.zone)
         }
         return update(current.copy(dueDate = instant.toString()))
+    }
+
+    override suspend fun clearDue(taskId: Long): NetworkResult<Task> {
+        val current = taskDao.getByIdSync(currentId(taskId))?.let { with(taskMapper) { it.toDomain() } }
+            ?: return NetworkResult.Error("Task $taskId is not in the local cache", text = UiText.Res(Res.string.error_task_not_here))
+        if (DateUtils.isNullDate(current.dueDate)) return NetworkResult.Success(current)
+        return update(current.copy(dueDate = Constants.NULL_DATE_STRING))
     }
 
     override suspend fun moveToProject(taskId: Long, newProjectId: Long): NetworkResult<Unit> {

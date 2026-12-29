@@ -6,6 +6,7 @@ import com.rendyhd.vicu.resources.common_cancel
 import com.rendyhd.vicu.resources.common_complete
 import com.rendyhd.vicu.resources.common_delete
 import com.rendyhd.vicu.resources.nav_today
+import com.rendyhd.vicu.resources.picker_when_clear
 import com.rendyhd.vicu.resources.task_delete_all
 import com.rendyhd.vicu.resources.task_delete_body
 import com.rendyhd.vicu.resources.task_delete_keep_subtasks
@@ -13,6 +14,7 @@ import com.rendyhd.vicu.resources.task_delete_subtasks_body
 import com.rendyhd.vicu.resources.task_delete_title
 import com.rendyhd.vicu.resources.task_delete_title_subtasks
 import com.rendyhd.vicu.resources.task_swipe_description_choose_when
+import com.rendyhd.vicu.resources.task_swipe_description_clear_date
 import com.rendyhd.vicu.resources.task_swipe_description_complete
 import com.rendyhd.vicu.resources.task_swipe_description_delete
 import com.rendyhd.vicu.resources.task_swipe_description_due_today
@@ -39,6 +41,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.PriorityHigh
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.AlertDialog
@@ -60,6 +63,7 @@ internal object SwipeActions {
         SwipeAction.CHOOSE_WHEN -> UiText.Res(Res.string.task_swipe_name_choose_when)
         SwipeAction.DUE_TODAY -> UiText.Res(Res.string.task_swipe_name_due_today)
         SwipeAction.DUE_TOMORROW -> UiText.Res(Res.string.task_swipe_name_due_tomorrow)
+        SwipeAction.CLEAR_DATE -> UiText.Res(Res.string.picker_when_clear)
         SwipeAction.URGENT -> UiText.Res(Res.string.task_swipe_name_urgent)
         SwipeAction.MOVE -> UiText.Res(Res.string.task_swipe_name_move)
         SwipeAction.DELETE -> UiText.Res(Res.string.common_delete)
@@ -72,6 +76,7 @@ internal object SwipeActions {
         SwipeAction.CHOOSE_WHEN -> UiText.Res(Res.string.task_swipe_word_schedule)
         SwipeAction.DUE_TODAY -> UiText.Res(Res.string.nav_today)
         SwipeAction.DUE_TOMORROW -> UiText.Res(Res.string.task_swipe_word_tomorrow)
+        SwipeAction.CLEAR_DATE -> UiText.Res(Res.string.picker_when_clear)
         SwipeAction.URGENT -> UiText.Res(Res.string.task_swipe_word_urgent)
         SwipeAction.MOVE -> UiText.Res(Res.string.task_swipe_word_move)
         SwipeAction.DELETE -> UiText.Res(Res.string.common_delete)
@@ -85,6 +90,7 @@ internal object SwipeActions {
             SwipeAction.CHOOSE_WHEN -> Res.string.task_swipe_description_choose_when
             SwipeAction.DUE_TODAY -> Res.string.task_swipe_description_due_today
             SwipeAction.DUE_TOMORROW -> Res.string.task_swipe_description_due_tomorrow
+            SwipeAction.CLEAR_DATE -> Res.string.task_swipe_description_clear_date
             SwipeAction.URGENT -> Res.string.task_swipe_description_urgent
             SwipeAction.MOVE -> Res.string.task_swipe_description_move
             SwipeAction.DELETE -> Res.string.task_swipe_description_delete
@@ -97,6 +103,7 @@ internal object SwipeActions {
         SwipeAction.CHOOSE_WHEN -> Icons.Outlined.CalendarMonth
         SwipeAction.DUE_TODAY -> Icons.Outlined.Today
         SwipeAction.DUE_TOMORROW -> Icons.Outlined.Event
+        SwipeAction.CLEAR_DATE -> Icons.Outlined.EventBusy
         SwipeAction.URGENT -> Icons.Outlined.PriorityHigh
         SwipeAction.MOVE -> Icons.AutoMirrored.Outlined.DriveFileMove
         SwipeAction.DELETE -> Icons.Outlined.Delete

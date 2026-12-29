@@ -3,6 +3,7 @@ package com.rendyhd.vicu.data.repository
 import com.rendyhd.vicu.data.repository.TaskRepositoryHarness.Companion.jsonOk
 import com.rendyhd.vicu.data.repository.TaskRepositoryHarness.Companion.serviceUnavailable
 import com.rendyhd.vicu.domain.repository.QuickDue
+import com.rendyhd.vicu.util.Constants
 import com.rendyhd.vicu.util.DayClock
 import com.rendyhd.vicu.util.FixedTimeSource
 import com.rendyhd.vicu.util.NetworkResult
@@ -15,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -22,7 +24,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** The Today / Tomorrow quick picks used by the TalkBack actions of a task row. */
+/** The Today / Tomorrow quick picks and Clear date, used by the swipes and TalkBack actions of a task row. */
 class TaskRepositoryScheduleDueTest {
 
     private val patchResponse = """{"id":42,"title":"Newer title","project_id":7,"priority":2}"""
@@ -35,9 +37,10 @@ class TaskRepositoryScheduleDueTest {
     )
 
     private fun harness(
+        dueDate: String = "",
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = { jsonOk(patchResponse) },
     ) = TaskRepositoryHarness(
-        taskDao = FakeTaskDao(listOf(cachedTaskEntity(id = 42, title = "Newer title", dueDate = ""))),
+        taskDao = FakeTaskDao(listOf(cachedTaskEntity(id = 42, title = "Newer title", dueDate = dueDate))),
         dayClock = clock,
         handler = handler,
     )
@@ -85,5 +88,30 @@ class TaskRepositoryScheduleDueTest {
         val queued = h.pendingActionDao.snapshot().single()
         assertEquals("update", queued.actionType)
         assertEquals(setOf("due_date"), (Json.parseToJsonElement(queued.payload) as JsonObject).keys)
+    }
+
+    @Test
+    fun `clearing the date sends only an empty due date`() = runTest {
+        val h = harness(dueDate = "2026-10-07T21:59:59Z")
+
+        val result = h.repository.clearDue(42)
+
+        assertIs<NetworkResult.Success<*>>(result)
+        val patch = h.patches().single()
+        assertEquals(setOf("due_date"), patch.bodyJson!!.keys)
+        assertEquals(JsonNull, patch.bodyJson!!["due_date"])
+    }
+
+    @Test
+    fun `clearing the date of a task without one sends nothing`() = runTest {
+        for (none in listOf("", Constants.NULL_DATE_STRING)) {
+            val h = harness(dueDate = none)
+
+            val result = h.repository.clearDue(42)
+
+            assertIs<NetworkResult.Success<*>>(result)
+            assertTrue(h.sent.isEmpty())
+            assertTrue(h.pendingActionDao.snapshot().isEmpty())
+        }
     }
 }
