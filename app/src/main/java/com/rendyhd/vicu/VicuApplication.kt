@@ -23,7 +23,9 @@ import com.rendyhd.vicu.worker.SyncScheduler
 import com.rendyhd.vicu.util.reconnections
 import com.rendyhd.vicu.voice.LauncherShortcuts
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import org.koin.core.component.KoinComponent
@@ -99,7 +101,21 @@ class VicuApplication : Application(), SingletonImageLoader.Factory, KoinCompone
     }
 
     private fun refreshDateWords() {
-        appScope.launch { runCatching { loadDateWords() }.onSuccess { DateWords.current = it } }
+        appScope.launch {
+            // Keep loadDateWords() off Main. Compose Resources keeps its strings behind a shared
+            // AsyncCache: getOrLoad() holds the cache mutex, starts the read on the caller's
+            // dispatcher, and waits for that read. If that dispatcher is Main, the read is queued
+            // on the main looper. The first composition's stringResource() can then ask for the
+            // same cache while blocking Main in runBlocking, leaving the queued read with no thread
+            // to run on. Main waits for the read and the read waits for Main, which is a deadlock.
+            // The app never draws its first frame and stays on the white splash. 
+            // 
+            // Loading on IO lets the read finish there, and the outer appScope coroutine still 
+            // resumes on Main to publish DateWords.current.
+            runCatching {
+                withContext(Dispatchers.IO) { loadDateWords() }
+            }.onSuccess { DateWords.current = it }
+        }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader
